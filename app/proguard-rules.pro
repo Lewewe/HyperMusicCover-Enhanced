@@ -15,4 +15,8 @@
 -dontwarn io.github.libxposed.**
 -keep class io.github.libxposed.api.** { *; }
 
+# MediaCardRuntime reads the outer screen card's views off this class by the inner card's
+# field names; renamed, every one of them came back null.
+-keepclassmembers class com.os4.musiccover.MediaCardRuntime$FlipViews { <fields>; }
+
 -repackageclasses

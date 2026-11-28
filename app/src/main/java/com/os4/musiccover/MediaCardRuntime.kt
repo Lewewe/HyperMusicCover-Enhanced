@@ -34,6 +34,8 @@ import java.util.concurrent.Executors
 object MediaCardRuntime {
     private const val NOTIFICATION = "com.android.systemui.statusbar.notification.mediacontrol.MiuiMediaViewControllerImpl"
     private const val ISLAND = "com.android.systemui.statusbar.notification.mediaisland.MiuiIslandMediaViewBinderImpl"
+    /** The MIX Flip outer screen's lock screen card: its own holder, not the inner card's controller. */
+    private const val FLIP = "com.android.notification.tinypanel.FlipMediaRowHolder"
     private val main = Handler(Looper.getMainLooper())
     private val worker by lazy { Executors.newSingleThreadExecutor { r ->
         Thread(r, "MCMediaStyle").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
@@ -193,7 +195,62 @@ object MediaCardRuntime {
                 result
             } }
         }
+        installFlip(loader)
         Xp.log("Media card customization hooks installed")
+    }
+
+    /**
+     * The outer screen card takes the inner lock screen card's settings ("notification"): the
+     * same cover shape, background, flow and colours, one look for both screens. It names its
+     * views differently, so [FlipViews] hands them to [CardState] under the inner card's names.
+     */
+    private fun installFlip(loader: ClassLoader) {
+        val clazz = runCatching { Xp.findClass(FLIP, loader) }.getOrNull() ?: return
+        Xp.log("Media card: outer screen card hooked")
+        for (method in listOf("onBind", "setArtwork\$1", "setPlayerBg", "setForegroundColors")) {
+            if (clazz.declaredMethods.none { it.name == method }) continue
+            Xp.hookAll(clazz, method) { chain ->
+                val result = chain.proceed()
+                val row = chain.thisObject
+                if (!applying && row != null) safely("flip.$method") { bindFlip(row) }
+                result
+            }
+        }
+        if (clazz.declaredMethods.any { it.name == "onRecycled" }) Xp.hookAll(clazz, "onRecycled") { chain ->
+            chain.thisObject?.let { row -> states.remove(row)?.forEach { it.restore() } }
+            chain.proceed()
+        }
+    }
+
+    private fun bindFlip(row: Any) {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { bindFlip(row) }; return }
+        val album = field(row, "mAlbumArtImage") as? ImageView ?: return
+        // Its artwork is set inside onBind before the rest of the views are looked up; a card
+        // taken over then would keep no background for good. The next callback comes with them.
+        if (field(row, "mMediaBg") == null || field(row, "mHeaderTitle") == null) return
+        val collection = states.getOrPut(row) { mutableListOf() }
+        val state = collection.firstOrNull { it.album === album }
+            ?: CardState(row, FlipViews(row), "notification", album).also {
+                collection.add(it)
+                Xp.log("Media card: outer screen card taken over, ${it.geometryReport()}")
+            }
+        state.media = field(row, "mMediaData")
+        state.apply()
+    }
+
+    /** The outer card's views under the names [CardState] reads them by. */
+    @Suppress("unused")
+    private class FlipViews(row: Any) {
+        @JvmField val albumImageView = field(row, "mAlbumArtImage")
+        @JvmField val albumView = field(row, "mAlbumArt")
+        @JvmField val mediaBg = field(row, "mMediaBg")
+        @JvmField val titleText = field(row, "mHeaderTitle")
+        @JvmField val artistText = field(row, "mHeaderArtist")
+        @JvmField val seamlessIcon = field(row, "mSeamlessIcon")
+        @JvmField val seamless = field(row, "mMediaSeamless")
+        @JvmField val action1 = field(row, "mAction1")
+        @JvmField val action2 = field(row, "mAction2")
+        @JvmField val action3 = field(row, "mAction3")
     }
 
     private fun bind(owner: Any, scope: String, data: Any?) {
