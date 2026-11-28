@@ -177,6 +177,11 @@ internal class HyperRearModel(private val context: Context, private val scope: C
         if (release.installedVersion != null && !answer.isEmpty) state = answer
     }
 
+    fun set(key: String, value: Int) {
+        state = Bundle(state).apply { putInt(key, value) }
+        scope.launch { HyperRearBridge.configure(context, key, value).takeIf { it.size() > 0 }?.let { state = it } }
+    }
+
     fun set(key: String, on: Boolean) {
         state = Bundle(state).apply { putBoolean(key, on) }
         scope.launch {
@@ -228,6 +233,11 @@ internal fun HyperRearPage(model: HyperRearModel, isBlurEnabled: Boolean, extraB
                     summary = stringResource(R.string.hyperrear_progress_ring_summary),
                     checked = state.getBoolean("progressRing"), enabled = enabled,
                     onCheckedChange = { model.set("progressRing", it) })
+                StandbyTimeRow(title = stringResource(R.string.hyperrear_rest),
+                    summary = stringResource(R.string.hyperrear_rest_summary),
+                    stored = state.getInt("restSeconds", 60), range = 10..3600, enabled = enabled,
+                    neverWarning = R.string.hyperrear_rest_never_warning,
+                    onChange = { model.set("restSeconds", it) })
             }
         }
         item {

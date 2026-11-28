@@ -25,6 +25,8 @@ internal object HyperRearBridge {
     suspend fun requestScope(context: Context) = call(context, "requestScopes")
     suspend fun configure(context: Context, key: String, on: Boolean) =
         call(context, "configure", Bundle().apply { putBoolean(key, on) })
+    suspend fun configure(context: Context, key: String, value: Int) =
+        call(context, "configure", Bundle().apply { putInt(key, value) })
 
     private suspend fun su(command: String, seconds: Long = 10): Boolean = withContext(Dispatchers.IO) {
         runCatching {
