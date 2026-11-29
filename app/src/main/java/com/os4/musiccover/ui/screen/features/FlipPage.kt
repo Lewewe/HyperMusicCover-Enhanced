@@ -39,7 +39,7 @@ internal fun FlipPageView(
                 SmallTitle(text = stringResource(R.string.flip_outer_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
-                        title = stringResource(R.string.flip_status),
+                        title = stringResource(R.string.mini_status_at_date),
                         summary = stringResource(R.string.flip_status_summary),
                         checked = module.flipStatus,
                         enabled = module.alive,
