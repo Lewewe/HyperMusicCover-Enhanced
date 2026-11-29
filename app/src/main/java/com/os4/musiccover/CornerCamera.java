@@ -24,13 +24,20 @@ final class CornerCamera {
     private static Page sPage;
     private static boolean sFromRight;
     private static float sProgress;
+    /** The page's size: 0.9 of the screen under the finger, the 17 Pro's, full once it opens. */
+    private static final float DRAG_SCALE = 0.9f;
+    private static float sScale = DRAG_SCALE;
     private static ValueAnimator sSettle;
+    /** The screen the page last opened the camera on: its way back runs there. */
+    private static java.lang.ref.WeakReference<View> sRoot = new java.lang.ref.WeakReference<>(null);
+    private static boolean sOpened;
 
     /** A swipe went down beside the lenses: the page waits off the screen on their side. */
     static void down(View root, boolean fromRight) {
         if (!(root instanceof ViewGroup)) return;
         if (sSettle != null) sSettle.cancel();
         sFromRight = fromRight;
+        sRoot = new java.lang.ref.WeakReference<>(root);
         if (sPage == null || sPage.getParent() != root) {
             remove();
             sPage = new Page(root);
@@ -38,6 +45,7 @@ final class CornerCamera {
         }
         sPage.bringToFront();
         sPage.fromRight = fromRight;
+        sScale = DRAG_SCALE;
         set(0f);
     }
 
@@ -50,12 +58,39 @@ final class CornerCamera {
 
     /** The finger left: the page fills the screen for the camera opening, or goes back. */
     static void up(boolean open) {
+        settle(open, open ? 260L : 220L);
+    }
+
+    /**
+     * The camera closed and the lock screen is back: the page, full, folds back into the lenses'
+     * side as on the 17 Pro, over the camera window's last black frame and the clock settling.
+     */
+    static void back() {
+        if (!sOpened) return;
+        sOpened = false;
+        View root = sRoot.get();
+        if (root == null || !root.isAttachedToWindow()) return;
+        // Normally still there, full, behind the camera; made again if the screen went off.
+        if (sPage == null) down(root, sFromRight);
+        sScale = 1f;
+        set(1f);
+        settle(false, 380L);
+    }
+
+    private static void settle(boolean open, long duration) {
         if (sPage == null) return;
         if (sSettle != null) sSettle.cancel();
-        ValueAnimator a = ValueAnimator.ofFloat(sProgress, open ? 1f : 0f);
-        a.setDuration(open ? 260L : 220L);
+        sOpened = open;
+        final float from = sProgress, to = open ? 1f : 0f;
+        final float fromScale = sScale, toScale = open ? 1f : DRAG_SCALE;
+        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(duration);
         a.setInterpolator(new DecelerateInterpolator(1.6f));
-        a.addUpdateListener(an -> set((float) an.getAnimatedValue()));
+        a.addUpdateListener(an -> {
+            float t = (float) an.getAnimatedValue();
+            sScale = fromScale + (toScale - fromScale) * t;
+            set(from + (to - from) * t);
+        });
         a.addListener(new android.animation.AnimatorListenerAdapter() {
             private boolean cancelled;
 
@@ -67,9 +102,8 @@ final class CornerCamera {
             @Override
             public void onAnimationEnd(android.animation.Animator an) {
                 if (cancelled) return;
-                // Opening: left full until the camera is over it, then taken away under it.
-                if (open && sPage != null) sPage.postDelayed(CornerCamera::remove, 1200L);
-                else remove();
+                // Opening: left full behind the camera, for the way back (see back()).
+                if (!open) remove();
             }
         });
         sSettle = a;
@@ -81,6 +115,8 @@ final class CornerCamera {
         Page page = sPage;
         if (page == null) return;
         float w = page.getWidth();
+        page.setScaleX(sScale);
+        page.setScaleY(sScale);
         page.setTranslationX((sFromRight ? 1f : -1f) * (1f - p) * w);
         page.setVisibility(p <= 0f ? View.INVISIBLE : View.VISIBLE);
         float r = p * 40f * page.getResources().getDisplayMetrics().density;
@@ -91,6 +127,18 @@ final class CornerCamera {
             View v = root.getChildAt(i);
             if (v != page) v.setRenderEffect(blur);
         }
+    }
+
+    /** The page is out or the camera it opened is up. */
+    static boolean busy() {
+        return sOpened || sPage != null;
+    }
+
+    /** The screen went off: nothing left over a lock screen nobody is looking at. */
+    static void reset() {
+        if (sSettle != null) sSettle.cancel();
+        sOpened = false;
+        remove();
     }
 
     private static void remove() {
@@ -125,36 +173,35 @@ final class CornerCamera {
             float w = getWidth(), h = getHeight();
             fill.setColor(0xFF000000);
             box.set(0, 0, w, h);
-            c.drawRoundRect(box, 28f * dp, 28f * dp, fill);
-            float margin = 22f * dp;
+            c.drawRoundRect(box, 44f * dp, 44f * dp, fill);
+            float margin = 16f * dp;
             // The leading edge: the one the page comes in by, away from the lenses.
             float edge = fromRight ? margin : w - margin;
             float dir = fromRight ? 1f : -1f;
-            // Shutter: a white disc in a white ring, at the bottom.
-            float r = 22f * dp;
+            // Shutter: a white disc inside a white ring, at the bottom.
+            float r = 26f * dp;
             float cx = edge + dir * r, cy = h - margin - r;
             fill.setColor(0xFFFFFFFF);
             c.drawCircle(cx, cy, r, fill);
             fill.setColor(0xFF000000);
-            c.drawCircle(cx, cy, r * 0.86f, fill);
+            c.drawCircle(cx, cy, r * 0.9f, fill);
             fill.setColor(0xFFFFFFFF);
-            c.drawCircle(cx, cy, r * 0.76f, fill);
-            // Gallery: a rounded frame with a hill and a sun, at the top.
-            float g = 13f * dp;
+            c.drawCircle(cx, cy, r * 0.82f, fill);
+            // Gallery: a hill and a sun inside a ring, at the top.
+            float g = 18f * dp;
             float gx = edge + dir * g, gy = margin + g;
             line.setColor(0xFFFFFFFF);
             line.setStrokeWidth(1.8f * dp);
-            box.set(gx - g, gy - g, gx + g, gy + g);
-            c.drawRoundRect(box, 5f * dp, 5f * dp, line);
+            c.drawCircle(gx, gy, g, line);
             android.graphics.Path hill = new android.graphics.Path();
-            hill.moveTo(gx - g * 0.7f, gy + g * 0.55f);
-            hill.lineTo(gx - g * 0.15f, gy - g * 0.05f);
-            hill.lineTo(gx + g * 0.25f, gy + g * 0.3f);
-            hill.lineTo(gx + g * 0.45f, gy + g * 0.12f);
-            hill.lineTo(gx + g * 0.7f, gy + g * 0.55f);
+            hill.moveTo(gx - g * 0.72f, gy + g * 0.42f);
+            hill.lineTo(gx - g * 0.35f, gy + g * 0.08f);
+            hill.lineTo(gx - g * 0.05f, gy + g * 0.38f);
+            hill.lineTo(gx + g * 0.3f, gy - g * 0.02f);
+            hill.lineTo(gx + g * 0.72f, gy + g * 0.42f);
             c.drawPath(hill, line);
             fill.setColor(0xFFFFFFFF);
-            c.drawCircle(gx + g * 0.35f, gy - g * 0.35f, g * 0.14f, fill);
+            c.drawCircle(gx + g * 0.28f, gy - g * 0.42f, g * 0.11f, fill);
         }
     }
 }

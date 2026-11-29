@@ -143,11 +143,43 @@ final class TinyTemplate {
                     sFlipY = above;
                     Xp.setBooleanField(camera, "mIsOnIconTouchDown", true);
                     CornerCamera.down(root, sFlipX);
+                    Object anim = Xp.getObjectField(camera, "mTinyAnimCameraView");
+                    if (anim != null) {
+                        Object inner = Xp.getObjectField(anim, "mMiuiKeyguardCameraView");
+                        android.os.Handler h = (android.os.Handler) Xp.getObjectField(anim, "mThreadHandler");
+                        if (inner instanceof View && h != null) h.postAtFrontOfQueue(() -> ((View) inner).setAlpha(0f));
+                    }
                     return true;
                 } catch (Throwable t) {
                     Xp.log(Main.TAG + "tiny corner camera skipped: " + t);
                     return r;
                 }
+            });
+            // The hidden OEM preview's window blur would sit over the page as well: the page's own
+            // blur, under it, is the only one.
+            Xp.hookAll(Xp.findClass("com.android.keyguard.BaseMiuiKeyguardCameraViewInternal", cl),
+                    "applyBlurRatio", chain -> null);
+            // Its preview, shutter and icon never show: kept unseen on every frame it lays out,
+            // on its own thread, the first one included.
+            Xp.hookAll(Xp.findClass("com.android.keyguard.MiuiTinyKeyguardCameraView$MiuiKeyguardCameraViewInternal", cl),
+                    "updateViews", chain -> {
+                Object r = chain.proceed();
+                View inner = (View) chain.getThisObject();
+                inner.setAlpha(0f);
+                // Hidden outright, not only faded: its blur views blur what is behind them, the
+                // page included, at any alpha.
+                if (inner instanceof android.view.ViewGroup) {
+                    android.view.ViewGroup g = (android.view.ViewGroup) inner;
+                    for (int i = 0; i < g.getChildCount(); i++) g.getChildAt(i).setVisibility(View.INVISIBLE);
+                }
+                return r;
+            });
+            // The lock screen back from the camera: the page folds back the way it came.
+            Xp.hookAll(Xp.findClass("com.android.keyguard.BaseMiuiKeyguardCameraViewInternal$2", cl),
+                    "onKeyguardOccludedChanged", chain -> {
+                Object r = chain.proceed();
+                if (Boolean.FALSE.equals(chain.getArgs().get(0))) Main.main().post(CornerCamera::back);
+                return r;
             });
             Class<?> controller = Xp.findClass("com.android.keyguard.TinyKeyguardCameraViewController", cl);
             Xp.hookAll(controller, "onTouchMove", chain -> {
@@ -474,6 +506,8 @@ final class TinyTemplate {
         if (clock == null || date == null || date.getWidth() == 0) return;
         android.graphics.Rect lens = lens(layer);
         boolean strip = Main.sFlipClock && lens != null && mediaShown(layer.getRootView());
+        // The camera over the lock screen hides the media card for a while: the clock stays put.
+        if (CornerCamera.busy() && sStrip.get(layer) != null) strip = sStrip.get(layer);
         Boolean was = sStrip.put(layer, strip);
         if (was != null && was != strip) startSpring();
         clock.setPivotX(0f);
