@@ -73,15 +73,60 @@ final class CornerCamera {
         sOpened = false;
         View root = sRoot.get();
         if (root == null || !root.isAttachedToWindow()) return;
-        // Normally still there, full, behind the camera; made again if the screen went off.
+        // Normally waiting in its own window over the camera (see lift()); made again if the
+        // screen went off.
         if (sPage == null) down(root, sFromRight);
+        final Page page = sPage;
+        page.setAlpha(1f);
         sScale = 1f;
         set(1f);
-        final Page page = sPage;
         page.postDelayed(() -> {
             if (sPage == page) settle(false, 380L);
         }, EXIT_HOLD);
     }
+
+    /**
+     * The camera is closing (its unocclude animation has started): the page shows at once, ahead
+     * of back(), which comes some frames later.
+     */
+    static void closing() {
+        if (sOpened && sPage != null) sPage.setAlpha(1f);
+    }
+
+    /**
+     * The camera is up: the page goes to a window of its own, on top and out of sight. The window
+     * manager keeps the lock screen's window hidden a few frames past the camera's going, the
+     * outer launcher showing through, and a page in it would be hidden with it; this one only
+     * has to turn opaque. The lock screen's blur stays where it is.
+     */
+    private static void lift(Page page) {
+        if (!(page.getParent() instanceof ViewGroup)) return;
+        ViewGroup host = (ViewGroup) page.getParent();
+        try {
+            android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                    -1, -1, 2015 /* TYPE_SECURE_SYSTEM_OVERLAY */,
+                    android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                            | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    android.graphics.PixelFormat.TRANSLUCENT);
+            lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            lp.setFitInsetsTypes(0);
+            lp.setTitle("HMCCameraPage");
+            page.setAlpha(0f);
+            host.removeView(page);
+            sBlurHost = host;
+            host.getContext().getSystemService(android.view.WindowManager.class).addView(page, lp);
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "camera page window not added: " + t);
+            sBlurHost = null;
+            page.setAlpha(1f);
+            if (page.getParent() == null && !page.isAttachedToWindow()) host.addView(page, new ViewGroup.LayoutParams(-1, -1));
+        }
+    }
+
+    /** The lock screen the page blurs while it is in a window of its own (see back()). */
+    private static ViewGroup sBlurHost;
 
     private static void settle(boolean open, long duration) {
         if (sPage == null) return;
@@ -108,8 +153,9 @@ final class CornerCamera {
             @Override
             public void onAnimationEnd(android.animation.Animator an) {
                 if (cancelled) return;
-                // Opening: left full behind the camera, for the way back (see back()).
+                // Opening: kept, out of sight over the camera, for the way back (see back()).
                 if (!open) remove();
+                else if (sPage != null) lift(sPage);
             }
         });
         sSettle = a;
@@ -127,7 +173,8 @@ final class CornerCamera {
         page.setVisibility(p <= 0f ? View.INVISIBLE : View.VISIBLE);
         float r = p * 40f * page.getResources().getDisplayMetrics().density;
         RenderEffect blur = r < 1f ? null : RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP);
-        ViewGroup root = (ViewGroup) page.getParent();
+        ViewGroup root = sBlurHost != null ? sBlurHost
+                : page.getParent() instanceof ViewGroup ? (ViewGroup) page.getParent() : null;
         if (root == null) return;
         for (int i = 0; i < root.getChildCount(); i++) {
             View v = root.getChildAt(i);
@@ -150,9 +197,20 @@ final class CornerCamera {
     private static void remove() {
         Page page = sPage;
         sPage = null;
-        if (page == null || !(page.getParent() instanceof ViewGroup)) return;
-        ViewGroup root = (ViewGroup) page.getParent();
-        root.removeView(page);
+        ViewGroup root = sBlurHost;
+        sBlurHost = null;
+        if (page == null) return;
+        if (page.getParent() instanceof ViewGroup) {
+            root = (ViewGroup) page.getParent();
+            root.removeView(page);
+        } else if (page.isAttachedToWindow()) {
+            try {
+                page.getContext().getSystemService(android.view.WindowManager.class).removeViewImmediate(page);
+            } catch (Throwable t) {
+                Xp.log(Main.TAG + "camera page window not removed: " + t);
+            }
+        }
+        if (root == null) return;
         for (int i = 0; i < root.getChildCount(); i++) root.getChildAt(i).setRenderEffect(null);
     }
 

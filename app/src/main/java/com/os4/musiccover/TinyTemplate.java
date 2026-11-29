@@ -182,6 +182,22 @@ final class TinyTemplate {
                 if (Boolean.FALSE.equals(chain.getArgs().get(0))) Main.main().post(CornerCamera::back);
                 return r;
             });
+            // The camera closing: the earliest word of it is the mediator's unocclude runner
+            // (class id 1) starting, frames ahead of the occluded change above.
+            try {
+                Xp.hookAll(Xp.findClass("com.android.systemui.keyguard.KeyguardViewMediator$7", cl), "onAnimationStart", chain -> {
+                    try {
+                        if (field(chain.getThisObject(), "$r8$classId").getInt(chain.getThisObject()) == 1) {
+                            Main.main().postAtFrontOfQueue(CornerCamera::closing);
+                        }
+                    } catch (Throwable t) {
+                        Xp.log(Main.TAG + "tiny camera closing unread: " + t);
+                    }
+                    return chain.proceed();
+                });
+            } catch (Throwable t) {
+                Xp.log(Main.TAG + "tiny camera closing not hooked: " + t);
+            }
             Class<?> controller = Xp.findClass("com.android.keyguard.TinyKeyguardCameraViewController", cl);
             Xp.hookAll(controller, "onTouchMove", chain -> {
                 if (!sCorner) return chain.proceed();
