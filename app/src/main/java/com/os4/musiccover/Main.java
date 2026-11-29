@@ -437,7 +437,7 @@ public class Main extends XposedModule {
     static volatile float sClockSize = DEFAULT_CLOCK_SIZE;
     static volatile boolean sClockBesideDate;
     /** The MIX Flip's outer screen: its clock beside the date, the status after it, the face icon at the left. */
-    static volatile boolean sFlipStatus = true, sFlipFaceLeft = true;
+    static volatile boolean sFlipStatus = true, sFlipFaceLeft = true, sFlipHingeArt;
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
 
@@ -2125,6 +2125,7 @@ public class Main extends XposedModule {
                     + "\nclockbesidedate=" + (sClockBesideDate ? 1 : 0)
                     + "\nflipstatus=" + (sFlipStatus ? 1 : 0)
                     + "\nflipfaceleft=" + (sFlipFaceLeft ? 1 : 0)
+                    + "\nfliphingeart=" + (sFlipHingeArt ? 1 : 0)
                     + "\ncolon=" + (HyperTweaks.sForceColon ? 1 : 0)
                     + "\nseekglow=" + (HyperTweaks.sBarGlow ? 1 : 0)
                     + "\nlyrickeep=" + (LockLyrics.sKeepOn ? 1 : 0)
@@ -2267,6 +2268,7 @@ public class Main extends XposedModule {
                         else if ("clockbesidedate".equals(k)) sClockBesideDate = "1".equals(v);
                         else if ("flipstatus".equals(k)) sFlipStatus = "1".equals(v);
                         else if ("flipfaceleft".equals(k)) sFlipFaceLeft = "1".equals(v);
+                        else if ("fliphingeart".equals(k)) sFlipHingeArt = "1".equals(v);
                         // clockoff, glass and spring are not read: the clock's offset, the glass
                         // clock's end and the transition's spring are all fixed. Each is still
                         // reachable from its own op, for the session.
@@ -3187,8 +3189,10 @@ public class Main extends XposedModule {
                         String what = i.getStringExtra("what");
                         if ("status".equals(what)) sFlipStatus = on;
                         else if ("faceleft".equals(what)) sFlipFaceLeft = on;
+                        else if ("hingeart".equals(what)) sFlipHingeArt = on;
                         saveState();
                         TinyTemplate.sync();
+                        CoverCardLayer.refresh();
                     } else if ("clockbesidedate".equals(op)) {
                         sClockBesideDate = i.getBooleanExtra("on", false);
                         saveState();
@@ -3314,6 +3318,7 @@ public class Main extends XposedModule {
                         out.putBoolean("clockbesidedate", sClockBesideDate);
                         out.putBoolean("flipstatus", sFlipStatus);
                         out.putBoolean("flipfaceleft", sFlipFaceLeft);
+                        out.putBoolean("fliphingeart", sFlipHingeArt);
                         out.putFloat("glass", sGlassEnd);
                         out.putFloat("spring", sClockResponse);
                         out.putBoolean("card", sCardShowing);

@@ -36,6 +36,19 @@ internal fun FlipPageView(
     ) {
         item {
             Column {
+                SmallTitle(text = stringResource(R.string.flip_inner_section))
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    SwitchPreference(
+                        title = stringResource(R.string.flip_hinge_art),
+                        summary = stringResource(R.string.flip_hinge_art_summary),
+                        checked = module.flipHingeArt,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(flipHingeArt = it)
+                            ModuleBridge.setFlip(context, "hingeart", it)
+                        },
+                    )
+                }
                 SmallTitle(text = stringResource(R.string.flip_outer_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(

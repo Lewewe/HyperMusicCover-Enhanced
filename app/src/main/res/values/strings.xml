@@ -599,7 +599,10 @@
     <string name="mini_demo_hyperos_list">Capsule and list</string>
     <string name="mini_demo_hyperos_list_summary">Swipe up on the notification capsule to reveal the list. Swipe down to collapse.</string>
     <string name="flip_title">MIX Flip exclusive</string>
-    <string name="flip_summary">Lock screen on the outer screen</string>
+    <string name="flip_summary">Inner and outer lock screens</string>
+    <string name="flip_inner_section">Inner screen</string>
+    <string name="flip_hinge_art">Keep artwork above the fold</string>
+    <string name="flip_hinge_art_summary">While the inner lock screen is half-folded in portrait, move large artwork above the crease and shrink it to fit.</string>
     <string name="flip_outer_section">Outer screen</string>
     <string name="flip_status_summary">Shows Do Not Disturb and charging status next to the date, or under the clock while music plays</string>
     <string name="flip_face_left">Align the face unlock icon with the date</string>

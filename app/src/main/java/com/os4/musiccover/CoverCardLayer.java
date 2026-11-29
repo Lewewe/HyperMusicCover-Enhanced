@@ -54,6 +54,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     private boolean ticking;
     private float opacity;
     private final CardSpring scale = new CardSpring();
+    private final CardSpring fold = new CardSpring();
+    private final FlipArtworkPosture posture;
     private boolean playing = sPlayingState;
     private boolean exitWithCard;
     private CoverCardStyle style = sStyle;
@@ -133,6 +135,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
 
     private CoverCardLayer(Context context) {
         super(context);
+        fold.snap(0f);
+        posture = new FlipArtworkPosture(context, this::start);
         setTag("HMCBigCoverArtwork");
         wash = new Wash(context);
         setClickable(false);
@@ -221,6 +225,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
                 // the parent's draw, even when no card frame has been requested.
                 if (!layerVisible()) {
                     lastLockEligible = false;
+                    posture.listen(false);
                     hideOutsideKeyguard("parent pre-draw");
                     return true;
                 }
@@ -580,6 +585,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     }
 
     private void hideImmediately() {
+        posture.listen(false);
+        fold.snap(0f);
         skipWaiting = false;
         skipEffectActive = false;
         skipTreatment = 0f;
@@ -661,6 +668,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
                 .append(Main.screenHeight()).append(']');
         return "aodPlace=[" + v.aodPlaceNote + "] view.playing=" + v.playing
                 + " scale=" + v.scale.value
+                + " fold=[" + v.posture.describe() + " p=" + v.fold.value + "]"
                 + " skip=" + v.skipEffectActive + "/" + v.skipWaiting
                 + " treatment=" + v.skipTreatment
                 + " thumbnail=" + (v.current != null && v.current.temporaryThumbnail)
@@ -745,6 +753,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     }
 
     @Override protected void onDetachedFromWindow() {
+        posture.listen(false);
         stop();
         unwatchGeometry();
         super.onDetachedFromWindow();
@@ -804,8 +813,12 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         float media = ClockCollapse.unzoomY(this, Main.coverCardMediaTop());
         int[] loc = tmpLoc;
         getLocationOnScreen(loc);
-        return style.place(getWidth(), getHeight(), getResources().getDisplayMetrics().density,
+        float density = getResources().getDisplayMetrics().density;
+        CoverCardStyle.Rect normal = style.place(getWidth(), getHeight(), density,
                 clock - loc[1], media - loc[1], shownAspect());
+        float hinge = ClockCollapse.unzoomY(this, getRootView().getHeight() * 0.5f) - loc[1];
+        return FlipArtworkPolicy.fit(normal, clock - loc[1], hinge,
+                CoverCardStyle.GAP_DP * density, shownAspect(), fold.value);
     }
 
     /**
@@ -1026,6 +1039,13 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         }
         // Lyrics and the lyricless compact page both keep artwork in the media player.
         boolean compactArtwork = LockLyrics.wantsCompactArtwork();
+        posture.listen(Main.sFlipHingeArt && visible && !compactArtwork && layerVisible()
+                && Main.screenOnCached() && phase == ClockCollapse.Phase.ON
+                && getDisplay() != null && getDisplay().getDisplayId() == 0
+                && getWidth() < getHeight());
+        float foldTarget = posture.halfOpen() ? 1f : 0f;
+        fold.step(foldTarget, dt, Math.max(0.18f, Main.sClockResponse));
+        boolean folding = !fold.atRest(foldTarget);
         // A doze under the OEM's big clock hides the square. Its wake holds the square at the
         // place the landed lock screen gave it and lets the collapsing clock uncover it - see
         // reveal(). Shown at once it sat full size across the big digits, and placed live it was
@@ -1123,7 +1143,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         int visibility = opacity > 0f || target > 0f ? VISIBLE : GONE;
         if (getVisibility() != visibility) setVisibility(visibility);
         if (visibility == VISIBLE) invalidate();
-        boolean settling = checkingClock || blurring || treating || turning || Math.abs(target - opacity) > 0.001f
+        boolean settling = folding || checkingClock || blurring || treating || turning || Math.abs(target - opacity) > 0.001f
                 || (phase != ClockCollapse.Phase.AOD && !scale.atRest(scaleTarget))
                 || previous != null || placing || (rise < 1f && opacity > 0f)
                 || (aodSince != 0L && nowNs - aodSince < AOD_SETTLE_NS)
@@ -1149,7 +1169,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         if (opacity <= 0f || CoverMorphLayer.cardSuppressed()
                 || (Main.coverCardInAod() && LockLyrics.wantsCompactArtwork())) return;
         float density = getResources().getDisplayMetrics().density;
-        if (Float.isNaN(drawX)) return;
+        if (Float.isNaN(drawX) || drawSide <= 0f) return;
         CoverMorphMotion.Box actual = CoverMorphMotion.cardBox(drawX, drawY,
                 drawSide, scale.value * (RISE_FROM + (1f - RISE_FROM) * rise), shownAspect());
         square.set(actual.x, actual.y, actual.x + actual.w, actual.y + actual.h);

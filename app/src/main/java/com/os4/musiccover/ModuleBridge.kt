@@ -129,6 +129,7 @@ object ModuleBridge {
         val clockBesideDate: Boolean = false,
         val flipStatus: Boolean = true,
         val flipFaceLeft: Boolean = true,
+        val flipHingeArt: Boolean = false,
         val forceColon: Boolean = false,
         /** The depth effect's limits lifted (Extras). On by default. See HyperTweaks.depthOpen. */
         val depthOpen: Boolean = true,
@@ -523,7 +524,7 @@ object ModuleBridge {
     fun setAodSmall(context: Context, on: Boolean) =
         send(context, "aodclock") { putExtra("small", on) }
 
-    /** [what] is "clock", "status" or "faceleft": the MIX Flip outer screen's switches. */
+    /** MIX Flip switches: status, faceleft (outer screen), hingeart (inner screen). */
     fun setFlip(context: Context, what: String, on: Boolean) =
         send(context, "flip") { putExtra("what", what); putExtra("on", on) }
 
@@ -949,6 +950,7 @@ object ModuleBridge {
             clockBesideDate = b.getBoolean("clockbesidedate", false),
             flipStatus = b.getBoolean("flipstatus", true),
             flipFaceLeft = b.getBoolean("flipfaceleft", true),
+            flipHingeArt = b.getBoolean("fliphingeart", false),
             forceColon = b.getBoolean("colon", false),
             depthOpen = b.getBoolean("depthopen", true),
             mediaBarGlow = b.getBoolean("seekglow", true),
