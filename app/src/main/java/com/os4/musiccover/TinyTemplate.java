@@ -142,6 +142,7 @@ final class TinyTemplate {
                     sFlipX = lens.exactCenterX() > root.getWidth() / 2f;
                     sFlipY = above;
                     Xp.setBooleanField(camera, "mIsOnIconTouchDown", true);
+                    CornerCamera.down(root, sFlipX);
                     return true;
                 } catch (Throwable t) {
                     Xp.log(Main.TAG + "tiny corner camera skipped: " + t);
@@ -166,6 +167,8 @@ final class TinyTemplate {
                                 java.lang.reflect.Field fy = field(inner, "mIconInitCenterY");
                                 fx.setFloat(inner, sDownX);
                                 fy.setFloat(inner, sDownY);
+                                // Its preview stays unseen: the 17 Pro style page is what shows.
+                                if (inner instanceof View) ((View) inner).setAlpha(0f);
                             } catch (Throwable t) {
                                 Xp.log(Main.TAG + "tiny corner camera start left as it was: " + t);
                             }
@@ -175,9 +178,33 @@ final class TinyTemplate {
                     Xp.log(Main.TAG + "tiny corner camera start left as it was: " + t);
                 }
                 float x = (Float) args[0], y = (Float) args[1];
+                CornerCamera.move(sFlipX ? sDownX - x : x - sDownX);
                 if (sFlipX) args[0] = 2f * sDownX - x;
                 if (sFlipY) args[1] = 2f * sDownY - y;
                 return chain.proceed(args);
+            });
+            Xp.hookAll(Xp.findClass("com.android.keyguard.tinyPanel.TinyKeyguardPanelViewControllerImpl$TouchHandler", cl),
+                    "onTouchEvent", chain -> {
+                Object r = chain.proceed();
+                Object e = chain.getArgs().get(0);
+                if (!sCorner || !(e instanceof android.view.MotionEvent)) return r;
+                int action = ((android.view.MotionEvent) e).getActionMasked();
+                if (action != android.view.MotionEvent.ACTION_UP && action != android.view.MotionEvent.ACTION_CANCEL) return r;
+                sCorner = false;
+                boolean open = false;
+                try {
+                    Object panel = Xp.getObjectField(chain.getThisObject(), "this$0");
+                    Object camera = Xp.getObjectField(panel, "mTinyKeyguardCameraViewController");
+                    Object anim = Xp.getObjectField(camera, "mTinyAnimCameraView");
+                    Object inner = anim == null ? null : Xp.getObjectField(anim, "mMiuiKeyguardCameraView");
+                    // The OEM's own verdict, set as its drag passed its threshold.
+                    open = action == android.view.MotionEvent.ACTION_UP && inner != null
+                            && field(inner, "mIsActive").getBoolean(inner);
+                } catch (Throwable t) {
+                    Xp.log(Main.TAG + "tiny corner camera verdict unread: " + t);
+                }
+                CornerCamera.up(open);
+                return r;
             });
         } catch (Throwable t) {
             Xp.log(Main.TAG + "tiny corner camera not hooked: " + t);
