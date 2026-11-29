@@ -608,10 +608,10 @@
     <string name="flip_title">MIX Flip 专属</string>
     <string name="flip_summary">外屏锁屏</string>
     <string name="flip_outer_section">外屏</string>
-    <string name="flip_status">状态显示在日期后</string>
-    <string name="flip_status_summary">把充电等状态显示在日期后面；播放音乐时显示在时钟下方</string>
-    <string name="flip_face_left">人脸解锁图标靠左</string>
-    <string name="flip_face_left_summary">人脸解锁图标与日期左对齐，而不是居中；播放音乐时居中显示在时钟下方</string>
+    <string name="flip_status">HMC-E 状态行</string>
+    <string name="flip_status_summary">用充电等状态代替系统电量：显示在日期后面，播放音乐时显示在时钟下方</string>
+    <string name="flip_face_left">人脸解锁图标与日期对齐</string>
+    <string name="flip_face_left_summary">图标与日期左边缘对齐，而不是居中；播放音乐时居中显示在时钟下方</string>
     <string name="flip_unsupported">仅支持小米 MIX Flip 和 MIX Flip 2</string>
 </resources>
 

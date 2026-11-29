@@ -601,10 +601,10 @@
     <string name="flip_title">MIX Flip exclusive</string>
     <string name="flip_summary">Lock screen on the outer screen</string>
     <string name="flip_outer_section">Outer screen</string>
-    <string name="flip_status">Status beside the date</string>
-    <string name="flip_status_summary">Show charging and other status after the date. While music plays, it sits under the clock</string>
-    <string name="flip_face_left">Face unlock icon on the left</string>
-    <string name="flip_face_left_summary">Line the face unlock icon up with the date instead of centring it. While music plays, it stays centred under the clock</string>
+    <string name="flip_status">HMC-E status line</string>
+    <string name="flip_status_summary">Show charging and other status in place of the system battery: after the date, or under the clock while music plays</string>
+    <string name="flip_face_left">Align the face unlock icon with the date</string>
+    <string name="flip_face_left_summary">Line the icon up with the left edge of the date instead of centring it. While music plays, it stays centred under the clock</string>
     <string name="flip_unsupported">Only on Xiaomi MIX Flip and MIX Flip 2</string>
 </resources>
 
