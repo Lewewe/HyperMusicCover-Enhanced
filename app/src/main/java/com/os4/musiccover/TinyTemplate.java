@@ -86,6 +86,7 @@ final class TinyTemplate {
             Xp.log(Main.TAG + "tiny keyguard not hooked: " + t);
         }
         hookFaceHint(cl);
+        hookBlend(cl);
     }
 
     /**
@@ -213,6 +214,7 @@ final class TinyTemplate {
     }
 
     private static final String CLS_CLASSIC = "com.miui.clock.tiny.classic.ClassicClockView";
+    private static final String CLS_BLUR = "com.miui.clock.tiny.utils.MiuiBlurUtils";
     private static final java.util.Set<View> sClassic =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private static final java.util.Set<View> sTinted =
@@ -225,13 +227,30 @@ final class TinyTemplate {
      * colouring stands.
      */
     private static boolean tint(View v) throws ReflectiveOperationException {
+        int color = tintColor(v);
+        if (color == 0) return false;
+        // Through the OEM's own setter, which the hook below brings to the same colour anyway.
+        java.lang.reflect.Method m = Xp.findClass(CLS_BLUR, v.getClass().getClassLoader()).getMethod(
+                "setMemberBlendColors", int.class, int.class, View.class, boolean.class);
+        for (String f : new String[]{"mDateWeek", "mClockTime"}) {
+            Object t = Xp.getObjectField(v, f);
+            if (t instanceof View) m.invoke(null, color, android.graphics.Color.WHITE, t, false);
+        }
+        Object battery = Xp.getObjectField(v, "mBatteryView");
+        if (battery != null) Xp.callMethod(battery, "setViewBlur", false, color, android.graphics.Color.WHITE);
+        sTinted.add(v);
+        return true;
+    }
+
+    /** The blend colour for [v]'s text with the cover behind it; 0 when the OEM's stands. */
+    private static int tintColor(View v) throws ReflectiveOperationException {
         int cover = Main.coverTint();
-        if (!covered() || cover == 0) return false;
+        if (!covered() || cover == 0) return 0;
         // Its blend is only there with the system blur on; without, the text is a plain colour.
         if (android.provider.Settings.Secure.getInt(v.getContext().getContentResolver(),
-                "background_blur_enable", 0) != 1) return false;
+                "background_blur_enable", 0) != 1) return 0;
         Object info = Xp.getObjectField(v, "mClassicClockInfo");
-        if (info == null) return false;
+        if (info == null) return 0;
         boolean turned = Integer.valueOf(2).equals(Xp.getObjectField(info, "mRotation"));
         int blend = (Integer) Xp.getObjectField(info, turned ? "blendColor180" : "blendColor0");
         if (blend == 0) blend = -1;
@@ -240,20 +259,40 @@ final class TinyTemplate {
         android.graphics.Color.colorToHSV(cover, hue);
         hsv[0] = hue[0];
         hsv[1] = hue[1];
-        int color = android.graphics.Color.HSVToColor(hsv);
-        // The light side always, as the inner clock over its dimmed cover (ClockBackdropContrast).
-        boolean dark = false;
-        java.lang.reflect.Method m = Xp.findClass("com.miui.clock.tiny.utils.MiuiBlurUtils",
-                v.getClass().getClassLoader()).getMethod("setMemberBlendColors",
-                int.class, int.class, View.class, boolean.class);
-        for (String f : new String[]{"mDateWeek", "mClockTime"}) {
-            Object t = Xp.getObjectField(v, f);
-            if (t instanceof View) m.invoke(null, color, android.graphics.Color.WHITE, t, dark);
+        return android.graphics.Color.HSVToColor(hsv);
+    }
+
+    /**
+     * Every blend the OEM sets on the outer clock's text, whatever the path (a wake re-sets it
+     * without going through setClockStyleInfo): the cover's hue and the light side, as the inner
+     * clock over its dimmed cover (ClockBackdropContrast).
+     */
+    private static void hookBlend(ClassLoader cl) {
+        try {
+            Xp.hookAll(Xp.findClass(CLS_BLUR, cl), "setMemberBlendColors", chain -> {
+                Object[] args = chain.getArgs().toArray();
+                if (args.length == 4 && args[2] instanceof View) {
+                    try {
+                        for (View p = (View) args[2]; p != null;
+                             p = p.getParent() instanceof View ? (View) p.getParent() : null) {
+                            if (!sClassic.contains(p)) continue;
+                            int color = tintColor(p);
+                            if (color != 0) {
+                                args[0] = color;
+                                args[3] = false;
+                                sTinted.add(p);
+                            }
+                            break;
+                        }
+                    } catch (Throwable t) {
+                        Xp.log(Main.TAG + "tiny clock colour left as it was: " + t);
+                    }
+                }
+                return chain.proceed(args);
+            });
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "tiny clock blend not hooked: " + t);
         }
-        Object battery = Xp.getObjectField(v, "mBatteryView");
-        if (battery != null) Xp.callMethod(battery, "setViewBlur", dark, color, android.graphics.Color.WHITE);
-        sTinted.add(v);
-        return true;
     }
 
     // ------------------------------------------------------------------ the clock row
