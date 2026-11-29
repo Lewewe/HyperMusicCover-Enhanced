@@ -220,9 +220,9 @@ final class TinyTemplate {
 
     /**
      * The inner clock's way with colour on the outer one, while the cover is behind it: the hue
-     * from the cover, and the blend's dark or light side from the cover's brightness. The OEM
-     * picks that side from the wallpaper, which the cover hides, so a light cover kept a light
-     * blend and the clock vanished into it. False when the OEM's colouring stands.
+     * from the cover and the light side of the blend, over the cover dimmed as the inner one is.
+     * The OEM picks the side from the wallpaper, which the cover hides. False when the OEM's
+     * colouring stands.
      */
     private static boolean tint(View v) throws ReflectiveOperationException {
         int cover = Main.coverTint();
@@ -241,11 +241,8 @@ final class TinyTemplate {
         hsv[0] = hue[0];
         hsv[1] = hue[1];
         int color = android.graphics.Color.HSVToColor(hsv);
-        // The cover as it shows, under the dim: black over it scales its linear light.
-        float lum = android.graphics.Color.luminance(cover)
-                * (float) Math.pow(1f - dimAlpha() / 255f, 2.2);
-        // Where black and white text stand out equally (about 0.18): above it the dark side reads.
-        boolean dark = lum > 0.2f;
+        // The light side always, as the inner clock over its dimmed cover (ClockBackdropContrast).
+        boolean dark = false;
         java.lang.reflect.Method m = Xp.findClass("com.miui.clock.tiny.utils.MiuiBlurUtils",
                 v.getClass().getClassLoader()).getMethod("setMemberBlendColors",
                 int.class, int.class, View.class, boolean.class);
