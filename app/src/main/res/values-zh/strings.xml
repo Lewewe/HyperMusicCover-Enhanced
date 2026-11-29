@@ -433,6 +433,8 @@
     <string name="hypercanvas_note">实验性功能。Spotify 加载 Canvas 时才会收集数据，可能需要先打开正在播放页面。没有可用 Canvas 的歌曲仍使用原有封面背景，最多缓存当前歌曲及前后歌曲的三个视频，仅使用 Spotify 已提供的 Canvas。关闭 HyperCanvas 后清空缓存，屏幕关闭后停止播放视频。</string>
     <string name="hypercanvas_show_in_pill">在药丸模式中显示 Canvas</string>
     <string name="hypercanvas_show_in_pill_summary">播放器收起成胶囊后继续显示 Canvas。关闭后视频会隐藏并暂停。</string>
+    <string name="hypercanvas_clock_glass">玻璃透出 Canvas</string>
+    <string name="hypercanvas_clock_glass_summary">播放 Canvas 时，时钟的玻璃效果、媒体卡片和通知模糊的是视频，而不是壁纸。仅在 TextureView 渲染器下生效。</string>
     <string name="cover_hide_player_background">使用锁屏壁纸背景</string>
     <string name="cover_hide_player_background_summary">使用锁屏壁纸代替封面模糊背景，搭配悬浮封面和歌词，并可调节壁纸暗度。暂停 HyperCanvas 并禁用其开关，若已安装，更改此选项会重启 Spotify 和系统界面。</string>
     <string name="cover_on_tap">点按显示封面</string>

@@ -140,7 +140,7 @@ internal class HyperCanvasModel(private val context: Context, private val resour
     fun push(key: String, value: Int) {
         if (stage != HyperCanvasSetup.Stage.READY) return
         val updated = Bundle(state)
-        if (key == "enabled" || key == "showInPill") updated.putBoolean(key, value != 0) else updated.putInt(key, value)
+        if (key == "enabled" || key == "showInPill" || key == "clockGlass") updated.putBoolean(key, value != 0) else updated.putInt(key, value)
         state = updated
         scope.launch { state = HyperCanvasBridge.configure(context, updated) }
     }
@@ -282,6 +282,11 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
                     summary = stringResource(R.string.hypercanvas_show_in_pill_summary),
                     checked = state.getBoolean("showInPill"), enabled = on,
                     onCheckedChange = { model.push("showInPill", if (it) 1 else 0) })
+                // The OpenGL renderer has its own surface, which the glass cannot sample.
+                SwitchPreference(title = stringResource(R.string.hypercanvas_clock_glass),
+                    summary = stringResource(R.string.hypercanvas_clock_glass_summary),
+                    checked = state.getBoolean("clockGlass"), enabled = on && state.getInt("renderer", 0) == 0,
+                    onCheckedChange = { model.push("clockGlass", if (it) 1 else 0) })
             }
         }
         item {
