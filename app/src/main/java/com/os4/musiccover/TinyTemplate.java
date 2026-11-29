@@ -56,6 +56,16 @@ final class TinyTemplate {
                 if (Boolean.TRUE.equals(chain.getArgs().get(1))) sync();
                 return r;
             });
+            // A rotation (or density change) throws the clock's views away and inflates new ones,
+            // which the row has never seen: line those up too.
+            Class<?> clock = Xp.findClass("com.miui.clock.tiny.TinyMiuiClockController", cl);
+            for (String m : new String[]{"changeRotation", "addClockView"}) {
+                Xp.hookAll(clock, m, chain -> {
+                    Object r = chain.proceed();
+                    sync();
+                    return r;
+                });
+            }
             Xp.log(Main.TAG + "tiny keyguard hooked");
         } catch (Throwable t) {
             // Every phone without an outer screen lands here.
@@ -210,6 +220,7 @@ final class TinyTemplate {
         float gap = date.getPaint().measureText(" ");
         float dateX = date.getLeft() + date.getTotalPaddingLeft();
         float shift = 0f;
+        float lead = 0f;
         if (Main.sFlipClock && clock.getTextSize() > 0f) {
             float s = date.getTextSize() / clock.getTextSize();
             clock.setPivotX(0f);
@@ -220,13 +231,22 @@ final class TinyTemplate {
             clock.setTranslationY(date.getTop() + date.getBaseline()
                     - (clock.getTop() + clock.getBaseline() * s));
             shift = clock.getPaint().measureText(clock.getText().toString()) * s + gap;
+            // Turned 180° the OEM block sits right-aligned (the date pushed in to the big clock's
+            // right edge): the row then ends where that block did instead of running off screen.
+            if (date.getLeft() > clock.getLeft()) {
+                float row = shift + date.getPaint().measureText(date.getText().toString());
+                if (Main.sFlipStatus) row += gap + DateStatus.drawOuter(null, date.getPaint(),
+                        DateStatus.outerSegments(date.getContext()), date.getHeight());
+                lead = clock.getRight() - date.getTotalPaddingRight() - dateX - row;
+                clock.setTranslationX(clock.getTranslationX() + lead);
+            }
         } else {
             clock.setScaleX(1f);
             clock.setScaleY(1f);
             clock.setTranslationX(0f);
             clock.setTranslationY(0f);
         }
-        date.setTranslationX(shift);
+        date.setTranslationX(shift + lead);
         // Down by half the date's height: the OEM's row sits right under the face icon. A fixed
         // step, because the icon's layer has its own resting translation and an entrance animation,
         // and a gap measured off either came out wrong (too wide, then wider still mid-entrance).
@@ -249,7 +269,7 @@ final class TinyTemplate {
                 float icon = Math.min(face.getHeight(), face.getWidth());
                 float faceLeft = laidOut(face)[0] + (face.getWidth() - icon) / 2f;
                 float dateLeft = laidOut(date)[0] + date.getTotalPaddingLeft();
-                tx = dateLeft - faceLeft;
+                tx = dateLeft + lead - faceLeft;
             }
             face.setTranslationX(tx);
             if (Main.sFlipFaceLeft) {
