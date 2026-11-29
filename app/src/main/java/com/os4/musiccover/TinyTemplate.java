@@ -32,6 +32,9 @@ final class TinyTemplate {
     /** The outer screen's face views this class has lined up with the date. */
     private static final java.util.Set<View> sLeftFaces =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** Face views stacked by the lenses: no room for the hint, the icon alone says it. */
+    private static final java.util.Set<View> sNoHint =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     static void install(ClassLoader cl) {
         try {
@@ -92,7 +95,8 @@ final class TinyTemplate {
                     Object face = java.lang.reflect.Modifier.isStatic(m.getModifiers())
                             ? chain.getArgs().get(0) : chain.getThisObject();
                     try {
-                        if (face instanceof View && sLeftFaces.contains(face)) keepIconStill(face);
+                        if (face instanceof View && sLeftFaces.contains(face)) keepIconStill(face, false);
+                        else if (face instanceof View && sNoHint.contains(face)) keepIconStill(face, true);
                     } catch (Throwable t) {
                         Xp.log(Main.TAG + "tiny face hint left as it was: " + t);
                     }
@@ -106,7 +110,7 @@ final class TinyTemplate {
         }
     }
 
-    private static void keepIconStill(Object face) throws ReflectiveOperationException {
+    private static void keepIconStill(Object face, boolean hide) throws ReflectiveOperationException {
         Class<?> c = face.getClass();
         while (c != null && !CLS_FACE.equals(c.getName())) c = c.getSuperclass();
         if (c == null) return;
@@ -120,7 +124,10 @@ final class TinyTemplate {
         for (android.animation.Animator a : ((android.animation.AnimatorSet) set).getChildAnimations()) {
             if (!(a instanceof android.animation.ObjectAnimator)) continue;
             android.animation.ObjectAnimator o = (android.animation.ObjectAnimator) a;
-            if (o.getTarget() == hint) {
+            if (o.getTarget() == hint && hide) {
+                o.setFloatValues(0f, 0f);
+                hint.setAlpha(0f);
+            } else if (o.getTarget() == hint) {
                 // From under the icon's right edge, fading in, instead of from the middle.
                 o.setFloatValues(-hint.getHeight() * 0.5f, 0f);
                 hint.setAlpha(0f);
@@ -217,51 +224,93 @@ final class TinyTemplate {
             }
         }
         if (clock == null || date == null || date.getWidth() == 0) return;
+        android.graphics.Rect lens = lens(layer);
+        // shortcut: turned 180 degrees the strip under the lenses is the camera button's corner, so the
+        // row stays; stack there too once that button moves.
+        boolean strip = Main.sFlipClock && lens != null && lens.top > 0 && mediaShown(layer.getRootView());
+        Boolean was = sStrip.put(layer, strip);
+        if (was != null && was != strip) startSpring();
+        clock.setPivotX(0f);
+        clock.setPivotY(0f);
+        // The OEM's battery gives way to HMC-E's own status, drawn in the date's overlay so the
+        // glass the date is drawn through is the status's too. Scaled away, not faded: the OEM
+        // animates the battery's alpha itself.
+        if (status != null) put(status, 0f, 0f, Main.sFlipStatus || strip ? 0f : 1f);
+        StatusDrawable.on(date, Main.sFlipStatus, layer, strip);
+        if (strip) stripLayout(layer, lens, clock, date, face);
+        else rowLayout(layer, clock, date, face);
+    }
+
+    /**
+     * Music on: the clock stacked in the free strip along the lenses (above them, or below them
+     * turned 180 degrees), leaving the screen's top to the media card. Face icon, the big time
+     * scaled to the strip's width, the date and, a line under it, the status, centred on the lenses.
+     */
+    private static void stripLayout(View layer, android.graphics.Rect lens, TextView clock, TextView date,
+                                    View face) {
+        float margin = 20f * layer.getResources().getDisplayMetrics().density;
+        float cx = lens.exactCenterX();
+        float y = lens.top > 0 ? margin : lens.bottom + margin;
+        if (face != null && face.getWidth() > 0) {
+            // The icon itself: the face view runs well below it, with room for the hint.
+            View iv = null;
+            try {
+                iv = (View) Xp.getObjectField(face, "mFaceIV");
+            } catch (Throwable ignored) {
+                // Laid out unlike the OEM's: the face view stands in for its icon.
+            }
+            if (iv == null || iv.getWidth() == 0) iv = face;
+            float[] at = placed(face), in = laidOut(iv), out = laidOut(face);
+            at[0] += in[0] - out[0];
+            at[1] += in[1] - out[1];
+            put(face, cx - (at[0] + iv.getWidth() / 2f), y - at[1], Float.NaN);
+            sLeftFaces.remove(face);
+            sNoHint.add(face);
+            y += iv.getHeight() + margin * 0.75f;
+        }
+        String time = clock.getText().toString();
+        float w = clock.getPaint().measureText(time);
+        float s = w <= 0f ? 1f : Math.min(1f, (lens.width() - 2f * margin) / w);
+        float[] at = placed(clock);
+        // From the digits' own top: the font's ascent leaves a gap as tall as a line under the icon.
+        android.graphics.Rect ink = new android.graphics.Rect();
+        clock.getPaint().getTextBounds(time, 0, time.length(), ink);
+        float base = y - ink.top * s;
+        put(clock, cx - w * s / 2f - (at[0] + clock.getTotalPaddingLeft() * s),
+                base - (at[1] + clock.getBaseline() * s), s);
+        base += clock.getPaint().descent() * s - date.getPaint().ascent();
+        float dw = date.getPaint().measureText(date.getText().toString());
+        at = placed(date);
+        put(date, cx - dw / 2f - (at[0] + date.getTotalPaddingLeft()), base - (at[1] + date.getBaseline()), 1f);
+    }
+
+    /** The iOS row: the time at the date's size before it on its line, the face icon above. */
+    private static void rowLayout(View layer, TextView clock, TextView date, View face) {
         float gap = date.getPaint().measureText(" ");
         float dateX = date.getLeft() + date.getTotalPaddingLeft();
         float shift = 0f;
         float lead = 0f;
+        // Down by half the date's height: the OEM's row sits right under the face icon. A fixed
+        // step, because the icon's layer has its own resting translation and an entrance animation,
+        // and a gap measured off either came out wrong (too wide, then wider still mid-entrance).
+        float drop = Main.sFlipClock ? date.getTextSize() * 0.5f : 0f;
         if (Main.sFlipClock && clock.getTextSize() > 0f) {
             float s = date.getTextSize() / clock.getTextSize();
-            clock.setPivotX(0f);
-            clock.setPivotY(0f);
-            clock.setScaleX(s);
-            clock.setScaleY(s);
-            clock.setTranslationX(dateX - (clock.getLeft() + clock.getTotalPaddingLeft() * s));
-            clock.setTranslationY(date.getTop() + date.getBaseline()
-                    - (clock.getTop() + clock.getBaseline() * s));
             shift = clock.getPaint().measureText(clock.getText().toString()) * s + gap;
-            // Turned 180° the OEM block sits right-aligned (the date pushed in to the big clock's
-            // right edge): the row then ends where that block did instead of running off screen.
+            // Turned 180 degrees the OEM block sits right-aligned (the date pushed in to the big
+            // clock's right edge): the row then ends where that block did, not off the screen.
             if (date.getLeft() > clock.getLeft()) {
                 float row = shift + date.getPaint().measureText(date.getText().toString());
                 if (Main.sFlipStatus) row += gap + DateStatus.drawOuter(null, date.getPaint(),
                         DateStatus.outerSegments(date.getContext()), date.getHeight());
                 lead = clock.getRight() - date.getTotalPaddingRight() - dateX - row;
-                clock.setTranslationX(clock.getTranslationX() + lead);
             }
+            put(clock, dateX + lead - (clock.getLeft() + clock.getTotalPaddingLeft() * s),
+                    date.getTop() + date.getBaseline() - (clock.getTop() + clock.getBaseline() * s) + drop, s);
         } else {
-            clock.setScaleX(1f);
-            clock.setScaleY(1f);
-            clock.setTranslationX(0f);
-            clock.setTranslationY(0f);
+            put(clock, 0f, 0f, 1f);
         }
-        date.setTranslationX(shift + lead);
-        // Down by half the date's height: the OEM's row sits right under the face icon. A fixed
-        // step, because the icon's layer has its own resting translation and an entrance animation,
-        // and a gap measured off either came out wrong (too wide, then wider still mid-entrance).
-        float drop = Main.sFlipClock ? date.getTextSize() * 0.5f : 0f;
-        date.setTranslationY(drop);
-        if (Main.sFlipClock) clock.setTranslationY(clock.getTranslationY() + drop);
-        // The OEM's battery gives way to HMC-E's own status, drawn in the date's overlay so the
-        // glass the date is drawn through is the status's too. Scaled away, not faded: the OEM
-        // animates the battery's alpha itself.
-        if (status != null) {
-            float k = Main.sFlipStatus ? 0f : 1f;
-            status.setScaleX(k);
-            status.setScaleY(k);
-        }
-        StatusDrawable.on(date, Main.sFlipStatus, layer);
+        put(date, shift + lead, drop, 1f);
         if (face != null && face.getWidth() > 0) {
             float tx = 0f;
             if (Main.sFlipFaceLeft) {
@@ -271,18 +320,149 @@ final class TinyTemplate {
                 float dateLeft = laidOut(date)[0] + date.getTotalPaddingLeft();
                 tx = dateLeft + lead - faceLeft;
             }
-            face.setTranslationX(tx);
+            put(face, tx, 0f, Float.NaN);
+            sNoHint.remove(face);
             if (Main.sFlipFaceLeft) {
                 sLeftFaces.add(face);
-                // Its hint now runs right of the icon, past the strip the face view was given.
-                for (android.view.ViewParent v = face.getParent(); v instanceof android.view.ViewGroup
-                        && v != layer.getRootView(); v = v.getParent()) {
-                    ((android.view.ViewGroup) v).setClipChildren(false);
-                }
+                unclip(face, layer);
             } else {
                 sLeftFaces.remove(face);
             }
         }
+    }
+
+    /**
+     * Where [v] stands in its window with its own translation left out: the strip is a place on
+     * the screen, and the OEM keeps the clock's frame moved down (97.5 px, a resting translation).
+     */
+    private static float[] placed(View v) {
+        float[] at = laidOut(v);
+        for (android.view.ViewParent p = v.getParent(); p instanceof View; p = p.getParent()) {
+            at[0] += ((View) p).getTranslationX();
+            at[1] += ((View) p).getTranslationY();
+        }
+        return at;
+    }
+
+    /** The face's hint runs beside the icon, past the strip the face view was given. */
+    private static void unclip(View face, View layer) {
+        for (android.view.ViewParent v = face.getParent(); v instanceof android.view.ViewGroup
+                && v != layer.getRootView(); v = v.getParent()) {
+            ((android.view.ViewGroup) v).setClipChildren(false);
+        }
+    }
+
+    /** The lenses' cutout in window coordinates, turned with the screen; null on other screens. */
+    private static android.graphics.Rect lens(View v) {
+        android.view.WindowInsets in = v.getRootWindowInsets();
+        android.view.DisplayCutout cut = in == null ? null : in.getDisplayCutout();
+        if (cut == null) return null;
+        View root = v.getRootView();
+        for (android.graphics.Rect r : cut.getBoundingRects()) {
+            // The outer screen's lens block is a tall slab; a punch hole is no strip to sit in.
+            if (r.width() > root.getWidth() / 4 && r.height() > root.getHeight() / 3) return r;
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ media card
+
+    private static final java.util.Set<View> sMedia =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** The outer screen's media card, bound: the clock moves aside while it shows. */
+    static void media(View card) {
+        if (sMedia.add(card)) {
+            card.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> sync());
+            card.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    sync();
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    sync();
+                }
+            });
+        }
+        sync();
+    }
+
+    private static boolean mediaShown(View root) {
+        for (View v : sMedia) {
+            if (v.isAttachedToWindow() && v.isShown() && v.getRootView() == root) return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ spring
+
+    private static final java.util.Map<View, Boolean> sStrip = new java.util.WeakHashMap<>();
+    private static final java.util.Map<View, float[]> sTarget = new java.util.WeakHashMap<>();
+    private static final java.util.Map<View, float[]> sFrom = new java.util.WeakHashMap<>();
+    private static android.animation.ValueAnimator sSpring;
+
+    /** Underdamped spring, settled (0.3%) by the end of its 650 ms. */
+    private static final android.animation.TimeInterpolator SPRING = t -> {
+        double s = t * 0.65, z = 0.72, w = 13.0, wd = w * Math.sqrt(1 - z * z);
+        return (float) (1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + z * w / wd * Math.sin(wd * s)));
+    };
+
+    /** [v]'s transform; while the clock moves between its two places, where the spring heads. */
+    private static void put(View v, float tx, float ty, float scale) {
+        float[] to = {tx, ty, scale};
+        sTarget.put(v, to);
+        if (sSpring == null || !sSpring.isRunning()) set(v, to);
+    }
+
+    private static void set(View v, float[] to) {
+        v.setTranslationX(to[0]);
+        v.setTranslationY(to[1]);
+        // NaN: a scale the OEM owns (the face icon's).
+        if (!Float.isNaN(to[2])) {
+            v.setScaleX(to[2]);
+            v.setScaleY(to[2]);
+        }
+    }
+
+    private static void startSpring() {
+        if (sSpring != null) sSpring.cancel();
+        sFrom.clear();
+        for (View v : sTarget.keySet()) {
+            sFrom.put(v, new float[]{v.getTranslationX(), v.getTranslationY(), v.getScaleX()});
+        }
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(650);
+        a.setInterpolator(SPRING);
+        a.addUpdateListener(an -> {
+            float p = (float) an.getAnimatedValue();
+            for (java.util.Map.Entry<View, float[]> e : sTarget.entrySet()) {
+                float[] from = sFrom.get(e.getKey()), to = e.getValue();
+                if (from == null) {
+                    set(e.getKey(), to);
+                    continue;
+                }
+                set(e.getKey(), new float[]{from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p,
+                        Float.isNaN(to[2]) ? Float.NaN : from[2] + (to[2] - from[2]) * p});
+            }
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            private boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator an) {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(android.animation.Animator an) {
+                if (cancelled) return;
+                for (java.util.Map.Entry<View, float[]> e : sTarget.entrySet()) set(e.getKey(), e.getValue());
+            }
+        });
+        sSpring = a;
+        a.start();
     }
 
     /**
@@ -309,7 +489,12 @@ final class TinyTemplate {
             this.date = date;
         }
 
-        static void on(TextView date, boolean want, View layer) {
+        /** Under the date, centred, instead of after it: the clock stacked by the lenses. */
+        private boolean below;
+        /** The date's own height, before a status line under it made it taller; -1 not taller. */
+        private int h = -1, tall = -1;
+
+        static void on(TextView date, boolean want, View layer, boolean below) {
             StatusDrawable d = ON.get(date);
             if (!want) {
                 if (d != null) {
@@ -333,10 +518,18 @@ final class TinyTemplate {
             // by the status. Its text starts at the left, so nothing in it moves; the next
             // layout puts the width back and this, run from that layout, widens it again.
             d.paint.set(date.getPaint());
-            float need = date.getTotalPaddingLeft() + d.paint.measureText(date.getText().toString())
-                    + d.paint.measureText(" ") + DateStatus.drawOuter(null, d.paint,
-                    DateStatus.outerSegments(date.getContext()), date.getHeight()) + 2f;
+            d.below = below;
+            // A layout puts the height back; until then a taller date is the one made so here.
+            if (date.getHeight() != d.tall) d.h = date.getHeight();
+            float text = d.paint.measureText(date.getText().toString());
+            float status = DateStatus.drawOuter(null, d.paint, DateStatus.outerSegments(date.getContext()), d.h);
+            float need = date.getTotalPaddingLeft() + (below ? Math.max(text, status)
+                    : text + d.paint.measureText(" ") + status) + 2f;
             if (date.getWidth() < need) date.setRight(date.getLeft() + (int) Math.ceil(need));
+            if (below && date.getHeight() == d.h) {
+                date.setBottom(date.getTop() + d.h + date.getLineHeight());
+                d.tall = date.getHeight();
+            }
             d.setBounds(0, 0, date.getWidth(), date.getHeight());
             d.invalidateSelf();
         }
@@ -346,12 +539,16 @@ final class TinyTemplate {
             try {
                 paint.set(date.getPaint());
                 paint.setColor(date.getCurrentTextColor());
-                float x = date.getTotalPaddingLeft() + paint.measureText(date.getText().toString())
-                        + paint.measureText(" ");
+                float text = paint.measureText(date.getText().toString());
+                java.util.List<kotlin.Pair<Integer, String>> segs = DateStatus.outerSegments(date.getContext());
                 canvas.save();
-                canvas.translate(x, 0f);
-                DateStatus.drawOuter(canvas, paint, DateStatus.outerSegments(date.getContext()),
-                        date.getHeight());
+                if (below) {
+                    float w = DateStatus.drawOuter(null, paint, segs, h);
+                    canvas.translate(date.getTotalPaddingLeft() + (text - w) / 2f, date.getLineHeight());
+                } else {
+                    canvas.translate(date.getTotalPaddingLeft() + text + paint.measureText(" "), 0f);
+                }
+                DateStatus.drawOuter(canvas, paint, segs, h);
                 canvas.restore();
             } catch (Throwable t) {
                 Xp.log(Main.TAG + "tiny status not drawn: " + t);

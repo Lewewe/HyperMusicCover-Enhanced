@@ -218,7 +218,7 @@ object MediaCardRuntime {
         }
         if (clazz.declaredMethods.any { it.name == "onRecycled" }) Xp.hookAll(clazz, "onRecycled") { chain ->
             chain.thisObject?.let { row -> states.remove(row)?.forEach { it.restore() } }
-            chain.proceed()
+            chain.proceed().also { TinyTemplate.sync() }
         }
     }
 
@@ -236,6 +236,7 @@ object MediaCardRuntime {
             }
         state.media = field(row, "mMediaData")
         state.apply()
+        (field(row, "mMediaBg") as? View)?.let { TinyTemplate.media(it) }
     }
 
     /** The outer card's views under the names [CardState] reads them by. */
