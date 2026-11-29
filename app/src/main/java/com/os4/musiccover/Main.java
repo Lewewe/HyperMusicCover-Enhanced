@@ -12125,6 +12125,7 @@ public class Main extends XposedModule {
      */
     static void recolorClock() {
         StatusBarArtwork.refresh();
+        TinyTemplate.sync();
         final View v = sContainer;
         if (v == null) return;
         v.post(new Runnable() {

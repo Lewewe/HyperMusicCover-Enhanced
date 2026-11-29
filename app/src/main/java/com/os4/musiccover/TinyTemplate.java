@@ -69,6 +69,17 @@ final class TinyTemplate {
                     return r;
                 });
             }
+            Xp.hookAll(Xp.findClass(CLS_CLASSIC, cl), "setClockStyleInfo", chain -> {
+                Object r = chain.proceed();
+                View v = (View) chain.getThisObject();
+                sClassic.add(v);
+                try {
+                    tint(v);
+                } catch (Throwable t) {
+                    Xp.log(Main.TAG + "tiny clock colour left as it was: " + t);
+                }
+                return r;
+            });
             Xp.log(Main.TAG + "tiny keyguard hooked");
         } catch (Throwable t) {
             // Every phone without an outer screen lands here.
@@ -144,6 +155,18 @@ final class TinyTemplate {
 
     static void sync() {
         boolean on = covered();
+        for (View v : sClassic.toArray(new View[0])) {
+            v.post(() -> {
+                try {
+                    if (!tint(v) && sTinted.remove(v)) {
+                        // The cover went: the OEM's own colours, from its own style info.
+                        Xp.callMethod(v, "setClockStyleInfo", Xp.getObjectField(v, "mClassicClockInfo"));
+                    }
+                } catch (Throwable t) {
+                    Xp.log(Main.TAG + "tiny clock colour left as it was: " + t);
+                }
+            });
+        }
         synchronized (sViews) {
             for (int i = sViews.size() - 1; i >= 0; i--) {
                 View v = sViews.get(i).get();
@@ -161,7 +184,8 @@ final class TinyTemplate {
                     "tiny_keyguard_templates_viewpager", "id", "com.android.systemui");
             for (android.view.ViewParent p = template.getParent(); p instanceof View; p = p.getParent()) {
                 if (((View) p).getId() == pager) {
-                    ((View) p).setBackgroundColor(0);
+                    // The inner screen's dim over the cover, at the same strength, under the clock.
+                    ((View) p).setBackgroundColor(android.graphics.Color.argb(dimAlpha(), 0, 0, 0));
                     break;
                 }
             }
@@ -180,6 +204,59 @@ final class TinyTemplate {
             // Never SystemUI's crash: a style laid out unlike the classic one is left alone.
             Xp.log(Main.TAG + "tiny clock row skipped: " + t);
         }
+    }
+
+    // ------------------------------------------------------------------ the clock colour
+
+    private static int dimAlpha() {
+        return Math.max(0, Math.min(255, Math.round(Main.sWallpaperDim * 2.55f)));
+    }
+
+    private static final String CLS_CLASSIC = "com.miui.clock.tiny.classic.ClassicClockView";
+    private static final java.util.Set<View> sClassic =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static final java.util.Set<View> sTinted =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /**
+     * The inner clock's way with colour on the outer one, while the cover is behind it: the hue
+     * from the cover, and the blend's dark or light side from the cover's brightness. The OEM
+     * picks that side from the wallpaper, which the cover hides, so a light cover kept a light
+     * blend and the clock vanished into it. False when the OEM's colouring stands.
+     */
+    private static boolean tint(View v) throws ReflectiveOperationException {
+        int cover = Main.coverTint();
+        if (!covered() || cover == 0) return false;
+        // Its blend is only there with the system blur on; without, the text is a plain colour.
+        if (android.provider.Settings.Secure.getInt(v.getContext().getContentResolver(),
+                "background_blur_enable", 0) != 1) return false;
+        Object info = Xp.getObjectField(v, "mClassicClockInfo");
+        if (info == null) return false;
+        boolean turned = Integer.valueOf(2).equals(Xp.getObjectField(info, "mRotation"));
+        int blend = (Integer) Xp.getObjectField(info, turned ? "blendColor180" : "blendColor0");
+        if (blend == 0) blend = -1;
+        float[] hsv = new float[3], hue = new float[3];
+        android.graphics.Color.colorToHSV(blend, hsv);
+        android.graphics.Color.colorToHSV(cover, hue);
+        hsv[0] = hue[0];
+        hsv[1] = hue[1];
+        int color = android.graphics.Color.HSVToColor(hsv);
+        // The cover as it shows, under the dim: black over it scales its linear light.
+        float lum = android.graphics.Color.luminance(cover)
+                * (float) Math.pow(1f - dimAlpha() / 255f, 2.2);
+        // Where black and white text stand out equally (about 0.18): above it the dark side reads.
+        boolean dark = lum > 0.2f;
+        java.lang.reflect.Method m = Xp.findClass("com.miui.clock.tiny.utils.MiuiBlurUtils",
+                v.getClass().getClassLoader()).getMethod("setMemberBlendColors",
+                int.class, int.class, View.class, boolean.class);
+        for (String f : new String[]{"mDateWeek", "mClockTime"}) {
+            Object t = Xp.getObjectField(v, f);
+            if (t instanceof View) m.invoke(null, color, android.graphics.Color.WHITE, t, dark);
+        }
+        Object battery = Xp.getObjectField(v, "mBatteryView");
+        if (battery != null) Xp.callMethod(battery, "setViewBlur", dark, color, android.graphics.Color.WHITE);
+        sTinted.add(v);
+        return true;
     }
 
     // ------------------------------------------------------------------ the clock row
