@@ -285,7 +285,7 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
                 // The OpenGL renderer has its own surface, which the glass cannot sample.
                 SwitchPreference(title = stringResource(R.string.hypercanvas_clock_glass),
                     summary = stringResource(R.string.hypercanvas_clock_glass_summary),
-                    checked = state.getBoolean("clockGlass"), enabled = on && state.getInt("renderer", 0) == 0,
+                    checked = state.getBoolean("clockGlass", true), enabled = on && state.getInt("renderer", 0) == 0,
                     onCheckedChange = { model.push("clockGlass", if (it) 1 else 0) })
             }
         }

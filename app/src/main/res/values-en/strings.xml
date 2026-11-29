@@ -425,8 +425,8 @@
     <string name="hypercanvas_note">Experimental. Canvas is picked up when Spotify loads it, so you may need to open its Now Playing page first. Tracks without a Canvas keep the normal cover background. When Spotify provides them, up to three videos around the current track are kept. Turning HyperCanvas off clears its cache. The video stops when the screen goes off.</string>
     <string name="hypercanvas_show_in_pill">Show Canvas in capsule mode</string>
     <string name="hypercanvas_show_in_pill_summary">Keep the Canvas showing when the player folds into the capsule. Turn this off and the video is hidden and paused.</string>
-    <string name="hypercanvas_clock_glass">Glass shows the Canvas</string>
-    <string name="hypercanvas_clock_glass_summary">While a Canvas plays, the clock glass, media card and notifications blur the video instead of the wallpaper. Only works with the TextureView renderer.</string>
+    <string name="hypercanvas_clock_glass">Clock glass shows the Canvas</string>
+    <string name="hypercanvas_clock_glass_summary">While a Canvas plays, the glass on the lock screen clock blurs the video instead of the wallpaper. Only works with the TextureView renderer.</string>
     <string name="cover_hide_player_background">Use wallpaper background</string>
     <string name="cover_hide_player_background_summary">Show your wallpaper behind the floating cover and lyrics instead of the blurred artwork background. Suspends HyperCanvas and disables its switch. If HyperCanvas is installed, changing this option restarts Spotify and System UI.</string>
     <string name="cover_on_tap">Cover on tap</string>
