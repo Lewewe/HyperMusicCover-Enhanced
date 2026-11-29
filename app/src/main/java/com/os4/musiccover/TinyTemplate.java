@@ -87,6 +87,54 @@ final class TinyTemplate {
         }
         hookFaceHint(cl);
         hookBlend(cl);
+        hookEdgeCamera(cl);
+    }
+
+    // ------------------------------------------------------------------ the camera
+
+    /**
+     * The camera button gone, its drag kept: a swipe in from the left edge's lower half runs the
+     * OEM's own button drag, splash preview and all, and the corner the button sat in is free.
+     * The OEM decides a drag is the camera's in onInterceptTouchEvent, from a touch down inside
+     * the button's circle (mIsOnIconTouchDown); everything after reads only that flag.
+     */
+    private static void hookEdgeCamera(ClassLoader cl) {
+        try {
+            Class<?> button = Xp.findClass("com.android.keyguard.widget.TinyCameraView", cl);
+            Xp.hookAllConstructors(button, chain -> {
+                Object r = chain.proceed();
+                View v = (View) chain.getThisObject();
+                // Off the screen rather than faded: the OEM fades it itself, and its circle, read
+                // from where it is drawn, goes along and catches no touch.
+                v.setTranslationX(-100000f);
+                v.addOnLayoutChangeListener((x, l, t, rr, b, ol, ot, or, ob) -> x.setTranslationX(-100000f));
+                return r;
+            });
+            Xp.hookAll(Xp.findClass("com.android.keyguard.tinyPanel.TinyKeyguardPanelViewControllerImpl$TouchHandler", cl),
+                    "onInterceptTouchEvent", chain -> {
+                Object r = chain.proceed();
+                Object e = chain.getArgs().get(0);
+                if (!Boolean.FALSE.equals(r) || !(e instanceof android.view.MotionEvent)) return r;
+                android.view.MotionEvent ev = (android.view.MotionEvent) e;
+                if (ev.getActionMasked() != android.view.MotionEvent.ACTION_DOWN) return r;
+                try {
+                    Object panel = Xp.getObjectField(chain.getThisObject(), "this$0");
+                    Object camera = Xp.getObjectField(panel, "mTinyKeyguardCameraViewController");
+                    View icon = (View) Xp.getObjectField(camera, "mTinyCameraIconView");
+                    View root = icon.getRootView();
+                    float edge = 32f * root.getResources().getDisplayMetrics().density;
+                    if (ev.getX() > edge || ev.getY() < root.getHeight() / 2f) return r;
+                    if (!Boolean.TRUE.equals(Xp.callMethod(panel, "isOnKeyguard$1"))) return r;
+                    Xp.setBooleanField(camera, "mIsOnIconTouchDown", true);
+                    return true;
+                } catch (Throwable t) {
+                    Xp.log(Main.TAG + "tiny edge camera skipped: " + t);
+                    return r;
+                }
+            });
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "tiny edge camera not hooked: " + t);
+        }
     }
 
     /**
@@ -338,9 +386,7 @@ final class TinyTemplate {
         }
         if (clock == null || date == null || date.getWidth() == 0) return;
         android.graphics.Rect lens = lens(layer);
-        // shortcut: turned 180 degrees the strip under the lenses is the camera button's corner, so the
-        // row stays; stack there too once that button moves.
-        boolean strip = Main.sFlipClock && lens != null && lens.top > 0 && mediaShown(layer.getRootView());
+        boolean strip = Main.sFlipClock && lens != null && mediaShown(layer.getRootView());
         Boolean was = sStrip.put(layer, strip);
         if (was != null && was != strip) startSpring();
         clock.setPivotX(0f);
