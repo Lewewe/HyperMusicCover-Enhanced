@@ -92,11 +92,17 @@ final class TinyTemplate {
 
     // ------------------------------------------------------------------ the camera
 
+    /** Where the corner swipe went down, and which way it runs: away from the lenses' corner. */
+    private static boolean sCorner, sFlipX, sFlipY;
+    private static float sDownX, sDownY;
+
     /**
-     * The camera button gone, its drag kept: a swipe in from the left edge's lower half runs the
-     * OEM's own button drag, splash preview and all, and the corner the button sat in is free.
+     * The camera button gone, its drag kept: a swipe out of the free strip beside the lenses runs
+     * the OEM's own button drag, splash preview and all, and the corner the button sat in is free.
      * The OEM decides a drag is the camera's in onInterceptTouchEvent, from a touch down inside
-     * the button's circle (mIsOnIconTouchDown); everything after reads only that flag.
+     * the button's circle (mIsOnIconTouchDown); everything after reads only that flag. Its drag
+     * counts only rightwards and upwards, from the bottom-left button: a strip on the right or at
+     * the top hands it the swipe mirrored, and the preview grows from where the finger went down.
      */
     private static void hookEdgeCamera(ClassLoader cl) {
         try {
@@ -114,27 +120,81 @@ final class TinyTemplate {
                     "onInterceptTouchEvent", chain -> {
                 Object r = chain.proceed();
                 Object e = chain.getArgs().get(0);
-                if (!Boolean.FALSE.equals(r) || !(e instanceof android.view.MotionEvent)) return r;
+                if (!(e instanceof android.view.MotionEvent)) return r;
                 android.view.MotionEvent ev = (android.view.MotionEvent) e;
                 if (ev.getActionMasked() != android.view.MotionEvent.ACTION_DOWN) return r;
+                sCorner = false;
+                if (!Boolean.FALSE.equals(r)) return r;
                 try {
                     Object panel = Xp.getObjectField(chain.getThisObject(), "this$0");
                     Object camera = Xp.getObjectField(panel, "mTinyKeyguardCameraViewController");
-                    View icon = (View) Xp.getObjectField(camera, "mTinyCameraIconView");
-                    View root = icon.getRootView();
-                    float edge = 32f * root.getResources().getDisplayMetrics().density;
-                    if (ev.getX() > edge || ev.getY() < root.getHeight() / 2f) return r;
+                    View root = ((View) Xp.getObjectField(camera, "mTinyCameraIconView")).getRootView();
+                    android.graphics.Rect lens = lens(root);
+                    if (lens == null) return r;
+                    // The strip: the lenses' width, from them to the screen's far edge.
+                    boolean above = lens.top > 0;
+                    if (ev.getX() < lens.left || ev.getX() > lens.right) return r;
+                    if (above ? ev.getY() > lens.top : ev.getY() < lens.bottom) return r;
                     if (!Boolean.TRUE.equals(Xp.callMethod(panel, "isOnKeyguard$1"))) return r;
+                    sCorner = true;
+                    sDownX = ev.getX();
+                    sDownY = ev.getY();
+                    sFlipX = lens.exactCenterX() > root.getWidth() / 2f;
+                    sFlipY = above;
                     Xp.setBooleanField(camera, "mIsOnIconTouchDown", true);
                     return true;
                 } catch (Throwable t) {
-                    Xp.log(Main.TAG + "tiny edge camera skipped: " + t);
+                    Xp.log(Main.TAG + "tiny corner camera skipped: " + t);
                     return r;
                 }
             });
+            Class<?> controller = Xp.findClass("com.android.keyguard.TinyKeyguardCameraViewController", cl);
+            Xp.hookAll(controller, "onTouchMove", chain -> {
+                if (!sCorner) return chain.proceed();
+                Object[] args = chain.getArgs().toArray();
+                if (args.length != 2 || !(args[0] instanceof Float)) return chain.proceed();
+                try {
+                    Object anim = Xp.getObjectField(chain.getThisObject(), "mTinyAnimCameraView");
+                    if (anim != null) {
+                        Object inner = Xp.getObjectField(anim, "mMiuiKeyguardCameraView");
+                        android.os.Handler h = (android.os.Handler) Xp.getObjectField(anim, "mThreadHandler");
+                        // Ahead of this move on the camera view's own thread: the preview grows
+                        // from the finger, not from the bottom-left corner the button was in.
+                        if (inner != null && h != null) h.post(() -> {
+                            try {
+                                java.lang.reflect.Field fx = field(inner, "mIconInitCenterX");
+                                java.lang.reflect.Field fy = field(inner, "mIconInitCenterY");
+                                fx.setFloat(inner, sDownX);
+                                fy.setFloat(inner, sDownY);
+                            } catch (Throwable t) {
+                                Xp.log(Main.TAG + "tiny corner camera start left as it was: " + t);
+                            }
+                        });
+                    }
+                } catch (Throwable t) {
+                    Xp.log(Main.TAG + "tiny corner camera start left as it was: " + t);
+                }
+                float x = (Float) args[0], y = (Float) args[1];
+                if (sFlipX) args[0] = 2f * sDownX - x;
+                if (sFlipY) args[1] = 2f * sDownY - y;
+                return chain.proceed(args);
+            });
         } catch (Throwable t) {
-            Xp.log(Main.TAG + "tiny edge camera not hooked: " + t);
+            Xp.log(Main.TAG + "tiny corner camera not hooked: " + t);
         }
+    }
+
+    private static java.lang.reflect.Field field(Object o, String name) throws NoSuchFieldException {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException ignored) {
+                // Declared further up.
+            }
+        }
+        throw new NoSuchFieldException(name);
     }
 
     /**
