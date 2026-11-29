@@ -4,6 +4,26 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class FlipArtworkPolicyTest {
+    @Test public void automaticLyricsOnlyBelongToTheLitFoldedCover() {
+        assertTrue(FlipArtworkPolicy.showLyrics(true, true, true, true, false));
+        assertFalse(FlipArtworkPolicy.showLyrics(false, true, true, true, false));
+        assertFalse(FlipArtworkPolicy.showLyrics(true, false, true, true, false));
+        assertFalse(FlipArtworkPolicy.showLyrics(true, true, false, true, false));
+        assertFalse(FlipArtworkPolicy.showLyrics(true, true, true, false, false));
+        assertFalse(FlipArtworkPolicy.showLyrics(true, true, true, true, true));
+    }
+
+    @Test public void lyricBandCannotStartAboveTheCreaseOrTheClock() {
+        assertEquals(1456f, FlipArtworkPolicy.lyricsTop(324f, 1456f), 0f);
+        assertEquals(1500f, FlipArtworkPolicy.lyricsTop(1500f, 1456f), 0f);
+        assertEquals(1456f, FlipArtworkPolicy.lyricsTop(Float.NaN, 1456f), 0f);
+        float[] band = new float[2];
+        assertTrue(LyricStyle.DEFAULT.writeBand(1456f, 1980f, 3.25f, 78f, band));
+        assertTrue(band[0] >= 1456f);
+        assertTrue(band[1] <= 1980f);
+        assertFalse(LyricStyle.DEFAULT.writeBand(1456f, 1500f, 3.25f, 78f, band));
+    }
+
     @Test public void halfFoldHasHysteresisAndRejectsInvalidReadings() {
         assertFalse(FlipArtworkPolicy.halfOpen(0f, false));
         assertFalse(FlipArtworkPolicy.halfOpen(180f, true));

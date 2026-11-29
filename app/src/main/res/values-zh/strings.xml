@@ -611,7 +611,7 @@
     <string name="flip_summary">内屏与外屏锁屏</string>
     <string name="flip_inner_section">内屏</string>
     <string name="flip_hinge_art">封面避开折痕</string>
-    <string name="flip_hinge_art_summary">竖屏半折叠时，将内屏锁屏大封面移到折痕上方，必要时缩小以完整显示。</string>
+    <string name="flip_hinge_art_summary">竖屏半折叠时，大封面移到折痕上方并自动在下方显示歌词，必要时缩小封面。</string>
     <string name="flip_outer_section">外屏</string>
     <string name="flip_status_summary">勿扰、充电显示在日期后，播放音乐时显示在时钟下方</string>
     <string name="flip_face_left">人脸解锁图标与日期对齐</string>

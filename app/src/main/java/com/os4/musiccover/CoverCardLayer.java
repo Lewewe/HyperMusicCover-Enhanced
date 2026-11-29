@@ -56,6 +56,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     private final CardSpring scale = new CardSpring();
     private final CardSpring fold = new CardSpring();
     private final FlipArtworkPosture posture;
+    private boolean lyricsHalf;
+    private final Runnable foldLyricsChanged = LockLyrics::foldedArtworkChanged;
     private boolean playing = sPlayingState;
     private boolean exitWithCard;
     private CoverCardStyle style = sStyle;
@@ -136,7 +138,10 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     private CoverCardLayer(Context context) {
         super(context);
         fold.snap(0f);
-        posture = new FlipArtworkPosture(context, this::start);
+        posture = new FlipArtworkPosture(context, () -> {
+            syncPosture();
+            start();
+        });
         setTag("HMCBigCoverArtwork");
         wash = new Wash(context);
         setClickable(false);
@@ -755,6 +760,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
 
     @Override protected void onDetachedFromWindow() {
         posture.listen(false);
+        Main.main().removeCallbacks(foldLyricsChanged);
+        Main.main().post(foldLyricsChanged);
         stop();
         unwatchGeometry();
         super.onDetachedFromWindow();
@@ -826,6 +833,18 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
                 && Main.islandMorphStillEligible(this)
                 && getDisplay() != null && getDisplay().getDisplayId() == 0
                 && getWidth() < getHeight());
+        boolean half = posture.halfOpen();
+        if (lyricsHalf != half) {
+            lyricsHalf = half;
+            Main.main().removeCallbacks(foldLyricsChanged);
+            // A posture update can arrive from pre-draw; attach the lyric view after traversal.
+            Main.main().post(foldLyricsChanged);
+        }
+    }
+
+    static boolean halfFolded() {
+        CoverCardLayer v = sView;
+        return v != null && Main.sFlipHingeArt && v.posture.halfOpen();
     }
 
     static CoverCardStyle.Rect foldTarget(View layer, CoverCardStyle.Rect normal,

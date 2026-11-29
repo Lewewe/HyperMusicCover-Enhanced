@@ -10,6 +10,15 @@ final class FlipArtworkPolicy {
                 : degrees >= 45f && degrees <= 135f;
     }
 
+    static boolean showLyrics(boolean halfFolded, boolean cover, boolean awake,
+                              boolean enabled, boolean notificationCompact) {
+        return halfFolded && cover && awake && enabled && !notificationCompact;
+    }
+
+    static float lyricsTop(float clockBottom, float hingeY) {
+        return Float.isFinite(clockBottom) ? Math.max(clockBottom, hingeY) : hingeY;
+    }
+
     static CoverCardStyle.Rect fit(CoverCardStyle.Rect normal, float clockBottom,
                                   float hingeY, float gap, float aspect, float progress) {
         if (normal == null || !(progress > 0f) || !Float.isFinite(hingeY)

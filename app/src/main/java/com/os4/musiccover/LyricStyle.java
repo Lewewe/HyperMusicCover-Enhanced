@@ -32,6 +32,14 @@ final class LyricStyle {
     final float sizeSp;
     final int weight;
     final float translationSizeSp;
+    private LyricStyle folded;
+
+    /** Fit the shorter split-screen band without changing the saved typography. */
+    LyricStyle folded() {
+        if (folded == null) folded = new LyricStyle(fill, pos, sideDp,
+                sizeSp * 0.8f, weight, translationSizeSp * 0.8f);
+        return folded;
+    }
 
     /** Rows of the main size the band may not shrink under. LyricView holds the same number. */
     private static final float MIN_ROWS = 2.4f;

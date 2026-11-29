@@ -7281,8 +7281,8 @@ public class Main extends XposedModule {
         // the same blink with the direction reversed. wantsAttached() rather than wantsShown()
         // because nothing is on screen yet - it answers "will the lyrics be up", which is the
         // question this state is about.
-        sLyricUp = sMcArtInLyrics && LockLyrics.wantsAttached()
-                || LockLyrics.compactWithoutLyrics();
+        sLyricUp = !LockLyrics.foldedArtwork() && (sMcArtInLyrics && LockLyrics.wantsAttached()
+                || LockLyrics.compactWithoutLyrics());
         sLyricArtP = sLyricArtTo = sLyricUp ? 1f : 0f;
         sLyricArtV = 0f;
         sLyricArtAt = 0L;
@@ -8867,11 +8867,12 @@ public class Main extends XposedModule {
         boolean fullScreenLyrics = onKeyguard && !sCardForced && sCoverMode
                 && !coverMorphCardMode() && !CanvasHostBridge.active()
                 && LockLyrics.sEnabled && LockLyrics.hasLyrics() && !LockLyrics.playerChosen();
-        float exc = stepLyricArt(!fullScreenLyrics
+        boolean foldedLyrics = onKeyguard && LockLyrics.foldedArtwork();
+        float exc = stepLyricArt(!fullScreenLyrics && !foldedLyrics
                 && (sMcArtInLyrics || LockLyrics.compactWithoutLyrics()) && sLyricUp);
         // Slide both text lines into the thumbnail's freed space as the artwork leaves.
         // Full-screen lyrics always hide it, by the same spring: switched, the title jumped there.
-        float hideP = fullScreenLyrics || sMcHideArt ? p * (1f - exc) : 0f;
+        float hideP = fullScreenLyrics || foldedLyrics || sMcHideArt ? p * (1f - exc) : 0f;
         View art = sCardArt;
         if (art != null) {
             // INVISIBLE at the far end, not GONE: the constraints around it are the card's
@@ -11386,6 +11387,7 @@ public class Main extends XposedModule {
     }
 
     static void openLyricsFromButton() {
+        if (LockLyrics.foldedArtwork()) return;
         if (sCoverMode && LockLyrics.sEnabled && LockLyrics.companionPage()) {
             LockLyrics.searchLyrics(sTrackKey, sWatched);
             applyMediaCard();
@@ -11417,6 +11419,7 @@ public class Main extends XposedModule {
     private static void onTwoFingerTap() { onTwoFingerTap(true); }
 
     private static void onTwoFingerTap(boolean morph) {
+        if (LockLyrics.foldedArtwork()) return;
         View c = sContainer;
         String no = !screenOn() ? "the screen is off"
                 : !keyguardShowing() ? "the keyguard is not showing"

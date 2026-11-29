@@ -608,11 +608,35 @@ final class LockLyrics {
     /** Whether the last settled answer - not one still loading - had lines. See hasLyrics(). */
     private static boolean sHadLyrics;
 
+    /** Temporary split presentation; it never writes the user's lyric/cover page choice. */
+    static boolean foldedArtwork() {
+        return FlipArtworkPolicy.showLyrics(CoverCardLayer.halfFolded(), Main.coverModeOn(),
+                Main.screenOnCached(), sEnabled, sNotificationCompact) && hasLyrics();
+    }
+
+    static LyricStyle displayStyle() {
+        return foldedArtwork() ? sStyle.folded() : sStyle;
+    }
+
+    static void foldedArtworkChanged() {
+        if (foldedArtwork() && sLines.isEmpty()) {
+            Cached hit = CACHE.get(sKey);
+            if (hit != null && !hit.lines.isEmpty()) {
+                sSource = hit.source;
+                setLines(hit.lines, "half-fold lyrics restored from cache");
+                translateAsync(sKey, hit.lines, sGen);
+            }
+        }
+        Main.refreshMediaCardForMorph();
+        refresh();
+    }
+
     /** Whether the view belongs in the keyguard right now. */
     static boolean wantsAttached() {
         return !Main.aodClockArtworkCompact() && !Main.aodArtworkExpanded() && !sNotificationCompact
                 && Main.coverModeOn()
-                && (!sPlayerChosen && wanted() && hasDisplayContent()
+                && (foldedArtwork() && hasLyrics()
+                    || !sPlayerChosen && wanted() && hasDisplayContent()
                     // Lyrics switched away but the cover not up: the companion, not an empty page.
                     || sEnabled && hasBpmCompanion() && compactWithoutLyricsOnEntry());
     }
@@ -834,7 +858,7 @@ final class LockLyrics {
     }
 
     static boolean wantsCompactArtwork() {
-        return wantsAttached() || compactWithoutLyrics();
+        return !foldedArtwork() && (wantsAttached() || compactWithoutLyrics());
     }
 
     static void setArtworkCompact(boolean compact) {
@@ -2000,7 +2024,7 @@ final class LockLyrics {
      * would be the lock screen writing the app's setting, which is what it no longer does.
      */
     static void toggleByTap(String key, MediaController c) {
-        if (!sEnabled) return;
+        if (!sEnabled || foldedArtwork()) return;
         sTapHidden = !sTapHidden;
         if (sTapHidden) sArtworkPage.preferCover();
         else sArtworkPage.preferCompact();
@@ -2108,7 +2132,7 @@ final class LockLyrics {
         LyricView v = sView;
         View c = Main.sContainer;
         View card = card();
-        return "enabled=" + sEnabled + " tap=" + (sTapHidden ? "hidden" : "shown")
+        return "enabled=" + sEnabled + " tap=" + (sTapHidden ? "hidden" : "shown") + " halfFold=" + foldedArtwork()
                 + " demo=" + sDemo + " key=" + sKey + " lines=" + sLines.size()
                 + " has=" + hasLyrics() + " loading=" + sLoading
                 + " bpmEnabled=" + sBpmEnabled + " bpmAllowed=" + Main.bpmPlayerAllowed(sController)
@@ -2206,7 +2230,7 @@ final class LockLyrics {
             setBlurSent(false);
             return;
         }
-        boolean on = wanted();
+        boolean on = wanted() || foldedArtwork();
         boolean want = compactWithoutLyrics()
                 || on && (!sLines.isEmpty() || (sLoading && blurWanted()));
         long cur = sBlurSent;
@@ -2253,7 +2277,7 @@ final class LockLyrics {
             });
         }
         // Found while switched away, they wait in the cache and the companion keeps the page.
-        sLines = sBpmEnabled && sTapHidden && !sDemo
+        sLines = sBpmEnabled && sTapHidden && !sDemo && !foldedArtwork()
                 ? Collections.<LyricLine>emptyList() : displayLines(lines);
         if (!sLines.isEmpty() && wanted()) sArtworkPage.preferCompact();
         // Only a settled answer: the empty set a track change puts up while it looks is not one.
