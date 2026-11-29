@@ -277,7 +277,9 @@ internal suspend fun extensionRestartHasRoot(context: Context): Boolean {
  */
 @Composable
 internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summary: String, setup: CardSetup,
-    onOpen: () -> Unit, needsScoped: Boolean? = null, animateButton: Boolean) {
+    onOpen: () -> Unit, needsScoped: Boolean? = null, animateButton: Boolean,
+    /** A status line of the extension's own under the summary, with its colour. */
+    note: Pair<String, Color>? = null) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -342,6 +344,7 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
                 Column(Modifier.weight(1f)) {
                     Text(summary, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     info.needs?.let { (pkg, appName) -> NeedsLine(pkg, appName, needsScoped) }
+                    note?.let { (text, color) -> Text(text, fontSize = 12.sp, color = color, modifier = Modifier.padding(top = 4.dp)) }
                     setup.hint?.let { Text(stringResource(it), fontSize = 12.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 4.dp)) }
                     if (setup.message.isNotEmpty()) Text(setup.message, fontSize = 12.sp, color = Color(0xFFD64545),

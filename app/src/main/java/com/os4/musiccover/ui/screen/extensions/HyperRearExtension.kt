@@ -35,6 +35,10 @@ internal val HyperRearInfo = ExtensionInfo("HyperRear", "Alpha", HyperRearReleas
 private val REAR_DEVICES = setOf("pandora", "popsicle")
 internal val rearSupported = android.os.Build.DEVICE in REAR_DEVICES
 
+private val GREEN = androidx.compose.ui.graphics.Color(0xFF388E3C)
+private val AMBER = androidx.compose.ui.graphics.Color(0xFFE0A100)
+private val RED = androidx.compose.ui.graphics.Color(0xFFD64545)
+
 /** The rear launcher is back and has loaded a new hook within this; the setup step waits for it. */
 private const val REAR_RESTART_MS = 10_000L
 
@@ -63,6 +67,19 @@ internal class HyperRearModel(private val context: Context, private val scope: C
         true, manualScope, now < verifyUntil)
 
     val canOpen get() = release.installedVersion != null && step == Step.READY
+
+    /**
+     * Its card's line on the rear screen app, as HyperCanvas's says whether Spotify is there:
+     * hooked (green), not in the scope yet (amber), or not loaded yet (red). On a phone without
+     * the rear screen, that instead.
+     */
+    val hookNote: Pair<Int, androidx.compose.ui.graphics.Color>? get() = when {
+        !rearSupported -> R.string.hyperrear_unsupported to RED
+        release.installedVersion == null || state.isEmpty -> null
+        hook == true -> R.string.hyperrear_hook_ok to GREEN
+        scopeState != null && scopeState != "ready" -> R.string.hyperrear_hook_scope to AMBER
+        else -> R.string.hyperrear_hook_waiting to RED
+    }
     val status get() = when {
         !canOpen -> ExtensionStatus.SETUP
         state.getBoolean("enabled") -> ExtensionStatus.RUNNING

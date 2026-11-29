@@ -72,7 +72,8 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
                 item {
                     ExtensionHeroCard(HyperRearInfo, rear.release, stringResource(R.string.hyperrear_list_summary),
                         rear.cardSetup, onOpen = { if (rear.canOpen) selected = HyperRearInfo.name },
-                        animateButton = isCurrent)
+                        animateButton = isCurrent,
+                        note = rear.hookNote?.let { (text, color) -> stringResource(text) to color })
                 }
                 item { SmallTitle(text = stringResource(R.string.extension_coming_soon)) }
                 item {

@@ -538,7 +538,10 @@
     <string name="hyperrear_downloading">正在下载 HyperRear…</string>
     <string name="hyperrear_title">背屏播放器</string>
     <string name="hyperrear_summary">用 HyperRear 的播放器替换背屏音乐卡片。切换时背屏会闪一下</string>
-    <string name="hyperrear_unsupported">仅支持 Xiaomi 17 Pro 和 Xiaomi 17 Pro Max</string>
+    <string name="hyperrear_unsupported">本扩展仅支持小米 17 Pro 与小米 17 Pro Max</string>
+    <string name="hyperrear_hook_ok">✓ 已挂钩背屏中心</string>
+    <string name="hyperrear_hook_scope">背屏中心尚未加入 LSPosed 作用域</string>
+    <string name="hyperrear_hook_waiting">背屏中心尚未加载 HyperRear</string>
     <string name="hyperrear_volume">音量环</string>
     <string name="hyperrear_volume_summary">调节音量时，在背屏摄像头周围显示音量环</string>
     <string name="hyperrear_progress_ring">歌词时的进度环</string>
