@@ -45,7 +45,6 @@ final class CornerCamera {
         }
         sPage.bringToFront();
         sPage.fromRight = fromRight;
-        sPage.frame = null;
         sScale = DRAG_SCALE;
         set(0f);
     }
@@ -62,9 +61,12 @@ final class CornerCamera {
         settle(open, open ? 260L : 220L);
     }
 
+    /** How long the page stays full on the way out before it folds back. */
+    private static final long EXIT_HOLD = 300L;
+
     /**
-     * The camera closed and the lock screen is back: the page, full, folds back into the lenses'
-     * side as on the 17 Pro, over the camera window's last black frame and the clock settling.
+     * The camera closed and the lock screen is back: the page, full, holds a moment, settled
+     * over the camera's going, then folds back into the lenses' side, as on the 17 Pro.
      */
     static void back() {
         if (!sOpened) return;
@@ -75,72 +77,10 @@ final class CornerCamera {
         if (sPage == null) down(root, sFromRight);
         sScale = 1f;
         set(1f);
-        // The 17 Pro's way out: from the camera's last frame, not from a black page. One snapshot
-        // of the camera's task, taken now while the task is still there (its splash provider no
-        // longer answers once the activity is gone); a slow one leaves the page black.
         final Page page = sPage;
-        final boolean[] gone = {false};
-        Runnable out = () -> {
-            if (gone[0]) return;
-            gone[0] = true;
+        page.postDelayed(() -> {
             if (sPage == page) settle(false, 380L);
-        };
-        page.postDelayed(out, 150L);
-        new Thread(() -> {
-            android.graphics.drawable.Drawable d = cameraFrame(page.getContext());
-            page.post(() -> {
-                if (d != null && !gone[0]) {
-                    page.frame = d;
-                    page.invalidate();
-                }
-                out.run();
-            });
-        }, "HMCCameraFrame").start();
-    }
-
-    /** The camera's task, looked up once it is up: gone from the running list on the way out. */
-    private static int sTask = -1;
-
-    @SuppressWarnings("deprecation")
-    private static void findTask(android.content.Context c) {
-        sTask = -1;
-        try {
-            for (android.app.ActivityManager.RunningTaskInfo t
-                    : c.getSystemService(android.app.ActivityManager.class).getRunningTasks(5)) {
-                if (t.topActivity != null && "com.android.camera".equals(t.topActivity.getPackageName())) {
-                    sTask = t.taskId;
-                    return;
-                }
-            }
-        } catch (Throwable t) {
-            Xp.log(Main.TAG + "camera task not found: " + t);
-        }
-    }
-
-    private static android.graphics.drawable.Drawable cameraFrame(android.content.Context c) {
-        try {
-            int task = sTask;
-            if (task < 0) return null;
-            Object atm = Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null);
-            Object shot = null;
-            for (java.lang.reflect.Method m : atm.getClass().getMethods()) {
-                if (!m.getName().equals("takeTaskSnapshot")) continue;
-                Class<?>[] t = m.getParameterTypes();
-                if (t.length == 2 && t[1] == boolean.class) shot = m.invoke(atm, task, false);
-                if (t.length == 1) shot = m.invoke(atm, task);
-                if (shot != null) break;
-            }
-            if (shot == null) return null;
-            android.hardware.HardwareBuffer hb = (android.hardware.HardwareBuffer) shot.getClass()
-                    .getMethod("getHardwareBuffer").invoke(shot);
-            android.graphics.ColorSpace cs = (android.graphics.ColorSpace) shot.getClass()
-                    .getMethod("getColorSpace").invoke(shot);
-            android.graphics.Bitmap bm = hb == null ? null : android.graphics.Bitmap.wrapHardwareBuffer(hb, cs);
-            return bm == null ? null : new android.graphics.drawable.BitmapDrawable(c.getResources(), bm);
-        } catch (Throwable t) {
-            Xp.log(Main.TAG + "camera frame not taken: " + t);
-            return null;
-        }
+        }, EXIT_HOLD);
     }
 
     private static void settle(boolean open, long duration) {
@@ -169,16 +109,7 @@ final class CornerCamera {
             public void onAnimationEnd(android.animation.Animator an) {
                 if (cancelled) return;
                 // Opening: left full behind the camera, for the way back (see back()).
-                if (!open) {
-                    remove();
-                } else if (sPage != null) {
-                    // Once the camera, launched a little after this, is up (see back()).
-                    final View page = sPage;
-                    sTask = -1;
-                    page.postDelayed(() -> {
-                        if (sOpened) new Thread(() -> findTask(page.getContext()), "HMCCameraTask").start();
-                    }, 1500L);
-                }
+                if (!open) remove();
             }
         });
         sSettle = a;
@@ -228,8 +159,6 @@ final class CornerCamera {
     /** The camera page: black, rounded, the shutter and the gallery at its leading edge. */
     private static final class Page extends View {
         boolean fromRight;
-        /** The camera's last frame, on the way out; black on the way in, as on the 17 Pro. */
-        android.graphics.drawable.Drawable frame;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
@@ -282,18 +211,6 @@ final class CornerCamera {
             path.reset();
             path.addRoundRect(box, radii(), android.graphics.Path.Direction.CW);
             c.drawPath(path, fill);
-            if (frame != null && frame.getIntrinsicWidth() > 0 && frame.getIntrinsicHeight() > 0) {
-                // Centre-cropped into the page, inside its corners.
-                float k = Math.max(w / frame.getIntrinsicWidth(), h / frame.getIntrinsicHeight());
-                float fw = frame.getIntrinsicWidth() * k, fh = frame.getIntrinsicHeight() * k;
-                frame.setBounds(Math.round((w - fw) / 2f), Math.round((h - fh) / 2f),
-                        Math.round((w + fw) / 2f), Math.round((h + fh) / 2f));
-                c.save();
-                c.clipPath(path);
-                frame.draw(c);
-                c.restore();
-                return;
-            }
             float margin = 16f * dp;
             // The leading edge: the one the page comes in by, away from the lenses.
             float edge = fromRight ? margin : w - margin;
