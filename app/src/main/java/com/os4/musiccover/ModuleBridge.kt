@@ -127,7 +127,6 @@ object ModuleBridge {
         val aodSmall: Boolean = true,
         /** Draw the big clock's colon on the styles that drop it. */
         val clockBesideDate: Boolean = false,
-        val flipClock: Boolean = true,
         val flipStatus: Boolean = true,
         val flipFaceLeft: Boolean = true,
         val forceColon: Boolean = false,
@@ -948,7 +947,6 @@ object ModuleBridge {
             meshBackdrop = b.getBoolean("meshbackdrop", false),
             aodSmall = b.getBoolean("aodsmall", true),
             clockBesideDate = b.getBoolean("clockbesidedate", false),
-            flipClock = b.getBoolean("flipclock", true),
             flipStatus = b.getBoolean("flipstatus", true),
             flipFaceLeft = b.getBoolean("flipfaceleft", true),
             forceColon = b.getBoolean("colon", false),

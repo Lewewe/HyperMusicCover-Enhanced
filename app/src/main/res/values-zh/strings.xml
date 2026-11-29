@@ -601,8 +601,6 @@
     <string name="flip_title">MIX Flip 专属</string>
     <string name="flip_summary">外屏锁屏</string>
     <string name="flip_outer_section">外屏</string>
-    <string name="flip_clock">时钟显示在日期旁</string>
-    <string name="flip_clock_summary">把外屏时钟缩小到日期一行（iOS 风格），给锁屏留出更多空间</string>
     <string name="flip_status">状态显示在日期后</string>
     <string name="flip_status_summary">把充电等锁屏状态显示在日期后面，而不是时钟下方</string>
     <string name="flip_face_left">人脸解锁图标靠左</string>

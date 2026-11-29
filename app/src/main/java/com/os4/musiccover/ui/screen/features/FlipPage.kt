@@ -39,16 +39,6 @@ internal fun FlipPageView(
                 SmallTitle(text = stringResource(R.string.flip_outer_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
-                        title = stringResource(R.string.flip_clock),
-                        summary = stringResource(R.string.flip_clock_summary),
-                        checked = module.flipClock,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(flipClock = it)
-                            ModuleBridge.setFlip(context, "clock", it)
-                        },
-                    )
-                    SwitchPreference(
                         title = stringResource(R.string.flip_status),
                         summary = stringResource(R.string.flip_status_summary),
                         checked = module.flipStatus,

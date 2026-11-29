@@ -75,8 +75,9 @@ final class CornerCamera {
         if (sPage == null) down(root, sFromRight);
         sScale = 1f;
         set(1f);
-        // The 17 Pro's way out: from the camera's last frame, not from a black page. The camera
-        // leaves it with its splash provider on the way out; a slow read leaves the page black.
+        // The 17 Pro's way out: from the camera's last frame, not from a black page. One snapshot
+        // of the camera's task, taken now while the task is still there (its splash provider no
+        // longer answers once the activity is gone); a slow one leaves the page black.
         final Page page = sPage;
         final boolean[] gone = {false};
         Runnable out = () -> {
@@ -84,9 +85,9 @@ final class CornerCamera {
             gone[0] = true;
             if (sPage == page) settle(false, 380L);
         };
-        page.postDelayed(out, 260L);
+        page.postDelayed(out, 150L);
         new Thread(() -> {
-            android.graphics.drawable.Drawable d = lastFrame(page.getContext());
+            android.graphics.drawable.Drawable d = cameraFrame(page.getContext());
             page.post(() -> {
                 if (d != null && !gone[0]) {
                     page.frame = d;
@@ -97,17 +98,47 @@ final class CornerCamera {
         }, "HMCCameraFrame").start();
     }
 
-    /** The camera's last frame, as its splash provider hands it over (the OEM's preview too). */
-    private static android.graphics.drawable.Drawable lastFrame(android.content.Context c) {
+    /** The camera's task, looked up once it is up: gone from the running list on the way out. */
+    private static int sTask = -1;
+
+    @SuppressWarnings("deprecation")
+    private static void findTask(android.content.Context c) {
+        sTask = -1;
         try {
-            android.os.Bundle b = c.getContentResolver().call(
-                    android.net.Uri.parse("content://com.android.camera.splashProvider"), "getCameraSplash", null, null);
-            Object uri = b == null ? null : b.get("getCameraSplash");
-            if (uri == null || String.valueOf(uri).isEmpty()) return null;
-            return android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(
-                    c.getContentResolver(), android.net.Uri.parse(String.valueOf(uri))));
+            for (android.app.ActivityManager.RunningTaskInfo t
+                    : c.getSystemService(android.app.ActivityManager.class).getRunningTasks(5)) {
+                if (t.topActivity != null && "com.android.camera".equals(t.topActivity.getPackageName())) {
+                    sTask = t.taskId;
+                    return;
+                }
+            }
         } catch (Throwable t) {
-            Xp.log(Main.TAG + "camera last frame unread: " + t);
+            Xp.log(Main.TAG + "camera task not found: " + t);
+        }
+    }
+
+    private static android.graphics.drawable.Drawable cameraFrame(android.content.Context c) {
+        try {
+            int task = sTask;
+            if (task < 0) return null;
+            Object atm = Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null);
+            Object shot = null;
+            for (java.lang.reflect.Method m : atm.getClass().getMethods()) {
+                if (!m.getName().equals("takeTaskSnapshot")) continue;
+                Class<?>[] t = m.getParameterTypes();
+                if (t.length == 2 && t[1] == boolean.class) shot = m.invoke(atm, task, false);
+                if (t.length == 1) shot = m.invoke(atm, task);
+                if (shot != null) break;
+            }
+            if (shot == null) return null;
+            android.hardware.HardwareBuffer hb = (android.hardware.HardwareBuffer) shot.getClass()
+                    .getMethod("getHardwareBuffer").invoke(shot);
+            android.graphics.ColorSpace cs = (android.graphics.ColorSpace) shot.getClass()
+                    .getMethod("getColorSpace").invoke(shot);
+            android.graphics.Bitmap bm = hb == null ? null : android.graphics.Bitmap.wrapHardwareBuffer(hb, cs);
+            return bm == null ? null : new android.graphics.drawable.BitmapDrawable(c.getResources(), bm);
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "camera frame not taken: " + t);
             return null;
         }
     }
@@ -138,7 +169,16 @@ final class CornerCamera {
             public void onAnimationEnd(android.animation.Animator an) {
                 if (cancelled) return;
                 // Opening: left full behind the camera, for the way back (see back()).
-                if (!open) remove();
+                if (!open) {
+                    remove();
+                } else if (sPage != null) {
+                    // Once the camera, launched a little after this, is up (see back()).
+                    final View page = sPage;
+                    sTask = -1;
+                    page.postDelayed(() -> {
+                        if (sOpened) new Thread(() -> findTask(page.getContext()), "HMCCameraTask").start();
+                    }, 1500L);
+                }
             }
         });
         sSettle = a;
@@ -198,8 +238,9 @@ final class CornerCamera {
 
         /**
          * The screen's own corners: the outer screen reports none in its insets, and its framework
-         * dimens give the top and the bottom their own sizes (130 and 50 px on the MIX Flip). The
-         * top pair is the screen's physical top, so turned 180 degrees the two swap.
+         * dimens give the two ends their own sizes (130 and 50 px on the MIX Flip), the inner
+         * screen's way round: upright, the outer screen's top is the 50 px end and its bottom the
+         * 130 px one; turned 180 degrees they swap back.
          */
         private float[] radii() {
             android.content.res.Resources sys = android.content.res.Resources.getSystem();
@@ -207,7 +248,7 @@ final class CornerCamera {
             if (top <= 0f) top = dimen(sys, "rounded_corner_radius");
             if (bottom <= 0f) bottom = top;
             if (top <= 0f) top = bottom = 44f * dp;
-            if (getDisplay() != null && getDisplay().getRotation() == android.view.Surface.ROTATION_180) {
+            if (getDisplay() != null && getDisplay().getRotation() != android.view.Surface.ROTATION_180) {
                 float t = top;
                 top = bottom;
                 bottom = t;
