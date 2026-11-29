@@ -10,8 +10,7 @@ import android.view.Choreographer;
  * Decides what the wallpaper process draws over the big cover's blurred backdrop: WallpaperGlow.
  *
  * With the drift on, the artwork's colour regions roam while the lock screen is lit and fade out
- * with the screen going to the AOD. With it off they stand where they used to be baked into the
- * backdrop bitmap, as they were, the AOD included.
+ * with the screen going to the AOD. With it off the same regions stand still, the AOD included.
  */
 final class CoverGlow {
     private CoverGlow() {}
@@ -51,7 +50,7 @@ final class CoverGlow {
         boolean on = base && (!drift || (Main.screenOnCached() && Main.coverCardVisible()
                 && ClockCollapse.phase() != ClockCollapse.Phase.AOD));
         if (sRegions != null && (sSpec == null || sSpecDrift != drift || sSpecMesh != mesh)) {
-            sSpec = mesh ? meshSpec() : spec(drift);
+            sSpec = mesh ? meshSpec() : spec();
             sSpecDrift = drift;
             sSpecMesh = mesh;
         }
@@ -119,17 +118,19 @@ final class CoverGlow {
         return out;
     }
 
-    private static float[] spec(boolean drift) {
+    private static float[] spec() {
         float[] out = new float[WallpaperGlow.REGIONS * WallpaperGlow.STRIDE];
         for (int i = 0; i < WallpaperGlow.REGIONS; i++) {
             float[] region = sRegions[i];
             int s = i * WallpaperGlow.STRIDE;
             int color = sColors[i % sColors.length];
-            if (drift) color = vivid(color, i);
+            // Standing still too: the old faint baked regions left a light cover's backdrop much
+            // brighter than the one people had got used to with the drift on.
+            color = vivid(color, i);
             out[s] = region[0];
             out[s + 1] = region[1];
-            out[s + 2] = drift ? region[2] * RADIUS_SCALE : region[2];
-            out[s + 3] = drift ? Math.min(0.75f, region[3] * ALPHA_SCALE) : region[3];
+            out[s + 2] = region[2] * RADIUS_SCALE;
+            out[s + 3] = Math.min(0.75f, region[3] * ALPHA_SCALE);
             out[s + 4] = Color.red(color) / 255f;
             out[s + 5] = Color.green(color) / 255f;
             out[s + 6] = Color.blue(color) / 255f;
