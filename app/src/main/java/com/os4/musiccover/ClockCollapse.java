@@ -624,11 +624,14 @@ final class ClockCollapse {
                 // AOD so the wake has a start.
                 // The plain big cover too: asleep straight from an app it used to be let go, and
                 // the doze showed the OEM's big clock over the blur (CoolApk report; filmed on the
-                // MIX Flip, 2026-11-27). sCoverRestTop is that cover's own pose; the lyrics and
-                // compact pages have none here, so they still fall back.
+                // MIX Flip, 2026-11-27). sCoverRestTop is that cover's own pose, and the lyrics
+                // page's too: let go, the doze lost the lyrics until the wake (paused, unlocked,
+                // then asleep - MIX Flip, 2026-11-30). The compact player and the companion keep
+                // the native clock, so they still fall back.
                 sAodHeld = keepInAod()
                         && (Main.aodArtworkExpanded() || CanvasHostBridge.keepsClockInAod()
-                            || Main.coverModeOn() && !LockLyrics.userWantsCompactArtwork())
+                            || Main.coverModeOn() && (!LockLyrics.userWantsCompactArtwork()
+                                || LockLyrics.wantsAttached() && !LockLyrics.companionPage()))
                         && !Float.isNaN(sCoverRestTop);
                 if (sAodHeld) {
                     sFromTop = sCoverRestTop;
