@@ -7882,20 +7882,23 @@ public class Main extends XposedModule {
         // Flying in, the card's place is under the clock as it will be, not as it is: placed under
         // the collapsing clock, a tall face held the flying cover small under it and let it grow
         // only as fast as the clock shrank - a second, slower animation after the flight.
+        float clockBottom = ClockCollapse.contentBottomFor(layer) - xy[1];
         CoverCardStyle.Rect r = entering ? null : effectiveCoverStyle().place(layer.getWidth(), layer.getHeight(),
                 layer.getResources().getDisplayMetrics().density,
-                ClockCollapse.contentBottomFor(layer) - xy[1],
+                clockBottom,
                 ClockCollapse.unzoomY(layer, mediaTop) - xy[1], aspect);
         // Start the morph even when the old native clock has not made room for the cover yet:
         // entering from the player, the full clock is still up and a tall face leaves no room,
         // so the cover's own clock pose is what the card is placed under. Asked only for
         // native-size (non-square) art, a square cover had no target and no morph at all.
         if (r == null && sScreenOn) {
+            clockBottom = ClockCollapse.compactContentBottomFor(layer, aspect) - xy[1];
             r = effectiveCoverStyle().place(layer.getWidth(), layer.getHeight(),
                     layer.getResources().getDisplayMetrics().density,
-                    ClockCollapse.compactContentBottomFor(layer, aspect) - xy[1],
+                    clockBottom,
                     ClockCollapse.unzoomY(layer, mediaTop) - xy[1], aspect);
         }
+        r = CoverCardLayer.foldTarget(layer, r, clockBottom, aspect);
         return r == null ? null : CoverMorphMotion.cardBox(xy[0] + r.x,
                 xy[1] + r.y, r.side, CoverCardLayer.renderedScale(layer),
                 aspect);
