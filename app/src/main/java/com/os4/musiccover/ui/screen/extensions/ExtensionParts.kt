@@ -279,7 +279,9 @@ internal suspend fun extensionRestartHasRoot(context: Context): Boolean {
 internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summary: String, setup: CardSetup,
     onOpen: () -> Unit, needsScoped: Boolean? = null, animateButton: Boolean,
     /** A status line of the extension's own under the summary, with its colour. */
-    note: Pair<String, Color>? = null) {
+    note: Pair<String, Color>? = null,
+    /** False on a phone the extension cannot run on: no download is offered. */
+    offerDownload: Boolean = true) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -353,7 +355,8 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
                 val colors = MiuixTheme.colorScheme
                 val quiet = colors.onSurfaceVariantSummary.copy(alpha = .16f)
                 val action = when {
-                    downloading -> downloadAction(release, releasesPage) { scope.launch { release.download(context, resources) } }
+                    downloading -> if (!offerDownload) null
+                        else downloadAction(release, releasesPage) { scope.launch { release.download(context, resources) } }
                     setup.ready == false -> {
                         val run = setup.run?.takeUnless { setup.busy }
                         CardAction(

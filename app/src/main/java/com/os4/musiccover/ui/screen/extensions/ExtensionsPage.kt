@@ -41,7 +41,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
             rear.release.refreshLocal(context)
             canvas.release.check(resources)
             standby.release.check(resources)
-            rear.release.check(resources)
+            if (rearSupported) rear.release.check(resources)
         }
     }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -73,7 +73,8 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
                     ExtensionHeroCard(HyperRearInfo, rear.release, stringResource(R.string.hyperrear_list_summary),
                         rear.cardSetup, onOpen = { if (rear.canOpen) selected = HyperRearInfo.name },
                         animateButton = isCurrent,
-                        note = rear.hookNote?.let { (text, color) -> stringResource(text) to color })
+                        note = rear.hookNote?.let { (text, color) -> stringResource(text) to color },
+                        offerDownload = rearSupported)
                 }
                 item { SmallTitle(text = stringResource(R.string.extension_coming_soon)) }
                 item {
