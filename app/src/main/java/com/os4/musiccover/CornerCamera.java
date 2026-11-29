@@ -45,6 +45,7 @@ final class CornerCamera {
         }
         sPage.bringToFront();
         sPage.fromRight = fromRight;
+        sPage.frame = null;
         sScale = DRAG_SCALE;
         set(0f);
     }
@@ -74,7 +75,41 @@ final class CornerCamera {
         if (sPage == null) down(root, sFromRight);
         sScale = 1f;
         set(1f);
-        settle(false, 380L);
+        // The 17 Pro's way out: from the camera's last frame, not from a black page. The camera
+        // leaves it with its splash provider on the way out; a slow read leaves the page black.
+        final Page page = sPage;
+        final boolean[] gone = {false};
+        Runnable out = () -> {
+            if (gone[0]) return;
+            gone[0] = true;
+            if (sPage == page) settle(false, 380L);
+        };
+        page.postDelayed(out, 260L);
+        new Thread(() -> {
+            android.graphics.drawable.Drawable d = lastFrame(page.getContext());
+            page.post(() -> {
+                if (d != null && !gone[0]) {
+                    page.frame = d;
+                    page.invalidate();
+                }
+                out.run();
+            });
+        }, "HMCCameraFrame").start();
+    }
+
+    /** The camera's last frame, as its splash provider hands it over (the OEM's preview too). */
+    private static android.graphics.drawable.Drawable lastFrame(android.content.Context c) {
+        try {
+            android.os.Bundle b = c.getContentResolver().call(
+                    android.net.Uri.parse("content://com.android.camera.splashProvider"), "getCameraSplash", null, null);
+            Object uri = b == null ? null : b.get("getCameraSplash");
+            if (uri == null || String.valueOf(uri).isEmpty()) return null;
+            return android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(
+                    c.getContentResolver(), android.net.Uri.parse(String.valueOf(uri))));
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "camera last frame unread: " + t);
+            return null;
+        }
     }
 
     private static void settle(boolean open, long duration) {
@@ -153,9 +188,39 @@ final class CornerCamera {
     /** The camera page: black, rounded, the shutter and the gallery at its leading edge. */
     private static final class Page extends View {
         boolean fromRight;
+        /** The camera's last frame, on the way out; black on the way in, as on the 17 Pro. */
+        android.graphics.drawable.Drawable frame;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
+        private final android.graphics.Path path = new android.graphics.Path();
+        private final float[] radii = new float[8];
+
+        /**
+         * The screen's own corners: the outer screen reports none in its insets, and its framework
+         * dimens give the top and the bottom their own sizes (130 and 50 px on the MIX Flip). The
+         * top pair is the screen's physical top, so turned 180 degrees the two swap.
+         */
+        private float[] radii() {
+            android.content.res.Resources sys = android.content.res.Resources.getSystem();
+            float top = dimen(sys, "rounded_corner_radius_top"), bottom = dimen(sys, "rounded_corner_radius_bottom");
+            if (top <= 0f) top = dimen(sys, "rounded_corner_radius");
+            if (bottom <= 0f) bottom = top;
+            if (top <= 0f) top = bottom = 44f * dp;
+            if (getDisplay() != null && getDisplay().getRotation() == android.view.Surface.ROTATION_180) {
+                float t = top;
+                top = bottom;
+                bottom = t;
+            }
+            for (int i = 0; i < 4; i++) radii[i] = top;
+            for (int i = 4; i < 8; i++) radii[i] = bottom;
+            return radii;
+        }
+
+        private static float dimen(android.content.res.Resources r, String name) {
+            int id = r.getIdentifier(name, "dimen", "android");
+            return id == 0 ? 0f : r.getDimension(id);
+        }
         private final float dp;
 
         Page(View root) {
@@ -173,7 +238,21 @@ final class CornerCamera {
             float w = getWidth(), h = getHeight();
             fill.setColor(0xFF000000);
             box.set(0, 0, w, h);
-            c.drawRoundRect(box, 44f * dp, 44f * dp, fill);
+            path.reset();
+            path.addRoundRect(box, radii(), android.graphics.Path.Direction.CW);
+            c.drawPath(path, fill);
+            if (frame != null && frame.getIntrinsicWidth() > 0 && frame.getIntrinsicHeight() > 0) {
+                // Centre-cropped into the page, inside its corners.
+                float k = Math.max(w / frame.getIntrinsicWidth(), h / frame.getIntrinsicHeight());
+                float fw = frame.getIntrinsicWidth() * k, fh = frame.getIntrinsicHeight() * k;
+                frame.setBounds(Math.round((w - fw) / 2f), Math.round((h - fh) / 2f),
+                        Math.round((w + fw) / 2f), Math.round((h + fh) / 2f));
+                c.save();
+                c.clipPath(path);
+                frame.draw(c);
+                c.restore();
+                return;
+            }
             float margin = 16f * dp;
             // The leading edge: the one the page comes in by, away from the lenses.
             float edge = fromRight ? margin : w - margin;

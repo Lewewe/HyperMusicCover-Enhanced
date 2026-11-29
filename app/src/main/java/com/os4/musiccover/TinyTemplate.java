@@ -88,6 +88,7 @@ final class TinyTemplate {
         hookFaceHint(cl);
         hookBlend(cl);
         hookEdgeCamera(cl);
+        hookFaceExit(cl);
     }
 
     // ------------------------------------------------------------------ the camera
@@ -217,17 +218,19 @@ final class TinyTemplate {
             });
             Xp.hookAll(Xp.findClass("com.android.keyguard.tinyPanel.TinyKeyguardPanelViewControllerImpl$TouchHandler", cl),
                     "onTouchEvent", chain -> {
-                Object r = chain.proceed();
                 Object e = chain.getArgs().get(0);
-                if (!sCorner || !(e instanceof android.view.MotionEvent)) return r;
+                if (!sCorner || !(e instanceof android.view.MotionEvent)) return chain.proceed();
                 int action = ((android.view.MotionEvent) e).getActionMasked();
-                if (action != android.view.MotionEvent.ACTION_UP && action != android.view.MotionEvent.ACTION_CANCEL) return r;
+                if (action != android.view.MotionEvent.ACTION_UP && action != android.view.MotionEvent.ACTION_CANCEL) {
+                    return chain.proceed();
+                }
                 sCorner = false;
                 boolean open = false;
+                Object camera = null, anim = null;
                 try {
                     Object panel = Xp.getObjectField(chain.getThisObject(), "this$0");
-                    Object camera = Xp.getObjectField(panel, "mTinyKeyguardCameraViewController");
-                    Object anim = Xp.getObjectField(camera, "mTinyAnimCameraView");
+                    camera = Xp.getObjectField(panel, "mTinyKeyguardCameraViewController");
+                    anim = Xp.getObjectField(camera, "mTinyAnimCameraView");
                     Object inner = anim == null ? null : Xp.getObjectField(anim, "mMiuiKeyguardCameraView");
                     // The OEM's own verdict, set as its drag passed its threshold.
                     open = action == android.view.MotionEvent.ACTION_UP && inner != null
@@ -235,7 +238,38 @@ final class TinyTemplate {
                 } catch (Throwable t) {
                     Xp.log(Main.TAG + "tiny corner camera verdict unread: " + t);
                 }
-                CornerCamera.up(open);
+                if (!open) {
+                    CornerCamera.up(false);
+                    return chain.proceed();
+                }
+                // Opening, the 17 Pro's way: the page fills and settles first, then the camera
+                // comes. The OEM's release, which starts it, is held back and handed over later.
+                Object r;
+                try {
+                    Xp.setBooleanField(camera, "mTouchDownInitial", false);
+                    r = chain.proceed();
+                } finally {
+                    try {
+                        Xp.setBooleanField(camera, "mTouchDownInitial", true);
+                    } catch (Throwable ignored) {
+                        // Read back by nothing before the next touch down sets it again.
+                    }
+                }
+                CornerCamera.up(true);
+                final Object view = anim;
+                Main.main().postDelayed(() -> {
+                    try {
+                        Class<?> lam = Xp.findClass("com.android.keyguard.MiuiTinyKeyguardCameraView$$ExternalSyntheticLambda1",
+                                view.getClass().getClassLoader());
+                        java.lang.reflect.Constructor<?> k = lam.getDeclaredConstructor(int.class);
+                        k.setAccessible(true);
+                        Object release = k.newInstance(1);
+                        field(release, "f$0").set(release, view);
+                        ((android.os.Handler) Xp.getObjectField(view, "mThreadHandler")).post((Runnable) release);
+                    } catch (Throwable t) {
+                        Xp.log(Main.TAG + "tiny corner camera release lost: " + t);
+                    }
+                }, 420L);
                 return r;
             });
         } catch (Throwable t) {
@@ -510,6 +544,10 @@ final class TinyTemplate {
         if (CornerCamera.busy() && sStrip.get(layer) != null) strip = sStrip.get(layer);
         Boolean was = sStrip.put(layer, strip);
         if (was != null && was != strip) startSpring();
+        if (face != null && sFaceStrip != strip) {
+            sFaceStrip = strip;
+            refreshFace(face);
+        }
         clock.setPivotX(0f);
         clock.setPivotY(0f);
         // The OEM's battery gives way to HMC-E's own status, drawn in the date's overlay so the
@@ -519,40 +557,56 @@ final class TinyTemplate {
         StatusDrawable.on(date, Main.sFlipStatus, layer, strip);
         if (strip) stripLayout(layer, lens, clock, date, face);
         else rowLayout(layer, clock, date, face);
+        sShift.put(layer, shift(clock, face));
+        if (sShiftWatch.put(layer, Boolean.TRUE) == null) {
+            // The OEM slides the clock's parents (up for the always-on display, down again on
+            // waking) without a new layout; the stack, placed by the lenses, holds still through it.
+            layer.getViewTreeObserver().addOnPreDrawListener(() -> {
+                Float was2 = sShift.get(layer);
+                if (Boolean.TRUE.equals(sStrip.get(layer)) && was2 != null
+                        && was2 != shift(layer.findViewById(id(layer, "clock_time")),
+                        template.getRootView().findViewById(id(layer, "miui_keyguard_face_unlock_view")))) {
+                    try {
+                        clockRow(template);
+                    } catch (Throwable e) {
+                        Xp.log(Main.TAG + "tiny clock row skipped: " + e);
+                    }
+                }
+                return true;
+            });
+        }
+    }
+
+    private static final java.util.Map<View, Float> sShift = new java.util.WeakHashMap<>();
+    private static final java.util.Map<View, Boolean> sShiftWatch = new java.util.WeakHashMap<>();
+
+    /** The parents' own translations, summed: what placed() counts in beyond the layout. */
+    private static float shift(View clock, View face) {
+        float sum = 0f;
+        for (View v : new View[]{clock, face}) {
+            if (v == null) continue;
+            float[] p = placed(v), l = laidOut(v);
+            sum += p[0] - l[0] + p[1] - l[1];
+        }
+        return sum;
     }
 
     /**
      * Music on: the clock stacked in the free strip along the lenses (above them, or below them
-     * turned 180 degrees), leaving the screen's top to the media card. Face icon, the big time
-     * scaled to the strip's width, the date and, a line under it, the status, centred on the lenses.
+     * turned 180 degrees), leaving the screen's top to the media card. The big time scaled to the
+     * strip's width, the date and, a line under it, the status, centred on the lenses, and the face
+     * icon under them all, where it fades out once the face is recognised (see fadeFace()).
      */
     private static void stripLayout(View layer, android.graphics.Rect lens, TextView clock, TextView date,
                                     View face) {
         float margin = 20f * layer.getResources().getDisplayMetrics().density;
         float cx = lens.exactCenterX();
         float y = lens.top > 0 ? margin : lens.bottom + margin;
-        if (face != null && face.getWidth() > 0) {
-            // The icon itself: the face view runs well below it, with room for the hint.
-            View iv = null;
-            try {
-                iv = (View) Xp.getObjectField(face, "mFaceIV");
-            } catch (Throwable ignored) {
-                // Laid out unlike the OEM's: the face view stands in for its icon.
-            }
-            if (iv == null || iv.getWidth() == 0) iv = face;
-            float[] at = placed(face), in = laidOut(iv), out = laidOut(face);
-            at[0] += in[0] - out[0];
-            at[1] += in[1] - out[1];
-            put(face, cx - (at[0] + iv.getWidth() / 2f), y - at[1], Float.NaN);
-            sLeftFaces.remove(face);
-            sNoHint.add(face);
-            y += iv.getHeight() + margin * 0.75f;
-        }
         String time = clock.getText().toString();
         float w = clock.getPaint().measureText(time);
         float s = w <= 0f ? 1f : Math.min(1f, (lens.width() - 2f * margin) / w);
         float[] at = placed(clock);
-        // From the digits' own top: the font's ascent leaves a gap as tall as a line under the icon.
+        // From the digits' own top: the font's ascent leaves a gap as tall as a line above them.
         android.graphics.Rect ink = new android.graphics.Rect();
         clock.getPaint().getTextBounds(time, 0, time.length(), ink);
         float base = y - ink.top * s;
@@ -562,6 +616,138 @@ final class TinyTemplate {
         float dw = date.getPaint().measureText(date.getText().toString());
         at = placed(date);
         put(date, cx - dw / 2f - (at[0] + date.getTotalPaddingLeft()), base - (at[1] + date.getBaseline()), 1f);
+        // Under the date, or under the status on the line below it.
+        y = base + date.getPaint().descent() + (Main.sFlipStatus ? date.getLineHeight() : 0) + margin * 0.75f;
+        if (face != null && face.getWidth() > 0) {
+            // The icon itself: the face view runs well below it, with room for the hint.
+            View iv = null;
+            try {
+                iv = (View) Xp.getObjectField(face, "mFaceIV");
+            } catch (Throwable ignored) {
+                // Laid out unlike the OEM's: the face view stands in for its icon.
+            }
+            if (iv == null || iv.getWidth() == 0) iv = face;
+            float[] fa = placed(face), in = laidOut(iv), out = laidOut(face);
+            fa[0] += in[0] - out[0];
+            fa[1] += in[1] - out[1];
+            put(face, cx - (fa[0] + iv.getWidth() / 2f), y - fa[1], Float.NaN);
+            sLeftFaces.remove(face);
+            sNoHint.add(face);
+            // Far below the strip its parents give it.
+            unclip(face, layer);
+        }
+    }
+
+    // ------------------------------------------------------------------ the face icon's exit
+
+    private static final java.util.Set<View> sFaded =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** The clock stacked by the lenses: the face icon shows through the scan, not only on a miss. */
+    private static boolean sFaceStrip;
+
+    /**
+     * The OEM's wake-up pop (0.6 to full size, fading in) scales the whole face view about its
+     * middle, which, the view being as wide as the screen's left part, is far from the icon moved
+     * under the clock: it flew in from there. The same pop again, about the icon.
+     */
+    private static final java.util.Set<android.view.animation.Animation> sPops =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    private static void iconPivot(View face) {
+        android.view.animation.Animation a = face.getAnimation();
+        if (!(a instanceof android.view.animation.AnimationSet) || a.hasEnded() || sPops.contains(a)) return;
+        View iv;
+        try {
+            iv = (View) Xp.getObjectField(face, "mFaceIV");
+        } catch (Throwable t) {
+            return;
+        }
+        if (iv == null || iv.getWidth() == 0) return;
+        float[] in = laidOut(iv), out = laidOut(face);
+        float px = in[0] - out[0] + iv.getWidth() / 2f, py = in[1] - out[1] + iv.getHeight() / 2f;
+        android.view.animation.AnimationSet set = new android.view.animation.AnimationSet(true);
+        set.addAnimation(new android.view.animation.AlphaAnimation(0f, 1f));
+        set.addAnimation(new android.view.animation.ScaleAnimation(0.6f, 1f, 0.6f, 1f,
+                android.view.animation.Animation.ABSOLUTE, px, android.view.animation.Animation.ABSOLUTE, py));
+        set.setDuration(a.getDuration());
+        set.setInterpolator(a.getInterpolator());
+        sPops.add(set);
+        face.startAnimation(set);
+    }
+
+    /** The OEM's own pass over the icon, which the GONE hook below then answers. */
+    private static void refreshFace(View face) {
+        try {
+            Xp.callMethod(face, "updateFaceUnlockIconStatus");
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "tiny face icon not refreshed: " + t);
+        }
+    }
+
+    /**
+     * Face recognised: under the stacked clock the icon has said what it had to, and goes, fading
+     * and blurring out after the OEM's tick has played. It comes back with the next wake.
+     */
+    private static void hookFaceExit(ClassLoader cl) {
+        try {
+            // On the outer screen the OEM keeps the icon GONE while it scans and shows it only on a
+            // miss. Stacked under the clock it shows from the start, so the fade below has something
+            // to fade; on a lock screen with face unlock on, and not once it has faded.
+            Xp.hookAll(Xp.findClass(CLS_FACE, cl), "setVisibility", chain -> {
+                View v = (View) chain.getThisObject();
+                if (sFaceStrip && (int) chain.getArgs().get(0) == View.GONE && !sFaded.contains(v)
+                        && android.provider.Settings.Secure.getInt(v.getContext().getContentResolver(),
+                        "face_unlcok_apply_for_lock", 0) == 1
+                        && (boolean) Xp.callMethod(Xp.getObjectField(v, "mUpdateMonitorInjector"), "isKeyguardShowing")) {
+                    Object r = chain.proceed(new Object[]{View.VISIBLE});
+                    iconPivot(v);
+                    return r;
+                }
+                Object r = chain.proceed();
+                // Shown by the OEM itself (a miss, or waking), with the same pop.
+                if (sNoHint.contains(v)) iconPivot(v);
+                return r;
+            });
+            Xp.hookAll(Xp.findClass(CLS_FACE + "$2", cl), "onBiometricAuthenticated", chain -> {
+                Object r = chain.proceed();
+                if (!"FACE".equals(String.valueOf(chain.getArgs().get(0)))) return r;
+                Object face = Xp.getObjectField(chain.getThisObject(), "this$0");
+                if (!(face instanceof View) || !sNoHint.contains(face)) return r;
+                View v = (View) face;
+                sFaded.add(v);
+                float blur = 16f * v.getResources().getDisplayMetrics().density;
+                android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
+                a.setStartDelay(550L);
+                a.setDuration(420L);
+                a.setInterpolator(new android.view.animation.DecelerateInterpolator());
+                a.addUpdateListener(an -> {
+                    float t = (float) an.getAnimatedValue();
+                    if (!sFaded.contains(v)) {
+                        an.cancel();
+                        return;
+                    }
+                    v.setAlpha(1f - t);
+                    float r2 = t * blur;
+                    v.setRenderEffect(r2 < 1f ? null : android.graphics.RenderEffect.createBlurEffect(
+                            r2, r2, android.graphics.Shader.TileMode.DECAL));
+                });
+                a.start();
+                return r;
+            });
+            Xp.hookAll(Xp.findClass(CLS_FACE + "$1", cl), "onStartedWakingUp", chain -> {
+                Object r = chain.proceed();
+                Object face = Xp.getObjectField(chain.getThisObject(), "this$0");
+                if (face instanceof View && sNoHint.contains(face)) iconPivot((View) face);
+                if (face instanceof View && sFaded.remove(face)) {
+                    ((View) face).setRenderEffect(null);
+                    ((View) face).setAlpha(1f);
+                    refreshFace((View) face);
+                }
+                return r;
+            });
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "tiny face exit not hooked: " + t);
+        }
     }
 
     /** The iOS row: the time at the date's size before it on its line, the face icon above. */
