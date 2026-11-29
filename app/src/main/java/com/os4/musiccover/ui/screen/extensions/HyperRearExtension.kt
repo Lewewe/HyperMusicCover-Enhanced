@@ -31,6 +31,10 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 internal val HyperRearInfo = ExtensionInfo("HyperRear", "Alpha", HyperRearRelease,
     R.drawable.ic_extension_hyperrear, R.string.hyperrear_downloading)
 
+/** Only these phones have the rear screen HyperRear is made for: the Xiaomi 17 Pro and 17 Pro Max. */
+private val REAR_DEVICES = setOf("pandora", "popsicle")
+internal val rearSupported = android.os.Build.DEVICE in REAR_DEVICES
+
 /** The rear launcher is back and has loaded a new hook within this; the setup step waits for it. */
 private const val REAR_RESTART_MS = 10_000L
 
@@ -214,7 +218,8 @@ internal fun HyperRearUpdates(model: HyperRearModel, isCurrent: Boolean) {
 @Composable
 internal fun HyperRearPage(model: HyperRearModel, isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
     val state = model.state
-    val enabled = state.getBoolean("enabled")
+    // Anywhere else every switch stays grey, the first one saying why.
+    val enabled = state.getBoolean("enabled") && rearSupported
     LaunchedEffect(model.release.installedVersion) { if (model.release.installedVersion == null) onBack() }
     PageScaffold(title = HyperRearInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
@@ -223,8 +228,8 @@ internal fun HyperRearPage(model: HyperRearModel, isBlurEnabled: Boolean, extraB
         item {
             ExtensionGroup(null) {
                 SwitchPreference(title = stringResource(R.string.hyperrear_title),
-                    summary = stringResource(R.string.hyperrear_summary),
-                    checked = enabled, onCheckedChange = { model.set("enabled", it) })
+                    summary = stringResource(if (rearSupported) R.string.hyperrear_summary else R.string.hyperrear_unsupported),
+                    checked = enabled, enabled = rearSupported, onCheckedChange = { model.set("enabled", it) })
                 SwitchPreference(title = stringResource(R.string.hyperrear_volume),
                     summary = stringResource(R.string.hyperrear_volume_summary),
                     checked = state.getBoolean("volumeRing"), enabled = enabled,
