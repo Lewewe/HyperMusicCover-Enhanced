@@ -294,6 +294,13 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
     val ready = installed != null && setup.ready == true
     val releasesPage = info.release.releasesPage.takeIf { release.githubOnly && (installed == null || release.canDownload) }
     val downloading = installed == null || release.canDownload || release.fetching || releasesPage != null
+    var notes by remember { mutableStateOf(false) }
+    val offered = release.latest?.takeIf { installed != null && release.canDownload }
+    offered?.let {
+        com.os4.musiccover.ui.screen.about.ChangelogDialog(notes, it.version, it.notesSince(installed),
+            onDismiss = { notes = false },
+            onConfirm = { notes = false; scope.launch { release.download(context, resources) } })
+    }
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         Column(Modifier.fillMaxWidth()
             .drawBehind {
@@ -338,6 +345,13 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
                             null -> InstalledChip()
                         }
                     }
+                }
+                // What the update brings: the home screen update card's pill, at the top right.
+                if (offered != null) Box(Modifier.align(Alignment.Top).clip(RoundedCornerShape(50))
+                    .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = .16f))
+                    .clickable(role = Role.Button) { notes = true }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Text(stringResource(R.string.update_notes_title), fontSize = 13.sp)
                 }
             }
             // What it does on the left, the next thing to do at the bottom right.

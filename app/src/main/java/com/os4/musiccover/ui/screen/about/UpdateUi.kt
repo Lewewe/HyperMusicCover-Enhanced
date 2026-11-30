@@ -397,17 +397,29 @@ internal fun UpdateNotesDialog(
     onConfirm: () -> Unit,
 ) {
     if (update == null) return
+    ChangelogDialog(show, update.versionName, update.notes, onDismiss, onConfirm)
+}
+
+/** [UpdateNotesDialog]'s body for any release: the extensions' cards use it too. */
+@Composable
+internal fun ChangelogDialog(
+    show: Boolean,
+    version: String,
+    notes: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
     WindowDialog(
         show = show,
         title = stringResource(R.string.update_notes_title),
-        summary = update.versionName,
+        summary = version,
         onDismissRequest = onDismiss,
     ) {
         // The documented way out of a WindowDialog from inside its own content; the buttons do
         // not need the callback threaded in to reach it.
         val dismiss = LocalDismissState.current
         Column {
-            if (update.notes.isBlank()) {
+            if (notes.isBlank()) {
                 MiuixText(
                     modifier = Modifier.padding(bottom = 8.dp),
                     text = stringResource(R.string.update_notes_empty),
@@ -417,7 +429,7 @@ internal fun UpdateNotesDialog(
             } else {
                 MarkdownContent(
                     modifier = Modifier.padding(bottom = 8.dp),
-                    content = update.notes,
+                    content = notes,
                 )
             }
             // The same row KernelSU lays out: the two buttons share the width, the confirm one

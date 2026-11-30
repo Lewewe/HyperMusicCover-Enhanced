@@ -325,10 +325,14 @@ object UpdateApi {
      * the auto-generated `**Full Changelog**` link, which reads as noise once several are shown.
      */
     private fun accumulatedNotes(releases: List<Release>): String =
-        releases.joinToString("\n\n---\n\n") { release ->
+        stackNotes(releases.map { it.versionName to it.notes })
+
+    /** (version, notes) pairs, newest first, stacked as [accumulatedNotes] does. */
+    internal fun stackNotes(releases: List<Pair<String, String>>): String =
+        releases.joinToString("\n\n---\n\n") { (version, notes) ->
             buildString {
-                append("# v").append(release.versionName).append("\n\n")
-                append(stripChangelogLink(release.notes))
+                append("# v").append(version).append("\n\n")
+                append(stripChangelogLink(notes.trim()))
             }
         }
 

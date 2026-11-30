@@ -6,7 +6,12 @@ import org.json.JSONArray
 
 /** An optional extension's GitHub releases. Prereleases count: these extensions are experimental. */
 internal open class ExtensionRelease(val PACKAGE: String, private val name: String) {
-    data class Release(val version: String, val asset: GithubAsset)
+    /** [notes]: every published version's notes, newest first, for the changelog. */
+    data class Release(val version: String, val asset: GithubAsset, val notes: List<Pair<String, String>> = emptyList()) {
+        /** What changed since [installed], in the same stacked shape as the module's own changelog. */
+        fun notesSince(installed: String?): String =
+            UpdateApi.stackNotes(notes.filter { ExtensionVersion.isNewer(it.first, installed) })
+    }
 
     /** Newest first. Not /releases/latest: that skips prereleases, and every release so far is one. */
     val releasesPage = "https://github.com/Lewewe/$name/releases"
@@ -34,6 +39,10 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
         try {
             check(connection.responseCode == 200) { "GitHub HTTP ${connection.responseCode}" }
             val releases = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+            val notes = (0 until releases.length()).map { releases.getJSONObject(it) }
+                .filterNot { it.optBoolean("draft") }
+                // A release with no notes has "body": null, which optString would turn into "null".
+                .map { it.getString("tag_name").removePrefix("v") to (if (it.isNull("body")) "" else it.optString("body")) }
             for (i in 0 until releases.length()) {
                 val release = releases.getJSONObject(i)
                 if (release.optBoolean("draft")) continue
@@ -44,7 +53,7 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
                     val url = asset.optString("browser_download_url")
                     if (assetName.matches(Regex("$name-[A-Za-z0-9._-]+\\.apk"))
                         && url.startsWith("https://github.com/Lewewe/$name/releases/download/")) {
-                        return@withContext Release(release.getString("tag_name").removePrefix("v"), GithubAsset(assetName, url))
+                        return@withContext Release(release.getString("tag_name").removePrefix("v"), GithubAsset(assetName, url), notes)
                     }
                 }
             }

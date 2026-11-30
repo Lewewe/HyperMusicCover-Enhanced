@@ -14,3 +14,10 @@ class ExtensionVersionTest {
         assertTrue(ExtensionVersion.isNewer("0.10.0-beta", "0.9.0"))
     }
 }
+class ExtensionNotesTest {
+    @Test fun changelogStacksOnlyVersionsNewerThanTheInstalledOne() {
+        val release = ExtensionRelease.Release("0.1.7-beta", GithubAsset("HyperCanvas-0.1.7-beta.apk", "u"), listOf(
+            "0.1.7-beta" to "Fix B\n\n**Full Changelog**: x", "0.1.6-beta" to "Fix A", "0.1.5-beta" to "Old"))
+        assertEquals("# v0.1.7-beta\n\nFix B\n\n---\n\n# v0.1.6-beta\n\nFix A", release.notesSince("0.1.5-beta"))
+    }
+}
