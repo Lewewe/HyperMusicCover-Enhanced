@@ -41,7 +41,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
             rear.release.refreshLocal(context)
             canvas.release.check(resources)
             standby.release.check(resources)
-            if (rearSupported) rear.release.check(resources)
+            rear.release.check(resources) // Unsupported phones too: its changelog is still readable.
         }
     }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }

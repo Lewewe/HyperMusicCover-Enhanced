@@ -295,11 +295,15 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
     val releasesPage = info.release.releasesPage.takeIf { release.githubOnly && (installed == null || release.canDownload) }
     val downloading = installed == null || release.canDownload || release.fetching || releasesPage != null
     var notes by remember { mutableStateOf(false) }
-    val offered = release.latest?.takeIf { installed != null && release.canDownload }
-    offered?.let {
-        com.os4.musiccover.ui.screen.about.ChangelogDialog(notes, it.version, it.notesSince(installed),
+    // Any published release has a changelog to read, installed or not, supported or not.
+    val latest = release.latest
+    latest?.let {
+        // An update: everything since the installed version, with Update. Otherwise the newest notes alone.
+        val update = installed != null && release.canDownload && offerDownload
+        com.os4.musiccover.ui.screen.about.ChangelogDialog(notes, it.version,
+            if (update) it.notesSince(installed) else it.latestNotes(),
             onDismiss = { notes = false },
-            onConfirm = { notes = false; scope.launch { release.download(context, resources) } })
+            onConfirm = if (!update) null else ({ notes = false; scope.launch { release.download(context, resources) } }))
     }
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         Column(Modifier.fillMaxWidth()
@@ -347,11 +351,11 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
                     }
                 }
                 // What the update brings: the home screen update card's pill, at the top right.
-                if (offered != null) Box(Modifier.align(Alignment.Top).clip(RoundedCornerShape(50))
+                if (latest != null) Box(Modifier.align(Alignment.Top).height(22.dp).clip(RoundedCornerShape(50))
                     .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = .16f))
                     .clickable(role = Role.Button) { notes = true }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    Text(stringResource(R.string.update_notes_title), fontSize = 13.sp)
+                    .padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.update_notes_title), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
             }
             // What it does on the left, the next thing to do at the bottom right.

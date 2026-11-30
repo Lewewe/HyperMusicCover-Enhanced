@@ -11,6 +11,8 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
         /** What changed since [installed], in the same stacked shape as the module's own changelog. */
         fun notesSince(installed: String?): String =
             UpdateApi.stackNotes(notes.filter { ExtensionVersion.isNewer(it.first, installed) })
+
+        fun latestNotes(): String = UpdateApi.stackNotes(notes.take(1))
     }
 
     /** Newest first. Not /releases/latest: that skips prereleases, and every release so far is one. */

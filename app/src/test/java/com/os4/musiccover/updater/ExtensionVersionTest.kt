@@ -15,6 +15,17 @@ class ExtensionVersionTest {
     }
 }
 class ExtensionNotesTest {
+    @Test fun latestNotesKeepSeparatorsInsideTheReleaseWithoutIncludingOlderReleases() {
+        val release = ExtensionRelease.Release("0.1.7-beta", GithubAsset("app.apk", "u"), listOf(
+            "0.1.7-beta" to "Fix B\n\n---\n\nMore details\n\n**Full Changelog**: x",
+            "0.1.6-beta" to "Fix A"))
+        assertEquals("# v0.1.7-beta\n\nFix B\n\n---\n\nMore details", release.latestNotes())
+    }
+
+    @Test fun absentReleaseNotesAreEmpty() {
+        assertEquals("", ExtensionRelease.Release("0.1.7-beta", GithubAsset("app.apk", "u")).latestNotes())
+    }
+
     @Test fun changelogStacksOnlyVersionsNewerThanTheInstalledOne() {
         val release = ExtensionRelease.Release("0.1.7-beta", GithubAsset("HyperCanvas-0.1.7-beta.apk", "u"), listOf(
             "0.1.7-beta" to "Fix B\n\n**Full Changelog**: x", "0.1.6-beta" to "Fix A", "0.1.5-beta" to "Old"))

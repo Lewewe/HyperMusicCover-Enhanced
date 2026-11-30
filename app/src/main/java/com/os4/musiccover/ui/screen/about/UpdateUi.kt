@@ -407,7 +407,8 @@ internal fun ChangelogDialog(
     version: String,
     notes: String,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
+    /** Null: nothing to install, the dialog only closes. */
+    onConfirm: (() -> Unit)?,
 ) {
     WindowDialog(
         show = show,
@@ -443,13 +444,15 @@ internal fun ChangelogDialog(
                     text = stringResource(R.string.update_cancel),
                     onClick = { dismiss?.invoke() },
                 )
-                Spacer(Modifier.width(20.dp))
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.update_confirm),
-                    onClick = onConfirm,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                if (onConfirm != null) {
+                    Spacer(Modifier.width(20.dp))
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.update_confirm),
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                }
             }
         }
     }
