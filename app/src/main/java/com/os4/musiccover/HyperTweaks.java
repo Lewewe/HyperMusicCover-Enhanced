@@ -141,6 +141,7 @@ final class HyperTweaks {
         coverUnlockFade(cl, Main::coverModeOn);
         TinyTemplate.install(cl);
         UnlockIsland.install(cl);
+        BatteryFill.install(cl);
     }
 
     /**

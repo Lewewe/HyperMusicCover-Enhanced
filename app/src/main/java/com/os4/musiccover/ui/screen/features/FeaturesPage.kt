@@ -285,6 +285,16 @@ internal fun TweaksPageView(
                             ModuleBridge.setLockIsland(context, it)
                         },
                     )
+                    SwitchPreference(
+                        title = stringResource(R.string.battery_fill),
+                        summary = stringResource(R.string.battery_fill_summary),
+                        checked = module.batteryFill,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(batteryFill = it)
+                            ModuleBridge.setBatteryFill(context, it)
+                        },
+                    )
                 }
                 SmallTitle(text = stringResource(R.string.fingerprint_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {

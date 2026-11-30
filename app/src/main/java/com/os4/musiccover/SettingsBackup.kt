@@ -27,6 +27,7 @@ object SettingsBackup {
     private const val KEY_CARD_TITLE_TAP = "cardTitleTap"
     private const val KEY_HIDE_FINGERPRINT = "hideFingerprint"
     private const val KEY_LOCK_ISLAND = "lockIsland"
+    private const val KEY_BATTERY_FILL = "batteryFill"
     private const val KEY_FOD_AFTER_FACE = "fingerprintAfterFace"
     private const val KEY_COVER_FLIP = "coverFlip"
     private const val KEY_GLOW_DRIFT = "glowDrift"
@@ -107,6 +108,7 @@ object SettingsBackup {
             json.put(KEY_CARD_TITLE_TAP, module.mcTitleTap)
             json.put(KEY_HIDE_FINGERPRINT, module.hideFingerprint)
             json.put(KEY_LOCK_ISLAND, module.lockIsland)
+            json.put(KEY_BATTERY_FILL, module.batteryFill)
             json.put(KEY_FOD_AFTER_FACE, module.fodAfterFace)
             json.put(KEY_COVER_FLIP, module.coverFlip)
             json.put(KEY_GLOW_DRIFT, module.glowDrift)
@@ -176,6 +178,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_LOCK_ISLAND)) {
                 ModuleBridge.setLockIsland(context, obj.getBoolean(KEY_LOCK_ISLAND))
+            }
+            if (obj.has(KEY_BATTERY_FILL)) {
+                ModuleBridge.setBatteryFill(context, obj.getBoolean(KEY_BATTERY_FILL))
             }
             if (obj.has(KEY_FOD_AFTER_FACE)) {
                 ModuleBridge.setFodAfterFace(context, obj.getBoolean(KEY_FOD_AFTER_FACE))

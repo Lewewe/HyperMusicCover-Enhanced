@@ -114,6 +114,8 @@ object ModuleBridge {
         val hideFingerprint: Boolean = false,
         /** Padlock island round the front camera. See Main.sLockIsland. */
         val lockIsland: Boolean = false,
+        /** Battery level fill without the number. See Main.sBatteryFill. */
+        val batteryFill: Boolean = false,
         /** Take the fingerprint away (touch area included) after a face unlock. See Main.sFodFace. */
         val fodAfterFace: Boolean = false,
         /** The big cover art turns over on a track change while shrunk. See Main.sCoverFlip. */
@@ -512,6 +514,9 @@ object ModuleBridge {
 
     fun setLockIsland(context: Context, on: Boolean) =
         send(context, "lockisland") { putExtra("on", on) }
+
+    fun setBatteryFill(context: Context, on: Boolean) =
+        send(context, "batteryfill") { putExtra("on", on) }
 
     fun setFodAfterFace(context: Context, on: Boolean) =
         send(context, "fodface") { putExtra("on", on) }
@@ -948,6 +953,7 @@ object ModuleBridge {
             mcTitleTap = b.getBoolean("mctap", false),
             hideFingerprint = b.getBoolean("hidefp", false),
             lockIsland = b.getBoolean("lockisland", false),
+            batteryFill = b.getBoolean("batteryfill", false),
             fodAfterFace = b.getBoolean("fodface", false),
             coverFlip = b.getBoolean("coverflip", false),
             glowDrift = b.getBoolean("glowdrift", true),
