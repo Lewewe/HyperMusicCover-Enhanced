@@ -82,6 +82,13 @@ final class UnlockIsland {
     private static boolean sPosted;
     /** The padlock has been opened in this cycle. */
     private static boolean sOpened;
+    /** A face or print unlocked this wake, maybe before the island was even up. */
+    private static boolean sAuthed;
+    private static long sShownAt;
+    /** From its views first on screen, the island is shown at least this long before it blurs out. */
+    private static final long MIN_SHOWN_MS = 1200L;
+    /** From its views first found until the padlock fades in on the growing island (17 Pro: ~4 frames at 30fps). */
+    private static final long GROW_MS = 150L;
     private static boolean sChannelReady;
     private static final Bitmap[] sFrames = new Bitmap[FRAMES];
 
@@ -194,6 +201,7 @@ final class UnlockIsland {
         for (View face : faces()) dress(face);
         if (!Main.sLockIsland) return;
         for (Padlock p : sOuter.values()) p.setOpen(0f);
+        sAuthed = false;
         int gen = ++sGeneration;
         Main.main().postDelayed(() -> {
             if (gen == sGeneration && Main.keyguardLocked()) show();
@@ -202,6 +210,7 @@ final class UnlockIsland {
 
     /** The screen is going off: gone at once, the AOD has its own picture. */
     static void sleep() {
+        sAuthed = false;
         remove();
         for (Padlock p : sOuter.values()) p.setOpen(0f);
     }
@@ -210,29 +219,44 @@ final class UnlockIsland {
     static void authenticated() {
         if (!Main.sLockIsland) return;
         for (Padlock p : sOuter.values()) p.animateOpen();
-        if (sPosted && !sOpened) {
-            Xp.log(Main.TAG + "lock island: unlocked");
-            leave();
-        }
+        sAuthed = true;
+        if (sPosted && !sOpened) leave();
     }
 
     /** The lock screen is leaving: open if not yet, hold a beat, then let the island go. */
     static void leave() {
-        Main.main().post(() -> {
-            if (!sPosted) return;
-            Xp.log(Main.TAG + "lock island: lock screen leaving, opened=" + sOpened);
-            long hold = OPEN_HOLD_MS;
-            if (!sOpened) {
-                open();
-                hold += OPEN_MS;
-            }
-            int gen = sGeneration;
-            // Should the island still be rebuilt, its new views take the open padlock too.
-            for (long at : new long[]{150L, 350L, 600L}) Main.main().postDelayed(UnlockIsland::adopt, at);
-            Main.main().postDelayed(() -> {
-                if (gen == sGeneration) fadeOut();
-            }, hold);
-        });
+        Main.main().post(UnlockIsland::openWhenShown);
+    }
+
+    /** Opens as soon as the island's views are up; the blur-out waits for the island to have been seen. */
+    private static void openWhenShown() {
+        if (!sPosted || sOpened) return;
+        // Views not found within 1.5s: open anyway with posted frames.
+        if (!adopt() && android.os.SystemClock.uptimeMillis() - sShownAt < 1500L) {
+            Main.main().postDelayed(UnlockIsland::openWhenShown, 50L);
+            return;
+        }
+        // Its views are up before the padlock fades in; it swings open as it appears, never shown shut first.
+        long grow = sShownAt + GROW_MS - android.os.SystemClock.uptimeMillis();
+        if (!sLive.isEmpty() && grow > 0) {
+            Main.main().postDelayed(UnlockIsland::openWhenShown, grow);
+            return;
+        }
+        Xp.log(Main.TAG + "lock island: unlocked, opening");
+        open();
+        int gen = sGeneration;
+        long openedAt = android.os.SystemClock.uptimeMillis();
+        // Should the island still be rebuilt, its new views take the open padlock too.
+        for (long at : new long[]{150L, 350L, 600L}) Main.main().postDelayed(UnlockIsland::adopt, at);
+        fadeWhenSeen(gen, openedAt);
+    }
+
+    private static void fadeWhenSeen(int gen, long openedAt) {
+        if (gen != sGeneration) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        long wait = Math.max(openedAt + OPEN_MS + OPEN_HOLD_MS, sShownAt + MIN_SHOWN_MS) - now;
+        if (wait > 0) Main.main().postDelayed(() -> fadeWhenSeen(gen, openedAt), wait);
+        else fadeOut();
     }
 
     // ------------------------------------------------------------------ the island
@@ -242,6 +266,8 @@ final class UnlockIsland {
         sOpened = false;
         sLive.clear();
         post(0f, 0f);
+        sShownAt = android.os.SystemClock.uptimeMillis();
+        if (sAuthed) leave();
         // Then find the padlock the island drew, to animate it in place from here on.
         for (long at : new long[]{120L, 300L, 700L, 1500L}) {
             Main.main().postDelayed(UnlockIsland::adopt, at);
@@ -345,6 +371,7 @@ final class UnlockIsland {
                 if (!name.contains("DynamicIsland")) continue;
                 ArrayList<ImageView> found = new ArrayList<>();
                 find((View) getRoot.invoke(g, name), found);
+                if (sLive.isEmpty() && !found.isEmpty()) sShownAt = android.os.SystemClock.uptimeMillis();
                 for (ImageView v : found) {
                     Padlock p = new Padlock(true);
                     p.setOpen(sOpened ? 1f : 0f);
