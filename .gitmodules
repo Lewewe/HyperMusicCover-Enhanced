@@ -1,3 +1,9 @@
 [submodule "hyper-canvas"]
 	path = hyper-canvas
 	url = https://github.com/Lewewe/HyperCanvas.git
+[submodule "hyper-immersive"]
+	path = hyper-immersive
+	url = https://github.com/Lewewe/HyperImmersive.git
+[submodule "hyper-rear"]
+	path = hyper-rear
+	url = https://github.com/Lewewe/HyperRear.git

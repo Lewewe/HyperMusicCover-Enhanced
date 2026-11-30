@@ -65,7 +65,7 @@ cd HyperMusicCover-Enhanced
 ./gradlew :app:assembleRelease :hyper-canvas:assembleRelease
 ```
 
-You'll need Android SDK 37. [HyperImmersive](https://github.com/Lewewe/HyperImmersive) and [HyperRear](https://github.com/Lewewe/HyperRear) build from their own repositories. Sign all four apps with the same key (`keystore.properties`): the module only serves extensions signed like itself.
+You'll need Android SDK 37. [HyperImmersive](https://github.com/Lewewe/HyperImmersive) and [HyperRear](https://github.com/Lewewe/HyperRear) come along as the `hyper-immersive` and `hyper-rear` submodules but are separate projects: build them from their own folders (`cd hyper-rear && ./gradlew :app:assembleRelease`). Sign all four apps with the same key (`keystore.properties`): the module only serves extensions signed like itself.
 
 ## Credits
 

@@ -65,7 +65,7 @@ cd HyperMusicCover-Enhanced
 ./gradlew :app:assembleRelease :hyper-canvas:assembleRelease
 ```
 
-需要 Android SDK 37。[HyperImmersive](https://github.com/Lewewe/HyperImmersive) 和 [HyperRear](https://github.com/Lewewe/HyperRear) 在各自的仓库里构建。四个应用要用同一个签名（`keystore.properties`），因为模块只给签名和自己一样的扩展提供数据。
+需要 Android SDK 37。[HyperImmersive](https://github.com/Lewewe/HyperImmersive) 和 [HyperRear](https://github.com/Lewewe/HyperRear) 作为 `hyper-immersive` 和 `hyper-rear` 子模块一起拉下来，但它们是独立项目，要进各自的文件夹构建（`cd hyper-rear && ./gradlew :app:assembleRelease`）。四个应用要用同一个签名（`keystore.properties`），因为模块只给签名和自己一样的扩展提供数据。
 
 ## 致谢
 
