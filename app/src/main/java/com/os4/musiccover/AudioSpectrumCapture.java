@@ -98,12 +98,18 @@ final class AudioSpectrumCapture {
         private final Listener listener;
         private final boolean visual;
         private volatile boolean closed;
+        private volatile long everyMs;
         private Lease(boolean visual, Listener listener) { this.visual = visual; this.listener = listener; }
+        /** The client only reads a frame this often; the capture slows to its fastest client. */
+        void every(long ms) {
+            synchronized (AudioSpectrumCapture.class) { everyMs = ms; retune(); }
+        }
         void release() {
             synchronized (AudioSpectrumCapture.class) {
                 if (closed) return;
                 closed = true;
                 clients.remove(this);
+                retune();
                 // The capture outlives its last client while music plays on the lit screen:
                 // registering it again re-routes media, which hitches screen recordings.
                 // checkHealth() closes it once the music stops. Meanwhile it idles: nothing is
@@ -115,6 +121,13 @@ final class AudioSpectrumCapture {
                 }
             }
         }
+    }
+
+    private static void retune() {
+        if (playback == null) return;
+        long ms = Long.MAX_VALUE;
+        for (Lease client : clients) ms = Math.min(ms, client.everyMs);
+        playback.setInterval(ms == Long.MAX_VALUE ? 0L : ms);
     }
 
     private static void shutdown() {
@@ -157,6 +170,7 @@ final class AudioSpectrumCapture {
         idleSince = 0L;
         Lease client = new Lease(visual, listener);
         clients.add(client);
+        retune();
         if (visual) AudioWaveSync.start(Main.appContext());
         return client;
     }
@@ -244,7 +258,7 @@ final class AudioSpectrumCapture {
         lastSignalEpoch = epoch; // One recovery per playback transition, not repeated retries during silence.
         InternalAudioCapture old = playback;
         playback = null; old.stop();
-        try { playback = InternalAudioCapture.start(Main.appContext(), AudioSpectrumCapture::dispatch); recoveries++; }
+        try { playback = InternalAudioCapture.start(Main.appContext(), AudioSpectrumCapture::dispatch); recoveries++; retune(); }
         catch (Throwable t) {
             Xp.w("Playback capture recovery failed: " + t);
             try { openOutputMix(); } catch (Throwable fallback) { Xp.w("Spectrum fallback failed: " + fallback); }

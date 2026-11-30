@@ -16,6 +16,8 @@ final class InternalAudioCapture {
     private volatile boolean running;
     /** Kept registered with no one to feed: the buffers are still drained, but not transformed. */
     private volatile boolean idle;
+    /** Least time between transforms: no one reading faster (AOD waves draw at 5fps). */
+    private volatile long intervalMs;
 
     private InternalAudioCapture(AudioManager manager) { this.manager = manager; }
 
@@ -66,19 +68,25 @@ final class InternalAudioCapture {
     boolean isRunning() { return running; }
     void setIdle(boolean idle) { this.idle = idle; }
     boolean isIdle() { return idle; }
+    void setInterval(long ms) { intervalMs = ms; }
 
     private void read(Listener listener) {
         short[] pcm = new short[PcmSpectrum.SIZE];
         PcmSpectrum spectrum = new PcmSpectrum();
         try {
             int filled = 0;
+            long lastMs = 0L;
             while (running) {
                 int count = record.read(pcm, filled, pcm.length - filled, AudioRecord.READ_BLOCKING);
                 if (!running || count < 0) break;
                 if (count == 0) continue;
                 filled += count;
                 if (filled == pcm.length) {
-                    if (!idle) listener.onFft(this, spectrum.transform(pcm), RATE * 1000, spectrum.power());
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (!idle && now - lastMs >= intervalMs) {
+                        lastMs = now;
+                        listener.onFft(this, spectrum.transform(pcm), RATE * 1000, spectrum.power());
+                    }
                     filled = 0;
                 }
             }

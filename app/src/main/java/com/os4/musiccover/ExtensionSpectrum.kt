@@ -97,6 +97,8 @@ object ExtensionSpectrum {
                 top = it.first; bottom = it.second
             }
             if (sink != null) {
+                // Nothing lit to draw on (screen off or AOD, rear screen off): no work, check back slowly.
+                if (!litDisplay()) { main.postDelayed(this, 1_000L); return }
                 artFromSession()
                 pushBackdrop()
                 pushLyrics()
@@ -114,10 +116,16 @@ object ExtensionSpectrum {
         sink = b
         // Audio visualization off in HMC-E: no capture for the extension either. Told once per
         // repeat, so it hides its bars; turned back on, the next repeat starts the capture.
-        if (!MediaCardRuntime.visualizerOn()) {
+        // The extension keeps asking with every display off too; the capture costs a few percent
+        // of a core and its frames go nowhere, so it waits for a repeat while a screen is lit.
+        val lit = litDisplay()
+        if (!MediaCardRuntime.visualizerOn() || !lit) {
             java.util.Arrays.fill(levels, 0f)
-            push()
-            if (lease != null) worker.post { lease?.release(); lease = null; spectrum.reset() }
+            if (lit) push()
+            if (lease != null) {
+                if (!lit) Xp.log(TAG + "paused, no display lit")
+                worker.post { lease?.release(); lease = null; spectrum.reset() }
+            }
             return
         }
         if (lease != null) return
@@ -274,6 +282,12 @@ object ExtensionSpectrum {
             p.recycle()
         }
     }
+
+    /** A display fully on, not dozing: the main screen, or the rear one the HyperRear card shows on. */
+    private fun litDisplay(): Boolean = runCatching {
+        val dm = Main.sAppCtx.getSystemService(android.hardware.display.DisplayManager::class.java)
+        dm.displays.any { it.state == android.view.Display.STATE_ON }
+    }.getOrDefault(true)
 
     @JvmStatic
     fun describe(): String = "extSpectrum sink=${sink != null} lease=${lease != null} frames=$frames"

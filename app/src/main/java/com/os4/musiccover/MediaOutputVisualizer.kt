@@ -90,6 +90,7 @@ internal object MediaOutputVisualizer {
                 override fun onReceive(context: Context, intent: Intent) {
                     awake = intent.action != Intent.ACTION_SCREEN_OFF
                     aod = !awake && Main.fullAodOn()
+                    lease?.every(if (aod) 200L else 0L)
                     settleUntil = SystemClock.uptimeMillis() + 2500L
                     main.removeCallbacks(watch); watching = false
                     refresh(); scheduleWatch()
@@ -138,6 +139,7 @@ internal object MediaOutputVisualizer {
                 main.post deliver@{
                     if (generation != token) { worker.post { created.release() }; return@deliver }
                     pending = false; lease = created
+                    created.every(if (aod) 200L else 0L)
                     lastSample = samples; lastSampleAt = SystemClock.uptimeMillis()
                     refresh(); scheduleFrame()
                 }
