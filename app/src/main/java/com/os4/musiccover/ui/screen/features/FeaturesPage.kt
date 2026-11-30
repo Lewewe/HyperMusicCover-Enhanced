@@ -275,6 +275,16 @@ internal fun TweaksPageView(
                             )
                         }
                     }
+                    SwitchPreference(
+                        title = stringResource(R.string.lock_island),
+                        summary = stringResource(R.string.lock_island_summary),
+                        checked = module.lockIsland,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(lockIsland = it)
+                            ModuleBridge.setLockIsland(context, it)
+                        },
+                    )
                 }
                 SmallTitle(text = stringResource(R.string.fingerprint_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {

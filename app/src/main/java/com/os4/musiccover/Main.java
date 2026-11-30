@@ -592,6 +592,8 @@ public class Main extends XposedModule {
      * would read as a glitch rather than as a setting.
      */
     private static volatile boolean sHideFp;
+    /** The lock island: a pill round the front camera with a padlock that opens on unlock. */
+    static volatile boolean sLockIsland;
     /**
      * Take the print away, touch window and all, once a face has unlocked and HyperOS keeps the
      * lock screen up for a swipe - the way ColorOS does it. Its spot then takes touches like the
@@ -940,6 +942,7 @@ public class Main extends XposedModule {
         try {
             Xp.hookAll(owner, method, chain -> {
                 LockLyrics.lockScreenLeaving(tag);
+                UnlockIsland.leave();
                 main().post(kickLyrics);
                 main().postDelayed(kickLyrics, 160L);
                 return chain.proceed();
@@ -1211,6 +1214,7 @@ public class Main extends XposedModule {
             Class<?> ks = Xp.findClass("com.android.systemui.keyguard.KeyguardService$2", cl);
             Xp.hookAll(ks, "onStartedGoingToSleep", chain -> {
                 main().post(() -> MiniPlayerRuntime.prepareForSleep());
+                main().post(UnlockIsland::sleep);
                 Object result = chain.proceed();
                 main().post(new Runnable() {
                     @Override
@@ -1242,6 +1246,7 @@ public class Main extends XposedModule {
                     "startKeyguardExitAnimationByInteractiveOrFullAODUnlockAnimation", "inj");
             Xp.hookAll(ks, "onStartedWakingUp", chain -> {
                 ClockCollapse.noteWaking();
+                main().post(UnlockIsland::wake);
                 main().post(new Runnable() {
                     @Override
                     public void run() {
@@ -2115,6 +2120,7 @@ public class Main extends XposedModule {
                     + "\nhideplayerbackground=" + (sHidePlayerBackground ? 1 : 0)
                     + "\ncoverontap=" + (sCoverOnTap ? 1 : 0)
                     + "\nhidefp=" + (sHideFp ? 1 : 0)
+                    + "\nlockisland=" + (sLockIsland ? 1 : 0)
                     + "\nfodface=" + (sFodFace ? 1 : 0)
                     + "\ncoverflip=" + (sCoverFlip ? 1 : 0)
                     + "\nglowdrift=" + (sGlowDrift ? 1 : 0)
@@ -2283,6 +2289,7 @@ public class Main extends XposedModule {
                         else if ("hideplayerbackground".equals(k)) sHidePlayerBackground = "1".equals(v);
                         else if ("coverontap".equals(k)) sCoverOnTap = "1".equals(v);
                         else if ("hidefp".equals(k)) sHideFp = "1".equals(v);
+                        else if ("lockisland".equals(k)) sLockIsland = "1".equals(v);
                         else if ("fodface".equals(k)) sFodFace = "1".equals(v);
                         else if ("coverflip".equals(k)) sCoverFlip = "1".equals(v);
                         else if ("glowdrift".equals(k)) sGlowDrift = "1".equals(v);
@@ -3072,6 +3079,11 @@ public class Main extends XposedModule {
                         saveState();
                         Xp.log(TAG + "hide fingerprint " + (sHideFp ? "on" : "off"));
                         applyHideFp();
+                    } else if ("lockisland".equals(op)) {
+                        sLockIsland = i.getBooleanExtra("on", !sLockIsland);
+                        saveState();
+                        Xp.log(TAG + "lock island " + (sLockIsland ? "on" : "off"));
+                        UnlockIsland.apply();
                     } else if ("fodface".equals(op)) {
                         sFodFace = i.getBooleanExtra("on", !sFodFace);
                         saveState();
@@ -3337,6 +3349,7 @@ public class Main extends XposedModule {
                         out.putInt("fsmode2", sFadeMode);
                         out.putBoolean("vcfade", sVideoFade);
                         out.putBoolean("hidefp", sHideFp);
+                        out.putBoolean("lockisland", sLockIsland);
                         out.putBoolean("fodface", sFodFace);
                         out.putBoolean("coverflip", sCoverFlip);
                         out.putBoolean("glowdrift", sGlowDrift);
@@ -3631,6 +3644,8 @@ public class Main extends XposedModule {
                 }
                 CoverBackdrop.refreshVisibility();
                 if (Intent.ACTION_USER_PRESENT.equals(a)) {
+                    // The exit hooks do not fire on a face unlock here (MIX Flip, 2026-11-30).
+                    UnlockIsland.leave();
                     CoverMorphLayer.cancel();
                     CoverCardLayer.hideNow();
                 }

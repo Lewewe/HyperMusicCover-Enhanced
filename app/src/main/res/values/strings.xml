@@ -188,6 +188,8 @@
     <string name="lyrics_offline_cache_summary">Keeps lyrics and online translations on this device, which helps on a slow or patchy connection. Better lyrics replace the cached ones when they turn up. Turning this off clears the cache.</string>
     <string name="lyrics_close_without_lyrics">Close cover when lyrics are unavailable</string>
     <string name="lyrics_close_without_lyrics_summary">For tracks without lyrics, tapping the cover closes the big cover instead.</string>
+    <string name="lock_island">Lock island</string>
+    <string name="lock_island_summary">A black pill around the front camera holds a padlock on the lock screen, and the padlock opens when face unlock succeeds. It takes the place of the face unlock icon. On the outer screen of the MIX Flip, the padlock alone replaces the icon.</string>
     <string name="hide_fingerprint">Hide lock screen fingerprint icon</string>
     <string name="fod_after_face">Remove fingerprint after face unlock</string>
     <string name="fod_after_face_summary">When your face is recognised and you stay on the lock screen, the fingerprint area goes away so you can touch there like anywhere else, and the notifications move down. Swipe up to unlock. Face unlock must be set to stay on the lock screen</string>

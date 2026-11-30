@@ -140,6 +140,7 @@ final class HyperTweaks {
         mediaBarGlow(cl, () -> sBarGlow);
         coverUnlockFade(cl, Main::coverModeOn);
         TinyTemplate.install(cl);
+        UnlockIsland.install(cl);
     }
 
     /**

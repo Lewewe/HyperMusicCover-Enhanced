@@ -112,6 +112,8 @@ object ModuleBridge {
         val mcArtInLyrics: Boolean = true,
         val mcTitleTap: Boolean = false,
         val hideFingerprint: Boolean = false,
+        /** Padlock island round the front camera. See Main.sLockIsland. */
+        val lockIsland: Boolean = false,
         /** Take the fingerprint away (touch area included) after a face unlock. See Main.sFodFace. */
         val fodAfterFace: Boolean = false,
         /** The big cover art turns over on a track change while shrunk. See Main.sCoverFlip. */
@@ -507,6 +509,9 @@ object ModuleBridge {
     // wire would make moving it later a protocol change.
     fun setHideFingerprint(context: Context, on: Boolean) =
         send(context, "hidefp") { putExtra("on", on) }
+
+    fun setLockIsland(context: Context, on: Boolean) =
+        send(context, "lockisland") { putExtra("on", on) }
 
     fun setFodAfterFace(context: Context, on: Boolean) =
         send(context, "fodface") { putExtra("on", on) }
@@ -942,6 +947,7 @@ object ModuleBridge {
             mcArtInLyrics = b.getBoolean("mclyricart", true),
             mcTitleTap = b.getBoolean("mctap", false),
             hideFingerprint = b.getBoolean("hidefp", false),
+            lockIsland = b.getBoolean("lockisland", false),
             fodAfterFace = b.getBoolean("fodface", false),
             coverFlip = b.getBoolean("coverflip", false),
             glowDrift = b.getBoolean("glowdrift", true),
