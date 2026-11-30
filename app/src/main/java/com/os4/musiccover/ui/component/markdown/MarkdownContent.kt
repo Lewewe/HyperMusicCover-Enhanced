@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -87,7 +88,12 @@ fun MarkdownContent(content: String, modifier: Modifier = Modifier) {
                 .heightIn(max = MAX_HEIGHT)
                 .clipToBounds()
                 .verticalScroll(rememberScrollState())
-                .graphicsLayer { alpha = contentAlpha },
+                // Not an offscreen layer: the WebView draws through a GL functor, which cannot be
+                // drawn into one, and hwui crashed fading the notes in (MIX Flip, 2026-11-30).
+                .graphicsLayer {
+                    alpha = contentAlpha
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                },
         ) {
             MarkdownWebView(content = content, onPainted = { loaded = true })
         }
