@@ -5,7 +5,7 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Xfermode;
-import android.graphics.drawable.Drawable;
+import android.graphics.Path;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -72,32 +72,38 @@ final class BatteryFill {
         }
     }
 
-    /** The meter's own charging bolt, centred in the battery's body (its width less the cap). */
-    private static void bolt(View icon, Canvas c, int color) {
-        View meter = meterOf(icon);
-        if (meter == null) return;
-        try {
-            int id = (int) meter.getClass().getMethod("getHollowChargingIconId").invoke(meter);
-            Drawable d = icon.getContext().getDrawable(id);
-            if (d == null) return;
-            d = d.mutate();
-            d.setTint(color);
-            int bodyW = icon.getWidth() - (Integer) Xp.getObjectField(icon, "batteryLevelTranX");
-            int h = Math.round(icon.getHeight() * 0.7f);
-            int w = d.getIntrinsicHeight() > 0 ? h * d.getIntrinsicWidth() / d.getIntrinsicHeight() : h;
-            int l = (bodyW - w) / 2, t = (icon.getHeight() - h) / 2;
-            d.setBounds(l, t, l + w, t + h);
-            d.draw(c);
-        } catch (Throwable t) {
-            Xp.log(Main.TAG + "battery fill bolt: " + t);
-        }
-    }
+    /** iOS 27's bolt on a unit box, x by its height: top right down to bottom left. */
+    private static final float[] BOLT = {
+            0.40f, 0f, 0.02f, 0.58f, 0.27f, 0.58f, 0.20f, 1f, 0.60f, 0.40f, 0.35f, 0.40f};
 
-    private static View meterOf(View icon) {
-        for (Object p = icon.getParent(); p instanceof View; p = ((View) p).getParent()) {
-            if (p.getClass().getName().endsWith("MiuiBatteryMeterView")) return (View) p;
+    /**
+     * A bolt that fits snugly in the body, outline and all, in its middle (its width less the cap), with a
+     * clear outline knocked out of the fill round it, as iOS 27 draws it. The view draws in a
+     * layer of its own (its number is knocked out the same way), so CLEAR shows what is behind.
+     */
+    private static void bolt(View icon, Canvas c, int color) {
+        int bodyW = icon.getWidth() - (Integer) Xp.getObjectField(icon, "batteryLevelTranX");
+        // HyperOS's body is about 0.6 as tall as it is wide (MIX Flip: 64 x 38 px).
+        float bodyH = Math.min(icon.getHeight(), bodyW * 0.6f);
+        float h = bodyH * 0.76f; // with its outline, just inside the body
+        float l = (bodyW - 0.62f * h) / 2f, t = (icon.getHeight() - h) / 2f;
+        Path path = new Path();
+        for (int i = 0; i < BOLT.length; i += 2) {
+            float x = l + BOLT[i] * h, y = t + BOLT[i + 1] * h;
+            if (i == 0) path.moveTo(x, y);
+            else path.lineTo(x, y);
         }
-        return null;
+        path.close();
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.FILL_AND_STROKE);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        p.setStrokeWidth(bodyH * 0.16f);
+        c.drawPath(path, p);
+        p.setXfermode(null);
+        p.setColor(color);
+        p.setStrokeWidth(bodyH * 0.04f); // rounds the tips a little
+        c.drawPath(path, p);
     }
 
     /** The switch flipped: every meter re-decides its bolt, every icon redraws. */
