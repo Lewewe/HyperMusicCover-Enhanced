@@ -177,6 +177,8 @@
     <string name="lock_island_summary">A black pill around the front camera holds a padlock on the lock screen, and the padlock opens when face unlock succeeds. It takes the place of the face unlock icon. On the outer screen of the MIX Flip, the padlock alone replaces the icon.</string>
     <string name="battery_fill">Battery fill without number</string>
     <string name="battery_fill_summary">The battery icon keeps its level fill but hides the percentage, and the charging bolt sits inside the battery. For the "number in battery" style.</string>
+    <string name="charge_island">Charging island on the lock screen</string>
+    <string name="charge_island_summary">Plugging in on the lock screen shows the system charging island instead of the full-screen charging animation.</string>
     <string name="hide_fingerprint">Hide lock screen fingerprint icon</string>
     <string name="fod_after_face">Remove fingerprint after face unlock</string>
     <string name="fod_after_face_summary">When your face is recognised and you stay on the lock screen, the fingerprint area goes away so you can touch there like anywhere else, and the notifications move down. Swipe up to unlock. Face unlock must be set to stay on the lock screen</string>

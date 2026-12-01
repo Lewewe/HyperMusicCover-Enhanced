@@ -596,6 +596,8 @@ public class Main extends XposedModule {
     static volatile boolean sLockIsland;
     /** The battery icon's level fill without its number; the bolt inside while charging. */
     static volatile boolean sBatteryFill;
+    /** Plugging in on the lock screen shows the charging island, not the full-screen animation. */
+    static volatile boolean sChargeIsland;
     /**
      * Take the print away, touch window and all, once a face has unlocked and HyperOS keeps the
      * lock screen up for a swipe - the way ColorOS does it. Its spot then takes touches like the
@@ -2124,6 +2126,7 @@ public class Main extends XposedModule {
                     + "\nhidefp=" + (sHideFp ? 1 : 0)
                     + "\nlockisland=" + (sLockIsland ? 1 : 0)
                     + "\nbatteryfill=" + (sBatteryFill ? 1 : 0)
+                    + "\nchargeisland=" + (sChargeIsland ? 1 : 0)
                     + "\nfodface=" + (sFodFace ? 1 : 0)
                     + "\ncoverflip=" + (sCoverFlip ? 1 : 0)
                     + "\nglowdrift=" + (sGlowDrift ? 1 : 0)
@@ -2294,6 +2297,7 @@ public class Main extends XposedModule {
                         else if ("hidefp".equals(k)) sHideFp = "1".equals(v);
                         else if ("lockisland".equals(k)) sLockIsland = "1".equals(v);
                         else if ("batteryfill".equals(k)) sBatteryFill = "1".equals(v);
+                        else if ("chargeisland".equals(k)) sChargeIsland = "1".equals(v);
                         else if ("fodface".equals(k)) sFodFace = "1".equals(v);
                         else if ("coverflip".equals(k)) sCoverFlip = "1".equals(v);
                         else if ("glowdrift".equals(k)) sGlowDrift = "1".equals(v);
@@ -3093,6 +3097,10 @@ public class Main extends XposedModule {
                         saveState();
                         Xp.log(TAG + "battery fill " + (sBatteryFill ? "on" : "off"));
                         BatteryFill.apply();
+                    } else if ("chargeisland".equals(op)) {
+                        sChargeIsland = i.getBooleanExtra("on", !sChargeIsland);
+                        saveState();
+                        Xp.log(TAG + "charging island " + (sChargeIsland ? "on" : "off"));
                     } else if ("fodface".equals(op)) {
                         sFodFace = i.getBooleanExtra("on", !sFodFace);
                         saveState();
@@ -3360,6 +3368,7 @@ public class Main extends XposedModule {
                         out.putBoolean("hidefp", sHideFp);
                         out.putBoolean("lockisland", sLockIsland);
                         out.putBoolean("batteryfill", sBatteryFill);
+                        out.putBoolean("chargeisland", sChargeIsland);
                         out.putBoolean("fodface", sFodFace);
                         out.putBoolean("coverflip", sCoverFlip);
                         out.putBoolean("glowdrift", sGlowDrift);

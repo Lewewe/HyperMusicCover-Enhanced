@@ -142,6 +142,7 @@ final class HyperTweaks {
         TinyTemplate.install(cl);
         UnlockIsland.install(cl);
         BatteryFill.install(cl);
+        ChargeIsland.install(cl);
     }
 
     /**
