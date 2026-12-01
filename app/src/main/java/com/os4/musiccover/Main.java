@@ -3602,6 +3602,10 @@ public class Main extends XposedModule {
         // The icon views can already exist by now - the file is read when the keyguard attaches,
         // which is not necessarily before the fingerprint view is built.
         applyHideFp();
+        // Same for the battery: its meter showed the bolt beside it before the switch was read.
+        if (sBatteryFill) BatteryFill.apply();
+        // And the face icon: it was dressed on attach, before the island switch was read.
+        if (sLockIsland) UnlockIsland.apply();
 
         // Which kind of wallpaper is on the lock screen decides where the cover is drawn, and
         // cover mode can be restored from disk before any push has had a chance to work it
