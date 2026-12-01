@@ -138,6 +138,23 @@ final class UnlockIsland {
         } catch (Throwable t) {
             Xp.log(Main.TAG + "lock island: no face callback: " + t);
         }
+        try {
+            // The charging island pushes ours off and the plugin never brings it back: posted
+            // again once the charging one is gone, still on a locked lock screen.
+            Xp.hookAll(Xp.findClass("com.android.systemui.devicenotification.listener.DeviceNotificationListenerImpl", cl),
+                    "onIslandStateChanged", chain -> {
+                        Object r = chain.proceed();
+                        if (Boolean.FALSE.equals(chain.getArgs().get(0)) && Boolean.TRUE.equals(chain.getArgs().get(1))
+                                && Main.sLockIsland && !sAuthed && sPosted) {
+                            Main.main().post(() -> {
+                                if (Main.keyguardLocked()) show();
+                            });
+                        }
+                        return r;
+                    });
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "lock island: no charging island hook: " + t);
+        }
         // The focus plugin lets only listed packages put a custom view in the island, SystemUI
         // itself not among them. Waved through for SystemUI's own package alone, unlike
         // HyperIsland's "all focus" switch, which opens it for every app.
@@ -179,7 +196,8 @@ final class UnlockIsland {
                 // Not every plugin build has every gate.
             }
         }
-        // A tap would expand the island into a big empty card: ours takes no taps.
+        // A tap would expand the island into a big empty card: instead it scans the face again,
+        // as a tap on the face icon it stands in for does.
         try {
             Xp.hookAll(Class.forName("miui.systemui.dynamicisland.window.content.DynamicIslandContentView", false, pl),
                     "onIslandClick", chain -> {
@@ -188,7 +206,10 @@ final class UnlockIsland {
                             Bundle x = (Bundle) Xp.callMethod(data, "getExtras");
                             android.service.notification.StatusBarNotification sbn = x.getParcelable("miui.sbn");
                             if (sbn != null && sbn.getId() == NOTIFICATION_ID
-                                    && CHANNEL.equals(sbn.getNotification().getChannelId())) return null;
+                                    && CHANNEL.equals(sbn.getNotification().getChannelId())) {
+                                rescan();
+                                return null;
+                            }
                         } catch (Throwable ignored) {
                         }
                         return chain.proceed();
@@ -196,6 +217,17 @@ final class UnlockIsland {
             Xp.log(Main.TAG + "lock island: tap hooked");
         } catch (Throwable t) {
             Xp.log(Main.TAG + "lock island: no tap hook: " + t);
+        }
+    }
+
+    /** The face icon's own click on the shown one: its bounce (clipped away), then a face auth. */
+    private static void rescan() {
+        for (View face : faces()) {
+            if (!face.isShown()) continue;
+            View iv = (View) Xp.getObjectField(face, "mFaceIV");
+            if (iv != null) iv.performClick();
+            Xp.log(Main.TAG + "lock island: tapped, face scan again");
+            return;
         }
     }
 
