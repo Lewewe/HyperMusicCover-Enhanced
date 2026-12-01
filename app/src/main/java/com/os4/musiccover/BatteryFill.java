@@ -1,15 +1,18 @@
 package com.os4.musiccover;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Xfermode;
 import android.graphics.Path;
+import android.os.SystemClock;
 import android.view.View;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -44,6 +47,12 @@ final class BatteryFill {
                 Xfermode t = text.getXfermode(), h = hollow.getXfermode();
                 text.setXfermode(KEEP);
                 hollow.setXfermode(KEEP);
+                Canvas c = (Canvas) chain.getArgs().get(0);
+                Fade f = sFades.get(icon);
+                float p = f == null ? 1f : Math.min(1f, (SystemClock.uptimeMillis() - f.start) / (float) FADE_MS);
+                if (p >= 1f) sFades.remove(icon);
+                // Mid fade the new look draws in a layer of its own at p, the old picture over it.
+                int save = p < 1f ? c.saveLayerAlpha(0, 0, icon.getWidth(), icon.getHeight(), Math.round(255 * p)) : -1;
                 Object r;
                 try {
                     r = chain.proceed();
@@ -52,11 +61,32 @@ final class BatteryFill {
                     hollow.setXfermode(h);
                 }
                 if (Boolean.TRUE.equals(Xp.getObjectField(icon, "charging")) || Boolean.TRUE.equals(Xp.getObjectField(icon, "quickCharging"))) {
-                    bolt(icon, (Canvas) chain.getArgs().get(0), text.getColor());
+                    bolt(icon, c, text.getColor());
+                }
+                if (save >= 0) {
+                    c.restoreToCount(save);
+                    Paint old = new Paint(Paint.FILTER_BITMAP_FLAG);
+                    old.setAlpha(Math.round(255 * (1f - p)));
+                    c.drawBitmap(f.old, 0, 0, old);
+                    icon.postInvalidateOnAnimation();
                 }
                 return r;
             });
-            Xp.hookAll(Xp.findClass(PKG + "MiuiBatteryMeterView", cl), "updateChargeAndText", chain -> {
+            Class<?> meterCls = Xp.findClass(PKG + "MiuiBatteryMeterView", cl);
+            // Each state the meter hands its icon, and the icon fields it lands in, in order.
+            String[][] states = {
+                    {"onChargeStateChanged", "charging", "quickCharging"},
+                    {"onPowerSaveChanged", "powerSave"},
+                    {"onPerformanceModeChanged", "performanceMode"},
+                    {"onBatteryLevelChanged", "level"},
+            };
+            for (String[] st : states) {
+                Xp.hookAll(meterCls, st[0], chain -> {
+                    if (Main.sBatteryFill) fadeFrom(chain.getThisObject(), st, chain.getArgs());
+                    return chain.proceed();
+                });
+            }
+            Xp.hookAll(meterCls, "updateChargeAndText", chain -> {
                 Object r = chain.proceed();
                 View meter = (View) chain.getThisObject();
                 sMeters.add(meter);
@@ -69,6 +99,39 @@ final class BatteryFill {
             Xp.log(Main.TAG + "battery fill hooked");
         } catch (Throwable t) {
             Xp.log(Main.TAG + "battery fill not hooked: " + t);
+        }
+    }
+
+    private static final long FADE_MS = 300;
+
+    /** An icon crossfading from [old], what it looked like, since [start]. */
+    private static final class Fade {
+        final Bitmap old;
+        final long start = SystemClock.uptimeMillis();
+
+        Fade(Bitmap old) {
+            this.old = old;
+        }
+    }
+
+    private static final Map<View, Fade> sFades = new WeakHashMap<>();
+
+    /** A state is about to change on the meter's icon: keep its picture to fade from. */
+    private static void fadeFrom(Object meter, String[] st, java.util.List<Object> args) {
+        try {
+            View icon = (View) Xp.getObjectField(meter, "mHollowBatteryIconView");
+            boolean same = true;
+            for (int i = 1; i < st.length; i++) {
+                same &= String.valueOf(Xp.getObjectField(icon, st[i])).equals(String.valueOf(args.get(i - 1)));
+            }
+            if (same || !icon.isShown() || icon.getWidth() <= 0 || icon.getHeight() <= 0) return;
+            Bitmap b = Bitmap.createBitmap(icon.getWidth(), icon.getHeight(), Bitmap.Config.ARGB_8888);
+            // Through onDraw and its hook: the fill, the bolt, a fade still running, as on screen.
+            icon.draw(new Canvas(b));
+            sFades.put(icon, new Fade(b));
+            icon.invalidate();
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "battery fade: " + t);
         }
     }
 

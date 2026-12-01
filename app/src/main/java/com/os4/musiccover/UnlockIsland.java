@@ -179,6 +179,24 @@ final class UnlockIsland {
                 // Not every plugin build has every gate.
             }
         }
+        // A tap would expand the island into a big empty card: ours takes no taps.
+        try {
+            Xp.hookAll(Class.forName("miui.systemui.dynamicisland.window.content.DynamicIslandContentView", false, pl),
+                    "onIslandClick", chain -> {
+                        try {
+                            Object data = Xp.callMethod(chain.getThisObject(), "getCurrentIslandData");
+                            Bundle x = (Bundle) Xp.callMethod(data, "getExtras");
+                            android.service.notification.StatusBarNotification sbn = x.getParcelable("miui.sbn");
+                            if (sbn != null && sbn.getId() == NOTIFICATION_ID
+                                    && CHANNEL.equals(sbn.getNotification().getChannelId())) return null;
+                        } catch (Throwable ignored) {
+                        }
+                        return chain.proceed();
+                    });
+            Xp.log(Main.TAG + "lock island: tap hooked");
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "lock island: no tap hook: " + t);
+        }
     }
 
     // ------------------------------------------------------------------ signals (main thread)
