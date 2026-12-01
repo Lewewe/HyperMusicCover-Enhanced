@@ -11,8 +11,8 @@ import java.util.Set;
  * full-screen charging animation.
  *
  * MiuiChargeController.showChargeAnimation puts the animation up; it is skipped. The island is
- * DeviceNotificationListenerImpl's: its battery callback builds the "charge" island but only
- * while the keyguard is not showing, so for the length of that callback it is told it is not.
+ * DeviceNotificationListenerImpl's: its battery and SoC decimal callbacks build the "charge"
+ * island but only while the keyguard is not showing, so for their length it is told it is not.
  */
 final class ChargeIsland {
 
@@ -27,26 +27,44 @@ final class ChargeIsland {
         try {
             Xp.hookAll(Xp.findClass("com.miui.charge.MiuiChargeController", cl), "showChargeAnimation",
                     chain -> Main.sChargeIsland ? null : chain.proceed());
-            Xp.hookAll(Xp.findClass("com.android.systemui.devicenotification.listener."
-                    + "DeviceNotificationListenerImpl$initBatteryListener$1", cl), "onRefreshBatteryInfo", chain -> {
-                if (!Main.sChargeIsland) return chain.proceed();
-                Object impl = Xp.getObjectField(chain.getThisObject(), "this$0");
-                lie(Xp.getObjectField(impl, "keyguardUpdateMonitorInjector").getClass());
-                sInCallback = true;
-                try {
-                    return chain.proceed();
-                } finally {
-                    sInCallback = false;
-                }
-            });
+            // The island's two callbacks that stop on the lock screen: the battery one, which puts
+            // the island up, and the SoC decimal one, which starts fast charging's watts and
+            // decimal level.
+            for (String[] cb : new String[][]{{"initBatteryListener$1", "onRefreshBatteryInfo"},
+                    {"registerBatteryForSOC$1", "onReceive"}}) {
+                Xp.hookAll(Xp.findClass(PKG + "DeviceNotificationListenerImpl$" + cb[0], cl), cb[1], chain -> {
+                    if (!Main.sChargeIsland) return chain.proceed();
+                    lie(listener(chain.getThisObject()));
+                    sInCallback = true;
+                    try {
+                        return chain.proceed();
+                    } finally {
+                        sInCallback = false;
+                    }
+                });
+            }
             Xp.log(Main.TAG + "charging island hooked");
         } catch (Throwable t) {
             Xp.log(Main.TAG + "charging island not hooked: " + t);
         }
     }
 
-    /** The injector's isKeyguardShowing answers false inside the callback, once per class. */
-    private static void lie(Class<?> c) {
+    private static final String PKG = "com.android.systemui.devicenotification.listener.";
+
+    /** The listener a callback belongs to: the one field of its type (this$0 or a capture). */
+    private static Object listener(Object callback) throws IllegalAccessException {
+        for (java.lang.reflect.Field f : callback.getClass().getDeclaredFields()) {
+            if (f.getType().getName().equals(PKG + "DeviceNotificationListenerImpl")) {
+                f.setAccessible(true);
+                return f.get(callback);
+            }
+        }
+        throw new IllegalStateException("no listener in " + callback.getClass().getName());
+    }
+
+    /** The listener's injector answers isKeyguardShowing false inside a callback, once per class. */
+    private static void lie(Object listener) {
+        Class<?> c = Xp.getObjectField(listener, "keyguardUpdateMonitorInjector").getClass();
         if (!sHooked.add(c)) return;
         for (Class<?> k = c; k != null; k = k.getSuperclass()) {
             for (Method m : k.getDeclaredMethods()) {
