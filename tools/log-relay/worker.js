@@ -24,6 +24,9 @@ export default {
     form.append("document", new Blob([body], { type: "text/plain" }), `hmce_${clip(device)}_${stamp}.txt`);
 
     const tg = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: "POST", body: form });
-    return new Response(tg.ok ? "sent" : "telegram refused", { status: tg.ok ? 200 : 502 });
+    if (tg.ok) return new Response("sent");
+    // Telegram's description ("chat not found", "Unauthorized") says which secret is wrong; it never echoes the token.
+    const why = await tg.json().then((j) => j.description).catch(() => tg.status);
+    return new Response(`telegram refused: ${why}`, { status: 502 });
   },
 };
