@@ -36,6 +36,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun SettingsPageView(
@@ -194,11 +195,43 @@ fun SettingsPageView(
                             LsposedService.setLogLevel(context, level)
                         },
                     )
+                    var showLogs by remember { mutableStateOf(false) }
                     ArrowPreference(
                         title = stringResource(R.string.export_logs),
                         summary = stringResource(R.string.export_logs_summary),
-                        onClick = { logLauncher.launch("HyperMusicCover_log.txt") }
+                        onClick = {
+                            // No relay built in: saving is the only way out, as before.
+                            if (LogExport.RELAY.isEmpty()) logLauncher.launch("HyperMusicCover_log.txt")
+                            else showLogs = true
+                        }
                     )
+                    if (showLogs) WindowDialog(
+                        show = true,
+                        title = stringResource(R.string.export_logs),
+                        onDismissRequest = { showLogs = false },
+                    ) {
+                        // The summary is the consent: it says what leaves the phone and where to.
+                        ArrowPreference(
+                            title = stringResource(R.string.logs_send),
+                            summary = stringResource(R.string.logs_send_summary),
+                            onClick = {
+                                showLogs = false
+                                Toast.makeText(context, R.string.logs_sending, Toast.LENGTH_SHORT).show()
+                                scope.launch {
+                                    val ok = LogExport.send()
+                                    Toast.makeText(context, if (ok) R.string.logs_sent else R.string.logs_send_failed,
+                                        Toast.LENGTH_LONG).show()
+                                }
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.logs_save),
+                            onClick = {
+                                showLogs = false
+                                logLauncher.launch("HyperMusicCover_log.txt")
+                            },
+                        )
+                    }
                 }
 
                 SmallTitle(text = stringResource(R.string.settings_data))

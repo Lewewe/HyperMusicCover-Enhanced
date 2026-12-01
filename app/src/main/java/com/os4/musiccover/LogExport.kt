@@ -14,6 +14,12 @@ import kotlinx.coroutines.withContext
  * The crash buffer is taken whole, since a SystemUI or app crash is what most reports need.
  */
 object LogExport {
+    /**
+     * The relay (tools/log-relay) that hands a log to the maintainer's Telegram bot. The bot token
+     * lives only in the relay: anyone can pull a token out of this public APK.
+     */
+    const val RELAY = ""
+
     private val SCRIPT = """
         echo "== device"
         getprop ro.product.model; getprop ro.mi.os.version.incremental; getprop ro.build.version.incremental
@@ -30,15 +36,41 @@ object LogExport {
         exit 0
     """.trimIndent()
 
+    /** The report, or null when root was refused or nothing came back. */
+    private fun collect(): ByteArray? = runCatching {
+        val process = ProcessBuilder("su").redirectErrorStream(true).start()
+        process.outputStream.use { it.write((SCRIPT + "\n").toByteArray()) }
+        val bytes = process.inputStream.use { it.readBytes() }
+        bytes.takeIf { process.waitFor() == 0 && it.isNotEmpty() }
+    }.getOrNull()
+
     /** False when root was refused or nothing was written. */
     suspend fun write(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        val bytes = collect() ?: return@withContext false
         runCatching {
-            val process = ProcessBuilder("su").redirectErrorStream(true).start()
-            process.outputStream.use { it.write((SCRIPT + "\n").toByteArray()) }
-            val bytes = context.contentResolver.openOutputStream(uri)?.use { out ->
-                process.inputStream.use { it.copyTo(out) }
-            } ?: 0L
-            process.waitFor() == 0 && bytes > 0
+            context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } != null
+        }.getOrDefault(false)
+    }
+
+    /** Sends the report to the maintainer through [RELAY]. False on no root, no network or a refused upload. */
+    suspend fun send(): Boolean = withContext(Dispatchers.IO) {
+        val bytes = collect() ?: return@withContext false
+        runCatching {
+            val conn = java.net.URL(RELAY).openConnection() as java.net.HttpURLConnection
+            try {
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 15_000
+                conn.readTimeout = 60_000
+                conn.doOutput = true
+                conn.setFixedLengthStreamingMode(bytes.size)
+                conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
+                conn.setRequestProperty("X-HMC-Version", BuildConfig.VERSION_NAME)
+                conn.setRequestProperty("X-HMC-Device", android.os.Build.MODEL)
+                conn.outputStream.use { it.write(bytes) }
+                conn.responseCode == 200
+            } finally {
+                conn.disconnect()
+            }
         }.getOrDefault(false)
     }
 }

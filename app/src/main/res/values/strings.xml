@@ -257,7 +257,13 @@
     <string name="log_level_normal">Normal</string>
     <string name="log_level_verbose">Verbose</string>
     <string name="export_logs">Export logs</string>
-    <string name="export_logs_summary">Saves this module\'s LSPosed log and recent crashes in one file you can attach to a report. Needs root</string>
+    <string name="export_logs_summary">Sends this module\'s LSPosed log and recent crashes to the developer, or saves them in one file. Needs root</string>
+    <string name="logs_send">Send to the developer</string>
+    <string name="logs_send_summary">Uploads the log to the developer\'s Telegram bot, with your phone model and the app version. Needs internet. In mainland China this may need a VPN</string>
+    <string name="logs_save">Save to a file</string>
+    <string name="logs_sending">Sending logs…</string>
+    <string name="logs_sent">Logs sent</string>
+    <string name="logs_send_failed">Could not send the logs. Save them to a file instead</string>
     <string name="restart_confirm_summary">Restart now?</string>
     <string name="home_stale_title">Module updated</string>
     <string name="home_stale_summary">%1$d processes are still running the old version. Tap to restart them.</string>

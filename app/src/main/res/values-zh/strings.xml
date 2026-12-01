@@ -263,7 +263,13 @@
     <string name="log_level_normal">普通</string>
     <string name="log_level_verbose">详细</string>
     <string name="export_logs">导出日志</string>
-    <string name="export_logs_summary">把本模块的 LSPosed 日志和最近的崩溃记录存成一个文件，反馈时附上即可。需要 Root</string>
+    <string name="export_logs_summary">把本模块的 LSPosed 日志和最近的崩溃记录发送给开发者，或存成一个文件。需要 Root</string>
+    <string name="logs_send">发送给开发者</string>
+    <string name="logs_send_summary">将日志上传到开发者的 Telegram 机器人，附带手机型号和应用版本。需要联网，中国大陆可能需要 VPN</string>
+    <string name="logs_save">保存为文件</string>
+    <string name="logs_sending">正在发送日志…</string>
+    <string name="logs_sent">日志已发送</string>
+    <string name="logs_send_failed">日志发送失败，请改为保存为文件</string>
     <string name="restart_confirm_summary">确认重启吗？</string>
     <string name="home_stale_title">模块已更新</string>
     <string name="home_stale_summary">%1$d 个进程还在运行旧版本，点按重启生效</string>

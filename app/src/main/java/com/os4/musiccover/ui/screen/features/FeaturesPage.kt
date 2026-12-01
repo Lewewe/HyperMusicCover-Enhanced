@@ -275,6 +275,9 @@ internal fun TweaksPageView(
                             )
                         }
                     }
+                }
+                SmallTitle(text = stringResource(R.string.experiments_iphone))
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.lock_island),
                         summary = stringResource(R.string.lock_island_summary),
