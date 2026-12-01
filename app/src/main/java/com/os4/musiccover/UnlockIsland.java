@@ -221,14 +221,14 @@ final class UnlockIsland {
         }
     }
 
-    /** The face icon's own tap bounce (MIX Flip's values: 0.9, 1.05, 400ms sine), on the island. */
+    /** A tap swells the island out and eases it back, never dipping under 1 on the way. */
     private static void bounce(View island) {
-        android.animation.AnimatorSet s = new android.animation.AnimatorSet();
-        s.playTogether(android.animation.ObjectAnimator.ofFloat(island, View.SCALE_X, 1f, 0.9f, 1.05f, 1f),
-                android.animation.ObjectAnimator.ofFloat(island, View.SCALE_Y, 1f, 0.9f, 1.05f, 1f));
-        s.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        s.setDuration(400L);
-        s.start();
+        island.animate().cancel();
+        island.animate().scaleX(1.08f).scaleY(1.08f).setDuration(150L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(() -> island.animate().scaleX(1f).scaleY(1f).setDuration(250L)
+                        .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start())
+                .start();
     }
 
     /** The face icon's own click on the shown one: its bounce (clipped away), then a face auth. */
