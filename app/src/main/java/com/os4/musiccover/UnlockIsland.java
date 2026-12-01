@@ -207,6 +207,7 @@ final class UnlockIsland {
                             android.service.notification.StatusBarNotification sbn = x.getParcelable("miui.sbn");
                             if (sbn != null && sbn.getId() == NOTIFICATION_ID
                                     && CHANNEL.equals(sbn.getNotification().getChannelId())) {
+                                bounce((View) chain.getThisObject());
                                 rescan();
                                 return null;
                             }
@@ -218,6 +219,16 @@ final class UnlockIsland {
         } catch (Throwable t) {
             Xp.log(Main.TAG + "lock island: no tap hook: " + t);
         }
+    }
+
+    /** The face icon's own tap bounce (MIX Flip's values: 0.9, 1.05, 400ms sine), on the island. */
+    private static void bounce(View island) {
+        android.animation.AnimatorSet s = new android.animation.AnimatorSet();
+        s.playTogether(android.animation.ObjectAnimator.ofFloat(island, View.SCALE_X, 1f, 0.9f, 1.05f, 1f),
+                android.animation.ObjectAnimator.ofFloat(island, View.SCALE_Y, 1f, 0.9f, 1.05f, 1f));
+        s.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        s.setDuration(400L);
+        s.start();
     }
 
     /** The face icon's own click on the shown one: its bounce (clipped away), then a face auth. */
