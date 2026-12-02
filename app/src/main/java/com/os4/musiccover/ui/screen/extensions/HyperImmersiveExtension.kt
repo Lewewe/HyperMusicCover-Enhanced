@@ -94,6 +94,8 @@ internal class HyperImmersiveModel(private val context: Context, private val sco
     private var setupMessage by mutableStateOf("")
     /** Tries to wake it since the tab was last opened. */
     var wakes = 0
+    /** Installed, but every try to wake it failed: HyperOS blocks it and there is no root. */
+    private var silent by mutableStateOf(false)
 
     private val hook get() = if (state.containsKey("hookActive")) state.getBoolean("hookActive") else null
     val permissionsReady get() = if (state.containsKey("notificationAccess")) standbyPermissionsReady(state) else null
@@ -112,6 +114,8 @@ internal class HyperImmersiveModel(private val context: Context, private val sco
     private var setupBusy by mutableStateOf(false)
 
     val cardSetup: CardSetup get() {
+        if (silent) return CardSetup(false, run = ::openAutostart, label = R.string.extension_allow_autostart,
+            hint = R.string.extension_autostart_hint, message = setupMessage)
         val current = step
         val ready = when {
             release.installedVersion == null || current == Step.CHECKING -> null
@@ -173,7 +177,14 @@ internal class HyperImmersiveModel(private val context: Context, private val sco
         }
     }
 
+    private fun openAutostart() { HyperImmersiveBridge.openAppInfo(context) }
+
     fun onResume() {
+        // Back from its app info page, maybe with Autostart on: try again.
+        if (silent) {
+            silent = false
+            wakes = 0
+        }
         if (!returningFromLsposed) return
         scope.launch {
             // The launch call can still be returning when Android dispatches ON_RESUME.
@@ -206,12 +217,16 @@ internal class HyperImmersiveModel(private val context: Context, private val sco
         // Installed but silent: HyperOS will not let this app start it. A few tries: the new
         // process can abort in zygote before any of its code runs (seen right after a force
         // stop), and a copy signed by someone else stays silent however awake it is.
-        if (answer.isEmpty && wakes < 5 && HyperImmersiveRelease.installedVersion(context) != null) {
+        // First through its activity (no root needed; HyperOS may ask the user to allow it, one
+        // dialog per start, so once only), then root; after that, ask for Autostart.
+        val installed = HyperImmersiveRelease.installedVersion(context) != null
+        if (answer.isEmpty && wakes < 5 && installed) {
             wakes++
-            HyperImmersiveBridge.wake()
+            if (wakes > 1 || !HyperImmersiveBridge.wakeWithoutRoot(context)) HyperImmersiveBridge.wake()
             delay(500L)
             answer = HyperImmersiveBridge.query(context)
         }
+        silent = answer.isEmpty && wakes >= 5 && installed
         if (setupBusy) return
         accept(answer)
         now = SystemClock.elapsedRealtime()

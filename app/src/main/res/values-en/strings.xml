@@ -634,5 +634,5 @@
     <string name="setup_rerun_summary">Check root and LSPosed step by step</string>
     <string name="extension_needs_update">Update %1$s to change its settings here</string>
     <string name="extension_allow_autostart">Allow Autostart</string>
-    <string name="extension_autostart_hint">HyperOS is stopping HMC-E from starting HyperRear, so its settings cannot load. In its app info, turn on Autostart, then come back</string>
+    <string name="extension_autostart_hint">HyperOS is stopping HMC-E from starting this extension, so its settings cannot load. Turn on Autostart in its app info, then come back</string>
 </resources>

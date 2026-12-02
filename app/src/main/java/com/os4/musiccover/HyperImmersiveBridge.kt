@@ -28,6 +28,9 @@ internal object HyperImmersiveBridge {
         call(context, "configure", Bundle().apply { putInt(key, value) })
     suspend fun preview(context: Context) = call(context, "preview")
 
+    fun wakeWithoutRoot(context: Context) = wakeExtension(context, PACKAGE, "com.os4.immersive.Wake")
+    fun openAppInfo(context: Context) = openExtensionAppInfo(context, PACKAGE)
+
     /**
      * Let root start its provider when HyperOS blocks an ordinary cross-app cold start.
      */

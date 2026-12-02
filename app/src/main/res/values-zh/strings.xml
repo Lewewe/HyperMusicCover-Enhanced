@@ -641,5 +641,5 @@
     <string name="setup_rerun_summary">逐步检查 Root 和 LSPosed</string>
     <string name="extension_needs_update">请更新 %1$s 后再在这里修改它的设置</string>
     <string name="extension_allow_autostart">允许自启动</string>
-    <string name="extension_autostart_hint">HyperOS 阻止了 HMC-E 启动 HyperRear，所以无法读取它的设置。请在应用信息中开启“自启动”，然后返回</string>
+    <string name="extension_autostart_hint">HyperOS 阻止了 HMC-E 启动这个扩展，所以无法读取它的设置。请在应用信息中开启“自启动”，然后返回</string>
 </resources>

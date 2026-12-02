@@ -148,9 +148,7 @@ internal class HyperRearModel(private val context: Context, private val scope: C
         }
     }
 
-    private fun openAutostart() {
-        if (!HyperRearBridge.openAppInfo(context)) setupMessage = context.getString(R.string.hyperrear_setup_open_failed)
-    }
+    private fun openAutostart() { HyperRearBridge.openAppInfo(context) }
 
     fun onResume() {
         // Back from its app info page, maybe with Autostart on: try again.
