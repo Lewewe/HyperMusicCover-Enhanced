@@ -15,15 +15,15 @@
     <string name="cover_style_full">全屏封面</string>
     <string name="cover_style_card">方形卡片</string>
     <string name="cover_flip">切歌时翻转封面</string>
-    <string name="cover_flip_summary">切歌时（手动或自动），大封面会像媒体卡片一样翻转到新封面</string>
+    <string name="cover_flip_summary">无论手动切歌还是自动播放下一首，大封面都会像媒体卡片一样翻转到新封面</string>
     <string name="cover_glow_drift">背景颜色流动</string>
-    <string name="cover_glow_drift_summary">封面的颜色在大封面背后缓慢流动，关闭后保持静止</string>
+    <string name="cover_glow_drift_summary">封面的颜色在大封面背后缓慢流动，让锁屏更加生动。关闭后保持静止</string>
     <string name="cover_glow_style">颜色样式</string>
     <string name="cover_glow_style_gradient">渐变</string>
     <string name="cover_glow_style_mesh">网格渐变</string>
     <string name="clock_size">大封面时的时钟大小</string>
     <string name="clock_beside_date">时钟显示在日期左侧</string>
-    <string name="clock_beside_date_summary">展开大封面或全屏歌词时，将时钟缩小并放在日期左侧。仅适用于日期独立显示的时钟样式。</string>
+    <string name="clock_beside_date_summary">参考 iOS 27，展开大封面或全屏歌词时，时钟缩小并移到日期左侧，最大化显示区域。仅适用于日期独立显示的时钟样式。</string>
     <string name="clock_force_colon">时钟强制显示冒号</string>
     <string name="clock_force_colon_summary">部分样式不生效</string>
     <string name="restart_menu">重启</string>
@@ -163,11 +163,11 @@
     <string name="lyrics_hdr_summary">可能引起掉帧</string>
     <string name="lyrics_keep_on">播放歌词时屏幕常亮</string>
     <string name="lock_island">锁屏灵动岛</string>
-    <string name="lock_island_summary">锁屏时前置摄像头周围出现黑色胶囊，左侧显示一把锁，人脸解锁成功后锁会打开。它会代替人脸解锁图标；在 MIX Flip 外屏上只用这把锁代替原图标。</string>
+    <string name="lock_island_summary">灵感来自 iOS 灵动岛：锁屏时前置摄像头周围出现黑色胶囊，左侧显示一把锁，人脸解锁成功后锁会打开。它会代替人脸解锁图标；在 MIX Flip 外屏上只用这把锁代替原图标。</string>
     <string name="battery_fill">电池填充不显示数字</string>
-    <string name="battery_fill_summary">电池图标保留电量填充但隐藏百分比，充电时闪电显示在电池内部。适用于「电量数字在电池内」样式。</string>
+    <string name="battery_fill_summary">参考 iOS 27，电池图标保留电量填充但隐藏百分比，充电时闪电显示在电池内部。适用于「电量数字在电池内」样式。</string>
     <string name="charge_island">锁屏充电岛</string>
-    <string name="charge_island_summary">锁屏时插上充电器显示系统自带的充电超级岛，不再播放全屏充电动画。</string>
+    <string name="charge_island_summary">锁屏时插上充电器显示系统自带的充电超级岛，不再播放全屏充电动画，锁屏更清爽。</string>
     <string name="hide_fingerprint">隐藏锁屏指纹图标</string>
     <string name="fod_after_face">人脸解锁后移除指纹</string>
     <string name="fod_after_face_summary">识别到人脸并停留在锁屏时，指纹区域消失，可像屏幕其他位置一样触摸，通知随之下沉。上滑解锁。需将人脸解锁设为停留在锁屏界面</string>
@@ -252,7 +252,7 @@
     <string name="lyrics_dictionary_error">下载失败</string>
     <string name="lyrics_dictionary_delete">删除词典</string>
     <string name="lyrics_groups">舒缓歌词</string>
-    <string name="lyrics_groups_summary">切换很快的歌词会合在一起显示，一次最多四行，每句都能在屏幕上多停一会儿。</string>
+    <string name="lyrics_groups_summary">切换很快的歌词会合在一起显示，一次最多四行，每句都能多停留一会儿，跟唱更轻松。</string>
     <string name="lyrics_close_without_lyrics">歌词不可用时关闭封面</string>
     <string name="lyrics_close_without_lyrics_summary">播放没有歌词的歌时，点按封面会直接收起大封面。</string>
     <string name="mini_status_at_date">状态显示在日期后面</string>
@@ -288,13 +288,13 @@
     <string name="extras_spicy_lyrics_key_hint">API 密钥</string>
     <string name="extras_spicy_lyrics_key_summary">密钥仅保存在本机，不会包含在备份中。</string>
     <string name="extras_spicy_lyrics_ready">已在本机保存 API 密钥</string>
-    <string name="extras_spicy_lyrics_summary">配置 API 密钥后，允许从 Spicy Lyrics 获取逐字歌词。</string>
+    <string name="extras_spicy_lyrics_summary">配置 API 密钥后，还会从 Spicy Lyrics 获取逐字歌词。</string>
     <string name="extras_spicy_lyrics_unset">尚未配置 API 密钥</string>
     <string name="lyrics_alive">歌词动效</string>
     <string name="lyrics_alive_dramatic">鲜明</string>
-    <string name="lyrics_alive_dramatic_summary">更明显的歌词位移、发光和译文动画。</string>
+    <string name="lyrics_alive_dramatic_summary">更明显的歌词位移、发光和译文动画，让每一句都更醒目。</string>
     <string name="lyrics_alive_eye_candy">绚丽</string>
-    <string name="lyrics_alive_eye_candy_summary">按时间逐字呈现，搭配文字入场动画和更丰富的歌词动效。</string>
+    <string name="lyrics_alive_eye_candy_summary">按演唱节奏逐字呈现，搭配文字入场动画和更丰富的歌词动效。</string>
     <string name="lyrics_alive_off">关闭</string>
     <string name="lyrics_alive_off_summary">使用原有歌词动画，保留音节上浮与独立 HDR 选项。</string>
     <string name="lyrics_alive_subtle">轻柔</string>
@@ -370,7 +370,7 @@
     <string name="lyrics_bpm_players_empty">还没找到支持的播放器。先打开一个播放器，再回来打开这个菜单。</string>
     <string name="lyrics_bpm_players_done">完成</string>
     <string name="lyrics_bpm_companion">歌词伙伴颜文字</string>
-    <string name="lyrics_bpm_companion_summary">歌词和大封面都未显示时，显示随节拍反应的颜文字。歌词按钮用于搜索歌词。</string>
+    <string name="lyrics_bpm_companion_summary">纯音乐的好伙伴：歌词和大封面都未显示时，颜文字会随节拍舞动。歌词按钮用于搜索歌词。</string>
     <string name="media_customization_title">媒体播放器自定义</string>
     <string name="media_customization_summary">自定义通知与胶囊展开态播放器的封面、背景和动态效果</string>
     <string name="media_scope_notification">通知与锁屏播放器</string>
@@ -411,7 +411,7 @@
     <string name="credits_juren_media">媒体播放器自定义参考 HyperLyrics-Enhanced，包含背景渲染、柔光流动与封面取色。</string>
     <string name="media_super_island_wave">音频波形</string>
     <string name="media_audio_wave">实时音频波形</string>
-    <string name="media_audio_wave_summary">让摄像头旁的音乐波形随实际声音变化，隐藏或熄屏时停止。</string>
+    <string name="media_audio_wave_summary">灵感来自 iOS 灵动岛，摄像头旁的音乐波形随实际声音跳动，让你看见音乐真正的节拍。隐藏或熄屏时停止。</string>
     <string name="media_wave_lock_screen">锁屏播放器音频波形</string>
     <string name="media_wave_notification">通知面板播放器音频波形</string>
     <string name="media_wave_island">胶囊展开播放器音频波形</string>
@@ -423,7 +423,7 @@
     <string name="media_wave_color_pick">自定义波形颜色</string>
     <string name="media_wave_color_save">保存</string>
     <string name="media_wave_color_cancel">取消</string>
-    <string name="media_output_wave_summary">将输出设备按钮替换为实时音乐波形，关闭后恢复原按钮。</string>
+    <string name="media_output_wave_summary">像 iOS 灵动岛一样，将输出设备按钮替换为实时音乐波形，关闭后恢复原按钮。</string>
     <string name="media_wave_hide_device">隐藏音频设备图标</string>
     <string name="media_wave_hide_device_summary">使用耳机或其他输出设备时，让胶囊继续显示音乐波形，关闭后立即恢复系统图标。</string>
     <string name="media_wave_bt_sync">蓝牙音频同步</string>
@@ -439,7 +439,7 @@
     <string name="cover_hide_player_background">使用锁屏壁纸背景</string>
     <string name="cover_hide_player_background_summary">使用锁屏壁纸代替封面模糊背景，搭配悬浮封面和歌词，并可调节壁纸暗度。暂停 HyperCanvas 并禁用其开关，若已安装，更改此选项会重启 Spotify 和系统界面。</string>
     <string name="cover_on_tap">点按显示封面</string>
-    <string name="cover_on_tap_summary">播放音乐时只在壁纸上显示播放器，点按封面才会打开大封面</string>
+    <string name="cover_on_tap_summary">播放音乐时只在壁纸上显示播放器，锁屏更简洁。点按封面才会打开大封面</string>
     <string name="hypercanvas_background_blocked">已暂停：请先关闭“使用锁屏壁纸背景”。</string>
     <string name="media_visualization_tab">音频可视化</string>
     <string name="media_appearance_tab">外观</string>
@@ -477,9 +477,9 @@
     <string name="tab_experiments">A/B</string>
     <string name="experiments_iphone">iPhone-ify</string>
     <string name="island_iphone_gestures">iPhone 风格胶囊手势</string>
-    <string name="island_iphone_gestures_summary">长按展开胶囊，轻点打开对应应用。关闭后恢复 HyperOS 原有操作。</string>
+    <string name="island_iphone_gestures_summary">与 iPhone 一致：长按展开胶囊，轻点打开对应应用。关闭后恢复 HyperOS 原有操作。</string>
     <string name="island_iphone_top">展开的胶囊贴近摄像头</string>
-    <string name="island_iphone_top_summary">像 iPhone 一样从摄像头处展开胶囊，覆盖状态栏。仅限竖屏手机。</string>
+    <string name="island_iphone_top_summary">像 iPhone 一样从摄像头处展开胶囊，覆盖状态栏，充分利用屏幕空间。仅限竖屏手机。</string>
     <string name="island_iphone_focus_black">其他胶囊使用黑色背景</string>
     <string name="island_iphone_focus_black_summary">摄像头处的卡片使用黑色背景，音乐卡片始终是黑色。关闭后使用 HyperOS 原本的背景</string>
     <string name="island_iphone_radius">展开胶囊圆角</string>
@@ -489,8 +489,8 @@
     <plurals name="ab_tab_taps_left">
         <item quantity="other">再点击 %d 次即可启用 A/B 标签页</item>
     </plurals>
-    <string name="hyperimmersive_list_summary">待机显示：手机横放充电时显示全屏时钟、音乐与小组件</string>
-    <string name="hyperocean_list_summary">OriginOS 风格的锁屏下半部分面板</string>
+    <string name="hyperimmersive_list_summary">灵感来自 iOS 待机显示：手机横放充电时显示全屏时钟、音乐与小组件</string>
+    <string name="hyperocean_list_summary">在 HyperOS 上体验 OriginOS：OriginOS 风格的锁屏下半部分面板</string>
     <string name="extension_coming_soon">即将推出</string>
     <string name="hyperimmersive_idle_unit_seconds">秒</string>
     <string name="hyperimmersive_idle_unit_minutes">分钟</string>
@@ -517,7 +517,7 @@
     <string name="hyperimmersive_removed">HyperImmersive 已移除。</string>
     <string name="hyperimmersive_removed_restart_failed">HyperImmersive 已移除，但无法重启系统界面。</string>
     <string name="hyperimmersive_remove_failed">无法移除 HyperImmersive。请检查 Root 权限后重试。</string>
-    <string name="hyperrear_list_summary">背屏：为所有音乐应用提供同一个播放器，带 HMC-E 的歌词与频谱</string>
+    <string name="hyperrear_list_summary">全新设计的背屏音乐播放器，适用于所有音乐应用，歌词与频谱由 HMC-E 提供</string>
     <string name="hyperrear_downloading">正在下载 HyperRear…</string>
     <string name="hyperrear_unsupported">本扩展仅支持小米 17 Pro 与小米 17 Pro Max</string>
     <string name="hyperrear_hook_ok">✓ 已挂钩背屏中心</string>
