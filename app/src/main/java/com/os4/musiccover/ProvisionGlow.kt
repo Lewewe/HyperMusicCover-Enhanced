@@ -14,6 +14,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
+import com.android.provision.renderengine.ReusableBitmapShader
 import dalvik.system.PathClassLoader
 import kotlin.math.ceil
 import kotlin.math.min
@@ -66,15 +67,16 @@ internal class ProvisionGlow private constructor(
         private fun provision(context: Context): Pair<Context, ClassLoader> = loaded ?: run {
             val pc = context.applicationContext.createPackageContext(PKG, 0) // resources; code below
             // Provision's dex in a loader of our own, so its Utils (whose static init needs the
-            // system uid) resolves to this app's stub, the one call the render classes make.
+            // system uid) and ReusableBitmapShader (a hidden API) resolve to this app's stand-ins.
             val app = ProvisionGlow::class.java.classLoader!!
             val cl = object : PathClassLoader(pc.applicationInfo.sourceDir, Context::class.java.classLoader) {
                 override fun loadClass(name: String, resolve: Boolean): Class<*> =
-                    if (name == "$PKG.Utils") app.loadClass(name) else super.loadClass(name, resolve)
+                    if (name in STAND_INS) app.loadClass(name) else super.loadClass(name, resolve)
             }
             (pc to cl as ClassLoader).also { loaded = it }
         }
 
+        private val STAND_INS = setOf("$PKG.Utils", "$RE.ReusableBitmapShader")
         private const val MORPH = "$PKG.ui40.widget.MorphingButton"
 
         /**
@@ -97,8 +99,6 @@ internal class ProvisionGlow private constructor(
 
         fun create(context: Context, home: Boolean, logoText: String): ProvisionGlow? = runCatching {
             if (Build.VERSION.SDK_INT < 34) return null // Canvas.drawMesh
-            // Its painter calls this at draw time, past this catch; MIX Flip OS4.0.2's framework lacks it.
-            BitmapShader::class.java.getMethod("setBitmap", Bitmap::class.java)
             val (pc, cl) = provision(context)
             val f = Float::class.javaPrimitiveType
             val rvl = cl.loadClass("$RE.RenderViewLayout")
@@ -114,6 +114,8 @@ internal class ProvisionGlow private constructor(
                 // Palette 1 (lavender): where Provision's glow is by the time "Setup complete" shows,
                 // after its ~3s "Preparing system" that this app has no use for.
                 else gc.getConstructor(rvl, f, Int::class.javaPrimitiveType).newInstance(layout, 0f, 1)
+            gc.getDeclaredField("mGlowPainter").apply { isAccessible = true }.get(controller)
+                ?.let { ReusableBitmapShader.PAINTERS.add(it) }
             val logo = logoCls.getConstructor(Context::class.java).newInstance(pc) as View
             swapLogo(logoCls, logo, logoText)
             gc.getMethod("setLogoOverlay", logoCls).invoke(controller, logo)

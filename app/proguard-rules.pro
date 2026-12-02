@@ -23,3 +23,4 @@
 
 # Provision's render classes resolve this stub by name (ProvisionGlow).
 -keep class com.android.provision.Utils { public static boolean isTabletDevice(); }
+-keep class com.android.provision.renderengine.ReusableBitmapShader { public <init>(android.graphics.Bitmap); public void rebind(android.graphics.Bitmap); public void release(); }
