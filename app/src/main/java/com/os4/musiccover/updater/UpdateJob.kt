@@ -105,15 +105,7 @@ class UpdateJob : JobService() {
         val nm = nm()
         nm.createNotificationChannel(NotificationChannel(CHANNEL,
             getString(R.string.update_status_title), NotificationManager.IMPORTANCE_DEFAULT))
-        // The app never asks for this permission on screen; with root it grants itself once.
-        // Only once, so turning the notifications off afterwards sticks.
-        val prefs = getSharedPreferences(PREFS, 0)
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-            !prefs.getBoolean(KEY_GRANTED, false)
-        ) {
-            suBlocking("pm grant $packageName ${Manifest.permission.POST_NOTIFICATIONS}")
-            prefs.edit().putBoolean(KEY_GRANTED, true).apply()
-        }
+        grantNotificationsOnce(this)
         nm.notify(NOTIFICATION, notification)
     }
 
@@ -125,6 +117,20 @@ class UpdateJob : JobService() {
         private const val NOTIFICATION = 1
         private const val PREFS = "update_notice"
         private const val KEY_NOTIFIED = "notified_code"
+        /**
+         * The app never asks for the notification permission on screen; with root it grants itself
+         * once. Only once, so turning the notifications off afterwards sticks.
+         */
+        fun grantNotificationsOnce(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS, 0)
+            if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !prefs.getBoolean(KEY_GRANTED, false)
+            ) {
+                suBlocking("pm grant ${context.packageName} ${Manifest.permission.POST_NOTIFICATIONS}")
+                prefs.edit().putBoolean(KEY_GRANTED, true).apply()
+            }
+        }
+
         private const val KEY_GRANTED = "notification_granted"
         private const val RELEASES_PAGE = "https://github.com/Lewewe/HyperMusicCover-Enhanced/releases"
         const val ACTION_INSTALL = "com.os4.musiccover.action.INSTALL_UPDATE"
