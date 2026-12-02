@@ -126,8 +126,10 @@ class UpdateJob : JobService() {
             if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
                 !prefs.getBoolean(KEY_GRANTED, false)
             ) {
-                suBlocking("pm grant ${context.packageName} ${Manifest.permission.POST_NOTIFICATIONS}")
-                prefs.edit().putBoolean(KEY_GRANTED, true).apply()
+                // Only a grant that went through: without root yet, the next post tries again.
+                if (suBlocking("pm grant ${context.packageName} ${Manifest.permission.POST_NOTIFICATIONS}")) {
+                    prefs.edit().putBoolean(KEY_GRANTED, true).apply()
+                }
             }
         }
 

@@ -181,7 +181,10 @@ object UpdateInstaller {
     private fun download(context: Context, apkUrl: String, fileName: String): File {
         val apkUrls = UpdateApi.orderedCandidates(context, apkUrl)
         val dir = File(context.cacheDir, DOWNLOAD_DIR)
-        dir.listFiles()?.forEach { it.delete() }
+        // An extension's cached APK stays for its retry (HyperCanvasRelease.downloadedVersion).
+        val kept = context.getSharedPreferences("extension_downloads", 0).all
+            .filterKeys { it.endsWith(".file") }.values.toSet()
+        dir.listFiles()?.forEach { if (it.name == fileName || it.name !in kept) it.delete() }
         dir.mkdirs()
         val target = File(dir, fileName)
 

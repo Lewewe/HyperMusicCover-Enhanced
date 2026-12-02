@@ -2417,12 +2417,8 @@ public class Main extends XposedModule {
                 if (!ProbeGuard.admit(this, i)) return;
                 String op = i.getStringExtra("op");
                 if (op == null) op = "info";
-                // Packages trusted by name alone get only the op they send: any app can take a
-                // name that is not installed. The rear launcher hosts HyperRear's card.
                 String sender = getSentFromPackage();
-                if ((ExtensionSpectrum.REAR_HOST.equals(sender) || ExtensionSpectrum.PKG.equals(sender))
-                        && !"extspectrum".equals(op)) return;
-                if (AmapNavScene.PKG.equals(sender) && !"immersive".equals(op)) return;
+                if (!ProbeGuard.allowedOp(sender, op)) return;
                 Xp.d(TAG + "recv op=" + op + ("lyrictrcfg".equals(op)
                         || "spicylyricscfg".equals(op)
                         ? " extras=[credentials redacted]" : " extras=" + i.getExtras()));

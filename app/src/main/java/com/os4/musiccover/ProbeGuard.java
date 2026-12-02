@@ -116,6 +116,18 @@ final class ProbeGuard {
     }
 
     /** How often a refused sender is logged: a hostile app could otherwise flood the log. */
+    /**
+     * Packages trusted by name alone get only the op they send: any app can take a name that is
+     * not installed. The rear launcher hosts HyperRear's card.
+     */
+    static boolean allowedOp(String sender, String op) {
+        if (ExtensionSpectrum.REAR_HOST.equals(sender) || ExtensionSpectrum.PKG.equals(sender)) {
+            return "extspectrum".equals(op);
+        }
+        if (AmapNavScene.PKG.equals(sender)) return "immersive".equals(op);
+        return true;
+    }
+
     private static final long REFUSED_LOG_MS = 10_000L;
     private static volatile long sRefusedLoggedAt;
 
