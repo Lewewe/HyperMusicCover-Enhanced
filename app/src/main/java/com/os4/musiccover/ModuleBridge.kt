@@ -1069,6 +1069,13 @@ object ModuleBridge {
         return kill("com.android.systemui")
     }
 
+    /** Every app in the module's LSPosed scope (R.array.xposedscope), so a fresh enable takes everywhere. */
+    fun restartScopes(context: Context): Boolean {
+        context.resources.getStringArray(R.array.xposedscope)
+            .filter { it != "com.android.systemui" }.forEach { killTree(it) }
+        return restartSystemUi()
+    }
+
     /**
      * SystemUI and the lock screen editor, which judge a wallpaper's depth each with their own
      * copy of the threshold, built once per process (HyperTweaks.openDepthThreshold).

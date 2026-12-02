@@ -195,6 +195,11 @@ fun SettingsPageView(
                             LsposedService.setLogLevel(context, level)
                         },
                     )
+                    ArrowPreference(
+                        title = stringResource(R.string.setup_rerun),
+                        summary = stringResource(R.string.setup_rerun_summary),
+                        onClick = { context.startActivity(Intent(context, com.os4.musiccover.SetupActivity::class.java)) }
+                    )
                     var showLogs by remember { mutableStateOf(false) }
                     ArrowPreference(
                         title = stringResource(R.string.export_logs),

@@ -27,7 +27,7 @@ data class AppSettings(
     }.toString(2)
 
     companion object {
-        private const val PREFS_NAME = "app_settings"
+        const val PREFS_NAME = "app_settings"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_FLOATING_NAVBAR = "floating_navbar"
         private const val KEY_LIQUID_GLASS = "liquid_glass"

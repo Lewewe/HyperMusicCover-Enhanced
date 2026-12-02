@@ -629,5 +629,23 @@
     <string name="flip_face_left">人脸解锁图标与日期对齐</string>
     <string name="flip_face_left_summary">图标与日期左边缘对齐，而不是居中；播放音乐时居中显示在时钟下方</string>
     <string name="flip_unsupported">仅支持小米 MIX Flip 和 MIX Flip 2</string>
+    <string name="setup_back">返回</string>
+    <string name="setup_next">下一步</string>
+    <string name="setup_checking">正在检查…</string>
+    <string name="setup_root_title">Root 权限</string>
+    <string name="setup_root_summary">用于重启系统界面和收集日志。</string>
+    <string name="setup_root_grant">授予 Root</string>
+    <string name="setup_root_ok">已获得 Root</string>
+    <string name="setup_root_missing">未获得 Root。请在 Root 管理器中允许 HyperMusicCover-Enhanced，然后点按重试。</string>
+    <string name="setup_lsposed_title">LSPosed</string>
+    <string name="setup_lsposed_summary">在 LSPosed 中启用 HyperMusicCover-Enhanced，并勾选推荐的作用域应用。</string>
+    <string name="setup_lsposed_open">打开 LSPosed</string>
+    <string name="setup_lsposed_recheck">重启作用域应用并检查</string>
+    <string name="setup_lsposed_ok">模块已激活</string>
+    <string name="setup_lsposed_missing">模块未激活</string>
+    <string name="setup_lsposed_restart">点按以重启作用域内的所有应用并重新检查</string>
+    <string name="setup_done_title">一切就绪</string>
+    <string name="setup_start">开始使用</string>
+    <string name="setup_rerun">重新运行设置向导</string>
+    <string name="setup_rerun_summary">逐步检查 Root 和 LSPosed</string>
 </resources>
-

@@ -622,5 +622,23 @@
     <string name="flip_face_left">Align the face unlock icon with the date</string>
     <string name="flip_face_left_summary">Line the icon up with the left edge of the date instead of centring it. While music plays, it stays centred under the clock</string>
     <string name="flip_unsupported">Only on Xiaomi MIX Flip and MIX Flip 2</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_checking">Checking…</string>
+    <string name="setup_root_title">Root access</string>
+    <string name="setup_root_summary">Used to restart SystemUI and collect logs.</string>
+    <string name="setup_root_grant">Grant root</string>
+    <string name="setup_root_ok">Root granted</string>
+    <string name="setup_root_missing">Not granted. Allow HyperMusicCover-Enhanced in your root manager, then tap to try again.</string>
+    <string name="setup_lsposed_title">LSPosed</string>
+    <string name="setup_lsposed_summary">Turn on HyperMusicCover-Enhanced in LSPosed and tick its recommended apps.</string>
+    <string name="setup_lsposed_open">Open LSPosed</string>
+    <string name="setup_lsposed_recheck">Restart scope apps and check</string>
+    <string name="setup_lsposed_ok">Module is active</string>
+    <string name="setup_lsposed_missing">Module is not active</string>
+    <string name="setup_lsposed_restart">Tap to restart every app in its scope and check again</string>
+    <string name="setup_done_title">All set</string>
+    <string name="setup_start">Start</string>
+    <string name="setup_rerun">Run setup again</string>
+    <string name="setup_rerun_summary">Check root and LSPosed step by step</string>
 </resources>
-

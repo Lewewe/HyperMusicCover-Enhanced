@@ -130,6 +130,9 @@ class MainActivity : ComponentActivity() {
         }
 
         val savedSettings = AppSettings.load(this)
+        if (savedInstanceState == null && !SetupActivity.isDone(this)) {
+            startActivity(Intent(this, SetupActivity::class.java))
+        }
 
         // Two halves of the same fix for the white flash on launch: paint the window with the
         // colour the UI is about to draw on, and keep the system splash up until it has drawn.

@@ -254,19 +254,22 @@ internal class CardSetup(val ready: Boolean?, val busy: Boolean = false, val run
 
 /** Called only by the Restart scopes action, before marking an extension as restarting. */
 internal suspend fun extensionRestartHasRoot(context: Context): Boolean {
-    val allowed = withContext(Dispatchers.IO) {
-        runCatching {
-            val process = ProcessBuilder("su", "-c", "id -u").redirectErrorStream(true).start()
-            if (!process.waitFor(8, java.util.concurrent.TimeUnit.SECONDS)) {
-                process.destroyForcibly()
-                false
-            } else {
-                process.exitValue() == 0 && process.inputStream.bufferedReader().use { it.readText().trim() } == "0"
-            }
-        }.getOrDefault(false)
-    }
+    val allowed = hasRoot()
     if (!allowed) Toast.makeText(context, R.string.extension_restart_needs_root, Toast.LENGTH_LONG).show()
     return allowed
+}
+
+/** True when su answers as uid 0 within [seconds]; a first grant prompt needs longer than the default. */
+internal suspend fun hasRoot(seconds: Long = 8): Boolean = withContext(Dispatchers.IO) {
+    runCatching {
+        val process = ProcessBuilder("su", "-c", "id -u").redirectErrorStream(true).start()
+        if (!process.waitFor(seconds, java.util.concurrent.TimeUnit.SECONDS)) {
+            process.destroyForcibly()
+            false
+        } else {
+            process.exitValue() == 0 && process.inputStream.bufferedReader().use { it.readText().trim() } == "0"
+        }
+    }.getOrDefault(false)
 }
 
 /**

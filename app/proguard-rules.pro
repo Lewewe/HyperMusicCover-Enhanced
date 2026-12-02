@@ -20,3 +20,6 @@
 -keepclassmembers class com.os4.musiccover.MediaCardRuntime$FlipViews { <fields>; }
 
 -repackageclasses
+
+# Provision's render classes resolve this stub by name (ProvisionGlow).
+-keep class com.android.provision.Utils { public static boolean isTabletDevice(); }
