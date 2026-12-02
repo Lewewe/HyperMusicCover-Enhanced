@@ -495,6 +495,7 @@ final class UnlockIsland {
     }
 
     /** Posts the island with the padlock open by [open], [fade] of the way into its blur-out. */
+    @android.annotation.SuppressLint("NotificationPermission") // SystemUI posts with its own context and permission.
     private static void post(float open, float fade) {
         Context ctx = Main.sAppCtx;
         if (ctx == null) return;
