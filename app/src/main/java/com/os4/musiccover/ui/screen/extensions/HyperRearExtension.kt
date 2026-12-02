@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -260,6 +261,7 @@ internal fun HyperRearUpdates(model: HyperRearModel, isCurrent: Boolean) {
 
 @Composable
 internal fun HyperRearPage(model: HyperRearModel, isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
+    val context = LocalContext.current
     val state = model.state
     val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(model.release.installedVersion) { if (model.release.installedVersion == null) onBack() }
@@ -268,10 +270,9 @@ internal fun HyperRearPage(model: HyperRearModel, isBlurEnabled: Boolean, extraB
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperRearInfo, model.release.installedVersion)) {
         item { ExtensionHeader(HyperRearInfo, state.getString("version") ?: model.release.installedVersion, model.status) }
-        val schema = model.schema
-        if (schema != null && schema.isEmpty) item {
-            Text(stringResource(R.string.extension_needs_update, HyperRearInfo.name), modifier = Modifier.padding(16.dp))
-        } else if (schema != null) extensionSchemaItems(schema, state, onSet = model::set)
+        // An older build sends no schema: its page as it was.
+        val schema = model.schema?.let { if (it.isEmpty) LegacySchemas.hyperRear(context) else it }
+        if (schema != null) extensionSchemaItems(schema, state, onSet = model::set)
         item {
             ExtensionManageGroup(HyperRearInfo, model.release, R.string.hyperrear_uninstall_summary,
                 R.string.hyperrear_removed, R.string.hyperrear_removed_restart_failed,

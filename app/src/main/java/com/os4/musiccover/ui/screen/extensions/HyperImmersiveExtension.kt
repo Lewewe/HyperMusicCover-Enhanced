@@ -336,10 +336,9 @@ internal fun HyperImmersivePage(model: HyperImmersiveModel, isBlurEnabled: Boole
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperImmersiveInfo, model.release.installedVersion)) {
         item { ExtensionHeader(HyperImmersiveInfo, state.getString("version") ?: model.release.installedVersion, model.status) }
-        val schema = model.schema
-        if (schema != null && schema.isEmpty) item {
-            Text(stringResource(R.string.extension_needs_update, HyperImmersiveInfo.name), modifier = Modifier.padding(16.dp))
-        } else if (schema != null) extensionSchemaItems(schema, state,
+        // An older build sends no schema: its page as it was.
+        val schema = model.schema?.let { if (it.isEmpty) LegacySchemas.hyperImmersive(context) else it }
+        if (schema != null) extensionSchemaItems(schema, state,
             onAction = { method -> scope.launch { HyperImmersiveBridge.action(context, method) } }, onSet = model::set)
         // Only while something is missing; the list's card asks for the same.
         if (model.permissionsReady == false) item {

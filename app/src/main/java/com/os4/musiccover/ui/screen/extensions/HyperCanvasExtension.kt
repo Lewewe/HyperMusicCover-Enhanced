@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -264,6 +265,7 @@ internal fun HyperCanvasUpdates(model: HyperCanvasModel, isCurrent: Boolean) {
 
 @Composable
 internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
+    val context = LocalContext.current
     val state = model.state
     // Its setup came undone, or it went: back to the list, where the step is.
     LaunchedEffect(model.canOpen, model.stage, model.release.installedVersion) {
@@ -277,10 +279,9 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
         topGlow = rememberExtensionGlow(HyperCanvasInfo, model.release.installedVersion)) {
         item { ExtensionHeader(HyperCanvasInfo, model.release.installedVersion, model.status) }
         model.problem?.let { problem -> item { Text(stringResource(problem), modifier = Modifier.padding(16.dp)) } }
-        val schema = model.schema
-        if (schema != null && schema.isEmpty) item {
-            Text(stringResource(R.string.extension_needs_update, HyperCanvasInfo.name), modifier = Modifier.padding(16.dp))
-        } else if (schema != null) extensionSchemaItems(schema, state, available = model.installed && !model.blocked,
+        // An older build sends no schema: its page as it was.
+        val schema = model.schema?.let { if (it.isEmpty) LegacySchemas.hyperCanvas(context) else it }
+        if (schema != null) extensionSchemaItems(schema, state, available = model.installed && !model.blocked,
             onSet = model::set)
         item {
             ExtensionManageGroup(HyperCanvasInfo, model.release, R.string.hypercanvas_uninstall_summary,
