@@ -10936,6 +10936,15 @@ private class MiniPlayerController(
         return row ?: left.parent as? View
     }
 
+    /**
+     * The MIX Flip 2 moves this keyguard to its 1208x1392 cover screen when closed and back on
+     * opening; the buttons can keep their place in their parent across that, so the pill stayed
+     * at the y of the folded screen, high up the open one.
+     */
+    private val hostResized = View.OnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+        if (r - l != oldR - oldL || b - t != oldB - oldT) schedulePosition()
+    }
+
     init {
         host.clipChildren = false
         host.clipToPadding = false
@@ -10943,6 +10952,7 @@ private class MiniPlayerController(
         host.viewTreeObserver.addOnPreDrawListener(preDraw)
         left.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> schedulePosition() }
         right.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> schedulePosition() }
+        host.addOnLayoutChangeListener(hostResized)
         runCatching { sessions?.addOnActiveSessionsChangedListener(sessionListener, null, handler) }
         LockIslands.addListener(islandListener)
         // Posted: run here, it came before the properties declared below this block were
@@ -10956,6 +10966,7 @@ private class MiniPlayerController(
         destroyed = true
         prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
         runCatching { host.viewTreeObserver.removeOnPreDrawListener(preDraw) }
+        host.removeOnLayoutChangeListener(hostResized)
         runCatching { sessions?.removeOnActiveSessionsChangedListener(sessionListener) }
         runCatching { controller?.unregisterCallback(mediaListener) }
         followLive(null)
