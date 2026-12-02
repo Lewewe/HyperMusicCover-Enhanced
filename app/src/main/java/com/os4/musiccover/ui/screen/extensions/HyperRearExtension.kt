@@ -64,6 +64,8 @@ internal class HyperRearModel(private val context: Context, private val scope: C
     private var setupBusy by mutableStateOf(false)
     /** Tries to wake it since the tab was last opened. */
     var wakes = 0
+    /** Installed, but every try to wake it failed: HyperOS blocks it and there is no root. */
+    private var silent by mutableStateOf(false)
 
     private val hook get() = if (state.containsKey("hookActive")) state.getBoolean("hookActive") else null
     private val scopeState get() = state.getString("scopeState")
@@ -91,6 +93,8 @@ internal class HyperRearModel(private val context: Context, private val scope: C
     }
 
     val cardSetup: CardSetup get() {
+        if (silent) return CardSetup(false, run = ::openAutostart, label = R.string.extension_allow_autostart,
+            hint = R.string.extension_autostart_hint, message = setupMessage)
         val current = step
         val ready = when {
             release.installedVersion == null || current == Step.CHECKING -> null
@@ -144,7 +148,16 @@ internal class HyperRearModel(private val context: Context, private val scope: C
         }
     }
 
+    private fun openAutostart() {
+        if (!HyperRearBridge.openAppInfo(context)) setupMessage = context.getString(R.string.hyperrear_setup_open_failed)
+    }
+
     fun onResume() {
+        // Back from its app info page, maybe with Autostart on: try again.
+        if (silent) {
+            silent = false
+            wakes = 0
+        }
         if (!returningFromLsposed) return
         scope.launch {
             // The launch call can still be returning when Android dispatches ON_RESUME.
@@ -174,13 +187,17 @@ internal class HyperRearModel(private val context: Context, private val scope: C
     suspend fun poll() {
         if (setupBusy) return
         var answer = HyperRearBridge.query(context)
-        // Installed but silent: HyperOS will not let this app start it. A few tries, as for HyperImmersive.
-        if (answer.isEmpty && wakes < 5 && HyperRearRelease.installedVersion(context) != null) {
+        // Installed but silent: HyperOS will not let this app start it. A few tries, first through
+        // its activity (no root needed), then root; after that, ask for Autostart.
+        val installed = HyperRearRelease.installedVersion(context) != null
+        if (answer.isEmpty && wakes < 5 && installed) {
             wakes++
-            HyperRearBridge.wake()
+            // Once only: the first time, HyperOS may ask the user to allow it, one dialog per start.
+            if (wakes > 1 || !HyperRearBridge.wakeWithoutRoot(context)) HyperRearBridge.wake()
             delay(500L)
             answer = HyperRearBridge.query(context)
         }
+        silent = answer.isEmpty && wakes >= 5 && installed
         if (setupBusy) return
         accept(answer)
         now = SystemClock.elapsedRealtime()

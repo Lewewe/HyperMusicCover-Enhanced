@@ -40,6 +40,25 @@ internal object HyperRearBridge {
 
     private val user get() = android.os.Process.myUid() / 100000
 
+    /**
+     * Start its process without root: HyperOS's AutoStart check rejects a cold start of its
+     * provider from this app, but lets the foreground app open its (invisible, self-closing)
+     * activity. False from a HyperRear without one, or when Android refuses the start.
+     */
+    fun wakeWithoutRoot(context: Context): Boolean = runCatching {
+        val intent = android.content.Intent().setClassName(PACKAGE, "com.os4.rear.Wake")
+        if (context !is android.app.Activity) intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }.isSuccess
+
+    /** Its app info page, where HyperOS has the Autostart switch that lets this app start it. */
+    fun openAppInfo(context: Context): Boolean = runCatching {
+        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:$PACKAGE")).apply {
+            if (context !is android.app.Activity) addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
+    }.isSuccess
+
     /** Let root start its provider when HyperOS blocks an ordinary cross-app cold start. */
     suspend fun wake() = su("content call --user $user --uri $uri --method wake")
 
