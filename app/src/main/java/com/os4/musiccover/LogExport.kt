@@ -18,7 +18,7 @@ object LogExport {
      * The relay (tools/log-relay) that hands a log to the maintainer's Telegram bot. The bot token
      * lives only in the relay: anyone can pull a token out of this public APK.
      */
-    const val RELAY = "https://hmce-log-relay.yzc26623.workers.dev"
+    const val RELAY = "https://log.yzc26623.top"
 
     private val SCRIPT = """
         echo "== device"

@@ -1,3 +1,6 @@
 name = "hmce-log-relay"
 main = "worker.js"
 compatibility_date = "2026-11-01"
+# Old builds still post to hmce-log-relay.yzc26623.workers.dev, so it stays on.
+workers_dev = true
+routes = [{ pattern = "log.yzc26623.top", custom_domain = true }]
