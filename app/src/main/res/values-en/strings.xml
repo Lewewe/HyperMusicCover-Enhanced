@@ -543,19 +543,10 @@
     <string name="hyperimmersive_remove_failed">Could not remove HyperImmersive. Check root access and try again.</string>
     <string name="hyperrear_list_summary">Rear screen: one music player for every app, with HMC-E\'s lyrics and visualizer</string>
     <string name="hyperrear_downloading">Downloading HyperRear…</string>
-    <string name="hyperrear_title">Rear screen player</string>
-    <string name="hyperrear_summary">Show HyperRear\'s player in place of the rear screen\'s music card. The rear screen blinks when this changes</string>
     <string name="hyperrear_unsupported">Only supports the Xiaomi 17 Pro and Xiaomi 17 Pro Max</string>
     <string name="hyperrear_hook_ok">✓ Hooked into the rear screen app</string>
     <string name="hyperrear_hook_scope">The rear screen app is not in the LSPosed scope yet</string>
     <string name="hyperrear_hook_waiting">The rear screen app has not loaded HyperRear yet</string>
-    <string name="hyperrear_volume">Volume ring</string>
-    <string name="hyperrear_volume_summary">A ring around the rear camera shows the volume as it changes</string>
-    <string name="hyperrear_progress_ring">Progress ring with lyrics</string>
-    <string name="hyperrear_progress_ring_summary">With the lyrics open, the progress bar becomes a ring round the lower camera and the lyrics get its room</string>
-    <string name="hyperrear_rest">Rest after</string>
-    <string name="hyperrear_rest_summary">With no touch for this long, the rear screen drops to a lower refresh rate to save battery (10 sec to 60 min, 0 is never)</string>
-    <string name="hyperrear_rest_never_warning">Set to never: the rear screen stays at its full refresh rate and uses more battery.</string>
     <string name="hyperrear_setup_permissions_summary">Enable HyperRear in LSPosed with the rear screen (Subscreen Center) in its scope, then come back and restart.</string>
     <string name="hyperrear_setup_request_scope">Request the rear screen scope from LSPosed.</string>
     <string name="hyperrear_setup_scope_pending">Approve the rear screen scope in the LSPosed notification.</string>
@@ -641,4 +632,5 @@
     <string name="setup_start">Start</string>
     <string name="setup_rerun">Run setup again</string>
     <string name="setup_rerun_summary">Check root and LSPosed step by step</string>
+    <string name="extension_needs_update">Update %1$s to change its settings here</string>
 </resources>

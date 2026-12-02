@@ -371,7 +371,7 @@ internal fun HyperImmersivePage(model: HyperImmersiveModel, isBlurEnabled: Boole
  */
 @Composable
 internal fun StandbyTimeRow(title: String, summary: String, stored: Int, range: IntRange,
-                            enabled: Boolean, neverWarning: Int = R.string.hyperimmersive_never_warning,
+                            enabled: Boolean, neverWarning: String = stringResource(R.string.hyperimmersive_never_warning),
                             onChange: (Int) -> Unit) {
     var minutes by remember { mutableStateOf(stored % 60 == 0) }
     fun shown(value: Int) = (if (minutes) value / 60 else value).toString()
@@ -443,6 +443,6 @@ internal fun StandbyTimeRow(title: String, summary: String, stored: Int, range: 
                 }
             }
         })
-    if (stored == 0) Text(stringResource(neverWarning), color = Color(0xFFD64545), fontSize = 12.sp,
+    if (stored == 0) Text(neverWarning, color = Color(0xFFD64545), fontSize = 12.sp,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
 }

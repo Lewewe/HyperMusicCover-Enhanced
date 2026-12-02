@@ -4,6 +4,11 @@ import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
+import top.yukonga.miuix.kmp.basic.Text
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -26,7 +31,6 @@ import com.os4.musiccover.updater.HyperRearRelease
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 internal val HyperRearInfo = ExtensionInfo("HyperRear", "Alpha", HyperRearRelease,
     R.drawable.ic_extension_hyperrear, R.string.hyperrear_downloading)
@@ -198,17 +202,24 @@ internal class HyperRearModel(private val context: Context, private val scope: C
         if (release.installedVersion != null && !answer.isEmpty) state = answer
     }
 
-    fun set(key: String, value: Int) {
-        state = Bundle(state).apply { putInt(key, value) }
-        scope.launch { HyperRearBridge.configure(context, key, value).takeIf { it.size() > 0 }?.let { state = it } }
-    }
+    /** Its settings page, from HyperRear itself; empty until read, or from a HyperRear without one. */
+    var schema by mutableStateOf<Bundle?>(null)
+        private set
 
-    fun set(key: String, on: Boolean) {
-        state = Bundle(state).apply { putBoolean(key, on) }
+    suspend fun loadSchema(locale: String) { schema = HyperRearBridge.schema(context, locale) }
+
+    /** A setting changed on its page; [restartHost] once HyperRear has it, when the schema asks. */
+    fun set(key: String, value: Any, restartHost: Boolean = false) {
+        val values = Bundle().apply {
+            when (value) {
+                is Boolean -> putBoolean(key, value)
+                is Int -> putInt(key, value)
+            }
+        }
+        state = Bundle(state).apply { putAll(values) }
         scope.launch {
-            HyperRearBridge.configure(context, key, on).takeIf { it.size() > 0 }?.let { state = it }
-            // The card is built once; a new one shows the change now.
-            if (key == "enabled") HyperRearBridge.restartHost()
+            HyperRearBridge.configure(context, values).takeIf { it.size() > 0 }?.let { state = it }
+            if (restartHost) HyperRearBridge.restartHost()
         }
     }
 }
@@ -235,33 +246,17 @@ internal fun HyperRearUpdates(model: HyperRearModel, isCurrent: Boolean) {
 @Composable
 internal fun HyperRearPage(model: HyperRearModel, isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
     val state = model.state
-    // Anywhere else every switch stays grey, the first one saying why.
-    val enabled = state.getBoolean("enabled") && rearSupported
+    val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(model.release.installedVersion) { if (model.release.installedVersion == null) onBack() }
+    LaunchedEffect(model.release.installedVersion, locale) { model.loadSchema(locale) }
     PageScaffold(title = HyperRearInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperRearInfo, model.release.installedVersion)) {
         item { ExtensionHeader(HyperRearInfo, state.getString("version") ?: model.release.installedVersion, model.status) }
-        item {
-            ExtensionGroup(null) {
-                SwitchPreference(title = stringResource(R.string.hyperrear_title),
-                    summary = stringResource(if (rearSupported) R.string.hyperrear_summary else R.string.hyperrear_unsupported),
-                    checked = enabled, enabled = rearSupported, onCheckedChange = { model.set("enabled", it) })
-                SwitchPreference(title = stringResource(R.string.hyperrear_volume),
-                    summary = stringResource(R.string.hyperrear_volume_summary),
-                    checked = state.getBoolean("volumeRing"), enabled = enabled,
-                    onCheckedChange = { model.set("volumeRing", it) })
-                SwitchPreference(title = stringResource(R.string.hyperrear_progress_ring),
-                    summary = stringResource(R.string.hyperrear_progress_ring_summary),
-                    checked = state.getBoolean("progressRing"), enabled = enabled,
-                    onCheckedChange = { model.set("progressRing", it) })
-                StandbyTimeRow(title = stringResource(R.string.hyperrear_rest),
-                    summary = stringResource(R.string.hyperrear_rest_summary),
-                    stored = state.getInt("restSeconds", 60), range = 10..3600, enabled = enabled,
-                    neverWarning = R.string.hyperrear_rest_never_warning,
-                    onChange = { model.set("restSeconds", it) })
-            }
-        }
+        val schema = model.schema
+        if (schema != null && schema.isEmpty) item {
+            Text(stringResource(R.string.extension_needs_update, HyperRearInfo.name), modifier = Modifier.padding(16.dp))
+        } else if (schema != null) extensionSchemaItems(schema, state, model::set)
         item {
             ExtensionManageGroup(HyperRearInfo, model.release, R.string.hyperrear_uninstall_summary,
                 R.string.hyperrear_removed, R.string.hyperrear_removed_restart_failed,

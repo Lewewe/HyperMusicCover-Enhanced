@@ -23,10 +23,10 @@ internal object HyperRearBridge {
 
     suspend fun query(context: Context) = call(context, "query")
     suspend fun requestScope(context: Context) = call(context, "requestScopes")
-    suspend fun configure(context: Context, key: String, on: Boolean) =
-        call(context, "configure", Bundle().apply { putBoolean(key, on) })
-    suspend fun configure(context: Context, key: String, value: Int) =
-        call(context, "configure", Bundle().apply { putInt(key, value) })
+    suspend fun configure(context: Context, values: Bundle) = call(context, "configure", values)
+    /** Its settings page as data (ExtensionSchema.kt), in [locale]; empty from a HyperRear older than this. */
+    suspend fun schema(context: Context, locale: String) =
+        call(context, "schema", Bundle().apply { putString("locale", locale) })
 
     private suspend fun su(command: String, seconds: Long = 10): Boolean = withContext(Dispatchers.IO) {
         runCatching {
