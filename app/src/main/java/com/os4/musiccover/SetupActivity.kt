@@ -85,6 +85,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -119,7 +121,6 @@ class SetupActivity : ComponentActivity() {
         LsposedService.init(this)
         val mode = runCatching { ColorSchemeMode.valueOf(AppSettings.load(this).themeMode) }
             .getOrDefault(ColorSchemeMode.System)
-        val background = provisionBackground(this)
         setContent {
             AppTheme(themeMode = mode) {
                 var page by rememberSaveable { mutableIntStateOf(0) }
@@ -140,9 +141,9 @@ class SetupActivity : ComponentActivity() {
                     label = "setup",
                 ) { group ->
                     when (group) {
-                        0 -> WelcomePage(background, intro = !welcomed) { welcomed = true; page = 1 }
+                        0 -> WelcomePage(intro = !welcomed) { welcomed = true; page = 1 }
                         1 -> StepsHost(page.coerceIn(1, 2), onBack = { page-- }, onNext = { page++ })
-                        else -> DonePage(background) {
+                        else -> DonePage {
                             markDone(this@SetupActivity)
                             finish()
                         }
@@ -161,122 +162,67 @@ class SetupActivity : ComponentActivity() {
     }
 }
 
-/** Provision's own wallpaper-like gradient, borrowed at runtime so none of Xiaomi's art ships here. */
-private fun provisionBackground(context: Context): ImageBitmap? = runCatching {
-    val pc = context.createPackageContext("com.android.provision", 0)
-    val id = pc.resources.getIdentifier("logo_image_bg_lite", "drawable", "com.android.provision")
-    pc.getDrawable(id)!!.toBitmap().asImageBitmap()
-}.getOrNull()
-
 private val Ink = Color(0xFF000000)
-private val Arrow = Color(0xFF6B5A42)
+private val Arrow = Color(0xFF3C3C46)
+private val LogoShadow = TextStyle(shadow = Shadow(Color(0x403A3F8C), Offset(0f, 2f), 16f))
 
+/** The app's name as the logo, white, its centre at 41% of the height as HyperOS setup places its own. */
 @Composable
-private fun GradientBox(background: ImageBitmap?, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-        listOf(Color(0xFFB9CEF7), Color(0xFFDCD5F3), Color(0xFFF7F0F3))))) {
-        if (background != null) Image(background, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        content()
-    }
+private fun Logo(height: Dp, modifier: Modifier = Modifier) {
+    Text(stringResource(R.string.app_name), fontSize = 24.sp, fontWeight = FontWeight.Medium,
+        color = Color.White, textAlign = TextAlign.Center, maxLines = 1, style = LogoShadow,
+        modifier = Modifier.fillMaxWidth().offset(y = height * 0.41f - 16.dp).then(modifier))
 }
 
-/** The wordmark, its centre at 41% of the height less 23.5dp, as Provision places the OS logo. */
 @Composable
-private fun Wordmark(height: Dp, below: String? = null) {
-    Column(
-        Modifier.fillMaxWidth().offset(y = height * 0.41f - 23.5.dp - 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // "HyperMusicCover-Enhanced" is too wide for one line at logo size, so the suffix goes under it.
-        val name = stringResource(R.string.app_name).split('-', limit = 2)
-        Text(name[0], fontSize = 34.sp, fontWeight = FontWeight.Medium, color = Ink, maxLines = 1)
-        if (name.size > 1) Text(name[1], fontSize = 18.sp, color = Ink.copy(alpha = 0.6f))
-        if (below != null) {
-            Spacer(Modifier.height(13.31.dp))
-            Text(below, fontSize = 24.sp, fontWeight = FontWeight.Medium, color = Color.White)
-        }
-    }
-}
-
-/** Provision's live glow for [home] or the "all set" scene, stopped when the page leaves. */
-@Composable
-private fun rememberGlow(home: Boolean): ProvisionGlow? {
-    val context = LocalContext.current
-    val name = stringResource(R.string.app_name)
-    val glow = remember { ProvisionGlow.create(context, home, name) }
-    DisposableEffect(glow) { onDispose { glow?.stop() } }
-    return glow
-}
-
-/** The glow if it loaded, else the static gradient with the plain wordmark. */
-@Composable
-private fun GlowBox(glow: ProvisionGlow?, background: ImageBitmap?, content: @Composable () -> Unit) =
-    if (glow == null) GradientBox(background, content)
-    else Box(Modifier.fillMaxSize()) {
-        AndroidView({ glow.view }, Modifier.fillMaxSize())
-        content()
-    }
-
-@Composable
-private fun WelcomePage(background: ImageBitmap?, intro: Boolean, onNext: () -> Unit) {
-    val glow = rememberGlow(home = true)
-    // StartupFragment: admission starts at once, the button enters 700ms later on spring(0.9, 0.78).
-    // Coming back from the next page skips the admission (it starts from black) and the entrance.
+private fun WelcomePage(intro: Boolean, onNext: () -> Unit) {
+    // The screen lights up from black, then the button enters 700ms in on spring(0.9, 0.78).
+    // Coming back from the next page skips both.
+    val light = remember { Animatable(if (intro) 0f else 1f) }
     val btn = remember { Animatable(if (intro) 0f else 1f) }
-    LaunchedEffect(glow) {
-        glow?.start(intro)
+    LaunchedEffect(Unit) {
         if (!intro) return@LaunchedEffect
-        // The shadow under the button stays off while it scales in, then fades in over 300ms.
-        glow?.setButtonShadowFade(0f)
+        launch { light.animateTo(1f, tween(1600, easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f))) }
         delay(700)
         btn.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = 64.9f))
-        Animatable(0f).animateTo(1f, tween(300, easing = LinearEasing)) { glow?.setButtonShadowFade(value) }
     }
-    GlowBox(glow, background) { BoxWithConstraints(Modifier.fillMaxSize()) {
-        val h = maxHeight
-        if (glow == null) Wordmark(h)
-        val enter = Modifier.graphicsLayer {
-            alpha = btn.value.coerceIn(0f, 1f)
-            scaleX = 0.8f + 0.2f * btn.value
-            scaleY = scaleX
-        }
-        val context = LocalContext.current
-        val scope = rememberCoroutineScope()
-        // The card it morphs into is as wide as the next page's cards (28dp in from each edge).
-        val cardWidth = with(LocalDensity.current) { (maxWidth - 56.dp).roundToPx() }
-        val morph = remember {
-            val button = ProvisionGlow.morphButton(context, cardWidth) {
-                onNext()
-            }
-            button?.also { glow?.setStartButton(it) }
-        }
-        // Provision's MorphingButton: 96dp glass circle whose bottom sits at 79% of the height.
-        // The entrance goes on the view itself: the glow's shadow under it follows the view's alpha.
-        if (morph != null) AndroidView({ morph },
-            Modifier.fillMaxWidth().height(96.dp).offset(y = h * 0.79f - 96.dp),
-            update = {
-                it.alpha = btn.value.coerceIn(0f, 1f)
-                it.scaleX = 0.8f + 0.2f * btn.value
-                it.scaleY = it.scaleX
+    Box(Modifier.fillMaxSize()) {
+        SetupGlow(WelcomePalette, { light.value })
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val h = maxHeight
+            Logo(h, Modifier.graphicsLayer {
+                val v = ((light.value - 0.3f) / 0.7f).coerceIn(0f, 1f)
+                alpha = v
+                scaleX = 0.92f + 0.08f * v
+                scaleY = scaleX
             })
-        else Box(
-            Modifier.align(Alignment.TopCenter).offset(y = h * 0.79f - 96.dp).size(96.dp).then(enter)
-                .clip(CircleShape).background(Color(0x66FFFFFF))
-                .border(BorderStroke(0.7.dp, Color.White), CircleShape)
-                .clickable(onClick = onNext),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(38.dp)) {
-                val w = 3.dp.toPx()
-                val head = 18.dp.toPx() * 0.7071f
-                val y = size.height / 2
-                val tip = Offset(size.width, y)
-                drawLine(Arrow, Offset(0f, y), tip, w, StrokeCap.Round)
-                drawLine(Arrow, tip, Offset(tip.x - head, y - head), w, StrokeCap.Round)
-                drawLine(Arrow, tip, Offset(tip.x - head, y + head), w, StrokeCap.Round)
+            // A 96dp glass circle whose bottom sits at 79% of the height.
+            val shade = Color(0x33303060)
+            Box(
+                Modifier.align(Alignment.TopCenter).offset(y = h * 0.79f - 96.dp)
+                    .graphicsLayer {
+                        alpha = btn.value.coerceIn(0f, 1f)
+                        scaleX = 0.8f + 0.2f * btn.value
+                        scaleY = scaleX
+                    }
+                    .size(96.dp).shadow(18.dp, CircleShape, ambientColor = shade, spotColor = shade)
+                    .clip(CircleShape).background(Color(0xD9FFFFFF))
+                    .border(BorderStroke(0.7.dp, Color.White), CircleShape)
+                    .clickable(onClick = onNext),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(30.dp)) {
+                    val w = 2.4.dp.toPx()
+                    val head = 13.dp.toPx() * 0.7071f
+                    val y = size.height / 2
+                    val tip = Offset(size.width, y)
+                    drawLine(Arrow, Offset(0f, y), tip, w, StrokeCap.Round)
+                    drawLine(Arrow, tip, Offset(tip.x - head, y - head), w, StrokeCap.Round)
+                    drawLine(Arrow, tip, Offset(tip.x - head, y + head), w, StrokeCap.Round)
+                }
             }
         }
-    } }
+    }
 }
 
 // Provision 4.0's content pages, measured off a 17 Pro recording (1220px wide, ~3px/dp): always
@@ -472,47 +418,40 @@ private fun LsposedCards(onHooked: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun DonePage(background: ImageBitmap?, onFinish: () -> Unit) {
-    val glow = rememberGlow(home = false)
-    // CongratulationFragment: the logo rises with the title (1500ms bezier .5,1,.89,1 from 100px
-    // down); the button fades in over 450ms after 1200ms. Nothing to preinstall here, so no
-    // "Preparing system" step before it.
+private fun DonePage(onFinish: () -> Unit) {
+    // The logo rises with the title (1500ms bezier .5,1,.89,1 from 100px down); the button fades
+    // in over 450ms after 1200ms.
     val rise = remember { Animatable(0f) }
     val btn = remember { Animatable(0f) }
-    LaunchedEffect(glow) {
-        glow?.let { g ->
-            g.start(false)
-            g.fastForward(3f) // its lights settle low and pale over the skipped "Preparing system"
-            g.view.doOnLayout { g.call("prepareLogoRiseUp"); g.call("startLogoRiseUp") }
-        }
+    LaunchedEffect(Unit) {
         launch { rise.animateTo(1f, tween(1500, easing = CubicBezierEasing(0.5f, 1f, 0.89f, 1f))) }
         delay(1200)
         btn.animateTo(1f, tween(450, easing = CubicBezierEasing(0.61f, 1f, 0.88f, 1f)))
     }
-    GlowBox(glow, background) { BoxWithConstraints(Modifier.fillMaxSize()) {
-        val title = stringResource(R.string.setup_done_title)
-        if (glow == null) Wordmark(maxHeight, below = title)
-        else Text(title, fontSize = 24.sp, fontWeight = FontWeight.Medium, color = Color.White,
-            textAlign = TextAlign.Center,
-            // complete_layout: under the 47dp logo centred at 41%, 13.31dp below it.
-            modifier = Modifier.fillMaxWidth().offset(y = maxHeight * 0.41f + 23.5.dp + 13.31.dp)
-                .graphicsLayer { alpha = rise.value; translationY = 100f * (1f - rise.value) })
-        // GlassButton's own non-glass look (white, 16dp corners, 6dp shadow in #2A000000): its
-        // HyperOS glass only half-applies outside Provision (no blend, an unblurred dark rim).
-        val press = remember { MutableInteractionSource() }
-        val scale by animateFloatAsState(if (press.collectIsPressedAsState().value) 0.9f else 1f, label = "press")
-        val shade = Color(0x2A000000)
-        Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 38.dp, start = 28.dp, end = 28.dp)
-                .graphicsLayer { alpha = if (glow == null) 1f else btn.value; scaleX = scale; scaleY = scale }
-                .widthIn(max = 336.dp).fillMaxWidth().height(50.dp)
-                .shadow(6.dp, RoundedCornerShape(16.dp), ambientColor = shade, spotColor = shade)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.White).clickable(press, null, onClick = onFinish),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(stringResource(R.string.setup_start), fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                color = Color(0xCC000000))
+    Box(Modifier.fillMaxSize()) {
+        SetupGlow(DonePalette, { 1f })
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val risen = Modifier.graphicsLayer { alpha = rise.value; translationY = 100f * (1f - rise.value) }
+            Logo(maxHeight, risen)
+            Text(stringResource(R.string.setup_done_title), fontSize = 24.sp, fontWeight = FontWeight.Medium,
+                color = Color.White, textAlign = TextAlign.Center, style = LogoShadow,
+                modifier = Modifier.fillMaxWidth().offset(y = maxHeight * 0.41f + 23.5.dp + 13.31.dp).then(risen))
+            // White, 16dp corners, 6dp shadow in #2A000000.
+            val press = remember { MutableInteractionSource() }
+            val scale by animateFloatAsState(if (press.collectIsPressedAsState().value) 0.9f else 1f, label = "press")
+            val shade = Color(0x2A000000)
+            Box(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 38.dp, start = 28.dp, end = 28.dp)
+                    .graphicsLayer { alpha = btn.value; scaleX = scale; scaleY = scale }
+                    .widthIn(max = 336.dp).fillMaxWidth().height(50.dp)
+                    .shadow(6.dp, RoundedCornerShape(16.dp), ambientColor = shade, spotColor = shade)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White).clickable(press, null, onClick = onFinish),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.setup_start), fontSize = 17.sp, fontWeight = FontWeight.Medium,
+                    color = Color(0xCC000000))
+            }
         }
-    } }
+    }
 }

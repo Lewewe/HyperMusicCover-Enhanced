@@ -22,8 +22,6 @@
 
     <queries>
         <package android:name="org.lsposed.manager" />
-        <!-- SetupActivity borrows Provision's background rather than shipping Xiaomi's art. -->
-        <package android:name="com.android.provision" />
         <package android:name="com.yzc26623.HyperCanvas" />
         <package android:name="com.yzc26623.HyperImmersive" />
         <package android:name="com.yzc26623.HyperRear" />
