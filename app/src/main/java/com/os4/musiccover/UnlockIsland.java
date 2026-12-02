@@ -84,6 +84,7 @@ final class UnlockIsland {
     private static boolean sOpened;
     /** A face or print unlocked this wake, maybe before the island was even up. */
     private static boolean sAuthed;
+    private static long sAuthedAt;
     private static long sShownAt;
     /** From its views first on screen, the island is shown at least this long before it blurs out. */
     private static final long MIN_SHOWN_MS = 1200L;
@@ -262,8 +263,15 @@ final class UnlockIsland {
         for (View face : faces()) dress(face);
         if (!Main.sLockIsland) return;
         for (Padlock p : sOuter.values()) p.setOpen(0f);
+        // A print in the AOD unlocks before the screen wakes: the phone is already going to the
+        // desktop, so no island at all - shown now it lands unlocked and never leaves.
+        boolean printFromAod = sAuthed && android.os.SystemClock.uptimeMillis() - sAuthedAt < 1000L;
         sAuthed = false;
         int gen = ++sGeneration;
+        if (printFromAod) {
+            Xp.log(Main.TAG + "lock island: unlocked from the AOD, not shown");
+            return;
+        }
         Main.main().postDelayed(() -> {
             if (gen == sGeneration && Main.keyguardLocked()) show();
         }, WAKE_DELAY_MS);
@@ -281,6 +289,7 @@ final class UnlockIsland {
         if (!Main.sLockIsland) return;
         for (Padlock p : sOuter.values()) p.animateOpen();
         sAuthed = true;
+        sAuthedAt = android.os.SystemClock.uptimeMillis();
         if (sPosted && !sOpened) leave();
     }
 
