@@ -946,6 +946,7 @@ object MiniPlayerRuntime {
         old?.controller?.destroy()
         val controller = MiniPlayerController(host, left, right, prefs(root.context),
             loader ?: root.context.classLoader)
+        Xp.d("MCMini: shortcuts ${describeShortcut(left)} / ${describeShortcut(right)} in ${host.width}x${host.height}")
         synchronized(controllers) { controllers[host] = Held(left, right, controller) }
         host.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) = Unit
@@ -957,6 +958,29 @@ object MiniPlayerRuntime {
                 host.removeOnAttachStateChangeListener(this)
             }
         })
+    }
+
+    private fun describeShortcut(v: View): String {
+        val at = IntArray(2).also(v::getLocationInWindow)
+        return "@${Integer.toHexString(System.identityHashCode(v))}" +
+            "(${at[0]},${at[1]} ${v.width}x${v.height} attached=${v.isAttachedToWindow} shown=${v.isShown})"
+    }
+
+    /**
+     * The MIX Flip 2 lays its keyguard out again for the 1208x1392 cover screen when closed and
+     * back when opened. If the pill's buttons are no longer the ones on screen afterwards, it
+     * moves to the live ones; the same ones only get a fresh layout.
+     */
+    fun recheckShortcuts(host: ViewGroup) {
+        val held = synchronized(controllers) { controllers[host] } ?: return
+        val live = findShortcuts(host)
+        Xp.d("MCMini: resized to ${host.width}x${host.height}, held ${describeShortcut(held.left)} / " +
+            "${describeShortcut(held.right)}, live ${live?.let { "${describeShortcut(it.first)} / ${describeShortcut(it.second)}" }}")
+        if (live == null || live.first === held.left && live.second === held.right) return
+        if (!live.first.isShown || !live.second.isShown) return
+        held.controller.destroy()
+        synchronized(controllers) { controllers.remove(host) }
+        runCatching { attach(host, null) }.onFailure { Xp.w("MCMini: re-attach failed: $it") }
     }
 
     private fun resolveShortcuts(controller: Any?): Pair<View, View>? = runCatching {
@@ -976,8 +1000,10 @@ object MiniPlayerRuntime {
         var right: View? = null
         fun visit(view: View) {
             val name = runCatching { view.resources.getResourceEntryName(view.id) }.getOrNull()
-            if (name == "shortcut_view_left_layout") left = view
-            if (name == "shortcut_view_right_layout") right = view
+            // A tree holding two rows (a foldable's cover screen layout beside the main one)
+            // gives the one on screen.
+            if (name == "shortcut_view_left_layout" && left?.isShown != true) left = view
+            if (name == "shortcut_view_right_layout" && right?.isShown != true) right = view
             if (view is ViewGroup) for (i in 0 until view.childCount) visit(view.getChildAt(i))
         }
         visit(root)
@@ -10942,7 +10968,9 @@ private class MiniPlayerController(
      * at the y of the folded screen, high up the open one.
      */
     private val hostResized = View.OnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
-        if (r - l != oldR - oldL || b - t != oldB - oldT) schedulePosition()
+        if (r - l == oldR - oldL && b - t == oldB - oldT) return@OnLayoutChangeListener
+        schedulePosition()
+        host.postDelayed({ if (!destroyed) MiniPlayerRuntime.recheckShortcuts(host) }, 300L)
     }
 
     init {
