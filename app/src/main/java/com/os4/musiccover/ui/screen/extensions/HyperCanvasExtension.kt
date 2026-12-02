@@ -169,7 +169,7 @@ internal class HyperCanvasModel(private val context: Context, private val resour
         scope.launch {
             setupBusy = true
             try {
-                if (HyperCanvasBridge.refreshActivation(context)) {
+                if (HyperCanvasBridge.refreshActivation()) {
                     repeat(6) {
                         delay(300L)
                         val result = HyperCanvasBridge.query(context)
@@ -194,7 +194,7 @@ internal class HyperCanvasModel(private val context: Context, private val resour
             !setupBusy && !awaitingApproval) {
             setupBusy = true
             try {
-                HyperCanvasBridge.refreshActivation(context)
+                HyperCanvasBridge.refreshActivation()
                 state = HyperCanvasBridge.query(context)
             } finally { setupBusy = false }
         }
@@ -212,7 +212,7 @@ internal class HyperCanvasModel(private val context: Context, private val resour
         scope.launch {
             try {
                 if (current == HyperCanvasSetup.Stage.PERMISSIONS || current == HyperCanvasSetup.Stage.CHECKING) {
-                    HyperCanvasBridge.refreshActivation(context)
+                    HyperCanvasBridge.refreshActivation()
                     delay(700L)
                     state = HyperCanvasBridge.requestScopes(context)
                     if (!state.getBoolean("frameworkConnected") && !canvasScopesGranted(state)) {

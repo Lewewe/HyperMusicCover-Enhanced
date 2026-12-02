@@ -9,72 +9,31 @@ import kotlinx.coroutines.withContext
 /** Optional extension IPC; no Canvas implementation is loaded into the host app. */
 internal object HyperCanvasBridge {
     /** Fixed package only; a failed uninstall must never restart the user's players. */
-    fun uninstall(context: Context): Int = try {
-        val process = ProcessBuilder("su", "-c", "pm uninstall com.yzc26623.HyperCanvas")
-            .redirectErrorStream(true).start()
-        if (!process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            0
-        } else if (process.exitValue() != 0 || !process.inputStream.bufferedReader().readText().contains("Success")) {
-            0
-        } else {
-            context.getSharedPreferences("extension_downloads", 0).edit().remove("com.yzc26623.HyperCanvas").commit()
-            if (ModuleBridge.restartCanvasScopes()) 2 else 1
-        }
-    } catch (_: Exception) { 0 }
+    fun uninstall(context: Context) =
+        uninstallExtension(context, "com.yzc26623.HyperCanvas", ModuleBridge::restartCanvasScopes)
 
-    /** LSPosed supplies its service when the module app starts, so rebind after enabling it. */
-    suspend fun refreshActivation(context: Context): Boolean {
-        val user = android.os.Process.myUid() / 100000
-        val stopped = withContext(Dispatchers.IO) {
-            runCatching {
-                val process = ProcessBuilder("su", "-c", "am force-stop --user $user com.yzc26623.HyperCanvas")
-                    .redirectErrorStream(true).start()
-                if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
-                    process.destroyForcibly()
-                    false
-                } else process.exitValue() == 0
-            }.getOrDefault(false)
-        }
-        if (!stopped) return false
-        // Start the application in the background so LSPosed can supply its service.
-        // No activity launch means HyperOS does not need cross-app launch approval.
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val process = ProcessBuilder("su", "-c", "am broadcast --user $user --include-stopped-packages " +
-                    "-n com.yzc26623.HyperCanvas/com.os4.canvas.BridgeReceiver " +
-                    "-a com.os4.canvas.REQUEST_BRIDGE").redirectErrorStream(true).start()
-                if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
-                    process.destroyForcibly()
-                    false
-                } else process.exitValue() == 0
-            }.getOrDefault(false)
-        }
-    }
+    /**
+     * LSPosed supplies its service when the module app starts, so rebind after enabling it. A
+     * broadcast, not an activity, starts it: HyperOS then needs no cross-app launch approval.
+     */
+    suspend fun refreshActivation(): Boolean =
+        su("am force-stop --user $extensionUser com.yzc26623.HyperCanvas") &&
+            su("am broadcast --user $extensionUser --include-stopped-packages " +
+                "-n com.yzc26623.HyperCanvas/com.os4.canvas.BridgeReceiver -a com.os4.canvas.REQUEST_BRIDGE")
 
     /** Open LSPosed without changing module activation or scopes. */
     suspend fun openLsposed(context: Context, pkg: String = "com.yzc26623.HyperCanvas"): Boolean = withContext(Dispatchers.IO) {
-        val user = android.os.Process.myUid() / 100000
+        val user = extensionUser
         val data = "module://$pkg:$user"
         val standalone = context.packageManager.getLaunchIntentForPackage("org.lsposed.manager")
         if (standalone != null && runCatching {
             context.startActivity(standalone.setData(Uri.parse(data))
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         }.isSuccess) return@withContext true
-        runCatching {
-            // Use LSPosed's own module-action entry point. Starting a shell activity directly
-            // can open Android's bug-report dialog when the manager is not injected yet.
-            val process = ProcessBuilder("su", "-c", "am broadcast --user $user " +
-                "-a android.telephony.action.SECRET_CODE " +
-                "-d android_secret_code://5776733 android").redirectErrorStream(true).start()
-            if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
-                process.destroyForcibly()
-                false
-            } else {
-                val output = process.inputStream.bufferedReader().readText()
-                process.exitValue() == 0 && !output.contains("Error") && !output.contains("Exception")
-            }
-        }.getOrDefault(false)
+        // Use LSPosed's own module-action entry point. Starting a shell activity directly
+        // can open Android's bug-report dialog when the manager is not injected yet.
+        suBlocking("am broadcast --user $user -a android.telephony.action.SECRET_CODE " +
+            "-d android_secret_code://5776733 android") { "Error" !in it && "Exception" !in it }
     }
 
     private val uri = Uri.parse("content://com.yzc26623.HyperCanvas.bridge")

@@ -35,50 +35,14 @@ internal object HyperImmersiveBridge {
     fun wakeWithoutRoot(context: Context) = wakeExtension(context, PACKAGE, "com.os4.immersive.Wake")
     fun openAppInfo(context: Context) = openExtensionAppInfo(context, PACKAGE)
 
-    /**
-     * Let root start its provider when HyperOS blocks an ordinary cross-app cold start.
-     */
-    suspend fun wake(): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val user = android.os.Process.myUid() / 100000
-            val process = ProcessBuilder("su", "-c", "content call --user $user --uri $uri --method wake")
-                .redirectErrorStream(true).start()
-            if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
-                process.destroyForcibly()
-                false
-            } else process.exitValue() == 0
-        }.getOrDefault(false)
-    }
+    /** Let root start its provider when HyperOS blocks an ordinary cross-app cold start. */
+    suspend fun wake() = su("content call --user $extensionUser --uri $uri --method wake")
 
     /** Reopen the extension process so LSPosed can deliver its service after activation. */
-    suspend fun refreshActivation(): Boolean {
-        val stopped = withContext(Dispatchers.IO) {
-            runCatching {
-                val user = android.os.Process.myUid() / 100000
-                val process = ProcessBuilder("su", "-c", "am force-stop --user $user $PACKAGE")
-                    .redirectErrorStream(true).start()
-                if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
-                    process.destroyForcibly()
-                    false
-                } else process.exitValue() == 0
-            }.getOrDefault(false)
-        }
-        return stopped && wake()
-    }
+    suspend fun refreshActivation() = su("am force-stop --user $extensionUser $PACKAGE") && wake()
 
     /** Root: 2 when it is gone and System UI has dropped its hook, 1 if only the first, 0 otherwise. */
-    fun uninstall(context: Context): Int = try {
-        val process = ProcessBuilder("su", "-c", "pm uninstall $PACKAGE").redirectErrorStream(true).start()
-        if (!process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            0
-        } else if (process.exitValue() != 0 || !process.inputStream.bufferedReader().readText().contains("Success")) {
-            0
-        } else {
-            context.getSharedPreferences("extension_downloads", 0).edit().remove(PACKAGE).commit()
-            if (ModuleBridge.restartSystemUi()) 2 else 1
-        }
-    } catch (_: Exception) { 0 }
+    fun uninstall(context: Context) = uninstallExtension(context, PACKAGE, ModuleBridge::restartSystemUi)
 
     /**
      * What StandBy needs and cannot ask for without a screen: notification access (the
@@ -88,25 +52,18 @@ internal object HyperImmersiveBridge {
      * show-when-locked and background-start ops. 10008 is its autostart: without it, the system
      * may not bind the artwork's listener again once the extension's process has died. Root only.
      */
-    suspend fun grant(): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val user = android.os.Process.myUid() / 100000
-            val process = ProcessBuilder("su", "-c",
-                "cmd notification allow_listener $PACKAGE/com.os4.immersive.MediaListener $user && " +
-                "appops set --user $user $PACKAGE SYSTEM_ALERT_WINDOW allow && " +
-                "appops set --user $user --uid $PACKAGE USE_FULL_SCREEN_INTENT allow && " +
-                "appops set --user $user $PACKAGE USE_FULL_SCREEN_INTENT allow && " +
-                "appops set --user $user $PACKAGE 10020 allow && " +
-                "appops set --user $user $PACKAGE 10021 allow && " +
-                "appops set --user $user $PACKAGE 10008 allow || exit 1; " +
-                "pm grant --user $user $PACKAGE android.permission.POST_NOTIFICATIONS; " +
-                "pm grant --user $user $PACKAGE android.permission.READ_CALENDAR; " +
-                "pm grant --user $user $PACKAGE android.permission.READ_MEDIA_IMAGES; exit 0")
-                .redirectErrorStream(true).start()
-            if (!process.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)) {
-                process.destroyForcibly()
-                false
-            } else process.exitValue() == 0
-        }.getOrDefault(false)
+    suspend fun grant(): Boolean {
+        val user = extensionUser
+        return su(
+            "cmd notification allow_listener $PACKAGE/com.os4.immersive.MediaListener $user && " +
+            "appops set --user $user $PACKAGE SYSTEM_ALERT_WINDOW allow && " +
+            "appops set --user $user --uid $PACKAGE USE_FULL_SCREEN_INTENT allow && " +
+            "appops set --user $user $PACKAGE USE_FULL_SCREEN_INTENT allow && " +
+            "appops set --user $user $PACKAGE 10020 allow && " +
+            "appops set --user $user $PACKAGE 10021 allow && " +
+            "appops set --user $user $PACKAGE 10008 allow || exit 1; " +
+            "pm grant --user $user $PACKAGE android.permission.POST_NOTIFICATIONS; " +
+            "pm grant --user $user $PACKAGE android.permission.READ_CALENDAR; " +
+            "pm grant --user $user $PACKAGE android.permission.READ_MEDIA_IMAGES; exit 0", 15)
     }
 }

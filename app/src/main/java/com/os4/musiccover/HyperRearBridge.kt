@@ -28,44 +28,18 @@ internal object HyperRearBridge {
     suspend fun schema(context: Context, locale: String) =
         call(context, "schema", Bundle().apply { putString("locale", locale) })
 
-    private suspend fun su(command: String, seconds: Long = 10): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val process = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
-            if (!process.waitFor(seconds, java.util.concurrent.TimeUnit.SECONDS)) {
-                process.destroyForcibly()
-                false
-            } else process.exitValue() == 0
-        }.getOrDefault(false)
-    }
-
-    private val user get() = android.os.Process.myUid() / 100000
-
     fun wakeWithoutRoot(context: Context) = wakeExtension(context, PACKAGE, "com.os4.rear.Wake")
     fun openAppInfo(context: Context) = openExtensionAppInfo(context, PACKAGE)
 
     /** Let root start its provider when HyperOS blocks an ordinary cross-app cold start. */
-    suspend fun wake() = su("content call --user $user --uri $uri --method wake")
+    suspend fun wake() = su("content call --user $extensionUser --uri $uri --method wake")
 
     /** Reopen the extension process so LSPosed can deliver its service after activation. */
-    suspend fun refreshActivation() = su("am force-stop --user $user $PACKAGE") && wake()
+    suspend fun refreshActivation() = su("am force-stop --user $extensionUser $PACKAGE") && wake()
 
     /** The rear screen's launcher comes straight back, with the hook LSPosed now gives it. */
     suspend fun restartHost() = su("killall $HOST")
 
     /** Root: 2 when it is gone and the rear launcher has dropped its hook, 1 if only the first, 0 otherwise. */
-    fun uninstall(context: Context): Int = try {
-        val process = ProcessBuilder("su", "-c", "pm uninstall $PACKAGE").redirectErrorStream(true).start()
-        if (!process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            0
-        } else if (process.exitValue() != 0 || !process.inputStream.bufferedReader().readText().contains("Success")) {
-            0
-        } else {
-            context.getSharedPreferences("extension_downloads", 0).edit().remove(PACKAGE).commit()
-            val restarted = runCatching {
-                ProcessBuilder("su", "-c", "killall $HOST").start().waitFor(10, java.util.concurrent.TimeUnit.SECONDS)
-            }.getOrDefault(false)
-            if (restarted) 2 else 1
-        }
-    } catch (_: Exception) { 0 }
+    fun uninstall(context: Context) = uninstallExtension(context, PACKAGE) { suBlocking("killall $HOST") }
 }

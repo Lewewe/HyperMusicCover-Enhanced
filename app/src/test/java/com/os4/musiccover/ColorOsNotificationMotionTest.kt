@@ -4,7 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ColorOsNotificationMotionTest {
-    @Test fun openingDeceleratesNearTheListWithoutOvershootingOrHittingAClamp() {
+    // ColorOS 17's CapsuleToStack bounces (0.25): a small overshoot, never a big one, then rest.
+    @Test fun openingDeceleratesNearTheListAndBouncesOnlySlightly() {
         for (count in listOf(0, 1, 2, 3, 4)) for (hz in listOf(60, 120)) for (start in listOf(0f, 0.43f, 0.8f, 0.95f))
             for (speed in listOf(0f, 2f, 8f)) {
                 val response = ColorOsNotificationMotion.openingResponse(count)
@@ -14,12 +15,14 @@ class ColorOsNotificationMotionTest {
                         target = 1f
                         velocity = ColorOsNotificationMotion.openingVelocity(start, speed, response)
                     }
+                var arrived = false
                 repeat(hz * 2) {
                     val before = spring.value
                     val velocity = spring.velocity
                     spring.step(1f / hz)
-                    assertTrue(spring.value >= before - 0.00001f)
-                    assertTrue(spring.value <= 1.00001f)
+                    if (spring.value >= 1f) arrived = true
+                    if (!arrived) assertTrue(spring.value >= before - 0.00001f)
+                    assertTrue("overshoot ${spring.value}", spring.value <= 1.05f)
                     if (before >= start + (1f - start) * 0.8f && velocity > 0.01f)
                         assertTrue("arrival must slow down", spring.velocity <= velocity + 0.00001f)
                 }
