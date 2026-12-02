@@ -52,9 +52,14 @@ object LogExport {
         }.getOrDefault(false)
     }
 
+    /** The report off the main thread, or null when root was refused. */
+    suspend fun collectAsync(): ByteArray? = withContext(Dispatchers.IO) { collect() }
+
     /** Sends the report to the maintainer through [RELAY]. False on no root, no network or a refused upload. */
-    suspend fun send(): Boolean = withContext(Dispatchers.IO) {
-        val bytes = collect() ?: return@withContext false
+    suspend fun send(): Boolean = collectAsync()?.let { send(it) } ?: false
+
+    /** Sends [bytes] through [RELAY]. False on no network or a refused upload. */
+    suspend fun send(bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val conn = java.net.URL(RELAY).openConnection() as java.net.HttpURLConnection
             try {

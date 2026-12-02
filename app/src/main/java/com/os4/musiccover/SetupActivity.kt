@@ -155,8 +155,10 @@ class SetupActivity : ComponentActivity() {
 
     companion object {
         private const val KEY = "setup_done"
+        /** Done once finished, and for anyone updating over an earlier install: setup is for new installs only. */
         fun isDone(context: Context) =
-            context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY, false)
+            context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY, false) ||
+                context.packageManager.getPackageInfo(context.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
         fun markDone(context: Context) =
             context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE).edit { putBoolean(KEY, true) }
     }

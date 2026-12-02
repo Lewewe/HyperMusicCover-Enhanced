@@ -6,4 +6,6 @@
         system is free to reclaim it if this app never gets that far.
     -->
     <cache-path name="updates" path="updates/" />
+    <!-- A log the icon menu could not upload, for the share sheet. -->
+    <cache-path name="logs" path="logs/" />
 </paths>

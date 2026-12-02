@@ -84,7 +84,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The long-press menu: Settings (Features page) and Send logs. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
+
+        <activity
+            android:name=".SendLogsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <!-- The other way back in while the icon is hidden: dial *#*#95993926#*#*. Both actions,
              as InstallerX Revived registers them; the dialler decides which one it sends. -->
@@ -204,8 +213,8 @@
         <meta-data android:name="xposedscope" android:resource="@array/xposedscope" />
 
         <!--
-            Only ever serves the downloaded release to an installer app. Not exported, and the
-            single path it exposes is a cache directory this app clears on every attempt.
+            Serves the downloaded release to an installer app, and a log to the share sheet when
+            it could not be uploaded. Not exported; both paths are cache directories.
         -->
         <provider
             android:name="androidx.core.content.FileProvider"

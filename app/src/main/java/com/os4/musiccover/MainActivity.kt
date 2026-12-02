@@ -187,6 +187,8 @@ class MainActivity : ComponentActivity() {
                     uiReady = true
                 }
                 MainScreen(
+                    // The icon menu's Settings item lands on Features.
+                    startPage = if (intent?.action == ACTION_FEATURES) 1 else 0,
                     themeMode = themeMode,
                     isFloatingNavbar = isFloatingNavbar,
                     isLiquidGlass = isLiquidGlass,
@@ -231,8 +233,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** What the home screen icon's Settings item sends. */
+private const val ACTION_FEATURES = "com.os4.musiccover.action.FEATURES"
+
 @Composable
 private fun MainScreen(
+    startPage: Int,
     themeMode: ColorSchemeMode,
     isFloatingNavbar: Boolean,
     isLiquidGlass: Boolean,
@@ -247,8 +253,8 @@ private fun MainScreen(
     // The A/B tab only exists once unlocked from About (ExperimentsUnlock).
     val abUnlocked by remember { ExperimentsUnlock.state(context) }.collectAsState()
     val pageCount = if (abUnlocked == true) 6 else 5
-    val pagerState = rememberPagerState(pageCount = { pageCount })
-    var selectedIndex by remember { mutableIntStateOf(0) }
+    val pagerState = rememberPagerState(initialPage = startPage, pageCount = { pageCount })
+    var selectedIndex by remember { mutableIntStateOf(startPage) }
     var isNavigating by remember { mutableStateOf(false) }
     var navJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val scope = rememberCoroutineScope()
