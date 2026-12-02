@@ -14,9 +14,11 @@
     <uses-permission android:name="com.yzc26623.HyperImmersive.permission.MANAGE_EXTENSION" />
     <uses-permission android:name="com.yzc26623.HyperRear.permission.MANAGE_EXTENSION" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- UpdateJob: the update notification, and its 12-hour check surviving a reboot. -->
+    <!-- UpdateJob: the update notification, its 12-hour check surviving a reboot, and its
+         network constraint (scheduling one without ACCESS_NETWORK_STATE throws). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <queries>
         <package android:name="org.lsposed.manager" />
