@@ -97,6 +97,8 @@ internal class ProvisionGlow private constructor(
 
         fun create(context: Context, home: Boolean, logoText: String): ProvisionGlow? = runCatching {
             if (Build.VERSION.SDK_INT < 34) return null // Canvas.drawMesh
+            // Its painter calls this at draw time, past this catch; MIX Flip OS4.0.2's framework lacks it.
+            BitmapShader::class.java.getMethod("setBitmap", Bitmap::class.java)
             val (pc, cl) = provision(context)
             val f = Float::class.javaPrimitiveType
             val rvl = cl.loadClass("$RE.RenderViewLayout")
