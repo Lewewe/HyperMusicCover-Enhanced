@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
@@ -110,14 +111,14 @@ object UpdateInstaller {
     private var cancelled = false
 
     /** [apkUrl] is the release asset's own URL; the hosts to try it through are worked out here. */
-    fun start(context: Context, apkUrl: String, fileName: String, expectedPackage: String = context.packageName, reuseCached: Boolean = false) {
-        if (inFlight) return
+    fun start(context: Context, apkUrl: String, fileName: String, expectedPackage: String = context.packageName, reuseCached: Boolean = false): Job? {
+        if (inFlight) return null
         inFlight = true
         lastOutcome = null
         progress = null
         cancelled = false
         val app = context.applicationContext
-        scope.launch {
+        return scope.launch {
             val outcome = try {
                 val cached = File(File(app.cacheDir, DOWNLOAD_DIR), fileName)
                 val file = if (reuseCached && cached.isFile && UpdateApi.isOurs(app, cached, expectedPackage)) {

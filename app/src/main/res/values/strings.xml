@@ -219,6 +219,8 @@
     <string name="update_latest">Already on the latest version</string>
     <string name="update_current_version">Current version %1$s</string>
     <string name="update_percent">%1$d%%</string>
+    <string name="update_notification_text">Tap Update to install it now. This works even when HMC-E closes as soon as you open it.</string>
+    <string name="update_notification_no_root">HMC-E has no root access. Tap here to download it from the release page</string>
     <string name="update_downloading">Updating</string>
     <string name="restart_scope">Restart all scoped apps</string>
 

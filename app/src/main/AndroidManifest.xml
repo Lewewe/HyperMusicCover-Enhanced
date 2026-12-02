@@ -14,6 +14,9 @@
     <uses-permission android:name="com.yzc26623.HyperImmersive.permission.MANAGE_EXTENSION" />
     <uses-permission android:name="com.yzc26623.HyperRear.permission.MANAGE_EXTENSION" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- UpdateJob: the update notification, and its 12-hour check surviving a reboot. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <queries>
         <package android:name="org.lsposed.manager" />
@@ -45,6 +48,7 @@
     </queries>
 
     <application
+        android:name=".HyperMusicCoverApp"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -91,6 +95,11 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".updater.UpdateJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
 
         <receiver
             android:name=".SecretCodeReceiver"
