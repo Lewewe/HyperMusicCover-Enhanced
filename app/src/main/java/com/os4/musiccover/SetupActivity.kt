@@ -103,8 +103,8 @@ import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * First-run setup in the shape of HyperOS's own (Provision): welcome, root, LSPosed, done.
- * Sizes are Provision's (startup_layout_new, provision_main_activity, complete_layout). Most
+ * First-run setup in the shape of HyperOS's own: welcome, root, LSPosed, done.
+ * Sizes are measured off HyperOS setup. Most
  * reports of "nothing works" are a missing root grant or module scope, so both get a page.
  */
 class SetupActivity : ComponentActivity() {
@@ -115,7 +115,7 @@ class SetupActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Every page is light, as Provision's are, so the bars keep dark icons in dark mode too.
+        // Every page is light, as HyperOS setup's are, so the bars keep dark icons in dark mode too.
         val bars = SystemBarStyle.light(AColor.TRANSPARENT, AColor.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         LsposedService.init(this)
@@ -131,7 +131,7 @@ class SetupActivity : ComponentActivity() {
                     targetState = when (page) { 0 -> 0; 3 -> 2; else -> 1 },
                     transitionSpec = {
                         val dir = if (targetState > initialState) 1 else -1
-                        // Provision's page change (17 Pro recording, 120fps): a full-width push,
+                        // HyperOS setup's page change (17 Pro recording, 120fps): a full-width push,
                         // the new page in from the right as the old one leaves left, ~450ms ease-out.
                         val ease = tween<IntOffset>(450, easing = PageEase)
                         slideInHorizontally(ease) { it * dir } togetherWith slideOutHorizontally(ease) { -it * dir }
@@ -163,7 +163,7 @@ class SetupActivity : ComponentActivity() {
 }
 
 private val Ink = Color(0xFF000000)
-private val Arrow = Color(0xFF3C3C46)
+private val Arrow = Color(0xFF6B5A42)
 private val LogoShadow = TextStyle(shadow = Shadow(Color(0x403A3F8C), Offset(0f, 2f), 16f))
 
 /** The app's name as the logo, white, its centre at 41% of the height as HyperOS setup places its own. */
@@ -176,28 +176,31 @@ private fun Logo(height: Dp, modifier: Modifier = Modifier) {
 
 @Composable
 private fun WelcomePage(intro: Boolean, onNext: () -> Unit) {
-    // The screen lights up from black, then the button enters 700ms in on spring(0.9, 0.78).
-    // Coming back from the next page skips both.
-    val light = remember { Animatable(if (intro) 0f else 1f) }
+    // The screen opens from black, the logo rises in after 300ms on spring(0.9, 0.9) and the
+    // button enters 700ms in on spring(0.9, 0.78). Coming back from the next page skips all that.
+    val glow = remember { GlowIntro(done = !intro) }
+    val logo = remember { Animatable(if (intro) 0f else 1f) }
     val btn = remember { Animatable(if (intro) 0f else 1f) }
     LaunchedEffect(Unit) {
         if (!intro) return@LaunchedEffect
-        launch { light.animateTo(1f, tween(1600, easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f))) }
+        launch { glow.play() }
+        launch { delay(300); logo.animateTo(1f, hyperSpring(0.9f, 0.9f)) }
         delay(700)
-        btn.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = 64.9f))
+        btn.animateTo(1f, hyperSpring(0.9f, 0.78f))
     }
     Box(Modifier.fillMaxSize()) {
-        SetupGlow(WelcomePalette, { light.value })
+        SetupGlow(glow)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val h = maxHeight
             Logo(h, Modifier.graphicsLayer {
-                val v = ((light.value - 0.3f) / 0.7f).coerceIn(0f, 1f)
-                alpha = v
-                scaleX = 0.92f + 0.08f * v
+                val v = logo.value
+                alpha = v.coerceIn(0f, 1f)
+                scaleX = 0.848f + 0.152f * v
                 scaleY = scaleX
+                translationY = 234f * (1f - v)
             })
             // A 96dp glass circle whose bottom sits at 79% of the height.
-            val shade = Color(0x33303060)
+            val shade = Color(0x80998FEF)
             Box(
                 Modifier.align(Alignment.TopCenter).offset(y = h * 0.79f - 96.dp)
                     .graphicsLayer {
@@ -225,7 +228,7 @@ private fun WelcomePage(intro: Boolean, onNext: () -> Unit) {
     }
 }
 
-// Provision 4.0's content pages, measured off a 17 Pro recording (1220px wide, ~3px/dp): always
+// HyperOS setup's content pages, measured off a 17 Pro recording (1220px wide, ~3px/dp): always
 // light, a lavender-to-white wash, a 46dp glass back button, a blue line icon, a 30sp title, then
 // white 24dp-corner option cards 28dp in from the edges and a blue 50dp button 40dp off the bottom.
 private val PBlue = Color(0xFF3482FF)
@@ -234,7 +237,7 @@ private val PageWash = Brush.verticalGradient(listOf(Color(0xFFE2EAFE), Color(0x
 private val PageEase = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1f)
 
 /**
- * Provision's content pages share one frame: the back button and the header (icon + title) stay
+ * HyperOS setup's content pages share one frame: the back button and the header (icon + title) stay
  * put and change by a left-to-right wipe (right-to-left going back), while the cards and the Next
  * button push in from the side like whole pages do.
  */
@@ -294,7 +297,7 @@ private fun StepsHost(step: Int, onBack: () -> Unit, onNext: () -> Unit) {
     }
 }
 
-/** Swaps [content] for [target]'s in place behind a moving vertical edge, as Provision's header does. */
+/** Swaps [content] for [target]'s in place behind a moving vertical edge, as HyperOS setup's header does. */
 @Composable
 private fun Wipe(target: Int, modifier: Modifier, content: @Composable (Int) -> Unit) {
     var shown by remember { mutableIntStateOf(target) }
@@ -323,7 +326,7 @@ private fun Wipe(target: Int, modifier: Modifier, content: @Composable (Int) -> 
 }
 
 /**
- * One of Provision's option cards; [selected] turns it blue with a tick, as its chosen row does,
+ * One of HyperOS setup's option cards; [selected] turns it blue with a tick, as its chosen row does,
  * and [failed] puts a red cross where the tick would be.
  */
 @Composable
@@ -419,19 +422,25 @@ private fun LsposedCards(onHooked: (Boolean) -> Unit) {
 
 @Composable
 private fun DonePage(onFinish: () -> Unit) {
-    // The logo rises with the title (1500ms bezier .5,1,.89,1 from 100px down); the button fades
+    // The logo rises with the title (1500ms quartOut from 104px down, scale 0.95); the button fades
     // in over 450ms after 1200ms.
     val rise = remember { Animatable(0f) }
     val btn = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        launch { rise.animateTo(1f, tween(1500, easing = CubicBezierEasing(0.5f, 1f, 0.89f, 1f))) }
+        launch { rise.animateTo(1f, tween(1500, easing = CubicBezierEasing(0.25f, 1f, 0.5f, 1f))) }
         delay(1200)
         btn.animateTo(1f, tween(450, easing = CubicBezierEasing(0.61f, 1f, 0.88f, 1f)))
     }
     Box(Modifier.fillMaxSize()) {
-        SetupGlow(DonePalette, { 1f })
+        SetupGlow(remember { GlowIntro(done = true) }, tail = true)
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val risen = Modifier.graphicsLayer { alpha = rise.value; translationY = 100f * (1f - rise.value) }
+            val risen = Modifier.graphicsLayer {
+                val v = rise.value
+                alpha = v
+                scaleX = 0.95f + 0.05f * v
+                scaleY = scaleX
+                translationY = 104f * (1f - v)
+            }
             Logo(maxHeight, risen)
             Text(stringResource(R.string.setup_done_title), fontSize = 24.sp, fontWeight = FontWeight.Medium,
                 color = Color.White, textAlign = TextAlign.Center, style = LogoShadow,

@@ -26,7 +26,7 @@ import kotlinx.coroutines.delay
  */
 internal class HeaderGlyph(val ring: Boolean, val parts: Int, val draw: DrawScope.(Int, Float, Color) -> Unit)
 
-// Provision's ring: a 111/140 circle with a 9.7/140 stroke (wifi.json), here in a 24 viewport.
+// HyperOS setup's ring: a 111/140 circle with a 9.7/140 stroke, here in a 24 viewport.
 private const val RING_R = 9.51f
 private const val STROKE = 1.66f
 
@@ -66,7 +66,7 @@ internal val LsposedGlyph = HeaderGlyph(false, 1 + DOTS.size) { i, v, tint ->
 }
 
 /**
- * Provision's header Lottie (terms.json, wifi.json), redone: the ring fades in with the page, then
+ * HyperOS setup's header animation, redone: the ring fades in with the page, then
  * each part grows into place ~80ms after the last on a spring that overshoots ~13% and settles.
  */
 @Composable
@@ -82,7 +82,7 @@ internal fun HeaderIcon(glyph: HeaderGlyph, tint: Color, modifier: Modifier = Mo
     }
     Canvas(modifier) {
         val u = size.width / 24f
-        // Provision's 111/140 is the ring's outer edge; measured 182px of a 70dp box on the 17 Pro.
+        // The 111/140 is the ring's outer edge; measured 182px of a 70dp box on the 17 Pro.
         scale(0.93f) {
             if (glyph.ring) drawCircle(tint.copy(alpha = ring.value), RING_R * u, style = Stroke(STROKE * u))
             parts.forEachIndexed { i, a -> glyph.draw(this, i, a.value, tint) }
