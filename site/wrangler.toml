@@ -1,0 +1,8 @@
+# Static site for hmce.yzc26623.top. Assets-only Worker: no script, Cloudflare serves public/.
+name = "hmce-site"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "hmce.yzc26623.top", custom_domain = true }]
+
+[assets]
+directory = "./public"

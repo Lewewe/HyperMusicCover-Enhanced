@@ -1,0 +1,56 @@
+:root {
+  --bg: #fbf8f9;
+  --card: #ffffff;
+  --text: #1d1a1c;
+  --muted: #6b6468;
+  --line: #ece4e8;
+  --accent: #e0668f;
+  --accent-soft: #fde7ef;
+  --on-accent: #fff;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121012;
+    --card: #1c191b;
+    --text: #f3eef1;
+    --muted: #a59ca1;
+    --line: #2e282c;
+    --accent: #f38caf;
+    --accent-soft: #3a2230;
+    --on-accent: #2a1520;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+a { color: var(--accent); }
+main, header, footer { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+.lang { text-align: right; padding-top: 16px; font-size: 14px; color: var(--muted); }
+.hero { text-align: center; padding: 32px 0 16px; }
+.hero img { border-radius: 28px; }
+.hero h1 { margin: 16px 0 4px; font-size: clamp(26px, 6vw, 40px); overflow-wrap: anywhere; }
+.hero p { margin: 0 auto; max-width: 560px; font-size: 18px; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 24px 0 8px; }
+.btn {
+  display: inline-block; padding: 12px 22px; border-radius: 999px;
+  text-decoration: none; font-weight: 600; border: 1px solid var(--line); color: var(--text);
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.note { text-align: center; font-size: 14px; color: var(--muted); }
+section { padding: 32px 0 8px; }
+h2 { font-size: 24px; margin: 0 0 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+.card h3 { margin: 0 0 4px; font-size: 16px; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+.card img { width: 40px; height: 40px; border-radius: 10px; display: block; margin-bottom: 8px; }
+.tag { font-weight: 400; font-style: italic; color: var(--muted); }
+.req { background: var(--accent-soft); border-radius: 18px; padding: 16px 20px; }
+.req ul { margin: 0; padding-left: 20px; }
+ol li, ul li { margin: 4px 0; }
+footer { padding: 40px 16px; font-size: 14px; color: var(--muted); text-align: center; }
