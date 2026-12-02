@@ -4,51 +4,94 @@ import android.os.Bundle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.os4.musiccover.ui.screen.features.ValueSlider
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 
 /**
- * An extension's settings drawn from the `schema` its provider returns (see HyperRear's Schema.kt
- * for the format), so a new or changed setting needs no HMC-E release. Values come from [state]
- * (its `query`), and a change goes to [onSet] (its `configure`), with whether the item asks for
- * the extension's host to be restarted after it.
+ * An extension's settings drawn from the `schema` its provider returns, so a new or changed
+ * setting needs no HMC-E release. Values come from [state] (its `query`), a change goes to
+ * [onSet] (its `configure`), and an action to [onAction] (a provider method).
+ *
+ * The schema: `groups`, a list of {`title`?, `items`}. Every item has a `type`; most have a `key`
+ * (its value is in the state; the item waits until it is), `title` and `summary`. Optional on any:
+ * `requires`, a String or String[] of rules that must all hold ("key": that switch is on,
+ * "key=N": that int is N); `locked` (always grey); `restartHost` (the extension's host is
+ * restarted after a change). Types:
+ * - `switch`: a Boolean.
+ * - `time`: seconds, `min`..`max` (0 is always allowed, meaning never; `warning` shows then).
+ * - `choice`: an Int, the index into `choices` (String list).
+ * - `slider`: an Int, `min`..`max`, snapping at `detent`, with `unit` after it.
+ * - `action`: a row that calls the provider's `method`.
+ * - `text`: `text`, with the key's value in place of its format argument when there is a key;
+ *   hidden while its `requires` does not hold.
+ * [available] false greys every item, for what only HMC-E knows (say, the extension is blocked).
  */
-@Suppress("DEPRECATION") // Bundle.getParcelableArrayList(String): the typed one is API 33+, and these are Bundles.
-internal fun LazyListScope.extensionSchemaItems(schema: Bundle, state: Bundle,
-    onSet: (key: String, value: Any, restartHost: Boolean) -> Unit) {
+@Suppress("DEPRECATION") // Bundle.get/getParcelableArrayList(String): the typed ones are API 33+, and these are Bundles.
+internal fun LazyListScope.extensionSchemaItems(schema: Bundle, state: Bundle, available: Boolean = true,
+    onAction: (method: String) -> Unit = {}, onSet: (key: String, value: Any, restartHost: Boolean) -> Unit) {
     val groups = schema.getParcelableArrayList<Bundle>("groups") ?: return
     groups.forEachIndexed { index, group ->
         item(key = "schema-$index") {
             Column {
                 group.getString("title")?.let { SmallTitle(text = it) }
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, onSet) }
+                    group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, available, onAction, onSet) }
                 }
             }
         }
     }
 }
 
-@androidx.compose.runtime.Composable
-private fun SchemaItem(item: Bundle, state: Bundle, onSet: (String, Any, Boolean) -> Unit) {
+@Suppress("DEPRECATION")
+@Composable
+private fun SchemaItem(item: Bundle, state: Bundle, available: Boolean, onAction: (String) -> Unit,
+                       onSet: (String, Any, Boolean) -> Unit) {
+    val key = item.getString("key")
     // Until its state has been read: no guessed value, and no "never" warning flashing up.
-    val key = item.getString("key")?.takeIf(state::containsKey) ?: return
+    if (key != null && !state.containsKey(key)) return
     val title = item.getString("title").orEmpty()
     val summary = item.getString("summary")
-    val enabled = !item.getBoolean("locked") && item.getString("requires").let { it == null || state.getBoolean(it) }
-    fun set(value: Any) = onSet(key, value, item.getBoolean("restartHost"))
+    val locked = item.getBoolean("locked")
+    val requires = when (val rules = item.get("requires")) {
+        is String -> listOf(rules)
+        is Array<*> -> rules.filterIsInstance<String>()
+        else -> emptyList()
+    }
+    val enabled = available && !locked && requires.all { rule ->
+        val (name, value) = rule.split('=', limit = 2).let { it[0] to it.getOrNull(1) }
+        if (value == null) state.getBoolean(name) else state.getInt(name).toString() == value
+    }
+    fun set(value: Any) { onSet(key ?: return, value, item.getBoolean("restartHost")) }
     when (item.getString("type")) {
-        "switch" -> {
-            // A locked switch shows off, as the page did before: it cannot do anything here.
-            val checked = state.getBoolean(key) && !item.getBoolean("locked")
-            SwitchPreference(title = title, summary = summary, checked = checked, enabled = enabled,
-                onCheckedChange = { set(it) })
-        }
+        // A locked switch shows off: it cannot do anything here.
+        "switch" -> SwitchPreference(title = title, summary = summary, checked = state.getBoolean(key) && !locked,
+            enabled = enabled, onCheckedChange = { set(it) })
         "time" -> StandbyTimeRow(title = title, summary = summary.orEmpty(), stored = state.getInt(key),
             range = item.getInt("min", 1)..item.getInt("max", 86_400), enabled = enabled,
             neverWarning = item.getString("warning").orEmpty(), onChange = { set(it) })
+        "choice" -> {
+            val choices = item.getStringArrayList("choices").orEmpty()
+            if (choices.isNotEmpty()) WindowDropdownPreference(title = title, summary = summary, items = choices,
+                selectedIndex = state.getInt(key).coerceIn(0, choices.lastIndex), enabled = enabled,
+                onSelectedIndexChange = { set(it) })
+        }
+        "slider" -> ValueSlider(title = title, summary = summary, value = state.getInt(key).toFloat(),
+            valueRange = item.getInt("min").toFloat()..item.getInt("max", 100).toFloat(), enabled = enabled,
+            detent = item.getInt("detent").toFloat(), unit = item.getString("unit").orEmpty(),
+            onValueChange = { set(it.toInt()) })
+        "action" -> ArrowPreference(title = title, summary = summary, enabled = enabled,
+            onClick = { item.getString("method")?.let(onAction) })
+        "text" -> if (enabled) {
+            val text = item.getString("text").orEmpty()
+            Text(if (key != null) String.format(text, state.get(key)) else text, modifier = Modifier.padding(16.dp))
+        }
     }
 }

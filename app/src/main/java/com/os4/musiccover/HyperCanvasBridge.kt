@@ -101,6 +101,11 @@ internal object HyperCanvasBridge {
         if (result.getBoolean("hostBlocked") == blocked) ModuleBridge.restartCanvasScopes()
         result
     }
+    /** Its settings page as data (ExtensionSchema.kt), in [locale]; empty from a HyperCanvas older than this. */
+    suspend fun schema(context: Context, locale: String): Bundle = withContext(Dispatchers.IO) {
+        runCatching { context.contentResolver.call(uri, "schema", null, Bundle().apply { putString("locale", locale) }) }
+            .getOrNull() ?: Bundle()
+    }
     suspend fun configure(context: Context, data: Bundle): Bundle = withContext(Dispatchers.IO) {
         runCatching { context.contentResolver.call(uri, "configure", null, data) }.getOrNull() ?: Bundle()
     }

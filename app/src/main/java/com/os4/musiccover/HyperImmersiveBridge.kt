@@ -26,7 +26,11 @@ internal object HyperImmersiveBridge {
         call(context, "configure", Bundle().apply { putBoolean(key, on) })
     suspend fun configure(context: Context, key: String, value: Int) =
         call(context, "configure", Bundle().apply { putInt(key, value) })
-    suspend fun preview(context: Context) = call(context, "preview")
+    /** A provider method a schema action names (say `preview`). */
+    suspend fun action(context: Context, method: String) = call(context, method)
+    /** Its settings page as data (ExtensionSchema.kt), in [locale]; empty from a HyperImmersive older than this. */
+    suspend fun schema(context: Context, locale: String) =
+        call(context, "schema", Bundle().apply { putString("locale", locale) })
 
     fun wakeWithoutRoot(context: Context) = wakeExtension(context, PACKAGE, "com.os4.immersive.Wake")
     fun openAppInfo(context: Context) = openExtensionAppInfo(context, PACKAGE)

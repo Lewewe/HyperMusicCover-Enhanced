@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -248,6 +249,19 @@ internal class HyperImmersiveModel(private val context: Context, private val sco
         if (release.installedVersion != null && !answer.isEmpty) state = answer
     }
 
+    var schema by mutableStateOf<Bundle?>(null)
+        private set
+
+    suspend fun loadSchema(locale: String) { schema = HyperImmersiveBridge.schema(context, locale) }
+
+    /** A setting changed on its page. */
+    fun set(key: String, value: Any, @Suppress("UNUSED_PARAMETER") restartHost: Boolean) {
+        when (value) {
+            is Boolean -> set(key, value)
+            is Int -> set(key, value)
+        }
+    }
+
     fun set(key: String, on: Boolean) {
         state = Bundle(state).apply { putBoolean(key, on) }
         scope.launch { HyperImmersiveBridge.configure(context, key, on).takeIf { it.size() > 0 }?.let { state = it } }
@@ -315,57 +329,18 @@ internal fun HyperImmersivePage(model: HyperImmersiveModel, isBlurEnabled: Boole
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state = model.state
-    val enabled = model.enabled
+    val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(model.release.installedVersion) { if (model.release.installedVersion == null) onBack() }
+    LaunchedEffect(model.release.installedVersion, locale) { model.loadSchema(locale) }
     PageScaffold(title = HyperImmersiveInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperImmersiveInfo, model.release.installedVersion)) {
         item { ExtensionHeader(HyperImmersiveInfo, state.getString("version") ?: model.release.installedVersion, model.status) }
-        item {
-            ExtensionGroup(null) {
-                SwitchPreference(title = stringResource(R.string.hyperimmersive_title),
-                    summary = stringResource(R.string.hyperimmersive_summary),
-                    checked = enabled, onCheckedChange = { model.set("enabled", it) })
-                ArrowPreference(title = stringResource(R.string.hyperimmersive_preview),
-                    summary = stringResource(R.string.hyperimmersive_preview_summary),
-                    onClick = { scope.launch { HyperImmersiveBridge.preview(context) } })
-            }
-        }
-        item {
-            ExtensionGroup(R.string.extension_group_appearance) {
-                SwitchPreference(title = stringResource(R.string.hyperimmersive_blur),
-                    summary = stringResource(R.string.hyperimmersive_blur_summary),
-                    checked = state.getBoolean("blurBackdrop"), enabled = enabled,
-                    onCheckedChange = { model.set("blurBackdrop", it) })
-            }
-        }
-        item {
-            ExtensionGroup(R.string.extension_group_lyrics) {
-                SwitchPreference(title = stringResource(R.string.hyperimmersive_lyrics_beside),
-                    summary = stringResource(R.string.hyperimmersive_lyrics_beside_summary),
-                    checked = state.getBoolean("lyricsBeside"), enabled = enabled,
-                    onCheckedChange = { model.set("lyricsBeside", it) })
-                // Which way the lyric opens beside the cover; greyed out until that switch is on.
-                WindowDropdownPreference(title = stringResource(R.string.hyperimmersive_lyrics_style),
-                    items = listOf(stringResource(R.string.hyperimmersive_lyrics_style_thumb),
-                        stringResource(R.string.hyperimmersive_lyrics_style_column)),
-                    selectedIndex = state.getInt("lyricsStyle", 0).coerceIn(0, 1),
-                    enabled = enabled && state.getBoolean("lyricsBeside"),
-                    onSelectedIndexChange = { model.set("lyricsStyle", it) })
-            }
-        }
-        item {
-            ExtensionGroup(R.string.extension_group_timing) {
-                StandbyTimeRow(title = stringResource(R.string.hyperimmersive_idle),
-                    summary = stringResource(R.string.hyperimmersive_idle_summary),
-                    stored = state.getInt("idleSeconds", 60), range = 10..3600,
-                    enabled = enabled, onChange = { model.set("idleSeconds", it) })
-                StandbyTimeRow(title = stringResource(R.string.hyperimmersive_off),
-                    summary = stringResource(R.string.hyperimmersive_off_summary),
-                    stored = state.getInt("offSeconds", 0), range = 10..86400,
-                    enabled = enabled, onChange = { model.set("offSeconds", it) })
-            }
-        }
+        val schema = model.schema
+        if (schema != null && schema.isEmpty) item {
+            Text(stringResource(R.string.extension_needs_update, HyperImmersiveInfo.name), modifier = Modifier.padding(16.dp))
+        } else if (schema != null) extensionSchemaItems(schema, state,
+            onAction = { method -> scope.launch { HyperImmersiveBridge.action(context, method) } }, onSet = model::set)
         // Only while something is missing; the list's card asks for the same.
         if (model.permissionsReady == false) item {
             ExtensionGroup(R.string.extension_group_permissions) { StandbyGrantRow(model) }
@@ -386,7 +361,7 @@ internal fun HyperImmersivePage(model: HyperImmersiveModel, isBlurEnabled: Boole
  */
 @Composable
 internal fun StandbyTimeRow(title: String, summary: String, stored: Int, range: IntRange,
-                            enabled: Boolean, neverWarning: String = stringResource(R.string.hyperimmersive_never_warning),
+                            enabled: Boolean, neverWarning: String,
                             onChange: (Int) -> Unit) {
     var minutes by remember { mutableStateOf(stored % 60 == 0) }
     fun shown(value: Int) = (if (minutes) value / 60 else value).toString()

@@ -271,7 +271,7 @@ internal fun HyperRearPage(model: HyperRearModel, isBlurEnabled: Boolean, extraB
         val schema = model.schema
         if (schema != null && schema.isEmpty) item {
             Text(stringResource(R.string.extension_needs_update, HyperRearInfo.name), modifier = Modifier.padding(16.dp))
-        } else if (schema != null) extensionSchemaItems(schema, state, model::set)
+        } else if (schema != null) extensionSchemaItems(schema, state, onSet = model::set)
         item {
             ExtensionManageGroup(HyperRearInfo, model.release, R.string.hyperrear_uninstall_summary,
                 R.string.hyperrear_removed, R.string.hyperrear_removed_restart_failed,
