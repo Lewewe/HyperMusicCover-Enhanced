@@ -769,7 +769,7 @@ final class TinyTemplate {
                 }
                 Object r = chain.proceed();
                 // Shown by the OEM itself (a miss, or waking), with the same pop.
-                if (sNoHint.contains(v)) iconPivot(v);
+                if (sOuterFaces.contains(v)) iconPivot(v);
                 return r;
             });
             Xp.hookAll(Xp.findClass(CLS_FACE + "$2", cl), "onBiometricAuthenticated", chain -> {
@@ -809,7 +809,7 @@ final class TinyTemplate {
                     ((View) face).setTransitionAlpha(1f);
                     refreshFace((View) face);
                 }
-                if (face instanceof View && sNoHint.contains(face)) popAfterPanel((View) face);
+                if (face instanceof View && sOuterFaces.contains(face)) popAfterPanel((View) face);
                 return r;
             });
         } catch (Throwable t) {
