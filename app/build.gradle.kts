@@ -32,8 +32,8 @@ android {
         minSdk = 35
         targetSdk = 37
         // Build properties can override the release version for local test builds.
-        versionCode = (findProperty("mcVersionCode") as String?)?.toInt() ?: 10105000
-        versionName = ((findProperty("mcVersionName") as String?) ?: "1.1.5") +
+        versionCode = (findProperty("mcVersionCode") as String?)?.toInt() ?: 10106000
+        versionName = ((findProperty("mcVersionName") as String?) ?: "1.1.6") +
                 ((findProperty("mcVersionSuffix") as String?) ?: "")
     }
 
