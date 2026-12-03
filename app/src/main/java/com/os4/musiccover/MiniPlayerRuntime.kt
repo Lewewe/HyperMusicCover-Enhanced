@@ -966,18 +966,13 @@ object MiniPlayerRuntime {
             "(${at[0]},${at[1]} ${v.width}x${v.height} attached=${v.isAttachedToWindow} shown=${v.isShown})"
     }
 
-    /**
-     * The MIX Flip 2 lays its keyguard out again for the 1208x1392 cover screen when closed and
-     * back when opened. If the pill's buttons are no longer the ones on screen afterwards, it
-     * moves to the live ones; the same ones only get a fresh layout.
-     */
+    /** The pill's buttons were dropped (MIX Flip 2, closed or opened): it moves to the shown pair. */
     fun recheckShortcuts(host: ViewGroup) {
         val held = synchronized(controllers) { controllers[host] } ?: return
-        val live = findShortcuts(host)
-        Xp.d("MCMini: resized to ${host.width}x${host.height}, held ${describeShortcut(held.left)} / " +
-            "${describeShortcut(held.right)}, live ${live?.let { "${describeShortcut(it.first)} / ${describeShortcut(it.second)}" }}")
-        if (live == null || live.first === held.left && live.second === held.right) return
+        val live = findShortcuts(host) ?: return
+        if (live.first === held.left && live.second === held.right) return
         if (!live.first.isShown || !live.second.isShown) return
+        Xp.d("MCMini: shortcuts gone (${describeShortcut(held.left)}), moving to the live pair")
         held.controller.destroy()
         synchronized(controllers) { controllers.remove(host) }
         runCatching { attach(host, null) }.onFailure { Xp.w("MCMini: re-attach failed: $it") }
@@ -2151,6 +2146,7 @@ private class MiniPlayerController(
     private var clockTopAsked = Float.NaN
 
     private val preDraw = ViewTreeObserver.OnPreDrawListener { android.os.Trace.beginSection("MC islandsPreDraw"); try {
+        recheckIfDetached()
         holdKept()
         holdRows()
         // The rows can settle after the stack last told the clock where they are - a row let out
@@ -10962,15 +10958,23 @@ private class MiniPlayerController(
         return row ?: left.parent as? View
     }
 
+    private var recheckPosted = false
+    private var recheckAt = 0L
+
     /**
-     * The MIX Flip 2 moves this keyguard to its 1208x1392 cover screen when closed and back on
-     * opening; the buttons can keep their place in their parent across that, so the pill stayed
-     * at the y of the folded screen, high up the open one.
+     * The MIX Flip 2 builds a new pair of buttons each time it is closed or opened and drops the
+     * old one: measured off buttons no longer on screen, the pill went to the top. Checked on the
+     * first frame the held pair is gone.
      */
-    private val hostResized = View.OnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
-        if (r - l == oldR - oldL && b - t == oldB - oldT) return@OnLayoutChangeListener
-        schedulePosition()
-        host.postDelayed({ if (!destroyed) MiniPlayerRuntime.recheckShortcuts(host) }, 300L)
+    private fun recheckIfDetached() {
+        if (recheckPosted || left.isAttachedToWindow && right.isAttachedToWindow) return
+        // Folded, the cover screen's pair is never shown and no move comes: a tree walk at most
+        // every 100 ms, not every frame.
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - recheckAt < 100L) return
+        recheckAt = now
+        recheckPosted = true
+        host.post { recheckPosted = false; if (!destroyed) MiniPlayerRuntime.recheckShortcuts(host) }
     }
 
     init {
@@ -10980,7 +10984,6 @@ private class MiniPlayerController(
         host.viewTreeObserver.addOnPreDrawListener(preDraw)
         left.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> schedulePosition() }
         right.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> schedulePosition() }
-        host.addOnLayoutChangeListener(hostResized)
         runCatching { sessions?.addOnActiveSessionsChangedListener(sessionListener, null, handler) }
         LockIslands.addListener(islandListener)
         // Posted: run here, it came before the properties declared below this block were
@@ -10994,7 +10997,6 @@ private class MiniPlayerController(
         destroyed = true
         prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
         runCatching { host.viewTreeObserver.removeOnPreDrawListener(preDraw) }
-        host.removeOnLayoutChangeListener(hostResized)
         runCatching { sessions?.removeOnActiveSessionsChangedListener(sessionListener) }
         runCatching { controller?.unregisterCallback(mediaListener) }
         followLive(null)
