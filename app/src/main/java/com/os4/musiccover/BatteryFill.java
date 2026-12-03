@@ -9,6 +9,9 @@ import android.graphics.Xfermode;
 import android.graphics.Path;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,6 +27,8 @@ import java.util.WeakHashMap;
  * MiuiHollowBatteryMeterIconView draws the fill as bitmaps, then the number twice: punched out
  * with a CLEAR paint, then painted with textPaint. Both paints draw with DST for the frame, so
  * nothing of the number lands. MiuiBatteryMeterView shows its own bolt view beside the icon.
+ * In Control Center's status bar (layout tag 6) the level shows as a number beside it, in the
+ * meter's own percent view, which only style 3 shows otherwise.
  */
 final class BatteryFill {
 
@@ -61,7 +66,7 @@ final class BatteryFill {
                     hollow.setXfermode(h);
                 }
                 if (Boolean.TRUE.equals(Xp.getObjectField(icon, "charging")) || Boolean.TRUE.equals(Xp.getObjectField(icon, "quickCharging"))) {
-                    bolt(icon, c, text.getColor());
+                    bolt(icon, c, tint(icon, text.getColor()));
                 }
                 if (save >= 0) {
                     c.restoreToCount(save);
@@ -93,7 +98,36 @@ final class BatteryFill {
                 // Style 1 is the number-in-the-battery one, the only style with this icon.
                 if (Main.sBatteryFill && (Integer) Xp.getObjectField(meter, "mBatteryStyle") == 1) {
                     ((View) Xp.getObjectField(meter, "mBatteryChargingView")).setVisibility(View.GONE);
+                    if (inControlCenter(meter)) {
+                        View percent = (View) Xp.getObjectField(meter, "mBatteryPercentContainer");
+                        percent.setAlpha(1f);
+                        percent.setVisibility(View.VISIBLE);
+                        meter.requestLayout();
+                    }
                 }
+                return r;
+            });
+            // The meter only measures its percent view in style 3; onLayout already puts it after the icon.
+            Xp.hookAll(meterCls, "onMeasure", chain -> {
+                Object r = chain.proceed();
+                View meter = (View) chain.getThisObject();
+                if (Main.sBatteryFill && (Integer) Xp.getObjectField(meter, "mBatteryStyle") == 1 && inControlCenter(meter)) {
+                    View percent = (View) Xp.getObjectField(meter, "mBatteryPercentContainer");
+                    if (percent.getVisibility() != View.GONE) {
+                        int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+                        percent.measure(any, any);
+                        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) percent.getLayoutParams();
+                        Xp.callMethod(meter, "setMeasuredDimension",
+                                meter.getMeasuredWidth() + percent.getMeasuredWidth() + lp.leftMargin + lp.rightMargin,
+                                Math.max(meter.getMeasuredHeight(), percent.getMeasuredHeight() + meter.getPaddingTop() + meter.getPaddingBottom()));
+                    }
+                }
+                return r;
+            });
+            // The bolt takes its colour from the percent view, which this retints; redraw it after.
+            Xp.hookAll(meterCls, "onDarkChangedInternal", chain -> {
+                Object r = chain.proceed();
+                if (Main.sBatteryFill) ((View) Xp.getObjectField(chain.getThisObject(), "mHollowBatteryIconView")).invalidate();
                 return r;
             });
             Xp.log(Main.TAG + "battery fill hooked");
@@ -133,6 +167,27 @@ final class BatteryFill {
         } catch (Throwable t) {
             Xp.log(Main.TAG + "battery fade: " + t);
         }
+    }
+
+    /**
+     * Control Center's status bar (tag 6). Not the stand-in for the phone's status bar it slides
+     * down from (5): with the number there it popped in on the first frame, while this one fades in.
+     */
+    private static boolean inControlCenter(Object meter) {
+        return (Integer) Xp.getObjectField(meter, "mLayoutFromTag") == 6;
+    }
+
+    /**
+     * The colour the other status bar icons have right now, light or dark: the meter's percent
+     * text gets it on every change. [fallback] if the icon is not in a meter.
+     */
+    private static int tint(View icon, int fallback) {
+        for (ViewParent v = icon.getParent(); v != null; v = v.getParent()) {
+            if (v.getClass().getName().equals(PKG + "MiuiBatteryMeterView")) {
+                return ((TextView) Xp.getObjectField(v, "mBatteryPercentView")).getCurrentTextColor();
+            }
+        }
+        return fallback;
     }
 
     /** iOS 27's bolt on a unit box, x by its height: top right down to bottom left. */
