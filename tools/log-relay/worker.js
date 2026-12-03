@@ -5,19 +5,23 @@
 // Two forms: text/plain is the log alone (up to v1.1.5); multipart/form-data carries "log",
 // "reason", "name" (empty: anonymous), "device", "os", "time" (the phone's clock) and any
 // number of "media" photos or videos, each sent as a reply to the log.
+//
+// Each report's caption and log is also kept in KV (REPORTS) for 30 days, so pull.py can fetch
+// them: GET /reports lists, GET /reports/<key> reads, both with "Authorization: Bearer <READ_TOKEN>".
 
 const MAX_BYTES = 20 * 1024 * 1024; // a module log is a few MB at most
 const MAX_MEDIA = 48 * 1024 * 1024; // Telegram's bots upload up to 50 MB a file; the app caps the total at 45 MB
+const KEEP_SECONDS = 30 * 24 * 3600;
 
 export default {
   async fetch(request, env) {
+    if (request.method === "GET" && new URL(request.url).pathname.startsWith("/reports")) return read(request, env);
     if (request.method !== "POST") return new Response("POST a log", { status: 405 });
     const version = request.headers.get("X-HMC-Version");
     if (!version) return new Response("not HMC-E", { status: 400 });
     let device = (request.headers.get("X-HMC-Device") || "unknown").slice(0, 60);
     const clip = (s) => s.replace(/[^\w.\- ]/g, "_").slice(0, 40);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const name = `hmce_${clip(device)}_${stamp}.txt`;
 
     let log, reason = null, media = [], from = "", os = "", time = "";
     if ((request.headers.get("Content-Type") || "").startsWith("multipart/form-data")) {
@@ -37,6 +41,7 @@ export default {
       log = new Blob([await request.arrayBuffer()], { type: "text/plain" });
     }
     if (log.size === 0 || log.size > MAX_BYTES) return new Response("bad size", { status: 413 });
+    const name = `hmce_${clip(device)}_${stamp}.txt`;
 
     // The full reason is also at the top of the log; a caption holds 1024 characters.
     let caption = `HMC-E ${version}\nDevice: ${device}`;
@@ -46,6 +51,8 @@ export default {
       caption += `\nFrom: ${from || "Anonymous"}`;
       caption += `\n\n${reason || "(no reason given)"}`;
     }
+    // Kept before Telegram is tried, so a report Telegram refuses can still be pulled.
+    await env.REPORTS.put(name, await new Blob([caption, "\n\n", log]).arrayBuffer(), { expirationTtl: KEEP_SECONDS });
     const first = await telegram(env, { caption: caption.slice(0, 1000) }, log, name);
     if (!first.ok) return refused(first);
     if (media.length) {
@@ -65,6 +72,28 @@ function telegram(env, fields, file, name) {
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
   form.append("document", file, name);
   return fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: "POST", body: form });
+}
+
+async function read(request, env) {
+  const got = new TextEncoder().encode(request.headers.get("Authorization") || "");
+  const want = new TextEncoder().encode(`Bearer ${env.READ_TOKEN}`);
+  if (!env.READ_TOKEN || got.length !== want.length || !crypto.subtle.timingSafeEqual(got, want)) {
+    return new Response("no", { status: 401 });
+  }
+  const key = decodeURIComponent(new URL(request.url).pathname.slice("/reports/".length));
+  if (key) {
+    const body = await env.REPORTS.get(key, "stream");
+    return body ? new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } })
+      : new Response("gone", { status: 404 });
+  }
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.REPORTS.list({ cursor });
+    keys.push(...page.keys.map((k) => k.name));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return Response.json(keys);
 }
 
 // Telegram's description ("chat not found", "Unauthorized") says which secret is wrong; it never echoes the token.
