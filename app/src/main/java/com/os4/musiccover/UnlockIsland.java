@@ -40,7 +40,7 @@ import java.util.WeakHashMap;
  *
  * The face unlock icon goes: its face and ring images are clipped to nothing, so the view keeps
  * its place, its touch (tap to retry) and the OEM's own state machine. On the MIX Flip's outer
- * screen there is no island, and the padlock is drawn where the face icon was instead.
+ * screen there is no island (show), and the padlock is drawn where the face icon was instead.
  */
 final class UnlockIsland {
 
@@ -335,6 +335,13 @@ final class UnlockIsland {
     // ------------------------------------------------------------------ the island
 
     private static void show() {
+        // The outer screen has its padlock in the face icon's place: no island there.
+        for (View face : faces()) {
+            if (face.isShown() && outer(face)) {
+                remove();
+                return;
+            }
+        }
         ++sGeneration;
         sOpened = false;
         sLive.clear();
