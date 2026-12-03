@@ -366,15 +366,17 @@ object IslandIphoneGestures {
 
     private fun topLayout(view: View): TopLayout? {
         if (!top) return null
-        val config = view.resources.configuration
-        if (config.orientation != android.content.res.Configuration.ORIENTATION_PORTRAIT ||
-            config.smallestScreenWidthDp >= 600) return null
         val pillTop = field(view, "islandViewMarginTop") as? Int ?: return null
         val pillHeight = field(view, "islandViewHeight") as? Int ?: return null
         if (pillTop <= 0 || pillHeight <= 0) return null
         val density = view.resources.displayMetrics.density
-        val lens = cutout(view.rootView ?: view,
-            Rect(0, pillTop, maxOf(view.width, 1), pillTop + pillHeight))
+        val root = view.rootView ?: view
+        val pill = Rect(0, pillTop, maxOf(view.width, 1), pillTop + pillHeight)
+        // Wherever a camera sits in the top edge under the pill, whatever the screen's width or
+        // display size: a phone set to a small display size went past the old 600dp check. Turned
+        // sideways, the cutout leaves the top edge and the card goes back to HyperOS's place.
+        if (topHole(root, pill) == null) return null
+        val lens = cutout(root, pill)
         return TopLayout(pillTop, pillHeight, lens, radiusDp * density, CAMERA_GAP_DP * density)
     }
 
@@ -1042,11 +1044,16 @@ object IslandIphoneGestures {
      * screen edge down past the lens, so only its width and horizontal centre are used; the pill
      * is drawn around the lens, so its vertical centre is the lens's.
      */
-    private fun cutout(root: View, pill: Rect): Rect {
+    /** The display cutout in the top edge, in [root]'s coordinates, when it is under [pill]. */
+    private fun topHole(root: View, pill: Rect): Rect? {
         val at = IntArray(2).also(root::getLocationOnScreen)
-        val hole = runCatching { root.rootWindowInsets?.displayCutout?.boundingRectTop }.getOrNull()
+        return runCatching { root.rootWindowInsets?.displayCutout?.boundingRectTop }.getOrNull()
             ?.takeIf { !it.isEmpty }?.let { Rect(it).apply { offset(-at[0], -at[1]) } }
             ?.takeIf { it.left < pill.right && it.right > pill.left }
+    }
+
+    private fun cutout(root: View, pill: Rect): Rect {
+        val hole = topHole(root, pill)
         val cx = hole?.exactCenterX() ?: pill.exactCenterX()
         val cy = pill.exactCenterY()
         val r = minOf(hole?.width() ?: (pill.height() * 0.6f).toInt(), pill.height()) / 2f
