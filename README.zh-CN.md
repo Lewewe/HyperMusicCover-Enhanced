@@ -82,3 +82,12 @@ cd HyperMusicCover-Enhanced
 - [Material Design Icons](https://github.com/google/material-design-icons)：歌词按钮图标中的音符（Apache-2.0）
 
 支持开发：[Ko-fi](https://ko-fi.com/yzc26623)（国际）· [爱发电](https://afdian.com/a/yzc26623)（中国大陆）· 许可证：[AGPL-3.0](LICENSE)
+
+## Star 趋势
+
+<a href="https://star-history.com/#Lewewe/HyperMusicCover-Enhanced&Lewewe/HyperCanvas&Lewewe/HyperImmersive&Lewewe/HyperRear&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&type=Date&theme=dark" />
+    <img alt="Star 趋势" src="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&type=Date" />
+  </picture>
+</a>
