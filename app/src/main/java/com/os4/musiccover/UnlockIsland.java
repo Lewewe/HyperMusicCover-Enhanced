@@ -180,6 +180,9 @@ final class UnlockIsland {
         String[][] gates = {
                 {"miui.systemui.notification.NotificationSettingsManager", "canCustomFocus"},
                 {"miui.systemui.notification.NotificationSettingsManager", "canShowFocus"},
+                // A template island (no custom view) is checked by signature, then by Xiaomi's XMS
+                // auth service, which refuses a package it doesn't know; this skips both.
+                {"miui.systemui.notification.NotificationSettingsManager", "canPassXMSPermission"},
                 {"miui.systemui.notification.focus.FocusNotifUtils", "canShowFocus"},
         };
         for (String[] g : gates) {

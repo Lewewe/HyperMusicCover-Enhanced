@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -38,6 +39,9 @@ object LogSender {
     private const val SHARE_ID = 2
     private const val PROGRESS_ID = 3
     private const val PIC = "miui.focus.pic_hmce_logs"
+
+    /** What the island shows (title, percent), for the in-app Sending popup; null when nothing is being sent. */
+    val state = MutableStateFlow<Pair<String, Int>?>(null)
 
     /** [name] is empty for an anonymous report. */
     fun start(context: Context, reason: String, name: String, media: List<Uri>) {
@@ -72,6 +76,7 @@ object LogSender {
             }
             if (ok) {
                 progress(app, nm, app.getString(R.string.logs_sent), 100)
+                Toast.makeText(app, R.string.logs_sent, Toast.LENGTH_SHORT).show()
                 delay(2500L)
                 nm.cancel(PROGRESS_ID)
             } else {
@@ -79,6 +84,7 @@ object LogSender {
                 share(app, nm, bytes)
             }
           } finally {
+            state.value = null
             held.forEach { runCatching { app.contentResolver.releasePersistableUriPermission(it, read) } }
           }
         }
@@ -86,8 +92,10 @@ object LogSender {
 
     /** The island: app icon and [title] on the left, a ring at [percent] on the right. */
     private fun progress(app: Context, nm: NotificationManager, title: String, percent: Int) {
+        state.value = title to percent
         val pic = JSONObject().put("type", 1).put("pic", PIC)
-        val ring = { JSONObject().put("progress", percent) }
+        // isCCW only moves the start to 12 o'clock (it still fills clockwise); without it the ring starts at 3.
+        val ring = { JSONObject().put("progress", percent).put("isCCW", true) }
         val island = JSONObject()
             .put("islandProperty", 1)
             .put("bigIslandArea", JSONObject()

@@ -54,6 +54,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.window.DialogProperties
 import android.widget.VideoView
 import com.os4.musiccover.LogExport
@@ -63,6 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -124,6 +129,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
                 value = reason,
                 onValueChange = { reason = it },
                 label = stringResource(R.string.logs_reason_hint),
+                enabled = !noReason, // ticked: greyed out, and what was typed stays out of the report
                 minLines = 3,
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -142,7 +148,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
                 colors = ButtonDefaults.textButtonColorsPrimary(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 onClick = {
-                    LogSender.start(context, reason.trim(), name.trim(), media)
+                    LogSender.start(context, if (noReason) "" else reason.trim(), name.trim(), media)
                     dismiss?.invoke()
                 },
             )
@@ -153,6 +159,39 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
 }
 
 private const val MAX_PICKS = 10
+
+/**
+ * The upload in a popup, since HyperOS keeps an app's own island hidden while that app is open.
+ * It closes itself once the report is through; back, a tap outside or Send in background only
+ * hide it, and the island carries on once the app is left.
+ */
+@Composable
+fun SendingDialog() {
+    val now by LogSender.state.collectAsState()
+    var last by remember { mutableStateOf(now) } // what it shows while fading out
+    if (now != null && now != last) last = now
+    var hidden by remember { mutableStateOf(false) }
+    LaunchedEffect(now == null) { if (now == null) hidden = false }
+    WindowDialog(
+        show = now != null && !hidden,
+        title = stringResource(R.string.logs_sending),
+        onDismissRequest = { hidden = true },
+    ) {
+        val (title, percent) = last ?: return@WindowDialog
+        Column(Modifier.fillMaxWidth()) {
+        Text(text = title, fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(bottom = 10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LinearProgressIndicator(progress = percent / 100f, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            Text(text = stringResource(R.string.update_percent, percent), fontSize = 14.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        }
+        TextButton(text = stringResource(R.string.logs_send_background), modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            onClick = { hidden = true })
+        }
+    }
+}
 
 /** A checkbox and its label, both tappable, with no pressed shade over the row. */
 @Composable

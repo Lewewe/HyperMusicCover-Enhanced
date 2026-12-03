@@ -240,6 +240,7 @@ fun SettingsPageView(
                     }
                     }
                     if (showSend) SendLogsDialog(onDismiss = { showSend = false })
+                    SendingDialog()
                 }
 
                 SmallTitle(text = stringResource(R.string.settings_data))

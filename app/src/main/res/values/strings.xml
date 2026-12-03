@@ -52,7 +52,7 @@
     <string name="blur_enabled">Background Blur</string>
     <string name="blur_enabled_summary">Blur behind the navigation bar and bottom bar</string>
     <string name="hide_launcher_icon">Hide Launcher Icon</string>
-    <string name="hide_launcher_icon_summary">To open the app once the icon is hidden, dial *#*#95993926#*#* or tap it in the LSPosed module list</string>
+    <string name="hide_launcher_icon_summary">To open the app once the icon is hidden, dial *#*#HMCENHANCED#*#* (*#*#46236426233#*#*) or tap it in the LSPosed module list</string>
     <string name="language_default">Default</string>
     <string name="language_zh_cn">简体中文</string>
     <string name="language_en">English</string>
@@ -264,6 +264,7 @@
     <string name="logs_send_summary">Uploads the log to the developer\'s Telegram bot, with your phone model and the app version. Needs internet. In mainland China this may need a VPN</string>
     <string name="logs_save">Save to a file</string>
     <string name="logs_sending">Sending logs…</string>
+    <string name="logs_send_background">Send in background</string>
     <string name="logs_sent">Logs sent</string>
     <string name="logs_send_failed">Could not send the logs. Save them to a file instead</string>
     <string name="shortcut_settings">Settings</string>
