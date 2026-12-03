@@ -56,3 +56,11 @@ h2 { font-size: 24px; margin: 0 0 12px; }
 .req ul { margin: 0; padding-left: 20px; }
 ol li, ul li { margin: 4px 0; }
 footer { padding: 40px 16px; font-size: 14px; color: var(--muted); text-align: center; }
+a.card.link { display: block; text-decoration: none; color: inherit; }
+a.card.link h3 { color: var(--accent); }
+a.card.link:hover { border-color: var(--accent); }
+.release { margin-bottom: 12px; }
+.release summary { cursor: pointer; font-weight: 600; }
+.release img { width: auto; max-width: 100%; height: auto; display: inline; margin: 0; border-radius: 0; }
+.release h3 { margin: 16px 0 4px; font-size: 16px; }
+.chart { width: 100%; height: auto; border-radius: 18px; }

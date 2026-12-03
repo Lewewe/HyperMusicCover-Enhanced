@@ -1,21 +1,25 @@
 # hmce.yzc26623.top
 
 The HMC-E website: two static pages (`public/index.html` English, `public/zh/index.html` 简体中文)
-and one stylesheet. Text is taken from the README and release notes and follows README-STYLE.md;
-when the README features or a release change, update both pages.
+and one stylesheet. Text is taken from the README and follows README-STYLE.md; when the README
+changes, update both pages.
+
+The Changelogs section fills itself: `public/changelog.js` reads `/api/releases`, which
+`worker.js` answers from the GitHub Releases API (10 min cache, last good copy kept a week) and
+shows the `## English` or `## 简体中文` part of the latest five releases. A new release shows up
+on its own, no redeploy. If GitHub rate-limits the Worker, add a read-only token:
+`npx wrangler secret put GITHUB_TOKEN`.
 
 ## Preview
 
 ```sh
 cd site
-npx wrangler dev        # http://localhost:8787, same asset handling as production
+npx wrangler dev        # http://localhost:8787, assets plus /api/releases
 ```
-
-Any static server works too, e.g. `python -m http.server -d public 8000`.
 
 ## Deploy
 
-Hosted as an assets-only Cloudflare Worker, like `tools/log-relay` (`log.yzc26623.top`).
+Hosted as a Cloudflare Worker with static assets, like `tools/log-relay` (`log.yzc26623.top`).
 
 ```sh
 cd site

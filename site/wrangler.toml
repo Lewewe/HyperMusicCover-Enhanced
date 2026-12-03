@@ -1,6 +1,7 @@
-# Static site for hmce.yzc26623.top. Assets-only Worker: no script, Cloudflare serves public/.
+# Static site for hmce.yzc26623.top: public/ is served as assets, worker.js only answers /api/releases.
 name = "hmce-site"
 compatibility_date = "2026-11-01"
+main = "worker.js"
 workers_dev = false
 routes = [{ pattern = "hmce.yzc26623.top", custom_domain = true }]
 
