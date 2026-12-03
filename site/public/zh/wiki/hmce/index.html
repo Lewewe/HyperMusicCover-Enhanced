@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperMusicCover-Enhanced · Wiki</title>
+<meta name="description" content="HyperMusicCover-Enhanced 在 HyperOS 4 锁屏、息屏和迷你播放器上能做的一切">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/wiki/hmce/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/zh/">首页</a> · <a href="/wiki/hmce/" lang="en">English</a> · <strong>简体中文</strong></div>
+  <nav class="wiki-nav">Wiki: <strong>HMC-E</strong> · <a href="/zh/wiki/hypercanvas/">HyperCanvas</a> · <a href="/zh/wiki/hyperimmersive/">HyperImmersive</a> · <a href="/zh/wiki/hyperrear/">HyperRear</a></nav>
+  <div class="hero">
+    <img src="/images/app-icon.png" alt="" width="96" height="96">
+    <h1>HyperMusicCover-Enhanced</h1>
+    <p><strong>HyperMusicCover-Enhanced 在 HyperOS 4 锁屏、息屏和迷你播放器上能做的一切</strong></p>
+    <p class="note">基于 <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> 的分支开发。下面的每个选项都在应用里，支持中英文。</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Releases</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">GitHub 源代码</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>🎨 大封面</h2>
+    <ul>
+      <li><strong>大封面：</strong> 大尺寸封面设计，打造美观又现代的音乐播放界面。</li>
+      <li><strong>两种布局：</strong> 全屏封面或方形卡片，上下位置随你调整。</li>
+      <li><strong>像媒体卡片一样翻转：</strong> 无论手动切歌还是自动播放下一首，大封面都会翻转到新封面。</li>
+      <li><strong>流动的颜色：</strong> 封面的颜色在大封面背后缓慢流动，让锁屏更加生动。关闭后保持静止。</li>
+      <li><strong>时钟显示在日期左侧：</strong> 参考 iOS 27，展开大封面或全屏歌词时，时钟缩小并移到日期左侧，最大化显示区域，最小可缩到原来的 55%。</li>
+      <li><strong>点按展开：</strong> 播放音乐时只在壁纸上显示播放器，锁屏更简洁。点按封面才会打开大封面。</li>
+      <li><strong>壁纸背景：</strong> 用锁屏壁纸代替封面模糊背景，搭配悬浮封面和歌词，还能调暗壁纸，提高可读性。</li>
+      <li><strong>任意壁纸的景深效果：</strong> 包括第三方壁纸，时钟遮挡主体时也保留景深。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>🌈 渐变背景</h2>
+    <ul>
+      <li><strong>网格渐变或普通渐变，</strong> 叠加在背景模糊层之上，进一步提升视觉体验。</li>
+      <li><strong>播放器外观：</strong> 通知与胶囊展开态播放器的封面样式（默认、圆形、旋转圆形或隐藏）、背景（拼贴封面、模糊封面、径向或线性渐变、柔光封面）、主题（直到 OLED 纯黑），以及从动态流光到封面流光的背景动效。</li>
+      <li><strong>小细节：</strong> 点击歌名暂停播放、进度条光效，亮色封面自动反色。</li>
+      <li><strong>歌名滚动：</strong> 过长的歌曲名和歌手名会自动滚动，息屏显示时暂停。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>🎤 歌词</h2>
+    <ul>
+      <li><strong>同步歌词或逐字歌词，</strong> 不错过歌曲想表达的每一句。</li>
+      <li><strong>Alive 动效：</strong> Subtle 轻微上浮，Dramatic 更明显的位移和发光，Eye Candy 按演唱节奏逐字呈现，搭配文字入场动画。</li>
+      <li><strong>歌词分组：</strong> 切换很快的歌词会合在一起显示，一次最多四行，跟唱更轻松。</li>
+      <li><strong>景深模糊：</strong> 已唱过和即将唱到的歌词按你的喜好模糊，正在演唱的歌词始终清晰。</li>
+      <li><strong>和声：</strong> 逐字歌词里括号中的和声会移到主歌词下方的小行，保留各自的时间轴。</li>
+      <li><strong>歌词来源：</strong> 播放器自身、Lyricon 插件、歌曲文件、AMLL Database、AMLL TTML Hub、网易云音乐、QQ 音乐、酷狗、酷我和 LrcLib。</li>
+      <li><strong>在线翻译：</strong> 用你自己的密钥，通过 LibreTranslate、Google Cloud Translation 或 DeepL 在后台翻译歌词。默认关闭，逐字时间轴保持不变。</li>
+      <li><strong>本地罗马音：</strong> 下载日语（约 46 MB）或汉语拼音（约 80 KB）词典，读音直接在手机上生成。韩文、西里尔字母和希腊语转写已内置。</li>
+      <li><strong>随心调整：</strong> 左对齐、居中或右对齐，自定义译文大小，播放歌词时屏幕常亮，双指单击封面切换歌词。</li>
+      <li><strong>找到更多歌词：</strong> 扩展搜索会尝试不同的合作歌手组合和歌曲名称。配置你自己的 API 密钥后，还会从 Spicy Lyrics 获取逐字歌词。</li>
+      <li><strong>离线缓存：</strong> 歌词和翻译存在本机，网络慢时很有用。找到更好的歌词时会替换缓存。</li>
+      <li><strong>导出：</strong> 把锁屏正在显示的歌词保存为 .lrc 文件。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>(・ω・) 颜文字伙伴</h2>
+    <ul>
+      <li><strong>纯音乐的好伙伴：</strong> 歌词和大封面都未显示时，颜文字会随节拍舞动。</li>
+      <li><strong>间奏：</strong> 两句歌词之间停顿较长时，它会代替三个点出现，并显示剩余秒数。</li>
+      <li><strong>指定播放器：</strong> 可以选择哪些播放器能驱动它，也可以全部开启。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>📊 音频可视化 <span class="tag">(Beta)</span></h2>
+    <ul>
+      <li><strong>音乐波形：</strong> 灵感来自 iOS 灵动岛，摄像头旁的音乐波形随实际声音跳动，让你看见音乐真正的节拍。隐藏或熄屏时停止。</li>
+      <li><strong>胶囊上的波形：</strong> 像 iOS 灵动岛一样，把输出设备按钮换成实时音乐波形，连接耳机时也可以保留。</li>
+      <li><strong>处处可见：</strong> 锁屏播放器、通知面板和胶囊展开播放器都能显示，颜色可选封面渐变、白色、深灰或自定义。</li>
+      <li><strong>蓝牙同步：</strong> 根据 Android 估算的蓝牙延迟调整频谱，还能手动提前或延后。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>📱 iPhone-ify <span class="tag">(A/B)</span></h2>
+    <ul>
+      <li><strong>灵动岛：</strong> 让小米超级岛尽量接近 iOS 灵动岛，从摄像头处展开、覆盖状态栏，更好地利用屏幕空间。</li>
+      <li><strong>iPhone 手势：</strong> 长按展开胶囊，轻点打开对应应用。</li>
+      <li><strong>黑色卡片与同心圆角：</strong> 摄像头处的卡片使用黑色背景，圆角与屏幕边缘对齐，与 iPhone 一致。</li>
+      <li><strong>锁屏灵动岛：</strong> 锁屏时前置摄像头周围出现黑色胶囊，里面有一把锁，人脸解锁成功后锁会打开。用 PIN 解锁时也会关闭。</li>
+      <li><strong>锁屏充电岛：</strong> 锁屏时插上充电器显示系统自带的充电超级岛（包括快充功率），不再播放全屏充电动画。</li>
+      <li><strong>电池填充不显示数字：</strong> 参考 iOS 27，电池图标保留电量填充但隐藏百分比，充电时闪电显示在电池内部。</li>
+      <li><strong>人脸识别后的指纹区域：</strong> 识别到人脸后，指纹区域消失，通知随之下沉，上滑即可解锁。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>🔔 通知与 AOD</h2>
+    <ul>
+      <li><strong>胶囊：</strong> 下滑将通知收起为胶囊，上滑展开列表，左右滑动胶囊可在实时活动之间切换。</li>
+      <li><strong>HyperOS 与 ColorOS 风格：</strong> 大胶囊旁带小胶囊，或一次一个、滑动切换，搭配磨砂玻璃或柔和玻璃。</li>
+      <li><strong>自定义布局：</strong> 默认通知样式可选胶囊、堆叠或列表，胶囊和快捷按钮大小也能自己调。</li>
+      <li><strong>指纹：</strong> 隐藏锁屏指纹图标，并选择播放器和通知是否避开指纹区域。</li>
+      <li><strong>音乐先以胶囊出现：</strong> 启用锁屏胶囊时，开始播放先显示音乐胶囊，点击或上滑后再展开。</li>
+      <li><strong>给播放器让位：</strong> 播放器展开时，通知胶囊会缩小并下移。</li>
+      <li><strong>息屏显示：</strong> 封面和歌词会一直陪你到息屏显示。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>📲 折叠屏</h2>
+    <ul>
+      <li><strong>小米 MIX Flip 和 MIX Flip 2：</strong> 内屏和外屏的锁屏都支持，外屏体验也一并改进。外屏上人脸解锁图标还能与日期对齐。</li>
+      <li><strong>半折叠：</strong> 竖屏半折叠时，大封面在折痕上方，歌词显示在折痕下方。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>⬆️ 更新、日志与设置</h2>
+    <ul>
+      <li><strong>更新通知：</strong> HMC-E 会在后台检查新版本，点「更新」就能直接安装；有 Root 的话还会自动重启作用域。</li>
+      <li><strong>发送日志：</strong> 写下遇到的问题，附上最多 45 MB 的照片或视频，一起发给开发者。上传进度会以圆环显示在灵动岛里。</li>
+      <li><strong>首次启动引导：</strong> 风格参考 HyperOS 4 自带的开机引导，背景是缓缓流动的网格渐变：欢迎、Root 权限、LSPosed、设置完成。</li>
+      <li><strong>隐藏图标：</strong> 隐藏后可在拨号盘输入 *#*#46236426233#*#*，或从 LSPosed 打开。</li>
+      <li><strong>备份设置：</strong> 以 JSON 文件导出和导入。</li>
+      <li><strong>个性化应用：</strong> Monet 主题、液态玻璃效果和悬浮导航栏。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>要求</h2>
+    <ul>
+      <li>HyperOS 4，Android 15 及以上。不支持 HyperOS 3。</li>
+      <li>Root</li>
+      <li>支持现代 Xposed API 的 LSPosed</li>
+    </ul>
+    <p>平时主要在小米 17 Pro 和小米 MIX Flip 上测试，别的机型可能会遇到我们没见过的问题。</p>
+  </section>
+  <section>
+    <h2>安装与设置</h2>
+    <ol>
+      <li>从 <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Releases</a> 下载并安装 APK。</li>
+      <li>在 LSPosed 中启用模块并勾选推荐作用域，然后重启作用域。</li>
+      <li>打开应用进行设置。</li>
+    </ol>
+  </section>
+</main>
+<footer>
+  <p>支持开发：<a href="https://ko-fi.com/yzc26623">Ko-fi</a>（国际）· <a href="https://afdian.com/a/yzc26623">爱发电</a>（中国大陆）· 许可证：<a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>

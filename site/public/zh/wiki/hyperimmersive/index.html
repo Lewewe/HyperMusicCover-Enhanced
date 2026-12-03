@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperImmersive · Wiki</title>
+<meta name="description" content="iOS 待机显示风格的 HyperOS 4 锁屏体验">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/wiki/hyperimmersive/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/zh/">首页</a> · <a href="/wiki/hyperimmersive/" lang="en">English</a> · <strong>简体中文</strong></div>
+  <nav class="wiki-nav">Wiki: <a href="/zh/wiki/hmce/">HMC-E</a> · <a href="/zh/wiki/hypercanvas/">HyperCanvas</a> · <strong>HyperImmersive</strong> · <a href="/zh/wiki/hyperrear/">HyperRear</a></nav>
+  <div class="hero">
+    <img src="/images/extensions/hyperimmersive.png" alt="" width="96" height="96">
+    <h1>HyperImmersive</h1>
+    <p><strong>iOS 待机显示风格的 HyperOS 4 锁屏体验</strong></p>
+    <p class="note">使用 HyperImmersive 必须先安装 HyperMusicCover-Enhanced。它没有自己的设置界面，所有设置都在 HMC-E 里，歌词、可视化和锁屏背景也由它提供。</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperImmersive/releases/latest">Releases</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperImmersive">GitHub 源代码</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>功能</h2>
+    <ul>
+      <li><strong>🌙 StandBy：</strong> 灵感来自 iOS 待机显示，手机横放充电时出现在锁屏之上。</li>
+      <li><strong>🧩 小组件：</strong> 时钟、日历等，按页面和堆叠排列，直接在屏幕上编辑。</li>
+      <li><strong>🎵 音乐页：</strong> 封面和播放控制，让你看到正在播放的音乐，还有由 HMC-E 提供的歌词与可视化。</li>
+      <li><strong>🎤 歌词与封面并排：</strong> 打开歌词时封面可以留在屏幕上。</li>
+      <li><strong>🖼️ 封面背景：</strong> 当前歌曲的封面模糊后铺在背后。</li>
+      <li><strong>🔋 状态一览：</strong> 电量、Wi-Fi 和信号收进一个小图标，画面更简洁。</li>
+      <li><strong>🛌 休息与息屏：</strong> 一段时间无操作（10 秒至 60 分钟，自己定），待机显示会变暗并降低刷新率；之后还能关闭并熄屏，竖起手机后才会再次启用。</li>
+      <li><strong>🚫 屏蔽系统手势：</strong> 借助 LSPosed，系统栏和边缘手势不会来打扰。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>要求</h2>
+    <ul>
+      <li>已 Root 的 HyperOS 4（Android 15+）和 LSPosed</li>
+      <li>高于 v1.0.1、签名相同的 HyperMusicCover-Enhanced</li>
+    </ul>
+  </section>
+  <section>
+    <h2>安装与设置</h2>
+    <ol>
+      <li>在 HyperMusicCover-Enhanced 中打开 <strong>Extensions → HyperImmersive → Download</strong>。</li>
+      <li>点击 <strong>Request hook permissions</strong>，在 LSPosed 中启用 HyperImmersive，作用域包含系统界面。</li>
+      <li>点击 <strong>Restart hooks to finish setup</strong>。</li>
+      <li>打开 <strong>HyperImmersive</strong>，点击 <strong>Grant permissions (root)</strong>。</li>
+      <li>锁屏后插上充电器，把手机横放。想马上看效果，也可以点击 <strong>Preview StandBy</strong>。</li>
+    </ol>
+    <p>应用没有桌面图标。所有设置都在 HyperMusicCover-Enhanced 里，<strong>Uninstall HyperImmersive</strong> 也在那儿。</p>
+  </section>
+  <section>
+    <h2>状态</h2>
+    <p><em>(Alpha)</em> 目前在小米 17 Pro 上测试，其他手机可能会有差异。</p>
+  </section>
+</main>
+<footer>
+  <p>支持开发：<a href="https://ko-fi.com/yzc26623">Ko-fi</a>（国际）· <a href="https://afdian.com/a/yzc26623">爱发电</a>（中国大陆）· 许可证：<a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>

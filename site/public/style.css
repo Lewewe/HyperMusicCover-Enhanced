@@ -64,3 +64,5 @@ a.card.link:hover { border-color: var(--accent); }
 .release img { width: auto; max-width: 100%; height: auto; display: inline; margin: 0; border-radius: 0; }
 .release h3 { margin: 16px 0 4px; font-size: 16px; }
 .chart { width: 100%; height: auto; border-radius: 18px; }
+.wiki-nav { font-size: 14px; color: var(--muted); padding-top: 8px; text-align: center; }
+.wiki li { margin: 8px 0; }

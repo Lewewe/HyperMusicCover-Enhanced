@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperRear · Wiki</title>
+<meta name="description" content="为小米 17 Pro 系列重新设计的背屏音乐播放器">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/wiki/hyperrear/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/zh/">首页</a> · <a href="/wiki/hyperrear/" lang="en">English</a> · <strong>简体中文</strong></div>
+  <nav class="wiki-nav">Wiki: <a href="/zh/wiki/hmce/">HMC-E</a> · <a href="/zh/wiki/hypercanvas/">HyperCanvas</a> · <a href="/zh/wiki/hyperimmersive/">HyperImmersive</a> · <strong>HyperRear</strong></nav>
+  <div class="hero">
+    <img src="/images/extensions/hyperrear.png" alt="" width="96" height="96">
+    <h1>HyperRear</h1>
+    <p><strong>为小米 17 Pro 系列重新设计的背屏音乐播放器</strong></p>
+    <p class="note">播放音乐时在背屏下滑，原本出现的是小米自带的音乐卡片，而且只有系统名单里的应用才有。HyperRear 把它换成全面重新设计的背屏播放器，歌词和频谱由 HMC-E 提供。</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperRear/releases/latest">Releases</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperRear">GitHub 源代码</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>功能</h2>
+    <p>之后还会加入：背屏息屏显示的样式。</p>
+    <ul>
+      <li><strong>🎵 所有播放器：</strong> 任何播放音乐的应用都会显示卡片，不再局限于小米的名单。</li>
+      <li><strong>🖼️ 封面：</strong> 暂停时缩小，切歌时翻转，和 HyperMusicCover-Enhanced 一样。</li>
+      <li><strong>🎚️ HyperOS 控件：</strong> 系统自带的动画按钮和发光进度条，拖动进度条即可跳转。</li>
+      <li><strong>🎤 歌词与频谱：</strong> 都来自 HyperMusicCover-Enhanced。点歌词按钮，封面就换成歌词。</li>
+      <li><strong>⭕ 摄像头圆环：</strong> 调音量时，上方摄像头周围会出现音量环。打开歌词时，进度条会变成下方摄像头周围的圆环，空出的位置留给歌词。</li>
+      <li><strong>🔔 通知胶囊：</strong> 像 iOS 灵动岛一样，新通知会从卡片右上角展开成一个胶囊，不再占满整个背屏。</li>
+      <li><strong>🔋 休息：</strong> 一分钟无操作后，背屏会降低刷新率以省电，等待时长可以在 10 秒到 60 分钟之间自行调整。</li>
+      <li><strong>🌫️ 封面背景：</strong> 卡片背后是当前封面的模糊效果。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>要求</h2>
+    <ul>
+      <li>小米 17 Pro（已测试）或 17 Pro Max（未测试），HyperOS 4</li>
+      <li>已解锁 Bootloader、Root 和 LSPosed</li>
+      <li>使用相同签名的 HyperMusicCover-Enhanced</li>
+    </ul>
+  </section>
+  <section>
+    <h2>安装与设置</h2>
+    <ol>
+      <li>在 HyperMusicCover-Enhanced 的 <strong>扩展</strong> 页面，从 HyperRear 卡片下载 APK，或前往 Releases 下载。</li>
+      <li>按 HyperRear 卡片的提示操作：在 LSPosed 中启用，批准 <strong>com.xiaomi.subscreencenter</strong> 作用域，再让它重启背屏。</li>
+      <li>在 HyperRear 页面打开 <strong>背屏播放器</strong>。它默认关闭，只能通过 HyperMusicCover-Enhanced 开启。</li>
+      <li>播放音乐，在背屏下滑。</li>
+    </ol>
+    <p>在 HyperRear 页面可以分别开关播放器、音量环和进度环，并设置背屏进入休息前的等待时长。</p>
+  </section>
+  <section>
+    <h2>状态</h2>
+    <p><em>(Alpha)</em> 已在小米 17 Pro 上测试。HyperRear 适配的是背屏应用的某一个版本，系统更新后可能暂时失效，等 HyperRear 跟进。失效时会回到系统原生卡片。</p>
+  </section>
+</main>
+<footer>
+  <p>支持开发：<a href="https://ko-fi.com/yzc26623">Ko-fi</a>（国际）· <a href="https://afdian.com/a/yzc26623">爱发电</a>（中国大陆）· 许可证：<a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>

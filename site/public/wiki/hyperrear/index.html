@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperRear · Wiki</title>
+<meta name="description" content="A redesigned rear-screen music player for the Xiaomi 17 Pro series">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="zh-CN" href="/zh/wiki/hyperrear/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/">Home</a> · <strong>English</strong> · <a href="/zh/wiki/hyperrear/" lang="zh-CN">简体中文</a></div>
+  <nav class="wiki-nav">Wiki: <a href="/wiki/hmce/">HMC-E</a> · <a href="/wiki/hypercanvas/">HyperCanvas</a> · <a href="/wiki/hyperimmersive/">HyperImmersive</a> · <strong>HyperRear</strong></nav>
+  <div class="hero">
+    <img src="/images/extensions/hyperrear.png" alt="" width="96" height="96">
+    <h1>HyperRear</h1>
+    <p><strong>A redesigned rear-screen music player for the Xiaomi 17 Pro series</strong></p>
+    <p class="note">Swipe down on the rear screen while music plays and you normally get Xiaomi's music card, which only shows up for apps on the system's list. HyperRear replaces it with a major redesign of the rear-screen music player, with lyrics and a visualizer powered by HMC-E.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperRear/releases/latest">Releases</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperRear">Source on GitHub</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>What it does</h2>
+    <p>Still to come: a look for the rear always-on display.</p>
+    <ul>
+      <li><strong>🎵 Every player:</strong> the card appears for any app that plays music, not just the ones on Xiaomi's list.</li>
+      <li><strong>🖼️ Artwork:</strong> the cover shrinks when you pause and turns over when the track changes, as in HyperMusicCover-Enhanced.</li>
+      <li><strong>🎚️ HyperOS controls:</strong> the system's own animated buttons and glowing seek bar. Drag the bar to seek.</li>
+      <li><strong>🎤 Lyrics and visualizer:</strong> both come from HyperMusicCover-Enhanced. Tap the lyrics button to swap the cover for the lyrics.</li>
+      <li><strong>⭕ Camera rings:</strong> a ring round the top camera shows the volume when you change it. With the lyrics open, the seek bar moves to a ring round the lower camera and the lyrics get its room.</li>
+      <li><strong>🔔 Notification pill:</strong> like iOS Dynamic Island, a new notification grows out of the card's top right corner instead of covering the whole rear screen.</li>
+      <li><strong>🔋 Rest:</strong> after a minute without a touch the rear screen drops to a lower refresh rate to save battery. The delay is yours to change, from 10 seconds to 60 minutes.</li>
+      <li><strong>🌫️ Artwork backdrop:</strong> the current cover, blurred behind the card.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Requirements</h2>
+    <ul>
+      <li>Xiaomi 17 Pro (tested) or 17 Pro Max (untested), on HyperOS 4</li>
+      <li>An unlocked bootloader, root and LSPosed</li>
+      <li>HyperMusicCover-Enhanced, signed with the same key</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Setup</h2>
+    <ol>
+      <li>Get the APK from HyperRear's card in HyperMusicCover-Enhanced's <strong>Extensions</strong> page, or from Releases.</li>
+      <li>Follow the HyperRear card: enable it in LSPosed, approve the <strong>com.xiaomi.subscreencenter</strong> scope, then let it restart the rear screen.</li>
+      <li>Turn on <strong>Rear screen player</strong> on HyperRear's page. It starts off, and only HyperMusicCover-Enhanced can switch it on.</li>
+      <li>Play some music and swipe down on the rear screen.</li>
+    </ol>
+    <p>HyperRear's page turns the player, the volume ring and the progress ring on or off, and sets how long the rear screen waits before it rests.</p>
+  </section>
+  <section>
+    <h2>Status</h2>
+    <p><em>(alpha)</em> Tested on the Xiaomi 17 Pro. HyperRear hooks one specific version of the rear screen's app, so a system update can switch it off until HyperRear catches up. If that happens, you get the native card back.</p>
+  </section>
+</main>
+<footer>
+  <p>Support development: <a href="https://ko-fi.com/yzc26623">Ko-fi</a> (international) · <a href="https://afdian.com/a/yzc26623">Afdian</a> (mainland China) · License: <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperCanvas · Wiki</title>
+<meta name="description" content="Bring Spotify Canvas to the HyperOS 4 lock screen">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="zh-CN" href="/zh/wiki/hypercanvas/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/">Home</a> · <strong>English</strong> · <a href="/zh/wiki/hypercanvas/" lang="zh-CN">简体中文</a></div>
+  <nav class="wiki-nav">Wiki: <a href="/wiki/hmce/">HMC-E</a> · <strong>HyperCanvas</strong> · <a href="/wiki/hyperimmersive/">HyperImmersive</a> · <a href="/wiki/hyperrear/">HyperRear</a></nav>
+  <div class="hero">
+    <img src="/images/extensions/hypercanvas.png" alt="" width="96" height="96">
+    <h1>HyperCanvas</h1>
+    <p><strong>Bring Spotify Canvas to the HyperOS 4 lock screen</strong></p>
+    <p class="note">HyperCanvas only works as an extension of HyperMusicCover-Enhanced. Every setting is in HMC-E.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperCanvas/releases/latest">Releases</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperCanvas">Source on GitHub</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>What it does</h2>
+    <p>A track with no Canvas just keeps the usual artwork background. While <strong>Use wallpaper background</strong> is on, Canvas stays paused.</p>
+    <ul>
+      <li><strong>🎬 Canvas background:</strong> the looping video Spotify made for the current track plays behind the lock screen player, just like in the Spotify app. When a video is ready, the big cover art folds into the media player.</li>
+      <li><strong>🌫️ Blur &amp; dim:</strong> open the big cover art or the lyrics and the video blurs and darkens smoothly, so they stay easy to read.</li>
+      <li><strong>💊 In the capsule too:</strong> the Canvas keeps showing when the player folds into the capsule. Turn it off and the video is hidden and paused.</li>
+      <li><strong>🕐 Clock glass:</strong> while a Canvas plays, the glass on the lock screen clock blurs the video instead of the wallpaper.</li>
+      <li><strong>⏸️ Smart pause:</strong> stops when the music stops or the password screen comes up, and holds a still frame on the AOD to save battery.</li>
+      <li><strong>💾 Small cache:</strong> keeps no more than three videos on the phone, so it never eats your storage.</li>
+      <li><strong>⚙️ Two renderers:</strong> TextureView by default. OpenGL ES with GPU blur is there to try, but still experimental, and falls back to TextureView if it can't start.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Requirements</h2>
+    <ul>
+      <li>Rooted HyperOS 4 (Android 15+) with LSPosed</li>
+      <li>HyperMusicCover-Enhanced</li>
+      <li>Spotify</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Setup</h2>
+    <ol>
+      <li>In HyperMusicCover-Enhanced, open <strong>Extensions → HyperCanvas → Download</strong>.</li>
+      <li>Tap <strong>Request hook permissions</strong> and enable Spotify and SystemUI in LSPosed.</li>
+      <li>Tap <strong>Restart hooks to finish setup</strong>, then turn on Canvas.</li>
+      <li>Play a track with a Canvas in Spotify, then lock the screen.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Status</h2>
+    <p><em>(beta)</em> Tested on a Xiaomi 17 Pro, so other phones and other Spotify versions may not behave the same way.</p>
+  </section>
+</main>
+<footer>
+  <p>Support development: <a href="https://ko-fi.com/yzc26623">Ko-fi</a> (international) · <a href="https://afdian.com/a/yzc26623">Afdian</a> (mainland China) · License: <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperCanvas · Wiki</title>
+<meta name="description" content="把 Spotify Canvas 带到 HyperOS 4 锁屏">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/wiki/hypercanvas/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/zh/">首页</a> · <a href="/wiki/hypercanvas/" lang="en">English</a> · <strong>简体中文</strong></div>
+  <nav class="wiki-nav">Wiki: <a href="/zh/wiki/hmce/">HMC-E</a> · <strong>HyperCanvas</strong> · <a href="/zh/wiki/hyperimmersive/">HyperImmersive</a> · <a href="/zh/wiki/hyperrear/">HyperRear</a></nav>
+  <div class="hero">
+    <img src="/images/extensions/hypercanvas.png" alt="" width="96" height="96">
+    <h1>HyperCanvas</h1>
+    <p><strong>把 Spotify Canvas 带到 HyperOS 4 锁屏</strong></p>
+    <p class="note">HyperCanvas 只能作为 HyperMusicCover-Enhanced 的扩展使用，设置全部在 HMC-E 里。</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperCanvas/releases/latest">Releases</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperCanvas">GitHub 源代码</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>功能</h2>
+    <p>歌曲没有 Canvas 时，照常显示封面背景。只要开着 <strong>使用壁纸背景</strong>，Canvas 就会保持暂停。</p>
+    <ul>
+      <li><strong>🎬 Canvas 背景：</strong> Spotify 为当前歌曲准备的循环短视频，会在锁屏播放器后面播放，就像在 Spotify 应用里一样。视频就绪后，大封面会收回播放器。</li>
+      <li><strong>🌫️ 模糊与暗化：</strong> 打开大封面或歌词时，视频会平滑地变模糊、变暗，内容依然清楚好读。</li>
+      <li><strong>💊 胶囊里也有：</strong> 播放器收起成胶囊后继续显示 Canvas。关闭后视频会隐藏并暂停。</li>
+      <li><strong>🕐 时钟玻璃：</strong> 播放 Canvas 时，锁屏时钟的玻璃效果模糊的是视频，而不是壁纸。</li>
+      <li><strong>⏸️ 智能暂停：</strong> 音乐暂停或进入密码界面时一起停下，息屏显示时停在当前画面，更省电。</li>
+      <li><strong>💾 小缓存：</strong> 手机上最多只留三个视频，不会占用太多空间。</li>
+      <li><strong>⚙️ 两种渲染器：</strong> 默认用 TextureView；带 GPU 模糊的 OpenGL ES 也可以试，但还在实验阶段，初始化失败时会自动退回 TextureView。</li>
+    </ul>
+  </section>
+  <section>
+    <h2>要求</h2>
+    <ul>
+      <li>已 Root 的 HyperOS 4（Android 15+）和 LSPosed</li>
+      <li>HyperMusicCover-Enhanced</li>
+      <li>Spotify</li>
+    </ul>
+  </section>
+  <section>
+    <h2>安装与设置</h2>
+    <ol>
+      <li>在 HyperMusicCover-Enhanced 中进入 <strong>Extensions → HyperCanvas → Download</strong>。</li>
+      <li>点击 <strong>Request hook permissions</strong>，在 LSPosed 中勾选 Spotify 和 SystemUI。</li>
+      <li>点击 <strong>Restart hooks to finish setup</strong>，然后开启 Canvas。</li>
+      <li>在 Spotify 中播放带 Canvas 的歌曲，然后锁屏。</li>
+    </ol>
+  </section>
+  <section>
+    <h2>状态</h2>
+    <p><em>(Beta)</em> 目前在小米 17 Pro 上测试，其他机型和其他 Spotify 版本的表现可能不一样。</p>
+  </section>
+</main>
+<footer>
+  <p>支持开发：<a href="https://ko-fi.com/yzc26623">Ko-fi</a>（国际）· <a href="https://afdian.com/a/yzc26623">爱发电</a>（中国大陆）· 许可证：<a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>
