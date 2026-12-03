@@ -42,7 +42,12 @@ object LogSender {
     /** [name] is empty for an anonymous report. */
     fun start(context: Context, reason: String, name: String, media: List<Uri>) {
         val app = context.applicationContext
+        // The picker's grant dies with the activity that asked, and the home screen shortcut's
+        // activity finishes as soon as Send is tapped: hold the grants until the upload is over.
+        val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val held = media.filter { runCatching { app.contentResolver.takePersistableUriPermission(it, read) }.isSuccess }
         scope.launch {
+          try {
             withContext(Dispatchers.IO) { UpdateJob.grantNotificationsOnce(app) }
             val nm = app.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel(CHANNEL, app.getString(R.string.shortcut_logs),
@@ -73,6 +78,9 @@ object LogSender {
                 nm.cancel(PROGRESS_ID)
                 share(app, nm, bytes)
             }
+          } finally {
+            held.forEach { runCatching { app.contentResolver.releasePersistableUriPermission(it, read) } }
+          }
         }
     }
 
