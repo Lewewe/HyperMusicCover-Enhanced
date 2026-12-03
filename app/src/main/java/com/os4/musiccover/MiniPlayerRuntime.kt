@@ -12699,7 +12699,7 @@ private class MiniPlayerController(
             return
         }
         val keyguardOwned = enabled && sessionUsable &&
-            !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked()
+            !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked() && !Main.flipOuterScreen(context)
         // The lock screen's own choice of pill or card holds through everything that passes over
         // the lock screen - the doze, the PIN pad, the control centre. It used to be dropped
         // for each of them, so the card came back for the doze and for every swipe that raised
@@ -12719,7 +12719,7 @@ private class MiniPlayerController(
         // The discs are the lock screen's, not the row's: with no island at all - no music, no
         // notification, or the last one pulled out as its row - the torch and camera kept losing
         // their glass (2026-09-25, and #10/#17 after it). They stay wherever the row could be.
-        discsWanted = enabled && !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked()
+        discsWanted = enabled && !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked() && !Main.flipOuterScreen(context)
         rowWanted = keyguardOwned || discsWanted && LockIslands.releasedKeys().isNotEmpty()
         // The control centre stands in for the lock screen's scene block, not for the row being
         // presentable at all. Tapped into the cover, the music is still the pill's choice - the

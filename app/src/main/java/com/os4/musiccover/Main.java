@@ -11111,6 +11111,31 @@ public class Main extends XposedModule {
         return sSysLocked;
     }
 
+    private static java.lang.reflect.Method sFlipTinyScreen;
+    private static boolean sFlipTinyScreenLooked;
+
+    /**
+     * The MIX Flip's outer screen (MiuiConfigs.isFlipTinyScreen). The capsule stays off it: the
+     * outer lock screen keeps its own list (NextFlip, shelved on archive/nextflip-outer).
+     */
+    static boolean flipOuterScreen(Context context) {
+        if (!sFlipTinyScreenLooked) {
+            sFlipTinyScreenLooked = true;
+            try {
+                sFlipTinyScreen = context.getClassLoader().loadClass("com.miui.utils.configs.MiuiConfigs")
+                        .getMethod("isFlipTinyScreen", Context.class);
+            } catch (Throwable ignored) {
+                // Not a MIX Flip build: no outer screen.
+            }
+        }
+        if (sFlipTinyScreen == null) return false;
+        try {
+            return (Boolean) sFlipTinyScreen.invoke(null, context);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /**
      * The KeyguardManager's answer. The two keyguard answers disagree: {@link #onKeyguardNow} is
      * the clock container being shown, and the comment above {@link #keyguardShowing} records that
