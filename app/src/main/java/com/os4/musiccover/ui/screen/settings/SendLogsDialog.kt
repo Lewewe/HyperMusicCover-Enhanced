@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.os4.musiccover.LogExport
@@ -49,10 +51,10 @@ import com.os4.musiccover.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -68,6 +70,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
     var media by remember { mutableStateOf(listOf<Uri>()) }
     var reason by remember { mutableStateOf("") }
     var noReason by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICKS)) { picked ->
         media = (media + picked).distinct().take(MAX_PICKS)
     }
@@ -78,21 +81,25 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
     WindowDialog(
         show = true,
         title = stringResource(R.string.logs_send),
-        summary = stringResource(R.string.logs_send_summary),
+        summary = stringResource(R.string.logs_send_popup_summary),
         onDismissRequest = onDismiss,
     ) {
         val dismiss = LocalDismissState.current
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            if (media.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    media.forEach { uri -> key(uri) { Thumb(uri, onRemove = { media = media - uri }) } }
+                }
+            }
             TextButton(text = stringResource(R.string.logs_media_add), modifier = Modifier.fillMaxWidth(),
                 enabled = media.size < MAX_PICKS,
                 onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) })
             if (media.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    media.forEach { uri -> key(uri) { Thumb(uri, onRemove = { media = media - uri }) } }
-                }
-                Text(text = Formatter.formatShortFileSize(context, size), fontSize = 13.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 6.dp))
+                Text(text = Formatter.formatShortFileSize(context, size) + " / " +
+                        Formatter.formatShortFileSize(context, LogExport.MAX_MEDIA), fontSize = 13.sp,
+                    color = if (tooBig) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(top = 6.dp))
                 if (tooBig) {
                     Text(text = stringResource(R.string.logs_media_too_big), fontSize = 13.sp,
                         color = MiuixTheme.colorScheme.error)
@@ -106,10 +113,13 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
-            CheckboxPreference(
-                title = stringResource(R.string.logs_no_reason),
-                checked = noReason,
-                onCheckedChange = { noReason = it },
+            Tick(stringResource(R.string.logs_no_reason), noReason) { noReason = it }
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                label = stringResource(R.string.logs_name_hint),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
             TextButton(
                 text = stringResource(R.string.logs_send_action),
@@ -117,7 +127,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
                 colors = ButtonDefaults.textButtonColorsPrimary(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 onClick = {
-                    LogSender.start(context, reason.trim(), media)
+                    LogSender.start(context, reason.trim(), name.trim(), media)
                     dismiss?.invoke()
                 },
             )
@@ -128,6 +138,17 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
 }
 
 private const val MAX_PICKS = 10
+
+/** A checkbox and its label, both tappable, with no pressed shade over the row. */
+@Composable
+private fun Tick(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)
+        .clickable(remember { MutableInteractionSource() }, indication = null) { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(state = ToggleableState(checked), onClick = { onChange(!checked) })
+        Text(text = label, modifier = Modifier.padding(start = 10.dp))
+    }
+}
 
 /** One picked photo or video, small and at its own aspect ratio, with an x to drop it. */
 @Composable

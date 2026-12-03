@@ -3,7 +3,8 @@
 // shortcut: no rate limit, anyone can post junk to the chat; add a Cloudflare rate-limit rule if it gets spammed.
 //
 // Two forms: text/plain is the log alone (up to v1.1.5); multipart/form-data carries "log",
-// "reason" and any number of "media" photos or videos, each sent as a reply to the log.
+// "reason", "name" (empty: anonymous), "device", "os", "time" (the phone's clock) and any
+// number of "media" photos or videos, each sent as a reply to the log.
 
 const MAX_BYTES = 20 * 1024 * 1024; // a module log is a few MB at most
 const MAX_MEDIA = 48 * 1024 * 1024; // Telegram's bots upload up to 50 MB a file; the app caps the total at 45 MB
@@ -13,17 +14,22 @@ export default {
     if (request.method !== "POST") return new Response("POST a log", { status: 405 });
     const version = request.headers.get("X-HMC-Version");
     if (!version) return new Response("not HMC-E", { status: 400 });
-    const device = (request.headers.get("X-HMC-Device") || "unknown").slice(0, 60);
+    let device = (request.headers.get("X-HMC-Device") || "unknown").slice(0, 60);
     const clip = (s) => s.replace(/[^\w.\- ]/g, "_").slice(0, 40);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const name = `hmce_${clip(device)}_${stamp}.txt`;
 
-    let log, reason = null, media = [];
+    let log, reason = null, media = [], from = "", os = "", time = "";
     if ((request.headers.get("Content-Type") || "").startsWith("multipart/form-data")) {
       const form = await request.formData().catch(() => null);
       log = form?.get("log");
       if (!(log instanceof File)) return new Response("no log", { status: 400 });
       reason = String(form.get("reason") || "").trim();
+      const field = (k, n) => String(form.get(k) || "").trim().slice(0, n);
+      from = field("name", 60);
+      os = field("os", 80);
+      time = field("time", 40);
+      device = field("device", 80) || device;
       media = form.getAll("media").filter((m) => m instanceof File && m.size > 0).slice(0, 10);
       if (media.some((m) => m.size > MAX_MEDIA)) return new Response("media too large", { status: 413 });
     } else {
@@ -33,8 +39,13 @@ export default {
     if (log.size === 0 || log.size > MAX_BYTES) return new Response("bad size", { status: 413 });
 
     // The full reason is also at the top of the log; a caption holds 1024 characters.
-    let caption = `HMC-E ${version}\n${device}`;
-    if (reason !== null) caption += `\n\n${reason || "(no reason given)"}`;
+    let caption = `HMC-E ${version}\nDevice: ${device}`;
+    if (reason !== null) {
+      if (os) caption += `\nOS: ${os}`;
+      caption += `\nTime: ${time || new Date().toISOString()}`;
+      caption += `\nFrom: ${from || "Anonymous"}`;
+      caption += `\n\n${reason || "(no reason given)"}`;
+    }
     const first = await telegram(env, { caption: caption.slice(0, 1000) }, log, name);
     if (!first.ok) return refused(first);
     if (media.length) {

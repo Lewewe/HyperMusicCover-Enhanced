@@ -39,7 +39,8 @@ object LogSender {
     private const val PROGRESS_ID = 3
     private const val PIC = "miui.focus.pic_hmce_logs"
 
-    fun start(context: Context, reason: String, media: List<Uri>) {
+    /** [name] is empty for an anonymous report. */
+    fun start(context: Context, reason: String, name: String, media: List<Uri>) {
         val app = context.applicationContext
         scope.launch {
             withContext(Dispatchers.IO) { UpdateJob.grantNotificationsOnce(app) }
@@ -55,10 +56,11 @@ object LogSender {
                 return@launch
             }
             // Also in the file: the relay's caption cuts a long reason short.
-            val bytes = "== reason\n${reason.ifEmpty { "(none)" }}\n\n".toByteArray() + log
+            val bytes = ("== from\n${name.ifEmpty { "(anonymous)" }}\n\n" +
+                "== reason\n${reason.ifEmpty { "(none)" }}\n\n").toByteArray() + log
             val sending = app.getString(R.string.logs_sending)
             var last = 0L
-            val ok = LogExport.send(app, bytes, reason, media) { percent ->
+            val ok = LogExport.send(app, bytes, reason, name, media) { percent ->
                 // Android drops updates past a few a second; a quarter second is smooth enough.
                 val now = SystemClock.uptimeMillis()
                 if (now - last >= 250L) { last = now; progress(app, nm, sending, percent) }

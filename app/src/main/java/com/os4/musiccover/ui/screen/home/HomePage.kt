@@ -560,9 +560,9 @@ private fun ChangelogPill(modifier: Modifier) {
     }
 }
 
-private object SystemVersion {
+internal object SystemVersion {
     /** ro.* properties are the only place the HyperOS version is written down. */
-    private fun prop(key: String): String = try {
+    fun prop(key: String): String = try {
         @Suppress("PrivateApi")
         val cls = Class.forName("android.os.SystemProperties")
         val get = cls.getMethod("get", String::class.java, String::class.java)

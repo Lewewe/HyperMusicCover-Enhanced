@@ -282,6 +282,8 @@
     <string name="logs_send_action">发送</string>
     <string name="logs_reason_hint">遇到了什么问题，大概什么时候？</string>
     <string name="logs_no_reason">没有具体原因</string>
+    <string name="logs_send_popup_summary">连同手机型号、系统版本和时间一起发给开发者</string>
+    <string name="logs_name_hint">你的名字（不填即匿名）</string>
     <string name="logs_media_add">添加图片或视频</string>
     <string name="logs_media_too_big">加起来超过 45 MB，发不了。删掉几个或把视频剪短</string>
     <string name="logs_collecting">正在收集日志</string>

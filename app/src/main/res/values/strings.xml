@@ -276,6 +276,8 @@
     <string name="logs_send_action">Send</string>
     <string name="logs_reason_hint">What went wrong, and roughly when?</string>
     <string name="logs_no_reason">I have no particular reason</string>
+    <string name="logs_send_popup_summary">Goes to the developer with your phone model, system version and the time</string>
+    <string name="logs_name_hint">Your name (empty = anonymous)</string>
     <string name="logs_media_add">Add photos or videos</string>
     <string name="logs_media_too_big">Over 45 MB in all, too big to send. Remove some or trim the videos</string>
     <string name="logs_collecting">Collecting logs</string>

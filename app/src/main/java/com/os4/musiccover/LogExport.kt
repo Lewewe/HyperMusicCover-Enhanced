@@ -3,6 +3,7 @@ package com.os4.musiccover
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.os4.musiccover.ui.screen.home.SystemVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -62,6 +63,12 @@ object LogExport {
      */
     const val MAX_MEDIA = 45L * 1024 * 1024
 
+    /** "Xiaomi 17 Pro (2509FPN0BC)": the name people know it by, and the model the logs go by. */
+    private fun deviceName(): String {
+        val market = SystemVersion.prop("ro.product.marketname")
+        return if (market.isEmpty()) android.os.Build.MODEL else "$market (${android.os.Build.MODEL})"
+    }
+
     /** [uri]'s size in bytes, or -1 when the provider does not say. */
     fun mediaSize(context: Context, uri: Uri): Long = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
@@ -74,7 +81,7 @@ object LogExport {
      * calling [onProgress] (0 to 99, off the main thread) as it goes. False on no network or a
      * refused upload.
      */
-    suspend fun send(context: Context, log: ByteArray, reason: String, media: List<Uri>,
+    suspend fun send(context: Context, log: ByteArray, reason: String, name: String, media: List<Uri>,
                      onProgress: (Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val cr = context.contentResolver
@@ -112,9 +119,17 @@ object LogExport {
                             onProgress((sent * 99 / total).toInt().coerceIn(0, 99))
                         }
                     }
-                    out.write(head("reason", null, "text/plain; charset=utf-8"))
-                    out.write(reason.toByteArray())
-                    out.write(head("log", "log.txt", "text/plain; charset=utf-8").let { "\r\n".toByteArray() + it })
+                    // As form fields, not headers: a market name can be 小米17 Pro, and headers are ASCII.
+                    val fields = listOf("reason" to reason, "name" to name, "device" to deviceName(),
+                        "os" to "${SystemVersion.hyperOs(android.os.Build.DISPLAY)} · Android ${android.os.Build.VERSION.RELEASE}",
+                        "time" to java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss 'UTC'XXX", java.util.Locale.US)
+                            .format(java.util.Date()))
+                    for ((k, v) in fields) {
+                        out.write(head(k, null, "text/plain; charset=utf-8"))
+                        out.write(v.toByteArray())
+                        out.write("\r\n".toByteArray())
+                    }
+                    out.write(head("log", "log.txt", "text/plain; charset=utf-8"))
                     pipe(log.inputStream())
                     for (uri in media) {
                         out.write("\r\n".toByteArray() + head("media", nameOf(uri), cr.getType(uri) ?: "application/octet-stream"))
