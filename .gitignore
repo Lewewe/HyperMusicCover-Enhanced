@@ -32,3 +32,6 @@ local.properties
 .kotlin/
 
 /hyper-canvas/build/
+
+# Wrangler writes the Cloudflare account id and name here; never commit it.
+.wrangler/
