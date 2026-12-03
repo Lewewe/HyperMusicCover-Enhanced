@@ -35,6 +35,9 @@ final class TinyTemplate {
     /** Face views stacked by the lenses: no room for the hint, the icon alone says it. */
     private static final java.util.Set<View> sNoHint =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** Every outer screen face view the clock row has placed, by the lenses or on the row. */
+    private static final java.util.Set<View> sOuterFaces =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     static void install(ClassLoader cl) {
         try {
@@ -553,6 +556,7 @@ final class TinyTemplate {
                 });
             }
         }
+        if (face != null) sOuterFaces.add(face);
         if (clock == null || date == null || date.getWidth() == 0) return;
         android.graphics.Rect lens = lens(layer);
         boolean strip = lens != null && mediaShown(layer.getRootView());
@@ -772,7 +776,8 @@ final class TinyTemplate {
                 Object r = chain.proceed();
                 if (!"FACE".equals(String.valueOf(chain.getArgs().get(0)))) return r;
                 Object face = Xp.getObjectField(chain.getThisObject(), "this$0");
-                if (!(face instanceof View) || !sNoHint.contains(face)) return r;
+                // By the lenses (music) or on the row alike: the padlock blurs out the same way.
+                if (!(face instanceof View) || !sOuterFaces.contains(face)) return r;
                 View v = (View) face;
                 sFaded.add(v);
                 float blur = 16f * v.getResources().getDisplayMetrics().density;
