@@ -217,8 +217,9 @@ private fun WaveColorChoice(values: Map<String, Int>, enabled: Boolean, push: (L
     }
     if (picking) {
         var color by remember { mutableStateOf(Color(custom)) }
-        WindowDialog(show = true, title = stringResource(R.string.media_wave_color_pick),
-            onDismissRequest = { picking = false }) {
+        var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
+        WindowDialog(show = open, title = stringResource(R.string.media_wave_color_pick),
+            onDismissRequest = { open = false }, onDismissFinished = { picking = false }) {
             val dismiss = LocalDismissState.current
             Column(Modifier.fillMaxWidth()) {
                 HsvColorPicker(color = color, onColorChanged = { color = it })

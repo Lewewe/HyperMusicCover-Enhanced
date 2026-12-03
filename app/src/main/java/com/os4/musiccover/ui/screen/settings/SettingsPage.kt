@@ -36,6 +36,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
@@ -211,27 +212,32 @@ fun SettingsPageView(
                             else showLogs = true
                         }
                     )
-                    if (showLogs) WindowDialog(
-                        show = true,
+                    if (showLogs) {
+                    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
+                    WindowDialog(
+                        show = open,
                         title = stringResource(R.string.export_logs),
-                        onDismissRequest = { showLogs = false },
+                        onDismissRequest = { open = false },
+                        onDismissFinished = { showLogs = false },
                     ) {
+                        val dismiss = LocalDismissState.current
                         // The summary is the consent: it says what leaves the phone and where to.
                         ArrowPreference(
                             title = stringResource(R.string.logs_send),
                             summary = stringResource(R.string.logs_send_summary),
                             onClick = {
-                                showLogs = false
+                                dismiss?.invoke()
                                 showSend = true
                             },
                         )
                         ArrowPreference(
                             title = stringResource(R.string.logs_save),
                             onClick = {
-                                showLogs = false
+                                dismiss?.invoke()
                                 logLauncher.launch("HyperMusicCover_log.txt")
                             },
                         )
+                    }
                     }
                     if (showSend) SendLogsDialog(onDismiss = { showSend = false })
                 }

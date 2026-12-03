@@ -30,6 +30,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -133,17 +134,20 @@ internal fun DictionariesPageView(isBlurEnabled: Boolean, refreshKey: Int, onBac
     }
 
     if (showAdd) {
+        var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
         WindowDialog(
-            show = true,
+            show = open,
             title = stringResource(R.string.lyrics_dictionary_add),
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = { open = false },
+            onDismissFinished = { showAdd = false },
         ) {
+            val dismiss = LocalDismissState.current
             if (module.onDeviceTransliterationState == DICT_ABSENT) ArrowPreference(
                 title = stringResource(R.string.lyrics_dictionary_japanese),
                 summary = stringResource(R.string.lyrics_dictionary_japanese_summary),
                 enabled = module.alive && module.onDeviceTransliterationState != DICT_DOWNLOADING,
                 onClick = {
-                    showAdd = false
+                    dismiss?.invoke()
                     module = module.copy(localJapanese = true, onDeviceTransliterationState = DICT_DOWNLOADING,
                         onDeviceTransliterationProgress = 0, onDeviceTransliterationError = "")
                     ModuleBridge.manageJapaneseDictionary(context, "download")
@@ -154,7 +158,7 @@ internal fun DictionariesPageView(isBlurEnabled: Boolean, refreshKey: Int, onBac
                 summary = stringResource(R.string.lyrics_dictionary_chinese_summary),
                 enabled = module.alive,
                 onClick = {
-                    showAdd = false
+                    dismiss?.invoke()
                     module = module.copy(localChinese = true, localChineseState = DICT_DOWNLOADING,
                         localChineseProgress = 0, localChineseError = "")
                     ModuleBridge.manageChineseDictionary(context, "download")

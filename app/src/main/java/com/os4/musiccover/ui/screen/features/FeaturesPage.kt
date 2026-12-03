@@ -1065,8 +1065,9 @@ private fun TranslationCredentialsDialog(
         else apiKey.isNotBlank()) && !apiKey.contains('\n') && !apiKey.contains('\r') &&
         (sourceCode.equals("auto", ignoreCase = true) || languagePattern.matches(sourceCode)) &&
         languagePattern.matches(targetCode)
+    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
     WindowDialog(
-        show = true,
+        show = open,
         title = stringResource(R.string.lyrics_online_credentials),
         summary = stringResource(when (provider) {
             TranslationProvider.GOOGLE -> R.string.lyrics_online_google_note
@@ -1074,7 +1075,8 @@ private fun TranslationCredentialsDialog(
             TranslationProvider.DEEPL_PRO -> R.string.lyrics_online_deepl_pro_note
             else -> R.string.lyrics_online_custom_note
         }),
-        onDismissRequest = onDismiss,
+        onDismissRequest = { open = false },
+        onDismissFinished = onDismiss,
     ) {
         val dismiss = LocalDismissState.current
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -1388,11 +1390,13 @@ private fun BpmPlayerSelectionDialog(
 ) {
     val context = LocalContext.current
     var selected by remember(module.bpmPlayers) { mutableStateOf(module.bpmPlayers) }
+    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
     WindowDialog(
-        show = true,
+        show = open,
         title = stringResource(R.string.lyrics_bpm_players),
         summary = stringResource(R.string.lyrics_bpm_players_summary),
-        onDismissRequest = onDismiss,
+        onDismissRequest = { open = false },
+        onDismissFinished = onDismiss,
     ) {
         val dismiss = LocalDismissState.current
         if (module.bpmPlayerOptions.isEmpty()) {
@@ -1470,11 +1474,13 @@ private fun SpicyLyricsKeyDialog(
     onSave: (String) -> Unit,
 ) {
     var key by remember(initialKey) { mutableStateOf(initialKey) }
+    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
     WindowDialog(
-        show = true,
+        show = open,
         title = stringResource(R.string.extras_spicy_lyrics_key),
         summary = stringResource(R.string.extras_spicy_lyrics_key_summary),
-        onDismissRequest = onDismiss,
+        onDismissRequest = { open = false },
+        onDismissFinished = onDismiss,
     ) {
         val dismiss = LocalDismissState.current
         Column(Modifier.fillMaxWidth()) {

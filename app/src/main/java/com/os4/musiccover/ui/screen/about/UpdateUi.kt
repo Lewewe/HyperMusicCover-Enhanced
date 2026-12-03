@@ -295,10 +295,12 @@ fun UpdateDialogs(controller: UpdateController) {
 @Composable
 internal fun UpdateStatusDialog(status: String?, onDismiss: () -> Unit) {
     if (status == null) return
+    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
     WindowDialog(
-        show = true,
+        show = open,
         title = stringResource(R.string.update_status_title),
-        onDismissRequest = onDismiss,
+        onDismissRequest = { open = false },
+        onDismissFinished = onDismiss,
     ) {
         val dismiss = LocalDismissState.current
         Column {

@@ -45,6 +45,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.window.DialogProperties
+import android.widget.VideoView
 import com.os4.musiccover.LogExport
 import com.os4.musiccover.LogSender
 import com.os4.musiccover.R
@@ -71,6 +82,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
     var reason by remember { mutableStateOf("") }
     var noReason by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf<Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICKS)) { picked ->
         media = (media + picked).distinct().take(MAX_PICKS)
     }
@@ -78,20 +90,23 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
         value = withContext(Dispatchers.IO) { media.sumOf { LogExport.mediaSize(context, it).coerceAtLeast(0L) } }
     }
     val tooBig = size > LogExport.MAX_MEDIA
+    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
     WindowDialog(
-        show = true,
+        show = open,
         title = stringResource(R.string.logs_send),
         summary = stringResource(R.string.logs_send_popup_summary),
-        onDismissRequest = onDismiss,
+        onDismissRequest = { open = false },
+        onDismissFinished = onDismiss,
     ) {
         val dismiss = LocalDismissState.current
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             if (media.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    media.forEach { uri -> key(uri) { Thumb(uri, onRemove = { media = media - uri }) } }
+                    media.forEach { uri -> key(uri) { Thumb(uri, onOpen = { preview = uri }, onRemove = { media = media - uri }) } }
                 }
             }
+            preview?.let { Preview(it, onClose = { preview = null }) }
             TextButton(text = stringResource(R.string.logs_media_add), modifier = Modifier.fillMaxWidth(),
                 enabled = media.size < MAX_PICKS,
                 onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) })
@@ -150,9 +165,41 @@ private fun Tick(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
-/** One picked photo or video, small and at its own aspect ratio, with an x to drop it. */
+/** A picked photo full screen, or a video playing on a loop; a tap or back fades it out. */
 @Composable
-private fun Thumb(uri: Uri, onRemove: () -> Unit) {
+private fun Preview(uri: Uri, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val video = remember(uri) { context.contentResolver.getType(uri)?.startsWith("video/") == true }
+    val bitmap by produceState<ImageBitmap?>(null, uri) {
+        if (!video) value = withContext(Dispatchers.IO) {
+            runCatching { context.contentResolver.loadThumbnail(uri, Size(2048, 2048), null).asImageBitmap() }.getOrNull()
+        }
+    }
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+    if (shown.isIdle && !shown.currentState) SideEffect(onClose) // faded out
+    val close = { shown.targetState = false }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        AnimatedVisibility(shown, enter = fadeIn() + scaleIn(initialScale = 0.92f),
+            exit = fadeOut() + scaleOut(targetScale = 0.92f)) {
+        Box(Modifier.fillMaxSize().background(Color.Black)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = close),
+            contentAlignment = Alignment.Center) {
+            if (video) {
+                AndroidView({ VideoView(it).apply {
+                    setVideoURI(uri)
+                    setOnPreparedListener { p -> p.isLooping = true; start() }
+                } }, Modifier.fillMaxWidth())
+            } else {
+                bitmap?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
+            }
+        }
+        }
+    }
+}
+
+/** One picked photo or video, small and at its own aspect ratio; a tap previews it, the x drops it. */
+@Composable
+private fun Thumb(uri: Uri, onOpen: () -> Unit, onRemove: () -> Unit) {
     val context = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(null, uri) {
         value = withContext(Dispatchers.IO) {
@@ -164,7 +211,7 @@ private fun Thumb(uri: Uri, onRemove: () -> Unit) {
     }
     val ratio = bitmap?.let { it.width.toFloat() / it.height }?.coerceIn(0.3f, 3f) ?: 1f
     Box(Modifier.height(110.dp).aspectRatio(ratio).clip(RoundedCornerShape(12.dp))
-        .background(MiuixTheme.colorScheme.secondaryContainer)) {
+        .background(MiuixTheme.colorScheme.secondaryContainer).clickable(onClick = onOpen)) {
         bitmap?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
         Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onRemove),
