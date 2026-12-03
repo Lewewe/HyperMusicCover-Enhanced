@@ -201,6 +201,7 @@ fun SettingsPageView(
                         onClick = { context.startActivity(Intent(context, com.os4.musiccover.SetupActivity::class.java)) }
                     )
                     var showLogs by remember { mutableStateOf(false) }
+                    var showSend by remember { mutableStateOf(false) }
                     ArrowPreference(
                         title = stringResource(R.string.export_logs),
                         summary = stringResource(R.string.export_logs_summary),
@@ -221,12 +222,7 @@ fun SettingsPageView(
                             summary = stringResource(R.string.logs_send_summary),
                             onClick = {
                                 showLogs = false
-                                Toast.makeText(context, R.string.logs_sending, Toast.LENGTH_SHORT).show()
-                                scope.launch {
-                                    val ok = LogExport.send()
-                                    Toast.makeText(context, if (ok) R.string.logs_sent else R.string.logs_send_failed,
-                                        Toast.LENGTH_LONG).show()
-                                }
+                                showSend = true
                             },
                         )
                         ArrowPreference(
@@ -237,6 +233,7 @@ fun SettingsPageView(
                             },
                         )
                     }
+                    if (showSend) SendLogsDialog(onDismiss = { showSend = false })
                 }
 
                 SmallTitle(text = stringResource(R.string.settings_data))

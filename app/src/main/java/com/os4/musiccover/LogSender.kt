@@ -1,0 +1,145 @@
+package com.os4.musiccover
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.graphics.drawable.Icon
+import android.net.Uri
+import android.os.Bundle
+import android.os.SystemClock
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import com.os4.musiccover.updater.UpdateJob
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Sends a report (log, reason, any photos or videos) once the Send logs popup is confirmed.
+ * Progress shows as a HyperOS focus notification, so it sits in the Dynamic Island; SystemUI
+ * lets this package's focus notifications through (UnlockIsland.allowFocus). On a failed upload
+ * the log is offered to the share sheet instead.
+ */
+object LogSender {
+    // shortcut: a process-wide scope, not a foreground service; an upload dies if HyperOS kills the
+    // app mid-send (the island then just disappears). Move to a dataSync service if that gets reported.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private const val CHANNEL = "logs"
+    private const val SHARE_ID = 2
+    private const val PROGRESS_ID = 3
+    private const val PIC = "miui.focus.pic_hmce_logs"
+
+    fun start(context: Context, reason: String, media: List<Uri>) {
+        val app = context.applicationContext
+        scope.launch {
+            withContext(Dispatchers.IO) { UpdateJob.grantNotificationsOnce(app) }
+            val nm = app.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, app.getString(R.string.shortcut_logs),
+                NotificationManager.IMPORTANCE_HIGH))
+            if (!nm.areNotificationsEnabled()) Toast.makeText(app, R.string.logs_sending, Toast.LENGTH_SHORT).show()
+            progress(app, nm, app.getString(R.string.logs_collecting), 0)
+            val log = LogExport.collectAsync()
+            if (log == null) {
+                nm.cancel(PROGRESS_ID)
+                Toast.makeText(app, R.string.logs_no_root, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            // Also in the file: the relay's caption cuts a long reason short.
+            val bytes = "== reason\n${reason.ifEmpty { "(none)" }}\n\n".toByteArray() + log
+            val sending = app.getString(R.string.logs_sending)
+            var last = 0L
+            val ok = LogExport.send(app, bytes, reason, media) { percent ->
+                // Android drops updates past a few a second; a quarter second is smooth enough.
+                val now = SystemClock.uptimeMillis()
+                if (now - last >= 250L) { last = now; progress(app, nm, sending, percent) }
+            }
+            if (ok) {
+                progress(app, nm, app.getString(R.string.logs_sent), 100)
+                delay(2500L)
+                nm.cancel(PROGRESS_ID)
+            } else {
+                nm.cancel(PROGRESS_ID)
+                share(app, nm, bytes)
+            }
+        }
+    }
+
+    /** The island: app icon and [title] on the left, a ring at [percent] on the right. */
+    private fun progress(app: Context, nm: NotificationManager, title: String, percent: Int) {
+        val pic = JSONObject().put("type", 1).put("pic", PIC)
+        val ring = { JSONObject().put("progress", percent) }
+        val island = JSONObject()
+            .put("islandProperty", 1)
+            .put("bigIslandArea", JSONObject()
+                .put("imageTextInfoLeft", JSONObject().put("type", 1).put("picInfo", pic)
+                    .put("textInfo", JSONObject().put("title", title)))
+                .put("progressTextInfo", JSONObject().put("progressInfo", ring())
+                    .put("textInfo", JSONObject().put("title", "$percent%"))))
+            .put("smallIslandArea", JSONObject().put("combinePicInfo",
+                JSONObject().put("picInfo", pic).put("progressInfo", ring())))
+        val param = JSONObject().put("param_v2", JSONObject()
+            .put("protocol", 1)
+            .put("business", "hmce_logs")
+            .put("ticker", title)
+            .put("updatable", true)
+            .put("enableFloat", false)
+            .put("baseInfo", JSONObject().put("type", 1).put("title", title).put("content", "$percent%"))
+            .put("progressInfo", ring())
+            .put("param_island", island))
+        val n = Notification.Builder(app, CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setContentTitle(title)
+            .setProgress(100, percent, false)
+            .setOngoing(percent < 100)
+            .setOnlyAlertOnce(true)
+            .build()
+        n.extras.putString("miui.focus.param", param.toString())
+        n.extras.putBundle("miui.focus.pics", Bundle().apply {
+            putParcelable(PIC, Icon.createWithResource(app, app.applicationInfo.icon))
+        })
+        nm.notify(PROGRESS_ID, n)
+    }
+
+    /**
+     * A notification rather than the share sheet itself: a sheet popping up unasked is easy to
+     * swipe away by mistake. With notifications off, the sheet is all that is left.
+     */
+    private suspend fun share(app: Context, nm: NotificationManager, bytes: ByteArray) {
+        val file = withContext(Dispatchers.IO) {
+            File(app.cacheDir, "logs").apply { mkdirs() }.resolve("HyperMusicCover_log.txt").apply { writeBytes(bytes) }
+        }
+        val uri = FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(null, uri)
+        val chooser = Intent.createChooser(send, app.getString(R.string.logs_share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!nm.areNotificationsEnabled()) {
+            app.startActivity(chooser)
+            return
+        }
+        val tap = PendingIntent.getActivity(app, 0, chooser,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val text = app.getString(R.string.logs_send_failed_share)
+        nm.notify(SHARE_ID, Notification.Builder(app, CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_notify_error)
+            .setContentTitle(app.getString(R.string.logs_send_failed_title))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .addAction(Notification.Action.Builder(null, app.getString(R.string.logs_share_action), tap).build())
+            .build())
+    }
+}

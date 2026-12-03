@@ -2,6 +2,7 @@ package com.os4.musiccover
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -55,23 +56,72 @@ object LogExport {
     /** The report off the main thread, or null when root was refused. */
     suspend fun collectAsync(): ByteArray? = withContext(Dispatchers.IO) { collect() }
 
-    /** Sends the report to the maintainer through [RELAY]. False on no root, no network or a refused upload. */
-    suspend fun send(): Boolean = collectAsync()?.let { send(it) } ?: false
+    /**
+     * Most photos and videos one report takes, all together: Telegram's bots upload up to 50 MB a
+     * file, and the relay holds the whole form in its 128 MB of memory.
+     */
+    const val MAX_MEDIA = 45L * 1024 * 1024
 
-    /** Sends [bytes] through [RELAY]. False on no network or a refused upload. */
-    suspend fun send(bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
+    /** [uri]'s size in bytes, or -1 when the provider does not say. */
+    fun mediaSize(context: Context, uri: Uri): Long = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else -1L
+        } ?: -1L
+    }.getOrDefault(-1L)
+
+    /**
+     * Sends [log], [reason] and any photos or videos through [RELAY] as one multipart form,
+     * calling [onProgress] (0 to 99, off the main thread) as it goes. False on no network or a
+     * refused upload.
+     */
+    suspend fun send(context: Context, log: ByteArray, reason: String, media: List<Uri>,
+                     onProgress: (Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
         runCatching {
+            val cr = context.contentResolver
+            val boundary = "hmce${System.nanoTime()}"
+            fun head(name: String, file: String?, type: String) = buildString {
+                append("--").append(boundary).append("\r\nContent-Disposition: form-data; name=\"").append(name).append('"')
+                if (file != null) append("; filename=\"").append(file.replace(Regex("[\"\\r\\n\\\\]"), "_")).append('"')
+                append("\r\nContent-Type: ").append(type).append("\r\n\r\n")
+            }.toByteArray()
+            fun nameOf(uri: Uri) = runCatching {
+                cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                }
+            }.getOrNull() ?: "media"
+            val total = log.size + media.sumOf { mediaSize(context, it).coerceAtLeast(0L) }
+            var sent = 0L
             val conn = java.net.URL(RELAY).openConnection() as java.net.HttpURLConnection
             try {
                 conn.requestMethod = "POST"
                 conn.connectTimeout = 15_000
-                conn.readTimeout = 60_000
+                conn.readTimeout = 120_000
                 conn.doOutput = true
-                conn.setFixedLengthStreamingMode(bytes.size)
-                conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
+                conn.setChunkedStreamingMode(64 * 1024)
+                conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
                 conn.setRequestProperty("X-HMC-Version", BuildConfig.VERSION_NAME)
                 conn.setRequestProperty("X-HMC-Device", android.os.Build.MODEL)
-                conn.outputStream.use { it.write(bytes) }
+                conn.outputStream.use { out ->
+                    fun pipe(input: java.io.InputStream) {
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            sent += n
+                            onProgress((sent * 99 / total).toInt().coerceIn(0, 99))
+                        }
+                    }
+                    out.write(head("reason", null, "text/plain; charset=utf-8"))
+                    out.write(reason.toByteArray())
+                    out.write(head("log", "log.txt", "text/plain; charset=utf-8").let { "\r\n".toByteArray() + it })
+                    pipe(log.inputStream())
+                    for (uri in media) {
+                        out.write("\r\n".toByteArray() + head("media", nameOf(uri), cr.getType(uri) ?: "application/octet-stream"))
+                        cr.openInputStream(uri)!!.use(::pipe)
+                    }
+                    out.write("\r\n--$boundary--\r\n".toByteArray())
+                }
                 conn.responseCode == 200
             } finally {
                 conn.disconnect()

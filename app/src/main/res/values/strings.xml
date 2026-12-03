@@ -273,6 +273,12 @@
     <string name="logs_send_failed_share">Tap Share to send the log another way, like Telegram or email.</string>
     <string name="logs_share_action">Share</string>
     <string name="logs_no_root">No root access, so there is no log to send</string>
+    <string name="logs_send_action">Send</string>
+    <string name="logs_reason_hint">What went wrong, and roughly when?</string>
+    <string name="logs_no_reason">I have no particular reason</string>
+    <string name="logs_media_add">Add photos or videos</string>
+    <string name="logs_media_too_big">Over 45 MB in all, too big to send. Remove some or trim the videos</string>
+    <string name="logs_collecting">Collecting logs</string>
     <string name="restart_confirm_summary">Restart now?</string>
     <string name="home_stale_title">Module updated</string>
     <string name="home_stale_summary">%1$d processes are still running the old version. Tap to restart them.</string>

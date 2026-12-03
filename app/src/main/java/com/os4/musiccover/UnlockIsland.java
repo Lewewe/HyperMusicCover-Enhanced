@@ -185,10 +185,10 @@ final class UnlockIsland {
         for (String[] g : gates) {
             try {
                 Xp.hookAll(Class.forName(g[0], false, pl), g[1], chain -> {
-                    if (Main.sLockIsland) {
-                        for (Object a : chain.getArgs()) {
-                            if ("com.android.systemui".equals(a)) return true;
-                        }
+                    for (Object a : chain.getArgs()) {
+                        // The app's own island, the Send logs progress (LogSender).
+                        if (BuildConfig.APPLICATION_ID.equals(a)) return true;
+                        if (Main.sLockIsland && "com.android.systemui".equals(a)) return true;
                     }
                     return chain.proceed();
                 });

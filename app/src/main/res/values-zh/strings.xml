@@ -279,6 +279,12 @@
     <string name="logs_send_failed_share">点「分享」换个方式发，比如 Telegram 或邮件。</string>
     <string name="logs_share_action">分享</string>
     <string name="logs_no_root">没有 root 权限，拿不到日志</string>
+    <string name="logs_send_action">发送</string>
+    <string name="logs_reason_hint">遇到了什么问题，大概什么时候？</string>
+    <string name="logs_no_reason">没有具体原因</string>
+    <string name="logs_media_add">添加图片或视频</string>
+    <string name="logs_media_too_big">加起来超过 45 MB，发不了。删掉几个或把视频剪短</string>
+    <string name="logs_collecting">正在收集日志</string>
     <string name="restart_confirm_summary">确认重启吗？</string>
     <string name="home_stale_title">模块已更新</string>
     <string name="home_stale_summary">%1$d 个进程还在运行旧版本，点按重启生效</string>

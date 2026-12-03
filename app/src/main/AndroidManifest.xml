@@ -90,10 +90,10 @@
 
         <activity
             android:name=".SendLogsActivity"
+            android:taskAffinity=""
             android:exported="false"
             android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.NoDisplay" />
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- The other way back in while the icon is hidden: dial *#*#95993926#*#*. Both actions,
              as InstallerX Revived registers them; the dialler decides which one it sends. -->
