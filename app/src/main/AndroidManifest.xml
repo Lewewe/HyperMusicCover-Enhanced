@@ -95,7 +95,7 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- The other way back in while the icon is hidden: dial *#*#95993926#*#*. Both actions,
+        <!-- The other way back in while the icon is hidden: dial *#*#HMCENHANCED#*#* (46236426233). Both actions,
              as InstallerX Revived registers them; the dialler decides which one it sends. -->
         <receiver
             android:name=".updater.UpdateReceiver"
@@ -117,13 +117,13 @@
                 <action android:name="android.telephony.action.SECRET_CODE" />
                 <data
                     android:scheme="android_secret_code"
-                    android:host="95993926" />
+                    android:host="46236426233" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.provider.Telephony.SECRET_CODE" />
                 <data
                     android:scheme="android_secret_code"
-                    android:host="95993926" />
+                    android:host="46236426233" />
             </intent-filter>
         </receiver>
 

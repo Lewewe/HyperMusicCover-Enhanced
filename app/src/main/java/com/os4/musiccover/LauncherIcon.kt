@@ -14,8 +14,8 @@ import android.content.pm.PackageManager
  * MODULE_SETTINGS filter LSPosed opens a module through, and [SecretCodeReceiver].
  */
 object LauncherIcon {
-    /** Dialled as `*#*#95993926#*#*`. Must match the receiver's host in the manifest. */
-    const val SECRET_CODE = "95993926"
+    /** HMCENHANCED on the keypad, dialled as `*#*#46236426233#*#*`. Must match the receiver's host in the manifest. */
+    const val SECRET_CODE = "46236426233"
 
     // Class names come from the namespace (com.os4.musiccover), not the application id, so the
     // alias is looked up next to MainActivity rather than under context.packageName.
