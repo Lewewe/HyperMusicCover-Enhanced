@@ -57,7 +57,8 @@ internal object HyperCanvasBridge {
         val result = runCatching {
             context.contentResolver.call(uri, "block", null, Bundle().apply { putBoolean("hostBlocked", blocked) })
         }.getOrNull() ?: return@withContext current
-        if (result.getBoolean("hostBlocked") == blocked) ModuleBridge.restartCanvasScopes()
+        // With its backgrounds off, nothing of it runs in Spotify or System UI to pick the change up.
+        if (result.getBoolean("hostBlocked") == blocked && current.getBoolean("enabled")) ModuleBridge.restartCanvasScopes()
         result
     }
     /** Its settings page as data (ExtensionSchema.kt), in [locale]; empty from a HyperCanvas older than this. */

@@ -65,7 +65,8 @@ private fun SchemaItem(item: Bundle, state: Bundle, available: Boolean, onAction
         is Array<*> -> rules.filterIsInstance<String>()
         else -> emptyList()
     }
-    val enabled = available && !locked && requires.all { rule ->
+    // "always": the way out of a page that is unavailable, so never greyed with it.
+    val enabled = (available || item.getBoolean("always")) && !locked && requires.all { rule ->
         val (name, value) = rule.split('=', limit = 2).let { it[0] to it.getOrNull(1) }
         if (value == null) state.getBoolean(name) else state.getInt(name).toString() == value
     }

@@ -447,10 +447,11 @@
     <string name="hypercanvas_restart">After approving the scopes, restart Spotify and System UI to load HyperCanvas.</string>
     <string name="hypercanvas_scope_failed">The scopes were not approved. Turn this off and on again to ask once more.</string>
     <string name="cover_hide_player_background">Use wallpaper background</string>
-    <string name="cover_hide_player_background_summary">Show your wallpaper behind the floating cover and lyrics instead of the blurred artwork background. Suspends HyperCanvas and disables its switch. If HyperCanvas is installed, changing this option restarts Spotify and System UI.</string>
+    <string name="cover_hide_player_background_summary">Show your wallpaper behind the floating cover and lyrics instead of the blurred artwork background. Locks HyperCanvas’s Spotify Canvas backgrounds switch. If those backgrounds are on, changing this option restarts Spotify and System UI.</string>
     <string name="cover_on_tap">Cover on tap</string>
     <string name="cover_on_tap_summary">While music plays you see just the player over your wallpaper, keeping the lock screen clean. Tap the artwork to open the big cover.</string>
-    <string name="hypercanvas_background_blocked">Suspended. Turn off “Use wallpaper background” to use HyperCanvas.</string>
+    <string name="hypercanvas_background_blocked">Turn off “Use wallpaper background” first.</string>
+    <string name="hypercanvas_open_wallpaper_background">Opens it in Lock screen cover art</string>
     <string name="media_visualization_tab">Audio visualization</string>
     <string name="media_appearance_tab">Appearance</string>
     <string name="cover_wallpaper_dim">Wallpaper dimming</string>

@@ -455,10 +455,11 @@
     <string name="hypercanvas_restart">批准作用域后，请重启 Spotify 和 SystemUI 以加载 HyperCanvas。</string>
     <string name="hypercanvas_scope_failed">作用域授权尚未完成，关闭后重新开启此选项可再次申请。</string>
     <string name="cover_hide_player_background">使用锁屏壁纸背景</string>
-    <string name="cover_hide_player_background_summary">使用锁屏壁纸代替封面模糊背景，搭配悬浮封面和歌词，并可调节壁纸暗度。暂停 HyperCanvas 并禁用其开关，若已安装，更改此选项会重启 Spotify 和系统界面。</string>
+    <string name="cover_hide_player_background_summary">使用锁屏壁纸代替封面模糊背景，搭配悬浮封面和歌词，并可调节壁纸暗度。会锁定 HyperCanvas 的 Spotify Canvas 锁屏背景开关；若该背景已开启，更改此选项会重启 Spotify 和系统界面。</string>
     <string name="cover_on_tap">点按显示封面</string>
     <string name="cover_on_tap_summary">播放音乐时只在壁纸上显示播放器，锁屏更简洁。点按封面才会打开大封面</string>
-    <string name="hypercanvas_background_blocked">已暂停：请先关闭“使用锁屏壁纸背景”。</string>
+    <string name="hypercanvas_background_blocked">请先关闭“使用锁屏壁纸背景”。</string>
+    <string name="hypercanvas_open_wallpaper_background">在“锁屏封面”中打开此开关</string>
     <string name="media_visualization_tab">音频可视化</string>
     <string name="media_appearance_tab">外观</string>
     <string name="cover_wallpaper_dim">壁纸暗度</string>

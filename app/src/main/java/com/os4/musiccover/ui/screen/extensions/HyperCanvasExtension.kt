@@ -1,6 +1,7 @@
 package com.os4.musiccover.ui.screen.extensions
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Resources
 import android.os.Bundle
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.os4.musiccover.CoverActivity
 import com.os4.musiccover.HyperCanvasBridge
 import com.os4.musiccover.HyperCanvasSetup
 import com.os4.musiccover.ModuleBridge
@@ -263,6 +265,24 @@ internal fun HyperCanvasUpdates(model: HyperCanvasModel, isCurrent: Boolean) {
     }
 }
 
+/**
+ * [schema] with the item [key]'s summary swapped for [summary] and [after] put right under it;
+ * the extension's own Bundle untouched.
+ */
+@Suppress("DEPRECATION")
+private fun withSummary(schema: Bundle, key: String, summary: String, after: Bundle): Bundle = Bundle(schema).apply {
+    putParcelableArrayList("groups", ArrayList(schema.getParcelableArrayList<Bundle>("groups").orEmpty().map { g ->
+        Bundle(g).apply {
+            putParcelableArrayList("items", ArrayList(g.getParcelableArrayList<Bundle>("items").orEmpty().flatMap {
+                if (it.getString("key") == key) listOf(Bundle(it).apply { putString("summary", summary) }, after)
+                else listOf(it)
+            }))
+        }
+    }))
+}
+
+private const val OPEN_WALLPAPER_BACKGROUND = "openWallpaperBackground"
+
 @Composable
 internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -278,10 +298,24 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperCanvasInfo, model.release.installedVersion)) {
         item { ExtensionHeader(HyperCanvasInfo, model.release.installedVersion, model.status) }
-        model.problem?.let { problem -> item { Text(stringResource(problem), modifier = Modifier.padding(16.dp)) } }
+        // Blocked, the reason is on its main switch instead.
+        model.problem?.takeIf { !model.blocked }?.let { problem ->
+            item { Text(stringResource(problem), modifier = Modifier.padding(16.dp)) }
+        }
         // An older build sends no schema: its page as it was.
         val schema = model.schema?.let { if (it.isEmpty) LegacySchemas.hyperCanvas(context) else it }
+            ?.let {
+                if (!model.blocked) it
+                else withSummary(it, "enabled", context.getString(R.string.hypercanvas_background_blocked), Bundle().apply {
+                    putString("type", "action")
+                    putString("title", context.getString(R.string.cover_hide_player_background))
+                    putString("summary", context.getString(R.string.hypercanvas_open_wallpaper_background))
+                    putString("method", OPEN_WALLPAPER_BACKGROUND)
+                    putBoolean("always", true)
+                })
+            }
         if (schema != null) extensionSchemaItems(schema, state, available = model.installed && !model.blocked,
+            onAction = { if (it == OPEN_WALLPAPER_BACKGROUND) context.startActivity(Intent(context, CoverActivity::class.java)) },
             onSet = model::set)
         item {
             ExtensionManageGroup(HyperCanvasInfo, model.release, R.string.hypercanvas_uninstall_summary,
