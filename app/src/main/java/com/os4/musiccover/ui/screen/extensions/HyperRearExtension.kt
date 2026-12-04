@@ -37,7 +37,7 @@ internal val HyperRearInfo = ExtensionInfo("HyperRear", "Alpha", HyperRearReleas
     R.drawable.ic_extension_hyperrear, R.string.hyperrear_downloading)
 
 /** Only these phones have the rear screen HyperRear is made for: the Xiaomi 17 Pro and 17 Pro Max. */
-private val REAR_DEVICES = setOf("pandora", "popsicle")
+private val REAR_DEVICES = setOf("pandora", "popsicle", "madrid")
 internal val rearSupported = android.os.Build.DEVICE in REAR_DEVICES
 
 private val GREEN = androidx.compose.ui.graphics.Color(0xFF388E3C)
