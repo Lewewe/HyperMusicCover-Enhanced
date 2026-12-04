@@ -850,9 +850,13 @@ final class TinyTemplate {
         }
         if (row == null) {
             row = new android.widget.LinearLayout(layer.getContext());
+            sIconRows.put(layer, row);
+        }
+        // Turning the screen, the OEM empties the layer and fills it again: the row went with it.
+        if (row.getParent() != layer) {
+            if (row.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) row.getParent()).removeView(row);
             ((android.view.ViewGroup) layer).addView(row, new android.view.ViewGroup.LayoutParams(
                     android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            sIconRows.put(layer, row);
         }
         if (!icons.equals(row.getTag())) {
             row.removeAllViews();

@@ -270,7 +270,13 @@ object MediaCardRuntime {
         val height = field(manager, "mRecyclerViewHeight") as? Int ?: return
         val total = field(manager, "mTotalHeight") as? Int ?: return
         if (total <= 0 || height <= total) return
-        Xp.callMethod(manager, "offsetChildrenVertical", height - total)
+        // Past the list's own bottom, down to the screen's, as far from it as the card is from its
+        // nearer side (the left one, or with the screen turned, the right one).
+        val at = IntArray(2).also { list.getLocationInWindow(it) }
+        val card = list.getChildAt(0)
+        val side = minOf(at[0] + card.left, list.rootView.width - at[0] - card.right)
+        val below = (list.rootView.height - at[1] - height - side).coerceAtLeast(0)
+        Xp.callMethod(manager, "offsetChildrenVertical", height - total + below)
         // The wake slides the card up from below: down here, that start lies past the list's
         // edge, and the card came in cut off along a line.
         list.clipChildren = false
