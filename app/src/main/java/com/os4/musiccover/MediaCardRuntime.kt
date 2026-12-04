@@ -220,6 +220,19 @@ object MediaCardRuntime {
             chain.thisObject?.let { row -> states.remove(row)?.forEach { it.restore() } }
             chain.proceed().also { TinyTemplate.sync() }
         }
+        // The outer lock screen's rows stacked from the bottom up, as the inner lock screen's are:
+        // FlipLayoutManager lays them from the top, so the stack is moved down by what is left.
+        runCatching { Xp.findClass("com.android.notification.tinypanel.FlipLayoutManager", loader) }.getOrNull()?.let {
+            Xp.hookAll(it, "onLayoutChildren") { chain ->
+                val result = chain.proceed()
+                chain.thisObject?.let { manager -> safely("flip.bottom") {
+                    val height = field(manager, "mRecyclerViewHeight") as? Int ?: return@safely
+                    val total = field(manager, "mTotalHeight") as? Int ?: return@safely
+                    if (total > 0 && height > total) Xp.callMethod(manager, "offsetChildrenVertical", height - total)
+                } }
+                result
+            }
+        }
     }
 
     private fun bindFlip(row: Any) {
@@ -236,7 +249,21 @@ object MediaCardRuntime {
             }
         state.media = field(row, "mMediaData")
         state.apply()
-        (field(row, "mMediaBg") as? View)?.let { TinyTemplate.media(it) }
+        (field(row, "mMediaBg") as? View)?.let {
+            runCatching { flipGlass(row, it) }.onFailure { e -> Xp.log("Media card: flip glass failed: $e") }
+            TinyTemplate.media(it)
+        }
+    }
+
+    /**
+     * Soft Glass on the outer card, which the OEM leaves on its plain blur or a flat dark fill
+     * (FlipMediaRowHolder.setPlayerBg): dressed as the pill is, in the inner card's recorded
+     * material with blur through the window on its container. Only over the native background;
+     * a custom one is the card's own.
+     */
+    private fun flipGlass(row: Any, bg: View) {
+        if (setting("notification", "background") != 0 || setting("notification", "flow") != 0) return
+        MiniPlayerRuntime.material(bg as? ImageView ?: return, row.javaClass.classLoader ?: return, pill = false)
     }
 
     /** The outer card's views under the names [CardState] reads them by. */
@@ -244,6 +271,7 @@ object MediaCardRuntime {
     private class FlipViews(row: Any) {
         @JvmField val albumImageView = field(row, "mAlbumArtImage")
         @JvmField val albumView = field(row, "mAlbumArt")
+        @JvmField val appIcon = field(row, "mAppIcon")
         @JvmField val mediaBg = field(row, "mMediaBg")
         @JvmField val titleText = field(row, "mHeaderTitle")
         @JvmField val artistText = field(row, "mHeaderArtist")

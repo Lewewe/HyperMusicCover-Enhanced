@@ -1988,8 +1988,9 @@ object MiniPlayerRuntime {
         false
     }
 
-    internal fun material(view: ImageView, classLoader: ClassLoader) {
-        if (configuredBackground(view)) return
+    /** [pill] off: a view that is not the pill's (the MIX Flip's outer card), so not the pill's own blur setting. */
+    internal fun material(view: ImageView, classLoader: ClassLoader, pill: Boolean = true) {
+        if (pill && configuredBackground(view)) return
         // Clear only our previous custom blur before replaying the native recipe.
         if (configuredBackdropViews.remove(view) == true) runCatching {
             run {
