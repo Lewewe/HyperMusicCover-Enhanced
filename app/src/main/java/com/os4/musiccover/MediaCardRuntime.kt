@@ -251,6 +251,14 @@ object MediaCardRuntime {
     private fun flipGlass(row: Any, bg: View) {
         if (setting("notification", "background") != 0 || setting("notification", "flow") != 0) return
         MiniPlayerRuntime.material(bg as? ImageView ?: return, row.javaClass.classLoader ?: return, pill = false)
+        // A touch on the outer lock screen fades and scales the notification layer
+        // (doTinyKeyguardAlphaAndScale); an alpha under 1 drew the card through an offscreen layer
+        // the glass cannot see out of, and it flashed bright. The fade goes to each view instead.
+        var v = bg.parent as? View
+        while (v != null && v.javaClass.simpleName != "TinyKeyguardPanelView") {
+            v.forceHasOverlappingRendering(false)
+            v = v.parent as? View
+        }
     }
 
     /** The outer card's views under the names [CardState] reads them by. */

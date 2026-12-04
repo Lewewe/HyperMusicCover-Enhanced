@@ -2020,7 +2020,9 @@ object MiniPlayerRuntime {
                     Int::class.javaPrimitiveType).invoke(container,
                     res.getDimensionPixelSize(id("dimen", "notification_glass_small_blur_max_radius")),
                     res.getDimensionPixelSize(id("dimen", "notification_glass_big_blur_max_radius")))
-                runCatching {
+                // Not on the outer card: in the lock screen's window, a touch that starts pulling the
+                // control center swapped that source and the card flashed white.
+                if (pill) runCatching {
                     Class.forName("miuix.core.util.MiuiBlurUtils", false, classLoader)
                         .getMethod("setMiBlurWinType", View::class.java).invoke(null, container)
                 }
@@ -2036,9 +2038,13 @@ object MiniPlayerRuntime {
                     call.method.invoke(null, *args)
                 }
             }
-            dressedViews.add(view)
-            // Dressed in the AOD - a small island coming up there: dimmed as the rest are.
-            aodDimArgs?.let { run { dimView(view, it) } }
+            // The outer card is not one: the inner screen's AOD dim, which also runs on a touch of
+            // the outer lock screen, flashed it white.
+            if (pill) {
+                dressedViews.add(view)
+                // Dressed in the AOD - a small island coming up there: dimmed as the rest are.
+                aodDimArgs?.let { run { dimView(view, it) } }
+            }
         }.onFailure { error ->
             val cause = (error as? java.lang.reflect.InvocationTargetException)?.targetException ?: error
             if (!materialFailed) {
