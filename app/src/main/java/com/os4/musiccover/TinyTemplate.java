@@ -622,6 +622,7 @@ final class TinyTemplate {
         float margin = 20f * layer.getResources().getDisplayMetrics().density;
         float cx = lens.exactCenterX();
         float y = lens.top > 0 ? margin : lens.bottom + margin;
+        y = icons(layer, date, cx, y, margin, lens.width() - 2f * margin);
         String time = clock.getText().toString();
         float w = clock.getPaint().measureText(time);
         float s = w <= 0f ? 1f : Math.min(1f, (lens.width() - 2f * margin) / w);
@@ -818,7 +819,74 @@ final class TinyTemplate {
     }
 
     /** The iOS row: the time at the date's size before it on its line, the face icon above. */
+    // ------------------------------------------------------------------ notification icons
+
+    /** The outer list's notifications held back while music is on (MediaCardRuntime): their icons. */
+    private static volatile java.util.List<android.graphics.drawable.Icon> sNotifIcons =
+            java.util.Collections.emptyList();
+    private static volatile String sNotifKey = "";
+    private static final java.util.Map<View, android.widget.LinearLayout> sIconRows = new java.util.WeakHashMap<>();
+
+    /** Any thread: the list is merged off the main one. */
+    static void notifIcons(java.util.List<android.graphics.drawable.Icon> icons) {
+        StringBuilder key = new StringBuilder();
+        for (android.graphics.drawable.Icon i : icons) {
+            key.append(i.getType() == android.graphics.drawable.Icon.TYPE_RESOURCE
+                    ? i.getResPackage() + "/" + i.getResId() : String.valueOf(System.identityHashCode(i))).append(';');
+        }
+        if (key.toString().equals(sNotifKey)) return;
+        sNotifKey = key.toString();
+        sNotifIcons = icons;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(TinyTemplate::sync);
+    }
+
+    /**
+     * The held-back notifications' icons in a row over the date, in its colour and as tall as its
+     * text, centred on [cx] from [y], as many as fit in [width]; the y under them, where the date
+     * goes. None: the date at [y].
+     */
+    private static float icons(View layer, TextView date, float cx, float y, float margin, float width) {
+        java.util.List<android.graphics.drawable.Icon> icons = sNotifIcons;
+        int size = Math.round(date.getTextSize());
+        int gap = Math.round(margin * 0.4f);
+        int fit = (int) ((width + gap) / (size + gap));
+        if (icons.size() > fit) icons = icons.subList(0, Math.max(0, fit));
+        android.widget.LinearLayout row = sIconRows.get(layer);
+        if (icons.isEmpty() || !(layer instanceof android.view.ViewGroup)) {
+            if (row != null) row.setVisibility(View.GONE);
+            return y;
+        }
+        if (row == null) {
+            row = new android.widget.LinearLayout(layer.getContext());
+            ((android.view.ViewGroup) layer).addView(row, new android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            sIconRows.put(layer, row);
+        }
+        if (!icons.equals(row.getTag())) {
+            row.removeAllViews();
+            for (int i = 0; i < icons.size(); i++) {
+                android.widget.ImageView iv = new android.widget.ImageView(layer.getContext());
+                iv.setImageIcon(icons.get(i));
+                android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(size, size);
+                if (i > 0) lp.leftMargin = gap;
+                row.addView(iv, lp);
+            }
+            row.setTag(icons);
+        }
+        android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(date.getCurrentTextColor());
+        for (int i = 0; i < row.getChildCount(); i++) {
+            ((android.widget.ImageView) row.getChildAt(i)).setImageTintList(tint);
+        }
+        row.setVisibility(View.VISIBLE);
+        float w = icons.size() * size + (icons.size() - 1) * gap;
+        float[] at = placed(row);
+        put(row, cx - w / 2f - at[0], y - at[1], 1f);
+        return y + size + margin * 0.5f;
+    }
+
     private static void rowLayout(View layer, TextView clock, TextView date, View face) {
+        android.widget.LinearLayout icons = sIconRows.get(layer);
+        if (icons != null) icons.setVisibility(View.GONE);
         // The OEM's own layout, put back after the stack by the lenses.
         put(clock, 0f, 0f, 1f);
         put(date, 0f, 0f, 1f);

@@ -220,6 +220,66 @@ object MediaCardRuntime {
             chain.thisObject?.let { row -> states.remove(row)?.forEach { it.restore() } }
             chain.proceed().also { TinyTemplate.sync() }
         }
+        // Music on: the outer list holds the media card alone, and the notifications it held back
+        // show as their apps' icons over the date (TinyTemplate.notifIcons).
+        runCatching { Xp.findClass("com.android.notification.tinypanel.FlipNotifDataStore", loader) }.getOrNull()?.let {
+            Xp.hookAll(it, "merge") { chain ->
+                val result = chain.proceed()
+                val rows = result as? List<*>
+                val media = chain.args.getOrNull(1)
+                if (media == null || rows == null || rows.none { r -> r?.javaClass?.name?.endsWith("FlipMediaEntry") == true }) {
+                    TinyTemplate.notifIcons(emptyList())
+                    return@hookAll result
+                }
+                TinyTemplate.notifIcons(heldIcons(chain.thisObject, media, chain.args.getOrNull(2) as? List<*>))
+                ArrayList(rows.filter { r -> r?.javaClass?.name?.endsWith("FlipMediaEntry") == true })
+            }
+        }
+        // The media card alone on the outer lock screen sits at the bottom of the list's area, not
+        // up under the clock. With notifications, the list keeps the OEM's top-down order.
+        runCatching { Xp.findClass("com.android.notification.tinypanel.FlipLayoutManager", loader) }.getOrNull()?.let {
+            Xp.hookAll(it, "onLayoutChildren") { chain ->
+                val result = chain.proceed()
+                chain.thisObject?.let { manager -> safely("flip.low") { mediaLow(manager, clazz) } }
+                result
+            }
+        }
+    }
+
+    /**
+     * The notifications the outer list would have shown, by the OEM's own rule (no group
+     * summaries, none the lock screen hides): one small icon per app, the player's own left out.
+     */
+    private fun heldIcons(store: Any?, media: Any, entries: List<*>?): List<android.graphics.drawable.Icon> {
+        val provider = field(store, "mKeyguardNotificationVisibilityProvider")
+        val seen = hashSetOf(field(media, "packageName")?.toString().orEmpty())
+        val out = ArrayList<android.graphics.drawable.Icon>()
+        for (entry in entries.orEmpty()) {
+            if (entry == null || out.size == 5) break
+            if (runCatching { Xp.callMethod(entry, "isSummaryWithChildren") == true }.getOrDefault(false)) continue
+            if (provider != null && runCatching {
+                    Xp.callMethod(provider, "shouldHideNotification", entry) == true }.getOrDefault(false)) continue
+            val sbn = field(entry, "mSbn") as? android.service.notification.StatusBarNotification ?: continue
+            if (!seen.add(sbn.packageName)) continue
+            out += sbn.notification.smallIcon ?: continue
+        }
+        return out
+    }
+
+    private fun mediaLow(manager: Any, media: Class<*>) {
+        val list = field(manager, "mRecyclerView") as? ViewGroup ?: return
+        if (list.childCount != 1) return
+        val holder = Xp.callMethod(list, "getChildViewHolder", list.getChildAt(0))
+        if (!media.isInstance(holder)) return
+        val height = field(manager, "mRecyclerViewHeight") as? Int ?: return
+        val total = field(manager, "mTotalHeight") as? Int ?: return
+        if (total <= 0 || height <= total) return
+        Xp.callMethod(manager, "offsetChildrenVertical", height - total)
+        // The wake slides the card up from below: down here, that start lies past the list's
+        // edge, and the card came in cut off along a line.
+        list.clipChildren = false
+        list.clipToPadding = false
+        (list.parent as? ViewGroup)?.apply { clipChildren = false; clipToPadding = false }
     }
 
     private fun bindFlip(row: Any) {
