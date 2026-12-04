@@ -998,7 +998,22 @@ final class TinyTemplate {
         sync();
     }
 
+    /**
+     * The outer list holds a media card (MediaCardRuntime's merge hook): known before the card is
+     * laid out, which on the way back to the lock screen comes a frame or two after the clock.
+     * Read from that alone, the clock stood in its row for those frames and then flew to the strip.
+     */
+    private static volatile boolean sMediaHeld;
+
+    /** Any thread. */
+    static void mediaHeld(boolean held) {
+        if (held == sMediaHeld) return;
+        sMediaHeld = held;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(TinyTemplate::sync);
+    }
+
     private static boolean mediaShown(View root) {
+        if (sMediaHeld) return true;
         for (View v : sMedia) {
             if (v.isAttachedToWindow() && v.isShown() && v.getRootView() == root) return true;
         }

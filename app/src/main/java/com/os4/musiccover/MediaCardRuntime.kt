@@ -231,8 +231,10 @@ object MediaCardRuntime {
                 val media = chain.args.getOrNull(1)
                 if (media == null || rows == null || rows.none { r -> r?.javaClass?.name?.endsWith("FlipMediaEntry") == true }) {
                     TinyTemplate.notifIcons(emptyList())
+                    TinyTemplate.mediaHeld(false)
                     return@hookAll result
                 }
+                TinyTemplate.mediaHeld(true)
                 TinyTemplate.notifIcons(heldApps(chain.thisObject, media, chain.args.getOrNull(2) as? List<*>))
                 ArrayList(rows.filter { r -> r?.javaClass?.name?.endsWith("FlipMediaEntry") == true })
             }
