@@ -51,6 +51,8 @@ object MediaCardRuntime {
     private var flowApi: NativeMusicBgApi? = null
     private data class Material(val effect: Any?, val method: java.lang.reflect.Method, val context: Context)
     private val materials = WeakHashMap<Any, Material>()
+    /** The outer list moved down under a lone media card (mediaLow): its top then, and by how much. */
+    private val lowered = WeakHashMap<View, Pair<Int, Int>>()
     private var refreshedMaterialTheme = 0
     private val materialInFlight = ThreadLocal.withInitial {
         java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Any, Boolean>())
@@ -268,8 +270,15 @@ object MediaCardRuntime {
             media.isInstance(Xp.callMethod(list, "getChildViewHolder", list.getChildAt(0)))
         val height = field(manager, "mRecyclerViewHeight") as? Int
         val total = field(manager, "mTotalHeight") as? Int
+        // Our own move, kept apart from the translationY the OEM places the list under the clock
+        // with. A parent layout puts the list back at its own top, which ends the move.
+        val moved = lowered[list]?.takeIf { it.first == list.top }?.second ?: 0
         if (!lone || height == null || total == null || total <= 0 || height <= total) {
-            list.translationY = 0f
+            if (lowered.remove(list) != null) {
+                if (moved != 0) list.offsetTopAndBottom(-moved)
+                // Clipped again: the OEM parks the rows that don't fit just under the list's bottom.
+                clip(list, true)
+            }
             return
         }
         // Past the list's own bottom, down to the screen's, as far from it as the card is from its
@@ -277,16 +286,21 @@ object MediaCardRuntime {
         val at = IntArray(2).also { list.getLocationInWindow(it) }
         val card = list.getChildAt(0)
         val side = minOf(at[0] + card.left, list.rootView.width - at[0] - card.right)
-        val below = (list.rootView.height - (at[1] - list.translationY.toInt()) - height - side).coerceAtLeast(0)
+        val below = (list.rootView.height - (at[1] - moved) - height - side).coerceAtLeast(0)
         Xp.callMethod(manager, "offsetChildrenVertical", height - total)
         // The rest of the way the list itself goes down: a card past the list's own bottom took
         // no touches. Its parent spans the screen.
-        list.translationY = below.toFloat()
+        list.offsetTopAndBottom(below - moved)
+        lowered[list] = list.top to below
         // The wake slides the card up from below: down here, that start lies past the list's
         // edge, and the card came in cut off along a line.
-        list.clipChildren = false
-        list.clipToPadding = false
-        (list.parent as? ViewGroup)?.apply { clipChildren = false; clipToPadding = false }
+        clip(list, false)
+    }
+
+    private fun clip(list: ViewGroup, on: Boolean) {
+        list.clipChildren = on
+        list.clipToPadding = on
+        (list.parent as? ViewGroup)?.apply { clipChildren = on; clipToPadding = on }
     }
 
     private fun bindFlip(row: Any) {
