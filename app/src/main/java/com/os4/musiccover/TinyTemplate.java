@@ -821,32 +821,24 @@ final class TinyTemplate {
     /** The iOS row: the time at the date's size before it on its line, the face icon above. */
     // ------------------------------------------------------------------ notification icons
 
-    /** The outer list's notifications held back while music is on (MediaCardRuntime): their icons. */
-    private static volatile java.util.List<android.graphics.drawable.Icon> sNotifIcons =
-            java.util.Collections.emptyList();
-    private static volatile String sNotifKey = "";
+    /** The outer list's notifications held back while music is on (MediaCardRuntime): their apps, newest first. */
+    private static volatile java.util.List<String> sNotifIcons = java.util.Collections.emptyList();
     private static final java.util.Map<View, android.widget.LinearLayout> sIconRows = new java.util.WeakHashMap<>();
 
     /** Any thread: the list is merged off the main one. */
-    static void notifIcons(java.util.List<android.graphics.drawable.Icon> icons) {
-        StringBuilder key = new StringBuilder();
-        for (android.graphics.drawable.Icon i : icons) {
-            key.append(i.getType() == android.graphics.drawable.Icon.TYPE_RESOURCE
-                    ? i.getResPackage() + "/" + i.getResId() : String.valueOf(System.identityHashCode(i))).append(';');
-        }
-        if (key.toString().equals(sNotifKey)) return;
-        sNotifKey = key.toString();
-        sNotifIcons = icons;
+    static void notifIcons(java.util.List<String> apps) {
+        if (apps.equals(sNotifIcons)) return;
+        sNotifIcons = apps;
         new android.os.Handler(android.os.Looper.getMainLooper()).post(TinyTemplate::sync);
     }
 
     /**
-     * The held-back notifications' icons in a row over the date, in its colour and as tall as its
-     * text, centred on [cx] from [y], as many as fit in [width]; the y under them, where the date
+     * The held-back notifications' apps in a row over the date, their own icons as HyperOS shows
+     * them, as tall as its text, centred on [cx] from [y], as many as fit in [width]; the y under them, where the date
      * goes. None: the date at [y].
      */
     private static float icons(View layer, TextView date, float cx, float y, float margin, float width) {
-        java.util.List<android.graphics.drawable.Icon> icons = sNotifIcons;
+        java.util.List<String> icons = sNotifIcons;
         int size = Math.round(date.getTextSize());
         int gap = Math.round(margin * 0.4f);
         int fit = (int) ((width + gap) / (size + gap));
@@ -866,19 +858,20 @@ final class TinyTemplate {
             row.removeAllViews();
             for (int i = 0; i < icons.size(); i++) {
                 android.widget.ImageView iv = new android.widget.ImageView(layer.getContext());
-                iv.setImageIcon(icons.get(i));
+                try {
+                    iv.setImageDrawable(layer.getContext().getPackageManager().getApplicationIcon(icons.get(i)));
+                } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                    continue;
+                }
                 android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(size, size);
-                if (i > 0) lp.leftMargin = gap;
+                if (row.getChildCount() > 0) lp.leftMargin = gap;
                 row.addView(iv, lp);
             }
             row.setTag(icons);
         }
-        android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(date.getCurrentTextColor());
-        for (int i = 0; i < row.getChildCount(); i++) {
-            ((android.widget.ImageView) row.getChildAt(i)).setImageTintList(tint);
-        }
         row.setVisibility(View.VISIBLE);
-        float w = icons.size() * size + (icons.size() - 1) * gap;
+        int n = row.getChildCount();
+        float w = n * size + (n - 1) * gap;
         float[] at = placed(row);
         put(row, cx - w / 2f - at[0], y - at[1], 1f);
         return y + size + margin * 0.5f;

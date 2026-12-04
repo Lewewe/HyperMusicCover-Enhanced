@@ -221,7 +221,7 @@ object MediaCardRuntime {
             chain.proceed().also { TinyTemplate.sync() }
         }
         // Music on: the outer list holds the media card alone, and the notifications it held back
-        // show as their apps' icons over the date (TinyTemplate.notifIcons).
+        // show as the icons of the three newest ones' apps over the date (TinyTemplate.notifIcons).
         runCatching { Xp.findClass("com.android.notification.tinypanel.FlipNotifDataStore", loader) }.getOrNull()?.let {
             Xp.hookAll(it, "merge") { chain ->
                 val result = chain.proceed()
@@ -231,7 +231,7 @@ object MediaCardRuntime {
                     TinyTemplate.notifIcons(emptyList())
                     return@hookAll result
                 }
-                TinyTemplate.notifIcons(heldIcons(chain.thisObject, media, chain.args.getOrNull(2) as? List<*>))
+                TinyTemplate.notifIcons(heldApps(chain.thisObject, media, chain.args.getOrNull(2) as? List<*>))
                 ArrayList(rows.filter { r -> r?.javaClass?.name?.endsWith("FlipMediaEntry") == true })
             }
         }
@@ -248,22 +248,18 @@ object MediaCardRuntime {
 
     /**
      * The notifications the outer list would have shown, by the OEM's own rule (no group
-     * summaries, none the lock screen hides): one small icon per app, the player's own left out.
+     * summaries, none the lock screen hides): the apps of the three newest, the player's left out.
      */
-    private fun heldIcons(store: Any?, media: Any, entries: List<*>?): List<android.graphics.drawable.Icon> {
+    private fun heldApps(store: Any?, media: Any, entries: List<*>?): List<String> {
         val provider = field(store, "mKeyguardNotificationVisibilityProvider")
-        val seen = hashSetOf(field(media, "packageName")?.toString().orEmpty())
-        val out = ArrayList<android.graphics.drawable.Icon>()
-        for (entry in entries.orEmpty()) {
-            if (entry == null || out.size == 5) break
-            if (runCatching { Xp.callMethod(entry, "isSummaryWithChildren") == true }.getOrDefault(false)) continue
+        val player = field(media, "packageName")?.toString()
+        return entries.orEmpty().mapNotNull { entry ->
+            if (entry == null) return@mapNotNull null
+            if (runCatching { Xp.callMethod(entry, "isSummaryWithChildren") == true }.getOrDefault(false)) return@mapNotNull null
             if (provider != null && runCatching {
-                    Xp.callMethod(provider, "shouldHideNotification", entry) == true }.getOrDefault(false)) continue
-            val sbn = field(entry, "mSbn") as? android.service.notification.StatusBarNotification ?: continue
-            if (!seen.add(sbn.packageName)) continue
-            out += sbn.notification.smallIcon ?: continue
-        }
-        return out
+                    Xp.callMethod(provider, "shouldHideNotification", entry) == true }.getOrDefault(false)) return@mapNotNull null
+            (field(entry, "mSbn") as? android.service.notification.StatusBarNotification)?.takeIf { it.packageName != player }
+        }.sortedByDescending { it.postTime }.map { it.packageName }.distinct().take(3)
     }
 
     private fun mediaLow(manager: Any, media: Class<*>) {
