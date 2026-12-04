@@ -220,26 +220,6 @@ object MediaCardRuntime {
             chain.thisObject?.let { row -> states.remove(row)?.forEach { it.restore() } }
             chain.proceed().also { TinyTemplate.sync() }
         }
-        // The outer lock screen's rows stacked from the bottom up, as the inner lock screen's are:
-        // FlipLayoutManager lays them from the top, so the stack is moved down by what is left.
-        runCatching { Xp.findClass("com.android.notification.tinypanel.FlipLayoutManager", loader) }.getOrNull()?.let {
-            Xp.hookAll(it, "onLayoutChildren") { chain ->
-                val result = chain.proceed()
-                chain.thisObject?.let { manager -> safely("flip.bottom") {
-                    val height = field(manager, "mRecyclerViewHeight") as? Int ?: return@safely
-                    val total = field(manager, "mTotalHeight") as? Int ?: return@safely
-                    if (total > 0 && height > total) Xp.callMethod(manager, "offsetChildrenVertical", height - total)
-                    // The wake slides the rows up from below: at the bottom, that start lies past
-                    // the list's edge, and the card came in cut off along a line.
-                    (field(manager, "mRecyclerView") as? ViewGroup)?.let { list ->
-                        list.clipChildren = false
-                        list.clipToPadding = false
-                        (list.parent as? ViewGroup)?.apply { clipChildren = false; clipToPadding = false }
-                    }
-                } }
-                result
-            }
-        }
     }
 
     private fun bindFlip(row: Any) {
