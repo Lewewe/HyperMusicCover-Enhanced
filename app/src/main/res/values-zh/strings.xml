@@ -542,6 +542,8 @@
     <string name="hyperrear_hook_ok">✓ 已挂钩背屏中心</string>
     <string name="hyperrear_hook_scope">背屏中心尚未加入 LSPosed 作用域</string>
     <string name="hyperrear_hook_waiting">背屏中心尚未加载 HyperRear</string>
+    <string name="hyperrear_root_ok">✓ HMC-E 已获得 Root 权限</string>
+    <string name="hyperrear_root_missing">未获得 Root：HyperRear 不需要 Root 也能用，设置后请手动重启背屏中心</string>
     <string name="hyperrear_setup_permissions_summary">在 LSPosed 中启用 HyperRear，并将背屏（背屏中心）加入作用域，然后返回并重启。</string>
     <string name="hyperrear_setup_request_scope">向 LSPosed 请求背屏作用域。</string>
     <string name="hyperrear_setup_scope_pending">请在 LSPosed 通知中批准背屏作用域。</string>

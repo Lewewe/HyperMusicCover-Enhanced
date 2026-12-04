@@ -535,6 +535,8 @@
     <string name="hyperrear_hook_ok">✓ Hooked into the rear screen app</string>
     <string name="hyperrear_hook_scope">The rear screen app is not in the LSPosed scope yet</string>
     <string name="hyperrear_hook_waiting">The rear screen app has not loaded HyperRear yet</string>
+    <string name="hyperrear_root_ok">✓ HMC-E has root access</string>
+    <string name="hyperrear_root_missing">No root: HyperRear works fine without it, restart the rear screen app yourself after setup</string>
     <string name="hyperrear_setup_permissions_summary">Enable HyperRear in LSPosed with the rear screen (Subscreen Center) in its scope, then come back and restart.</string>
     <string name="hyperrear_setup_request_scope">Request the rear screen scope from LSPosed.</string>
     <string name="hyperrear_setup_scope_pending">Approve the rear screen scope in the LSPosed notification.</string>

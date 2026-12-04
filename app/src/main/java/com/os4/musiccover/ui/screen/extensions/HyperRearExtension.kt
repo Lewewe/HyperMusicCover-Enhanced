@@ -36,7 +36,10 @@ import kotlinx.coroutines.launch
 internal val HyperRearInfo = ExtensionInfo("HyperRear", "Alpha", HyperRearRelease,
     R.drawable.ic_extension_hyperrear, R.string.hyperrear_downloading)
 
-/** Only these phones have the rear screen HyperRear is made for: the Xiaomi 17 Pro and 17 Pro Max. */
+/**
+ * The phones with the rear screen HyperRear is made for (17 Pro, 17 Pro Max, 18 Pro), for before it
+ * is installed; once it is, its own schema says (HyperRearModel.supported).
+ */
 private val REAR_DEVICES = setOf("pandora", "popsicle", "madrid")
 internal val rearSupported = android.os.Build.DEVICE in REAR_DEVICES
 
@@ -81,12 +84,25 @@ internal class HyperRearModel(private val context: Context, private val scope: C
      * the rear screen, that instead.
      */
     val hookNote: Pair<Int, androidx.compose.ui.graphics.Color>? get() = when {
-        !rearSupported -> R.string.hyperrear_unsupported to RED
+        !supported -> R.string.hyperrear_unsupported to RED
         release.installedVersion == null || state.isEmpty -> null
         hook == true -> R.string.hyperrear_hook_ok to GREEN
         scopeState != null && scopeState != "ready" -> R.string.hyperrear_hook_scope to AMBER
         else -> R.string.hyperrear_hook_waiting to RED
     }
+    /** HyperRear's own word on this phone, when it is installed and says; an older one does not. */
+    val supported get() = schema?.takeIf { it.containsKey("supported") }?.getBoolean("supported") ?: rearSupported
+
+    /** Whether HMC-E has root, asked once (each su call can pop the root manager's toast); null until then. */
+    var root by mutableStateOf<Boolean?>(null)
+        private set
+    val rootNote: Pair<Int, androidx.compose.ui.graphics.Color>? get() = when {
+        !supported || release.installedVersion == null -> null
+        root == true -> R.string.hyperrear_root_ok to GREEN
+        root == false -> R.string.hyperrear_root_missing to AMBER
+        else -> null
+    }
+
     val status get() = when {
         !canOpen -> ExtensionStatus.SETUP
         state.getBoolean("enabled") -> ExtensionStatus.RUNNING
@@ -199,6 +215,8 @@ internal class HyperRearModel(private val context: Context, private val scope: C
         silent = answer.isEmpty && wakes >= 5 && installed
         if (setupBusy) return
         accept(answer)
+        if (installed && schema == null) loadSchema(context.resources.configuration.locales[0].toLanguageTag())
+        if (installed && root == null) root = hasRoot()
         now = SystemClock.elapsedRealtime()
         if (verifyUntil != 0L && (hook == true || now >= verifyUntil)) {
             verifyUntil = 0L
