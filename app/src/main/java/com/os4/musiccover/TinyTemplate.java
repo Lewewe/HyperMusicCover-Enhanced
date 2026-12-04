@@ -612,8 +612,9 @@ final class TinyTemplate {
     }
 
     /**
-     * Music on: the clock stacked in the free strip along the lenses (above them, or below them
-     * turned 180 degrees), leaving the screen's top to the media card. The big time scaled to the
+     * Music on: the clock stacked in the free strip along the lenses (above them; with the screen
+     * turned 180 degrees, below them, the stack turned with it: face icon by the lenses, the
+     * notification icons by the far edge), leaving the screen's top to the media card. The big time scaled to the
      * strip's width, the date and, a line under it, the status, centred on the lenses, and the face
      * icon under them all, where it fades out once the face is recognised (see fadeFace()).
      */
@@ -621,7 +622,10 @@ final class TinyTemplate {
                                     View face) {
         float margin = 20f * layer.getResources().getDisplayMetrics().density;
         float cx = lens.exactCenterX();
-        float y = lens.top > 0 ? margin : lens.bottom + margin;
+        // Laid out upright from the far edge; with the slab running down from the top (the screen
+        // turned), each block is put mirrored, from the bottom edge up (see flip()).
+        sFlipH = lens.top > 0 ? Float.NaN : layer.getRootView().getHeight();
+        float y = margin;
         y = icons(layer, date, cx, y, margin, lens.width() - 2f * margin);
         String time = clock.getText().toString();
         float w = clock.getPaint().measureText(time);
@@ -633,20 +637,22 @@ final class TinyTemplate {
         date.getPaint().getTextBounds(day, 0, day.length(), ink);
         float dateBase = y - ink.top;
         float dw = date.getPaint().measureText(day);
-        float[] at = placed(date);
-        put(date, cx - dw / 2f - (at[0] + date.getTotalPaddingLeft()), dateBase - (at[1] + date.getBaseline()), 1f);
         clock.getPaint().getTextBounds(time, 0, time.length(), ink);
-        float base = dateBase + date.getPaint().descent() + margin * 0.3f - ink.top * s;
-        at = placed(clock);
-        put(clock, cx - w * s / 2f - (at[0] + clock.getTotalPaddingLeft() * s),
-                base - (at[1] + clock.getBaseline() * s), s);
-        base += clock.getPaint().descent() * s;
+        float clockBase = dateBase + date.getPaint().descent() + margin * 0.3f - ink.top * s;
+        float base = clockBase + clock.getPaint().descent() * s;
         if (Main.sFlipStatus) {
             // Drawn by the date, a line as far down as the time's bottom.
             base -= date.getPaint().ascent();
             StatusDrawable.drop(date, base - dateBase);
             base += date.getPaint().descent();
         }
+        // The date, time and status as one block, turned as one.
+        float d = flip(y, base - y) - y;
+        float[] at = placed(date);
+        put(date, cx - dw / 2f - (at[0] + date.getTotalPaddingLeft()), dateBase + d - (at[1] + date.getBaseline()), 1f);
+        at = placed(clock);
+        put(clock, cx - w * s / 2f - (at[0] + clock.getTotalPaddingLeft() * s),
+                clockBase + d - (at[1] + clock.getBaseline() * s), s);
         y = base + margin * 0.75f;
         if (face != null && face.getWidth() > 0) {
             // The icon itself: the face view runs well below it, with room for the hint.
@@ -660,12 +666,20 @@ final class TinyTemplate {
             float[] fa = placed(face), in = laidOut(iv), out = laidOut(face);
             fa[0] += in[0] - out[0];
             fa[1] += in[1] - out[1];
-            put(face, cx - (fa[0] + iv.getWidth() / 2f), y - fa[1], Float.NaN);
+            put(face, cx - (fa[0] + iv.getWidth() / 2f), flip(y, iv.getHeight()) - fa[1], Float.NaN);
             sLeftFaces.remove(face);
             sNoHint.add(face);
             // Far below the strip its parents give it.
             unclip(face, layer);
         }
+    }
+
+    /** The screen's height with the screen turned (stripLayout), NaN upright. Main thread only. */
+    private static float sFlipH = Float.NaN;
+
+    /** A block's top, [top] from the far edge upright, mirrored from the bottom edge when turned. */
+    private static float flip(float top, float h) {
+        return Float.isNaN(sFlipH) ? top : sFlipH - top - h;
     }
 
     // ------------------------------------------------------------------ the face icon's exit
@@ -877,7 +891,7 @@ final class TinyTemplate {
         int n = row.getChildCount();
         float w = n * size + (n - 1) * gap;
         float[] at = placed(row);
-        put(row, cx - w / 2f - at[0], y - at[1], 1f);
+        put(row, cx - w / 2f - at[0], flip(y, size) - at[1], 1f);
         return y + size + margin * 0.5f;
     }
 

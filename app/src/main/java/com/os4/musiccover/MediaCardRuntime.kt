@@ -265,8 +265,7 @@ object MediaCardRuntime {
     private fun mediaLow(manager: Any, media: Class<*>) {
         val list = field(manager, "mRecyclerView") as? ViewGroup ?: return
         if (list.childCount != 1) return
-        val holder = Xp.callMethod(list, "getChildViewHolder", list.getChildAt(0))
-        if (!media.isInstance(holder)) return
+        if (!media.isInstance(Xp.callMethod(list, "getChildViewHolder", list.getChildAt(0)))) return
         val height = field(manager, "mRecyclerViewHeight") as? Int ?: return
         val total = field(manager, "mTotalHeight") as? Int ?: return
         if (total <= 0 || height <= total) return
