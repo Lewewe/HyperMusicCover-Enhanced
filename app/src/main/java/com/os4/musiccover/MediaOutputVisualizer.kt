@@ -284,15 +284,17 @@ internal object MediaOutputVisualizer {
             val v = icon.get()
             if (!enabled || !selected() || v?.isAttachedToWindow != true || (!awake && !aod)) {
                 restore()
-            } else if (aod) {
+            } else if (aod && !outer(v)) {
                 if (lockScreenCapable && Main.keyguardLocked()) replace(aodBlank) else restore()
             } else {
                 if (hasAodOverlay()) removeAod()
                 replace()
             }
         }
-        fun present() { if (aod) showAod() else { removeAod(); replace() } }
-        fun render(values: FloatArray) { if (aod) aodBars.step(values, 6f) else bars.step(values) }
+        // The MIX Flip's outer card stays as it is in AOD, so its wave stays in its own button.
+        private fun aodOverlay() = aod && icon.get()?.let { outer(it) } != true
+        fun present() { if (aodOverlay()) showAod() else { removeAod(); replace() } }
+        fun render(values: FloatArray) { if (aodOverlay()) aodBars.step(values, 6f) else if (aod) bars.step(values, 6f) else bars.step(values) }
 
         fun visibleOnAod(): Boolean {
             // Big-cover mode hides the thumbnail, but the player itself remains visible.
@@ -326,15 +328,8 @@ internal object MediaOutputVisualizer {
             host.offsetDescendantRectToMyCoords(v, albumRect)
             val density = host.resources.displayMetrics.density
             val size = (24f * density).toInt().coerceAtLeast(1)
-            var centerX = host.width - 29f * density
-            var centerY = albumRect.exactCenterY()
-            // The MIX Flip's outer card stays as it is in AOD: the wave stays on its own button.
-            val b = button.get()
-            if (b != null && b.width > 0 && outer(host)) {
-                b.getDrawingRect(rect)
-                host.offsetDescendantRectToMyCoords(b, rect)
-                centerX = rect.exactCenterX(); centerY = rect.exactCenterY()
-            }
+            val centerX = host.width - 29f * density
+            val centerY = albumRect.exactCenterY()
             aodBars.setBounds((centerX - size * .5f).toInt(), (centerY - size * .5f).toInt(),
                 (centerX + size * .5f).toInt(), (centerY + size * .5f).toInt())
             if (aodHost?.get() == null) { host.overlay.add(aodBars); aodHost = WeakReference(host) }
