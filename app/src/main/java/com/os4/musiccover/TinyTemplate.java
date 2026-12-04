@@ -625,48 +625,67 @@ final class TinyTemplate {
         // Laid out upright from the far edge; with the slab running down from the top (the screen
         // turned), each block is put mirrored, from the bottom edge up (see flip()).
         sFlipH = lens.top > 0 ? Float.NaN : layer.getRootView().getHeight();
-        float y = margin;
-        y = icons(layer, date, cx, y, margin, lens.width() - 2f * margin);
         String time = clock.getText().toString();
         float w = clock.getPaint().measureText(time);
         float s = w <= 0f ? 1f : Math.min(1f, (lens.width() - 2f * margin) / w);
-        // The date on top, the big time under it, the status under that: each from its text's own
-        // top, as the fonts' ascents leave a gap as tall as a line above them.
+        // The date, the big time under it, the status under that, set by their ink (the fonts'
+        // ascents and descents leave uneven room), a line's gap apart. y from the block's top.
+        float line = margin * 0.45f;
         String day = date.getText().toString();
         android.graphics.Rect ink = new android.graphics.Rect();
         date.getPaint().getTextBounds(day, 0, day.length(), ink);
-        float dateBase = y - ink.top;
+        float cap = -ink.top;
+        float dateBase = cap;
         float dw = date.getPaint().measureText(day);
+        float clockTop = dateBase + ink.bottom + line;
         clock.getPaint().getTextBounds(time, 0, time.length(), ink);
-        float clockBase = dateBase + date.getPaint().descent() + margin * 0.3f - ink.top * s;
-        float base = clockBase + clock.getPaint().descent() * s;
+        float clockBase = clockTop - ink.top * s;
+        float block = clockBase + ink.bottom * s;
         if (Main.sFlipStatus) {
-            // Drawn by the date, a line as far down as the time's bottom.
-            base -= date.getPaint().ascent();
-            StatusDrawable.drop(date, base - dateBase);
-            base += date.getPaint().descent();
+            // Drawn by the date, a line under the time's ink.
+            block += line + cap;
+            StatusDrawable.drop(date, block - dateBase);
         }
-        // The date, time and status as one block, turned as one.
-        float d = flip(y, base - y) - y;
-        float[] at = placed(date);
-        put(date, cx - dw / 2f - (at[0] + date.getTotalPaddingLeft()), dateBase + d - (at[1] + date.getBaseline()), 1f);
-        at = placed(clock);
-        put(clock, cx - w * s / 2f - (at[0] + clock.getTotalPaddingLeft() * s),
-                clockBase + d - (at[1] + clock.getBaseline() * s), s);
-        y = base + margin * 0.75f;
+        // The icon row, the date-time-status block and the face icon, spaced evenly through the
+        // strip from the screen's edge to the lenses: edge, gaps and the lenses' clearance alike.
+        android.widget.LinearLayout row = icons(layer, date, margin, lens.width() - 2f * margin);
+        int size = Math.round(date.getTextSize());
+        View iv = null;
         if (face != null && face.getWidth() > 0) {
             // The icon itself: the face view runs well below it, with room for the hint.
-            View iv = null;
             try {
                 iv = (View) Xp.getObjectField(face, "mFaceIV");
             } catch (Throwable ignored) {
                 // Laid out unlike the OEM's: the face view stands in for its icon.
             }
             if (iv == null || iv.getWidth() == 0) iv = face;
+        }
+        float glyph = iv == null ? 0f : iv.getHeight();
+        float strip = lens.top > 0 ? lens.top : layer.getRootView().getHeight() - lens.bottom;
+        float used = block + (row == null ? 0 : size) + glyph;
+        int blocks = 1 + (row == null ? 0 : 1) + (iv == null ? 0 : 1);
+        float gap = Math.max(margin * 0.5f, (strip - used) / (blocks + 1));
+        float y = gap;
+        if (row != null) {
+            int n = row.getChildCount();
+            float rw = n * size + (n - 1) * Math.round(margin * 0.4f);
+            float[] at = placed(row);
+            put(row, cx - rw / 2f - at[0], flip(y, size) - at[1], 1f);
+            y += size + gap;
+        }
+        // The date, time and status as one block, turned as one.
+        float d = flip(y, block);
+        float[] at = placed(date);
+        put(date, cx - dw / 2f - (at[0] + date.getTotalPaddingLeft()), dateBase + d - (at[1] + date.getBaseline()), 1f);
+        at = placed(clock);
+        put(clock, cx - w * s / 2f - (at[0] + clock.getTotalPaddingLeft() * s),
+                clockBase + d - (at[1] + clock.getBaseline() * s), s);
+        y += block + gap;
+        if (iv != null) {
             float[] fa = placed(face), in = laidOut(iv), out = laidOut(face);
             fa[0] += in[0] - out[0];
             fa[1] += in[1] - out[1];
-            put(face, cx - (fa[0] + iv.getWidth() / 2f), flip(y, iv.getHeight()) - fa[1], Float.NaN);
+            put(face, cx - (fa[0] + iv.getWidth() / 2f), flip(y, glyph) - fa[1], Float.NaN);
             sLeftFaces.remove(face);
             sNoHint.add(face);
             // Far below the strip its parents give it.
@@ -848,10 +867,10 @@ final class TinyTemplate {
 
     /**
      * The held-back notifications' apps in a row over the date, their own icons as HyperOS shows
-     * them, as tall as its text, centred on [cx] from [y], as many as fit in [width]; the y under them, where the date
-     * goes. None: the date at [y].
+     * them, each as tall as its text, as many as fit in [width]: the row, shown, for stripLayout to
+     * place, or null when there are none.
      */
-    private static float icons(View layer, TextView date, float cx, float y, float margin, float width) {
+    private static android.widget.LinearLayout icons(View layer, TextView date, float margin, float width) {
         java.util.List<String> icons = sNotifIcons;
         int size = Math.round(date.getTextSize());
         int gap = Math.round(margin * 0.4f);
@@ -860,7 +879,7 @@ final class TinyTemplate {
         android.widget.LinearLayout row = sIconRows.get(layer);
         if (icons.isEmpty() || !(layer instanceof android.view.ViewGroup)) {
             if (row != null) row.setVisibility(View.GONE);
-            return y;
+            return null;
         }
         if (row == null) {
             row = new android.widget.LinearLayout(layer.getContext());
@@ -887,12 +906,12 @@ final class TinyTemplate {
             }
             row.setTag(icons);
         }
+        if (row.getChildCount() == 0) {
+            row.setVisibility(View.GONE);
+            return null;
+        }
         row.setVisibility(View.VISIBLE);
-        int n = row.getChildCount();
-        float w = n * size + (n - 1) * gap;
-        float[] at = placed(row);
-        put(row, cx - w / 2f - at[0], flip(y, size) - at[1], 1f);
-        return y + size + margin * 0.5f;
+        return row;
     }
 
     private static void rowLayout(View layer, TextView clock, TextView date, View face) {
