@@ -62,6 +62,23 @@ final class TinyTemplate {
                 if (Boolean.TRUE.equals(chain.getArgs().get(1))) sync();
                 return r;
             });
+            // Music on: the outer player stays up through AOD and is just there on wake. The OEM
+            // fades the list out on sleep and slides each row in on wake; undo both at once.
+            Xp.hookAll(Xp.findClass(CLS_CONTROLLER, cl), "startWakingUpOrSleepAnimation", chain -> {
+                Object r = chain.proceed();
+                if (!sMediaHeld) return r;
+                Object c = chain.getThisObject();
+                for (String f : new String[]{"mFlipRowContainer", "mTinyNotifInfoLayer"}) {
+                    Object v = Xp.getObjectField(c, f);
+                    if (v instanceof View) {
+                        ((View) v).animate().cancel();
+                        ((View) v).setAlpha(1f);
+                    }
+                }
+                Object rows = Xp.getObjectField(c, "mFlipRowContainerController");
+                if (rows != null) Xp.callMethod(rows, "handleCancelWakeUpAnim");
+                return r;
+            });
             // A rotation (or density change) throws the clock's views away and inflates new ones,
             // which the row has never seen: line those up too.
             Class<?> clock = Xp.findClass("com.miui.clock.tiny.TinyMiuiClockController", cl);

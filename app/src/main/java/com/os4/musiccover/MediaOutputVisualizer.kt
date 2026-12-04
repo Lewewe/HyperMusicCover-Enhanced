@@ -326,12 +326,25 @@ internal object MediaOutputVisualizer {
             host.offsetDescendantRectToMyCoords(v, albumRect)
             val density = host.resources.displayMetrics.density
             val size = (24f * density).toInt().coerceAtLeast(1)
-            val centerX = host.width - 29f * density
-            val centerY = albumRect.exactCenterY()
+            var centerX = host.width - 29f * density
+            var centerY = albumRect.exactCenterY()
+            // The MIX Flip's outer card stays as it is in AOD: the wave stays on its own button.
+            val b = button.get()
+            if (b != null && b.width > 0 && outer(host)) {
+                b.getDrawingRect(rect)
+                host.offsetDescendantRectToMyCoords(b, rect)
+                centerX = rect.exactCenterX(); centerY = rect.exactCenterY()
+            }
             aodBars.setBounds((centerX - size * .5f).toInt(), (centerY - size * .5f).toInt(),
                 (centerX + size * .5f).toInt(), (centerY + size * .5f).toInt())
             if (aodHost?.get() == null) { host.overlay.add(aodBars); aodHost = WeakReference(host) }
             suppressNativeButton()
+        }
+
+        private fun outer(v: View): Boolean {
+            var p: View? = v
+            while (p != null) { if (p.javaClass.name.endsWith("FlipRowContainer")) return true; p = p.parent as? View }
+            return false
         }
 
         private fun suppressNativeButton() {
