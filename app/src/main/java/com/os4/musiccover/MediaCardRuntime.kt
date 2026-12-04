@@ -229,6 +229,13 @@ object MediaCardRuntime {
                     val height = field(manager, "mRecyclerViewHeight") as? Int ?: return@safely
                     val total = field(manager, "mTotalHeight") as? Int ?: return@safely
                     if (total > 0 && height > total) Xp.callMethod(manager, "offsetChildrenVertical", height - total)
+                    // The wake slides the rows up from below: at the bottom, that start lies past
+                    // the list's edge, and the card came in cut off along a line.
+                    (field(manager, "mRecyclerView") as? ViewGroup)?.let { list ->
+                        list.clipChildren = false
+                        list.clipToPadding = false
+                        (list.parent as? ViewGroup)?.apply { clipChildren = false; clipToPadding = false }
+                    }
                 } }
                 result
             }
