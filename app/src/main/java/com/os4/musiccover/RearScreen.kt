@@ -221,6 +221,7 @@ private class RearUi(base: Context, display: Display) {
     private val next = button(TransportIcon(TransportIcon.NEXT)) { controller()?.transportControls?.skipToNext() }
     private val battery = text(18f, 0xFFFFFFFF.toInt(), false)
     private var shownArt: Bitmap? = null
+    private var shownKey: String? = null
     private var cover: FlipCover? = null
 
     private val params = WindowManager.LayoutParams(
@@ -364,7 +365,15 @@ private class RearUi(base: Context, display: Display) {
         artist.text = (md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty()
         val bmp = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-        if (bmp !== shownArt && bmp?.isRecycled != true) {
+        // Every read of the metadata hands over a new copy of the same picture, and a new bitmap
+        // is a new song to FlipCover (it turns over): the art changes with the track only, or when
+        // it comes in late or sharper.
+        val key = "${title.text}|${artist.text}|${md.getString(MediaMetadata.METADATA_KEY_ALBUM)}"
+        val old = shownArt
+        val changed = key != shownKey || (old == null) != (bmp == null)
+            || (old != null && bmp != null && (old.width != bmp.width || old.height != bmp.height))
+        if (changed && bmp?.isRecycled != true) {
+            shownKey = key
             shownArt = bmp
             art.setImageBitmap(bmp)
             backdrop.setImageBitmap(bmp)
