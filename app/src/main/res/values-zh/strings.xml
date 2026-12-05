@@ -605,6 +605,9 @@
     <string name="flip_face_left">人脸解锁图标与日期对齐</string>
     <string name="flip_face_left_summary">图标与日期左边缘对齐，而不是居中；播放音乐时居中显示在时钟下方</string>
     <string name="flip_lyric_size">歌词字号</string>
+    <string name="flip_rear">展开时保持外屏常亮</string>
+    <string name="flip_rear_summary">使用内屏时，外屏在背面保持常亮并调暗，显示时钟、播放器和歌词。一段时间后自动变黑，双击即可唤醒。外屏不能解锁手机。</string>
+    <string name="flip_rear_timeout">变黑前等待</string>
     <string name="flip_unsupported">仅支持小米 MIX Flip 和 MIX Flip 2</string>
     <string name="setup_back">返回</string>
     <string name="setup_next">下一步</string>

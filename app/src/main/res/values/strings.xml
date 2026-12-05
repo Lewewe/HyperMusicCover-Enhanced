@@ -598,6 +598,9 @@
     <string name="flip_face_left">Align the face unlock icon with the date</string>
     <string name="flip_face_left_summary">Line the icon up with the left edge of the date instead of centring it. While music plays, it stays centred under the clock</string>
     <string name="flip_lyric_size">Lyrics text size</string>
+    <string name="flip_rear">Keep the outer screen on while open</string>
+    <string name="flip_rear_summary">The outer screen stays on at the back, dimmed, with the clock, the player and lyrics while you use the inner screen. It goes dark after a while; double-tap it to wake it. You can\'t unlock the phone from it.</string>
+    <string name="flip_rear_timeout">Go dark after</string>
     <string name="flip_unsupported">Only on Xiaomi MIX Flip and MIX Flip 2</string>
     <string name="setup_back">Back</string>
     <string name="setup_next">Next</string>

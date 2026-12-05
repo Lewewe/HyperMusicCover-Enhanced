@@ -441,6 +441,11 @@ public class Main extends XposedModule {
     /** The outer screen's lyric size in sp; 20 is the half-folded page's 0.8 of the default 25. */
     static final float FLIP_LYRIC_SP = 20f, FLIP_LYRIC_MIN = 12f, FLIP_LYRIC_MAX = 32f;
     static volatile float sFlipLyricSp = FLIP_LYRIC_SP;
+    /** The outer screen kept on at the back while open (RearScreen): off unless asked for. */
+    static volatile boolean sFlipRear;
+    /** Seconds of no touch before it goes dark. */
+    static final float FLIP_REAR_SEC = 15f, FLIP_REAR_MIN = 5f, FLIP_REAR_MAX = 60f;
+    static volatile float sFlipRearSec = FLIP_REAR_SEC;
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
 
@@ -2142,6 +2147,8 @@ public class Main extends XposedModule {
                     + "\nflipfaceleft=" + (sFlipFaceLeft ? 1 : 0)
                     + "\nfliphingeart=" + (sFlipHingeArt ? 1 : 0)
                     + "\nfliplyricsp=" + sFlipLyricSp
+                    + "\nfliprear=" + (sFlipRear ? 1 : 0)
+                    + "\nfliprearsec=" + sFlipRearSec
                     + "\ncolon=" + (HyperTweaks.sForceColon ? 1 : 0)
                     + "\nseekglow=" + (HyperTweaks.sBarGlow ? 1 : 0)
                     + "\nlyrickeep=" + (LockLyrics.sKeepOn ? 1 : 0)
@@ -2286,6 +2293,8 @@ public class Main extends XposedModule {
                         else if ("flipfaceleft".equals(k)) sFlipFaceLeft = "1".equals(v);
                         else if ("fliphingeart".equals(k)) sFlipHingeArt = "1".equals(v);
                         else if ("fliplyricsp".equals(k)) sFlipLyricSp = flipLyricSp(Float.parseFloat(v));
+                        else if ("fliprear".equals(k)) sFlipRear = "1".equals(v);
+                        else if ("fliprearsec".equals(k)) sFlipRearSec = flipRearSec(Float.parseFloat(v));
                         // clockoff, glass and spring are not read: the clock's offset, the glass
                         // clock's end and the transition's spring are all fixed. Each is still
                         // reachable from its own op, for the session.
@@ -2405,6 +2414,7 @@ public class Main extends XposedModule {
         }
         // Always follow the card, whatever the file said.
         setAuto(true);
+        RearScreen.INSTANCE.sync();
     }
 
     private static synchronized void registerReceiver(Context ctx) {
@@ -2413,6 +2423,8 @@ public class Main extends XposedModule {
         }
         sReceiverRegistered = true;
         sAppCtx = ctx;
+        // Off until switched on; it reads the switch itself once the posture is known.
+        RearScreen.INSTANCE.start(ctx);
         // Before the first send: the wallpaper process answers with it (ProbeGuard).
         ProbeGuard.mint();
 
@@ -3223,9 +3235,17 @@ public class Main extends XposedModule {
                         if ("status".equals(what)) sFlipStatus = on;
                         else if ("faceleft".equals(what)) sFlipFaceLeft = on;
                         else if ("hingeart".equals(what)) sFlipHingeArt = on;
+                        else if ("rear".equals(what)) sFlipRear = on;
                         saveState();
+                        RearScreen.INSTANCE.sync();
                         TinyTemplate.sync();
                         CoverCardLayer.refresh();
+                    } else if ("fliprearsec".equals(op)) {
+                        sFlipRearSec = flipRearSec(i.getFloatExtra("sec", FLIP_REAR_SEC));
+                        saveState();
+                    } else if ("rear".equals(op)) {
+                        if (i.hasExtra("dark")) RearScreen.INSTANCE.poke(i.getBooleanExtra("dark", false));
+                        setResultData(RearScreen.INSTANCE.describe());
                     } else if ("fliplyricsize".equals(op)) {
                         sFlipLyricSp = flipLyricSp(i.getFloatExtra("sp", FLIP_LYRIC_SP));
                         saveState();
@@ -3356,6 +3376,8 @@ public class Main extends XposedModule {
                         out.putBoolean("flipfaceleft", sFlipFaceLeft);
                         out.putBoolean("fliphingeart", sFlipHingeArt);
                         out.putFloat("fliplyricsp", sFlipLyricSp);
+                        out.putBoolean("fliprear", sFlipRear);
+                        out.putFloat("fliprearsec", sFlipRearSec);
                         out.putFloat("glass", sGlassEnd);
                         out.putFloat("spring", sClockResponse);
                         out.putBoolean("card", sCardShowing);
@@ -11425,6 +11447,15 @@ public class Main extends XposedModule {
     private static boolean moved(float x, float y, float fromX, float fromY) {
         float dx = x - fromX, dy = y - fromY;
         return dx * dx + dy * dy > sTwoSlop * sTwoSlop;
+    }
+
+    private static float flipRearSec(float s) {
+        return Float.isNaN(s) ? FLIP_REAR_SEC : Math.max(FLIP_REAR_MIN, Math.min(s, FLIP_REAR_MAX));
+    }
+
+    /** The session the card is showing, for the outer screen kept on at the back (RearScreen). */
+    static MediaController watched() {
+        return sWatched;
     }
 
     /** A state file and a broadcast are untrusted: a NaN or a stray size never reaches the layout. */

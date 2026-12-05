@@ -85,6 +85,31 @@ internal fun FlipPageView(
                             ModuleBridge.setFlipLyricSize(context, it)
                         },
                     )
+                    SwitchPreference(
+                        title = stringResource(R.string.flip_rear),
+                        summary = stringResource(R.string.flip_rear_summary),
+                        checked = module.flipRear,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(flipRear = it)
+                            ModuleBridge.setFlip(context, "rear", it)
+                        },
+                    )
+                    if (module.flipRear) {
+                        ValueSlider(
+                            title = stringResource(R.string.flip_rear_timeout),
+                            value = module.flipRearSec,
+                            valueRange = 5f..60f,
+                            enabled = module.alive,
+                            detent = 15f,
+                            unit = " s",
+                            steps = 54,
+                            onValueChange = {
+                                module = module.copy(flipRearSec = it)
+                                ModuleBridge.setFlipRearSeconds(context, it)
+                            },
+                        )
+                    }
                 }
             }
         }

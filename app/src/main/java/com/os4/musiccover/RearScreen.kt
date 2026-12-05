@@ -1,0 +1,491 @@
+package com.os4.musiccover
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Outline
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.hardware.display.DisplayManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.PlaybackState
+import android.os.BatteryManager
+import android.os.SystemClock
+import android.view.Display
+import android.view.GestureDetector
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextClock
+import android.widget.TextView
+import java.lang.reflect.Proxy
+import java.util.concurrent.Executor
+import kotlin.math.roundToInt
+
+/**
+ * The MIX Flip's outer screen kept on, at the back, while the phone is open: the clock, the
+ * player and its lyrics, laid out as the outer lock screen is turned 180°, which is how the outer
+ * screen faces while the inner one is in use. Dimmed; dark after a while of no touch, and woken
+ * again by a double tap. It is never a way in: there is no unlock on it.
+ *
+ * The phone has the posture for it already: OPENED_PRESENTATION (device state 5) keeps the inner
+ * screen as it is and turns the outer one on as a second display, which nothing draws on. This
+ * asks for that state while the phone is open, and puts one window of its own on that display.
+ */
+internal object RearScreen {
+    private const val OPENED = 3
+    private const val PRESENTATION = 5
+    /** DeviceStateRequest.FLAG_CANCEL_WHEN_BASE_CHANGES: folding, or half-folding, ends it. */
+    private const val CANCEL_WHEN_BASE_CHANGES = 1
+    private const val DSM = "android.hardware.devicestate.DeviceStateManager"
+    private const val TAG = "[Rear] "
+
+    private var ctx: Context? = null
+    private var dsm: Any? = null
+    private var state = -1
+    private var requested = false
+    /**
+     * The system ended the request with the phone still open (not a fold): not asked again until
+     * the posture changes, or it would be asked and ended over and over.
+     */
+    private var refused = false
+    private var ui: RearUi? = null
+
+    private val main get() = Main.main()
+    private val onMain = Executor { main.post(it) }
+
+    fun start(c: Context) {
+        if (ctx != null || android.os.Build.DEVICE != "ruyi" && android.os.Build.DEVICE != "bixi") return
+        ctx = c
+        main.post {
+            runCatching {
+                val m = c.getSystemService(Class.forName(DSM)) ?: return@runCatching
+                dsm = m
+                val cbCls = Class.forName("$DSM\$DeviceStateCallback")
+                val cb = proxy(cbCls) { name, args ->
+                    when (name) {
+                        "onDeviceStateChanged" -> args?.get(0)?.let { s -> onState(s.javaClass.getMethod("getIdentifier").invoke(s) as Int) }
+                        "onStateChanged" -> onState(args!![0] as Int)
+                    }
+                }
+                m.javaClass.getMethod("registerCallback", Executor::class.java, cbCls).invoke(m, onMain, cb)
+            }.onFailure { Xp.w(TAG + "no device state callback: $it") }
+            c.getSystemService(DisplayManager::class.java)?.registerDisplayListener(object : DisplayManager.DisplayListener {
+                override fun onDisplayAdded(id: Int) = sync()
+                override fun onDisplayRemoved(id: Int) = sync()
+                override fun onDisplayChanged(id: Int) {
+                    val u = ui
+                    if (u != null && id == u.displayId) u.displayChanged() else sync()
+                }
+            }, main)
+        }
+    }
+
+    /** A proxy for one of the device state interfaces; only its void callbacks are of interest. */
+    private fun proxy(cls: Class<*>, on: (String, Array<Any?>?) -> Unit): Any =
+        Proxy.newProxyInstance(cls.classLoader, arrayOf(cls)) { self, method, args ->
+            when (method.name) {
+                "equals" -> self === args?.get(0)
+                "hashCode" -> System.identityHashCode(self)
+                "toString" -> "RearScreen"
+                else -> { on(method.name, args); null }
+            }
+        }
+
+    private fun onState(id: Int) {
+        if (id != OPENED && id != PRESENTATION) refused = false
+        state = id
+        sync()
+    }
+
+    /** Asks for the posture, or gives it back, and puts up or takes down the window, as things stand. */
+    fun sync() {
+        if (ctx == null) return
+        val want = Main.sFlipRear && (state == OPENED || state == PRESENTATION)
+        if (want && state == OPENED && !requested && !refused) request()
+        if (!want && requested) cancel()
+        val d = if (want && state == PRESENTATION) outerDisplay() else null
+        if (d == null || ui?.displayId != d.displayId) { ui?.detach(); ui = null }
+        if (d != null && ui == null) ui = runCatching { RearUi(ctx!!, d).also { it.attach() } }
+            .onFailure { Xp.w(TAG + "window failed: $it") }.getOrNull()
+    }
+
+    /** The outer panel as the second display: a presentation display named as the built-in one. */
+    private fun outerDisplay(): Display? {
+        val dm = ctx?.getSystemService(DisplayManager::class.java) ?: return null
+        val inner = dm.getDisplay(Display.DEFAULT_DISPLAY) ?: return null
+        return dm.displays.firstOrNull {
+            it.displayId != Display.DEFAULT_DISPLAY && it.flags and Display.FLAG_PRESENTATION != 0
+                && it.name == inner.name
+        }
+    }
+
+    private fun request() {
+        val m = dsm ?: return
+        runCatching {
+            val reqCls = Class.forName("android.hardware.devicestate.DeviceStateRequest")
+            val b = reqCls.getMethod("newBuilder", Int::class.javaPrimitiveType).invoke(null, PRESENTATION)!!
+            b.javaClass.getMethod("setFlags", Int::class.javaPrimitiveType).invoke(b, CANCEL_WHEN_BASE_CHANGES)
+            val req = b.javaClass.getMethod("build").invoke(b)
+            val cbCls = Class.forName("android.hardware.devicestate.DeviceStateRequest\$Callback")
+            val cb = proxy(cbCls) { name, _ ->
+                if (name == "onRequestCanceled" && requested) {
+                    requested = false
+                    // Ended by a fold the posture callback says so too and clears this; ended with
+                    // the phone still open, it is not asked for again until the posture changes.
+                    refused = true
+                    Xp.log(TAG + "request ended")
+                    sync()
+                }
+            }
+            m.javaClass.getMethod("requestState", reqCls, Executor::class.java, cbCls).invoke(m, req, onMain, cb)
+            requested = true
+            Xp.log(TAG + "asked for the outer screen")
+        }.onFailure { Xp.w(TAG + "request failed: $it") }
+    }
+
+    private fun cancel() {
+        requested = false
+        runCatching { dsm!!.javaClass.getMethod("cancelStateRequest").invoke(dsm) }
+            .onFailure { Xp.w(TAG + "cancel failed: $it") }
+    }
+
+    fun describe() = "state=$state requested=$requested refused=$refused on=${Main.sFlipRear} ui=${ui?.describe()}"
+
+    /** Test hook (op rear): wake it, or put it dark now. */
+    fun poke(dark: Boolean) { ui?.let { if (dark) it.sleep() else it.wake() } }
+}
+
+/** The window on the outer display, and what is in it. */
+private class RearUi(base: Context, display: Display) {
+    val displayId = display.displayId
+    private val window: Context = base.createDisplayContext(display).createWindowContext(TYPE_REAR, null)
+    private val wm = window.getSystemService(WindowManager::class.java)
+    /**
+     * As a second display the panel reports 520 dpi; its lock screen, as the main one, lays out at
+     * 444dp across. Everything here, the lyrics and the big cover included, at the lock screen's.
+     */
+    private val c: Context = window.createConfigurationContext(android.content.res.Configuration(window.resources.configuration).apply {
+        val w = minOf(window.resources.displayMetrics.widthPixels, window.resources.displayMetrics.heightPixels)
+        densityDpi = (w * 160f / OUTER_WIDTH_DP).roundToInt()
+    })
+    private val density = c.resources.displayMetrics.density
+    private fun px(dp: Float) = (dp * density).roundToInt()
+
+    private var dark = false
+    private var displayOn = display.state == Display.STATE_ON
+    private val taps = GestureDetector(c, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent) = true
+        override fun onDoubleTap(e: MotionEvent): Boolean { wake(); return true }
+    })
+
+    private val root = object : FrameLayout(c) {
+        override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+            // Dark, the screen only listens for its double tap; lit, every touch keeps it lit.
+            if (dark) { taps.onTouchEvent(e); return true }
+            poke()
+            return super.dispatchTouchEvent(e)
+        }
+    }
+    private val content = FrameLayout(c)
+    private val backdrop = ImageView(c)
+    private val host = FrameLayout(c)
+    private val list = FrameLayout(c)
+    private val card = FrameLayout(c)
+    private val cardBg = View(c)
+    private val art = ImageView(c)
+    private val title = text(16f, 0xFFFFFFFF.toInt(), true)
+    private val artist = text(15f, 0x99FFFFFF.toInt(), false)
+    private val elapsed = text(13f, 0x99FFFFFF.toInt(), false)
+    private val remaining = text(13f, 0x99FFFFFF.toInt(), false)
+    private val bar = Progress(c)
+    private val prev = button(TransportIcon(TransportIcon.PREV)) { controller()?.transportControls?.skipToPrevious() }
+    private val playIcon = TransportIcon(TransportIcon.PAUSE)
+    private val play = button(playIcon) {
+        val c = controller() ?: return@button
+        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
+    }
+    private val next = button(TransportIcon(TransportIcon.NEXT)) { controller()?.transportControls?.skipToNext() }
+    private val battery = text(18f, 0xFFFFFFFF.toInt(), false)
+    private var shownArt: Bitmap? = null
+    private var cover: FlipCover? = null
+
+    private val params = WindowManager.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+        TYPE_REAR,
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+        PixelFormat.OPAQUE,
+    ).apply {
+        title = "HMCE rear screen"
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        setFitInsetsTypes(0)
+        preferredRefreshRate = LIT_HZ
+    }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            refresh()
+            if (!dark && root.isAttachedToWindow) root.postDelayed(this, TICK_MS)
+        }
+    }
+    private val timeout = Runnable { sleep() }
+
+    init {
+        root.setBackgroundColor(0xFF000000.toInt())
+        backdrop.scaleType = ImageView.ScaleType.CENTER_CROP
+        backdrop.setRenderEffect(RenderEffect.createBlurEffect(px(60f).toFloat(), px(60f).toFloat(), Shader.TileMode.CLAMP))
+        backdrop.alpha = 0.3f
+        content.addView(backdrop, FrameLayout.LayoutParams(-1, -1))
+
+        // The clock column, in the room left of the card, as on the outer lock screen turned round.
+        val clockCol = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(clock("M/d EEE", 18f, Typeface.create("sans-serif", Typeface.NORMAL)))
+            addView(clock(if (android.text.format.DateFormat.is24HourFormat(c)) "HH:mm" else "h:mm", 44f,
+                Typeface.create("sans-serif-light", Typeface.NORMAL)))
+            addView(battery)
+            for (i in 0 until childCount) (getChildAt(i) as TextView).gravity = Gravity.CENTER_HORIZONTAL
+        }
+        content.addView(clockCol, FrameLayout.LayoutParams(px(CLOCK_COL_DP), -2, Gravity.BOTTOM or Gravity.START)
+            .apply { bottomMargin = px(56f) })
+
+        // host > list > card: the outer card's own nesting, which FlipCover lays its square and
+        // the lyric page out against.
+        val gd = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = px(CARD_RADIUS_DP).toFloat(); setColor(0x33FFFFFF)
+            setStroke(px(1f), 0x22FFFFFF)
+        }
+        cardBg.background = gd
+        card.addView(cardBg, FrameLayout.LayoutParams(-1, -1))
+        art.scaleType = ImageView.ScaleType.CENTER_CROP
+        art.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, px(10f).toFloat())
+        }
+        art.clipToOutline = true
+        art.setBackgroundColor(0x33FFFFFF)
+        card.addView(art, FrameLayout.LayoutParams(px(36f), px(36f)).apply { leftMargin = px(14f); topMargin = px(14f) })
+        card.addView(title, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = px(62f); rightMargin = px(16f); topMargin = px(12f) })
+        card.addView(artist, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = px(62f); rightMargin = px(16f); topMargin = px(34f) })
+        card.addView(elapsed, FrameLayout.LayoutParams(-2, -2).apply { leftMargin = px(14f); topMargin = px(64f) })
+        card.addView(remaining, FrameLayout.LayoutParams(-2, -2, Gravity.END).apply { rightMargin = px(14f); topMargin = px(64f) })
+        card.addView(bar, FrameLayout.LayoutParams(-1, px(16f)).apply { leftMargin = px(60f); rightMargin = px(60f); topMargin = px(65f) })
+        val controls = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            for (b in listOf(prev, play, next)) addView(b, LinearLayout.LayoutParams(0, px(48f), 1f))
+        }
+        card.addView(controls, FrameLayout.LayoutParams(-1, px(48f)).apply { topMargin = px(92f); leftMargin = px(8f); rightMargin = px(8f) })
+        list.addView(card, FrameLayout.LayoutParams(-1, px(CARD_HEIGHT_DP)))
+        host.addView(list, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = px(CARD_MARGIN_DP) })
+        content.addView(host, FrameLayout.LayoutParams(-1, -1).apply {
+            leftMargin = px(CLOCK_COL_DP); rightMargin = px(CARD_MARGIN_DP)
+        })
+        // Dimmed, as a screen at the back should be.
+        content.addView(View(c).apply { setBackgroundColor(DIM) }, FrameLayout.LayoutParams(-1, -1))
+        root.addView(content, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    fun attach() {
+        wm.addView(root, params)
+        cover = runCatching { FlipCover(card, art, art, null, listOf(title, artist), cardBg) { controller() } }.getOrNull()
+        wake()
+    }
+
+    fun detach() {
+        root.removeCallbacks(tick)
+        root.removeCallbacks(timeout)
+        runCatching { wm.removeViewImmediate(root) }
+    }
+
+    fun describe() = "display=$displayId dark=$dark on=$displayOn hz=${params.preferredRefreshRate}"
+
+    /** The display turning on again (the phone woken): it comes back lit. */
+    fun displayChanged() {
+        val on = runCatching { c.display!!.state == Display.STATE_ON }.getOrDefault(true)
+        if (on && !displayOn) wake()
+        displayOn = on
+    }
+
+    fun wake() {
+        dark = false
+        content.visibility = View.VISIBLE
+        content.animate().alpha(1f).setDuration(FADE_MS).start()
+        setHz(LIT_HZ)
+        root.removeCallbacks(tick)
+        root.post(tick)
+        poke()
+    }
+
+    fun sleep() {
+        dark = true
+        root.removeCallbacks(timeout)
+        content.animate().alpha(0f).setDuration(FADE_MS).withEndAction { if (dark) content.visibility = View.INVISIBLE }.start()
+        setHz(DARK_HZ)
+    }
+
+    private fun poke() {
+        root.removeCallbacks(timeout)
+        root.postDelayed(timeout, (Main.sFlipRearSec * 1000f).toLong())
+    }
+
+    private fun setHz(hz: Float) {
+        if (params.preferredRefreshRate == hz) return
+        params.preferredRefreshRate = hz
+        if (root.isAttachedToWindow) runCatching { wm.updateViewLayout(root, params) }
+    }
+
+    private fun controller(): MediaController? = Main.watched()
+
+    private fun refresh() {
+        val ctl = controller()
+        val md = runCatching { ctl?.metadata }.getOrNull()
+        val st = runCatching { ctl?.playbackState }.getOrNull()
+        card.visibility = if (ctl == null || md == null) View.INVISIBLE else View.VISIBLE
+        battery.text = runCatching {
+            "${c.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}%"
+        }.getOrDefault("")
+        if (md == null) return
+        title.text = md.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+        artist.text = (md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty()
+        val bmp = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        if (bmp !== shownArt && bmp?.isRecycled != true) {
+            shownArt = bmp
+            art.setImageBitmap(bmp)
+            backdrop.setImageBitmap(bmp)
+        }
+        val playing = st?.state == PlaybackState.STATE_PLAYING
+        playIcon.kind = if (playing) TransportIcon.PAUSE else TransportIcon.PLAY
+        val duration = md.getLong(MediaMetadata.METADATA_KEY_DURATION)
+        var pos = st?.position ?: 0L
+        if (playing && st != null) pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
+        pos = if (duration > 0) pos.coerceIn(0L, duration) else pos.coerceAtLeast(0L)
+        elapsed.text = time(pos)
+        remaining.text = if (duration > 0) time(duration) else ""
+        bar.fraction = if (duration > 0) pos.toFloat() / duration else 0f
+    }
+
+    private fun time(ms: Long): String {
+        val s = ms / 1000
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", s / 60, s % 60)
+    }
+
+    private fun text(sp: Float, color: Int, bold: Boolean) = TextView(c).apply {
+        textSize = sp
+        setTextColor(color)
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+    }
+
+    private fun clock(format: String, sp: Float, face: Typeface) = TextClock(c).apply {
+        format12Hour = format
+        format24Hour = format
+        textSize = sp
+        typeface = face
+        setTextColor(0xFFFFFFFF.toInt())
+        includeFontPadding = false
+    }
+
+    private fun button(icon: Drawable, onTap: () -> Unit) = ImageView(c).apply {
+        setImageDrawable(icon)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        val p = px(13f)
+        setPadding(p, p, p, p)
+        isClickable = true
+        setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onTap(); root.postDelayed({ refresh() }, 300L) }
+    }
+
+    /** The track's progress: a rounded track and how far into it the song is. */
+    private class Progress(c: Context) : View(c) {
+        var fraction = 0f
+            set(v) { if (field != v) { field = v; invalidate() } }
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            val h = resources.displayMetrics.density * 6f
+            val top = (height - h) / 2f
+            paint.color = 0x4DFFFFFF
+            canvas.drawRoundRect(0f, top, width.toFloat(), top + h, h / 2f, h / 2f, paint)
+            paint.color = 0xFFFFFFFF.toInt()
+            canvas.drawRoundRect(0f, top, maxOf(h, width * fraction.coerceIn(0f, 1f)), top + h, h / 2f, h / 2f, paint)
+        }
+    }
+
+    private companion object {
+        /**
+         * WindowManager.LayoutParams.TYPE_SYSTEM_DIALOG, under SystemUI's INTERNAL_SYSTEM_WINDOW. Not
+         * the secure system overlay: the window manager makes those untouchable.
+         */
+        const val TYPE_REAR = 2008
+        const val OUTER_WIDTH_DP = 444f
+        const val LIT_HZ = 120f
+        const val DARK_HZ = 60f
+        const val TICK_MS = 500L
+        const val FADE_MS = 300L
+        const val DIM = 0x40000000
+        // Measured off the outer lock screen turned 180° (1208 x 1392 px at 2.72).
+        const val CLOCK_COL_DP = 164f
+        const val CARD_MARGIN_DP = 18f
+        const val CARD_HEIGHT_DP = 142f
+        const val CARD_RADIUS_DP = 28f
+    }
+}
+
+/** The player's previous, play, pause and next marks, drawn in white. */
+private class TransportIcon(kind: Int) : Drawable() {
+    var kind = kind
+        set(v) { if (field != v) { field = v; invalidateSelf() } }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    private val path = Path()
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val s = minOf(b.width(), b.height()).toFloat()
+        val l = b.exactCenterX() - s / 2f
+        val t = b.exactCenterY() - s / 2f
+        val r = s * 0.08f
+        path.reset()
+        when (kind) {
+            PLAY -> { path.moveTo(l + s * 0.2f, t); path.lineTo(l + s * 0.95f, t + s / 2f); path.lineTo(l + s * 0.2f, t + s); path.close() }
+            PAUSE -> {
+                path.addRoundRect(l + s * 0.18f, t, l + s * 0.4f, t + s, r, r, Path.Direction.CW)
+                path.addRoundRect(l + s * 0.6f, t, l + s * 0.82f, t + s, r, r, Path.Direction.CW)
+            }
+            PREV, NEXT -> {
+                path.addRoundRect(l, t + s * 0.1f, l + s * 0.14f, t + s * 0.9f, r, r, Path.Direction.CW)
+                path.moveTo(l + s, t + s * 0.1f); path.lineTo(l + s * 0.2f, t + s / 2f); path.lineTo(l + s, t + s * 0.9f); path.close()
+            }
+        }
+        val save = canvas.save()
+        if (kind == NEXT) canvas.scale(-1f, 1f, b.exactCenterX(), b.exactCenterY())
+        canvas.drawPath(path, paint)
+        canvas.restoreToCount(save)
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+
+    companion object {
+        const val PREV = 0
+        const val PLAY = 1
+        const val PAUSE = 2
+        const val NEXT = 3
+    }
+}
