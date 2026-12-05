@@ -14,7 +14,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
+import com.os4.musiccover.ui.screen.extensions.StandbyTimeRow
 import com.os4.musiccover.ui.util.PageScaffold
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -96,17 +98,16 @@ internal fun FlipPageView(
                         },
                     )
                     if (module.flipRear) {
-                        ValueSlider(
+                        StandbyTimeRow(
                             title = stringResource(R.string.flip_rear_timeout),
-                            value = module.flipRearSec,
-                            valueRange = 5f..60f,
+                            summary = stringResource(R.string.flip_rear_timeout_summary),
+                            stored = module.flipRearSec.roundToInt(),
+                            range = 5..3600,
                             enabled = module.alive,
-                            detent = 15f,
-                            unit = " s",
-                            steps = 54,
-                            onValueChange = {
-                                module = module.copy(flipRearSec = it)
-                                ModuleBridge.setFlipRearSeconds(context, it)
+                            neverWarning = stringResource(R.string.hyperimmersive_never_warning),
+                            onChange = {
+                                module = module.copy(flipRearSec = it.toFloat())
+                                ModuleBridge.setFlipRearSeconds(context, it.toFloat())
                             },
                         )
                     }

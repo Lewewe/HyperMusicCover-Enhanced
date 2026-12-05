@@ -444,7 +444,7 @@ public class Main extends XposedModule {
     /** The outer screen kept on at the back while open (RearScreen): off unless asked for. */
     static volatile boolean sFlipRear;
     /** Seconds of no touch before it goes dark. */
-    static final float FLIP_REAR_SEC = 15f, FLIP_REAR_MIN = 5f, FLIP_REAR_MAX = 60f;
+    static final float FLIP_REAR_SEC = 15f, FLIP_REAR_MIN = 5f, FLIP_REAR_MAX = 3600f;
     static volatile float sFlipRearSec = FLIP_REAR_SEC;
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
@@ -11450,7 +11450,8 @@ public class Main extends XposedModule {
     }
 
     private static float flipRearSec(float s) {
-        return Float.isNaN(s) ? FLIP_REAR_SEC : Math.max(FLIP_REAR_MIN, Math.min(s, FLIP_REAR_MAX));
+        // 0 is never.
+        return Float.isNaN(s) ? FLIP_REAR_SEC : s <= 0f ? 0f : Math.max(FLIP_REAR_MIN, Math.min(s, FLIP_REAR_MAX));
     }
 
     /** The session the card is showing, for the outer screen kept on at the back (RearScreen). */

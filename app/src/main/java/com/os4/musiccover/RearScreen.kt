@@ -435,7 +435,7 @@ private class RearUi(base: Context, display: Display) {
 
     private fun poke() {
         root.removeCallbacks(timeout)
-        root.postDelayed(timeout, (Main.sFlipRearSec * 1000f).toLong())
+        if (Main.sFlipRearSec > 0f) root.postDelayed(timeout, (Main.sFlipRearSec * 1000f).toLong())
     }
 
     private fun setHz(hz: Float) {
