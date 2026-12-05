@@ -195,6 +195,18 @@ internal fun FlipPageView(
                                 ModuleBridge.setFlipRearSeconds(context, it.toFloat())
                             },
                         )
+                        StandbyTimeRow(
+                            title = stringResource(R.string.flip_rear_dark),
+                            summary = stringResource(R.string.flip_rear_dark_summary),
+                            stored = module.flipRearDark.roundToInt(),
+                            range = 5..3600,
+                            enabled = module.alive,
+                            neverWarning = stringResource(R.string.hyperimmersive_never_warning),
+                            onChange = {
+                                module = module.copy(flipRearDark = it.toFloat())
+                                ModuleBridge.setFlipRearDark(context, it.toFloat())
+                            },
+                        )
                     }
                 }
             }

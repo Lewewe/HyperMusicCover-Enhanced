@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.os4.musiccover.ui.screen.features.FlipPageView
 import com.os4.musiccover.ui.theme.AppTheme
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 
 /** The MIX Flip page (FlipPageView), hosted the way TweaksActivity hosts Extras. */
@@ -30,11 +31,15 @@ class FlipActivity : ComponentActivity() {
         }
         setContent {
             AppTheme(themeMode = themeMode) {
-                FlipPageView(
-                    isBlurEnabled = settings.isBlurEnabled,
-                    refreshKey = resumes,
-                    onBack = { finish() },
-                )
+                // PageScaffold leaves popups to an outer host; outside MainScreen this is it
+                // (the time rows' sec/min menu).
+                Scaffold {
+                    FlipPageView(
+                        isBlurEnabled = settings.isBlurEnabled,
+                        refreshKey = resumes,
+                        onBack = { finish() },
+                    )
+                }
             }
         }
     }
