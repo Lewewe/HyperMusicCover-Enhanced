@@ -2348,6 +2348,28 @@ final class LockLyrics {
         }
     }
 
+    // ------------------------------------------------------------------ the MIX Flip outer screen
+
+    /**
+     * Whether the outer screen's copy of the page (FlipCover) has lines to show: the same switch
+     * and lines as the lock screen's own page. Not the inner page's lyrics-or-cover choice: the
+     * outer screen makes its own, a tap on its artwork opening the big cover over the lines.
+     */
+    static boolean outerWanted() {
+        return (sEnabled || sDemo) && !sLines.isEmpty();
+    }
+
+    /**
+     * The outer copy's tick, the TICK's for a view that is not sView: fresh playback state, a
+     * wake for the view, and how long until the next line moves.
+     */
+    static long outerTick(LyricView v) {
+        if (sLines.isEmpty()) return 1000L;
+        readState(false);
+        v.kick();
+        return playing() ? LyricTickPolicy.delay(positionMs(), v.nextMoveAfter(positionMs())) : 1000L;
+    }
+
     private static boolean sTicking;
 
     /**

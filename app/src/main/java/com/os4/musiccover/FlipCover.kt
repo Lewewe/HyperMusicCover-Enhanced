@@ -85,6 +85,19 @@ internal class FlipCover(
     private val loc = IntArray(2)
     private val at = IntArray(2)
 
+    /**
+     * The lock screen's lyric page, a second LyricView on the outer screen: the same lines, style
+     * and switch (LockLyrics), in the square's place above the card. It gives way while the big
+     * cover is out and comes back once the cover is in the thumbnail again.
+     */
+    private var lyrics: LyricView? = null
+    private val lyricTick = object : Runnable {
+        override fun run() {
+            val v = lyrics ?: return
+            if (v.isAttachedToWindow) v.postDelayed(this, LockLyrics.outerTick(v))
+        }
+    }
+
     init {
         art.setOnClickListener { toggle() }
         // The card gone (music off, or the screen turned and the list rebuilt): closed at once,
@@ -99,6 +112,7 @@ internal class FlipCover(
                 apply()
                 // Off its parent after the layout pass: removing a child mid-layout crashes it.
                 (parent as? ViewGroup)?.let { host -> host.post { if (motion.value == 0f && parent === host) host.removeView(this@FlipCover) } }
+                lyrics?.let { l -> lyrics = null; l.removeCallbacks(lyricTick); (l.parent as? ViewGroup)?.let { it.post { it.removeView(l) } } }
             }
         })
         item.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> item.post(::relayout) }
@@ -122,6 +136,43 @@ internal class FlipCover(
         if (open && !alone) toggle()
         apply()
         invalidate()
+        syncLyrics()
+    }
+
+    /** The lyric page up while the card is the list's one row and its lines are in. */
+    private fun syncLyrics() {
+        if (lyrics != null || !item.isAttachedToWindow || !LockLyrics.outerWanted()
+            || (item.parent as? ViewGroup)?.childCount != 1) return
+        val host = item.parent?.parent as? ViewGroup ?: return
+        val v = LyricView(context)
+        v.outer = object : LyricView.Outer {
+            override fun band(out: FloatArray): Boolean {
+                if (!item.isAttachedToWindow || v.width == 0) return false
+                v.getLocationInWindow(loc)
+                item.getLocationInWindow(at)
+                val cardX = at[0] + bg.left - loc[0].toFloat()
+                val cardY = at[1] + bg.top - loc[1].toFloat()
+                val inset = (art.top - bg.top).toFloat()
+                // The big cover's square: from the gap to the nearer side down to above the card.
+                out[0] = minOf(cardX, v.width - cardX - bg.width).coerceAtLeast(0f)
+                out[1] = cardY - inset
+                return out[1] > out[0]
+            }
+
+            override fun show(): Float {
+                if (lyrics !== v || open || closing || !LockLyrics.outerWanted()
+                    || (item.parent as? ViewGroup)?.childCount != 1) return 0f
+                var alpha = 1f
+                var p: View? = item
+                while (p != null && p !== host) { alpha *= p.alpha; p = p.parent as? View }
+                return alpha
+            }
+        }
+        lyrics = v
+        // Under the big cover's view, so a tap on the open square still reaches it.
+        host.addView(v, host.indexOfChild(this).takeIf { it >= 0 } ?: -1,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        v.post(lyricTick)
     }
 
     private fun host(): ViewGroup? {
@@ -142,6 +193,7 @@ internal class FlipCover(
         if (open) { current = thumbnail() ?: return run { open = false }; spring.snap(target()) }
         motion.aim(open)
         kick()
+        lyrics?.kick()
     }
 
     private fun thumbnail(): Bitmap? = (image.drawable as? BitmapDrawable)?.bitmap?.takeIf { !it.isRecycled }
@@ -162,6 +214,7 @@ internal class FlipCover(
             skipping = true; skipWaiting = true; skipContracted = false; skipAt = SystemClock.uptimeMillis(); kick()
         }
         if (now != playing) { playing = now; if (motion.value > 0f) kick() }
+        syncLyrics()
         val bmp = thumbnail() ?: return
         if (bmp === current) return
         skipWaiting = false
@@ -209,7 +262,7 @@ internal class FlipCover(
         invalidate()
         if (closing && motion.atRest()) {
             if (revealAt == 0L) revealAt = SystemClock.uptimeMillis()
-            else if (thumbAlpha() >= 1f) { closing = false; revealAt = 0L; apply() }
+            else if (thumbAlpha() >= 1f) { closing = false; revealAt = 0L; apply(); lyrics?.kick() }
         }
         if (!motion.atRest() || !spring.atRest(target()) || turning || skipping || treatment > 0f || closing) Choreographer.getInstance().postFrameCallback(this)
         else ticking = false
