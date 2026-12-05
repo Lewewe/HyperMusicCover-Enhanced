@@ -67,6 +67,13 @@ internal object RearScreen {
      */
     private var refused = false
     private var ui: RearUi? = null
+    private const val WATCH_MS = 1000L
+    private const val IDLE_MS = 10_000L
+    private var lastPlaying = -IDLE_MS
+    private val watch = Runnable { sync() }
+
+    private fun playing() =
+        runCatching { Main.watched()?.playbackState?.state == PlaybackState.STATE_PLAYING }.getOrDefault(false)
 
     private val main get() = Main.main()
     private val onMain = Executor { main.post(it) }
@@ -118,7 +125,12 @@ internal object RearScreen {
     /** Asks for the posture, or gives it back, and puts up or takes down the window, as things stand. */
     fun sync() {
         if (ctx == null) return
-        val want = Main.sFlipRear && (state == OPENED || state == PRESENTATION)
+        val open = Main.sFlipRear && (state == OPENED || state == PRESENTATION)
+        main.removeCallbacks(watch)
+        if (open) main.postDelayed(watch, WATCH_MS)
+        if (playing()) lastPlaying = SystemClock.elapsedRealtime()
+        // Only with music: nothing playing (a pause included) for a while, and it goes off.
+        val want = open && SystemClock.elapsedRealtime() - lastPlaying < IDLE_MS
         if (want && state == OPENED && !requested && !refused) request()
         if (!want && requested) cancel()
         val d = if (want && state == PRESENTATION) outerDisplay() else null
@@ -197,16 +209,18 @@ private class RearUi(base: Context, display: Display) {
             // Dark, it wakes as usual. Lit, a double tap off the card swaps the usual light for the
             // lowest (AOD-like) and back.
             if (dark) wake()
-            else if (!onCard(e)) { aod = !aod; applyDim(FADE_MS) }
+            else if (aod) { aod = false; applyDim(FADE_MS); poke() }
+            else if (!onCard(e)) { aod = true; applyDim(FADE_MS) }
             return true
         }
     })
 
     private val root = object : FrameLayout(c) {
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
-            // Dark, the screen only listens for its double tap; lit, every touch keeps it lit.
+            // Dark or at its AOD light, the screen only listens for its double tap, anywhere; lit,
+            // every touch keeps it lit.
             taps.onTouchEvent(e)
-            if (dark) return true
+            if (dark || aod) return true
             poke()
             return super.dispatchTouchEvent(e)
         }
