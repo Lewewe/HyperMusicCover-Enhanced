@@ -695,8 +695,10 @@ final class TinyTemplate {
         }
         float glyph = iv == null ? 0f : iv.getHeight();
         float strip = lens.top > 0 ? lens.top : layer.getRootView().getHeight() - lens.bottom;
-        float used = block + (row == null ? 0 : size) + glyph;
-        int blocks = 1 + (row == null ? 0 : 1) + (iv == null ? 0 : 1);
+        // Spaced as if the icon row were there: without it, the date block moves up into its place
+        // and the face icon stays put.
+        float used = block + size + glyph;
+        int blocks = 2 + (iv == null ? 0 : 1);
         float gap = Math.max(margin * 0.5f, (strip - used) / (blocks + 1));
         float y = gap;
         if (row != null) {
@@ -714,6 +716,7 @@ final class TinyTemplate {
         put(clock, cx - w * s / 2f - (at[0] + clock.getTotalPaddingLeft() * s),
                 clockBase + d - (at[1] + clock.getBaseline() * s), s);
         y += block + gap;
+        if (row == null) y += size + gap;
         if (iv != null) {
             float[] fa = placed(face), in = laidOut(iv), out = laidOut(face);
             fa[0] += in[0] - out[0];
