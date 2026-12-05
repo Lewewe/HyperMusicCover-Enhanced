@@ -682,6 +682,10 @@ final class TinyTemplate {
         // The icon row, the date-time-status block and the face icon, spaced evenly through the
         // strip from the screen's edge to the lenses: edge, gaps and the lenses' clearance alike.
         android.widget.LinearLayout row = icons(layer, date, margin, lens.width() - 2f * margin);
+        // The icons coming or going: the date block springs to its new place, as between layouts.
+        Boolean hadRow = sHadRow.put(layer, row != null);
+        boolean rowIn = hadRow != null && hadRow != (row != null);
+        if (rowIn) startSpring();
         int size = Math.round(date.getTextSize());
         View iv = null;
         if (face != null && face.getWidth() > 0) {
@@ -706,6 +710,13 @@ final class TinyTemplate {
             float rw = n * size + (n - 1) * Math.round(margin * 0.4f);
             float[] at = placed(row);
             put(row, cx - rw / 2f - at[0], flip(y, size) - at[1], 1f);
+            if (rowIn) {
+                // Fades in where it stands, not flown in from the layer's corner.
+                sFrom.remove(row);
+                set(row, sTarget.get(row));
+                row.setAlpha(0f);
+                row.animate().alpha(1f).setDuration(250).start();
+            }
             y += size + gap;
         }
         // The date, time and status as one block, turned as one.
@@ -1059,6 +1070,7 @@ final class TinyTemplate {
     // ------------------------------------------------------------------ spring
 
     private static final java.util.Map<View, Boolean> sStrip = new java.util.WeakHashMap<>();
+    private static final java.util.Map<View, Boolean> sHadRow = new java.util.WeakHashMap<>();
     private static final java.util.Map<View, float[]> sTarget = new java.util.WeakHashMap<>();
     private static final java.util.Map<View, float[]> sFrom = new java.util.WeakHashMap<>();
     private static android.animation.ValueAnimator sSpring;
