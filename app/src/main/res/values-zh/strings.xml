@@ -614,6 +614,7 @@
     <string name="flip_rear_reboot">重启手机</string>
     <string name="flip_rear_reboot_summary">系统框架已在作用域中，重启后生效。</string>
     <string name="flip_rear_level">外屏亮度</string>
+    <string name="flip_rear_level_summary">开启自动亮度时，亮度会自动调节，滑块显示当前位置；关闭时，由滑块设定亮度。</string>
     <string name="flip_rear_timeout">变黑前等待</string>
     <string name="flip_rear_timeout_summary">无操作达到此时长后，外屏会变黑（5 秒至 60 分钟，0 表示从不）</string>
     <string name="flip_unsupported">仅支持小米 MIX Flip 和 MIX Flip 2</string>

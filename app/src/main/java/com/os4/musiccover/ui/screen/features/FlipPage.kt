@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.os4.musiccover.LsposedService
 import com.os4.musiccover.RearBacklight
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,6 +63,13 @@ internal fun FlipPageView(
     LaunchedEffect(refreshKey, service) {
         module = ModuleBridge.queryAlive(context)
         rear = withContext(Dispatchers.IO) { rearState(context) }
+    }
+    // Auto, the slider follows the rear screen's brightness live.
+    LaunchedEffect(module.flipRear, module.flipRearAuto) {
+        while (module.flipRear && module.flipRearAuto) {
+            delay(1000L)
+            module = ModuleBridge.queryAlive(context)
+        }
     }
     PageScaffold(
         title = stringResource(R.string.flip_title),
@@ -160,14 +168,16 @@ internal fun FlipPageView(
                                 },
                             )
                         }
+                        // Auto, it shows the rear screen's brightness as it moves; off, it sets it.
                         ValueSlider(
                             title = stringResource(R.string.flip_rear_level),
-                            value = module.flipRearLevel,
-                            valueRange = 10f..100f,
-                            enabled = module.alive,
+                            summary = stringResource(R.string.flip_rear_level_summary),
+                            value = if (module.flipRearAuto && module.flipRearNow >= 0f) module.flipRearNow.coerceIn(1f, 100f) else module.flipRearLevel,
+                            valueRange = 1f..100f,
+                            enabled = module.alive && !module.flipRearAuto,
                             detent = 100f,
                             unit = "%",
-                            steps = 89,
+                            steps = 98,
                             onValueChange = {
                                 module = module.copy(flipRearLevel = it)
                                 ModuleBridge.setFlipRearLevel(context, it)

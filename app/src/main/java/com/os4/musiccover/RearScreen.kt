@@ -192,6 +192,9 @@ internal object RearScreen {
         Settings.Global.getInt(cr, RearBacklight.HOOKED_KEY, -1) == Settings.Global.getInt(cr, Settings.Global.BOOT_COUNT, 0)
     }.getOrDefault(false)
 
+    /** The rear screen's brightness now, in percent, for the MIX Flip page's slider; -1 while it is off. */
+    @Volatile var percent = -1f
+
     private var sentBacklight = Float.NaN
 
     /** The rear backlight for RearBacklight to hand over, 0..1; below 0 gives it back to the inner screen's. */
@@ -260,15 +263,20 @@ private class RearUi(base: Context, display: Display) {
     fun levelChanged() { if (!dark) applyDim(0L) }
 
     private fun applyDim(ms: Long) {
-        val level = Main.sFlipRearLevel / 100f
+        // Auto, the back light sensor decides; off, the slider. Either way that share is what the
+        // slider shows (RearScreen.percent).
+        val share = if (Main.sFlipRearAuto) {
+            if (RearScreen.hooked(c)) backlightFor(lux) else 1f - dimFor(lux)
+        } else Main.sFlipRearLevel / 100f
+        RearScreen.percent = share * 100f
         if (RearScreen.hooked(c)) {
             // A backlight of its own (RearBacklight): no black over it, the panel itself dims.
-            RearScreen.backlight(c, if (aod) 0f else (if (Main.sFlipRearAuto) backlightFor(lux) else 1f) * level)
+            RearScreen.backlight(c, if (aod) 0f else share * PANEL_MAX)
             dim.animate().alpha(0f).setDuration(ms).start()
             return
         }
-        // Without it, black over the inner screen's light: the slider scales what the sensor leaves.
-        val lit = 1f - (if (Main.sFlipRearAuto) 1f - dimFor(lux) else 1f) * level
+        // Without it, black over the inner screen's light.
+        val lit = 1f - share
         dim.animate().alpha(if (aod) maxOf(AOD_DIM, lit) else lit).setDuration(ms).start()
     }
 
@@ -398,6 +406,7 @@ private class RearUi(base: Context, display: Display) {
     fun detach() {
         runCatching { c.contentResolver.unregisterContentObserver(hookWatch) }
         RearScreen.backlight(c, -1f)
+        RearScreen.percent = -1f
         listenLight(false)
         listenNear(false)
         root.removeCallbacks(uncovered)
@@ -639,6 +648,13 @@ private class RearUi(base: Context, display: Display) {
         const val LIGHT_MS = 800L
 
         /** How much black over it: 0.6 in the dark, none from 1000 lux up, along log10 of the light. */
+        /**
+         * The panel's top before high brightness mode, as its DisplayBrightnessController reports
+         * it (mCurrentMaxBrightness 0.4999 on the MIX Flip 2, both screens).
+         * shortcut: measured on ruyi, read it from the display's config if bixi differs.
+         */
+        const val PANEL_MAX = 0.5f
+
         /** The backlight wanted for the light at the back: 1% in the dark, full from 10000 lux. */
         fun backlightFor(lux: Float): Float =
             if (lux < 0f) 0.1f

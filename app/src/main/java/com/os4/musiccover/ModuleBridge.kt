@@ -143,6 +143,8 @@ object ModuleBridge {
         val flipRearSec: Float = 15f,
         val flipRearLevel: Float = 100f,
         val flipRearAuto: Boolean = true,
+        /** The rear screen's brightness right now, in percent; below 0 while it is off. */
+        val flipRearNow: Float = -1f,
         val forceColon: Boolean = false,
         /** The depth effect's limits lifted (Extras). On by default. See HyperTweaks.depthOpen. */
         val depthOpen: Boolean = true,
@@ -990,6 +992,7 @@ object ModuleBridge {
             flipRearSec = b.getFloat("fliprearsec", 15f),
             flipRearLevel = b.getFloat("fliprearlevel", 100f),
             flipRearAuto = b.getBoolean("flipreara", true),
+            flipRearNow = b.getFloat("fliprearnow", -1f),
             forceColon = b.getBoolean("colon", false),
             depthOpen = b.getBoolean("depthopen", true),
             mediaBarGlow = b.getBoolean("seekglow", true),

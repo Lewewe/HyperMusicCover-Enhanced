@@ -3402,6 +3402,7 @@ public class Main extends XposedModule {
                         out.putFloat("fliprearsec", sFlipRearSec);
                         out.putFloat("fliprearlevel", sFlipRearLevel);
                         out.putBoolean("flipreara", sFlipRearAuto);
+                        out.putFloat("fliprearnow", RearScreen.INSTANCE.getPercent());
                         out.putFloat("glass", sGlassEnd);
                         out.putFloat("spring", sClockResponse);
                         out.putBoolean("card", sCardShowing);
@@ -11474,7 +11475,7 @@ public class Main extends XposedModule {
     }
 
     private static float flipRearLevel(float l) {
-        return Float.isNaN(l) ? 100f : Math.max(10f, Math.min(l, 100f));
+        return Float.isNaN(l) ? 100f : Math.max(1f, Math.min(l, 100f));
     }
 
     private static float flipRearSec(float s) {
