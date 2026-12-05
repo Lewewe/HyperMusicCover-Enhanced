@@ -6,6 +6,7 @@
 // terms (publish your source).
 package com.os4.musiccover;
 
+import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Matrix;
@@ -14,12 +15,14 @@ import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.view.animation.PathInterpolator;
 import androidx.core.graphics.PathParser;
 
 /**
  * The lyrics button's icon: a sheet of text lines (this project's own drawing) with Material
  * Design's rounded music note at its lower right, the sheet cut back round the note.
- * Outlined while the lyrics are off, filled (the lines cut out of the sheet) while they are on.
+ * Outlined while the lyrics are off, filled (the lines cut out of the sheet) while they are on;
+ * between the two it cross-fades with a small dip in size, like a press.
  * Built on a 24-unit grid; both states share one frame, so switching does not move the icon.
  */
 final class LyricsSheetDrawable extends Drawable {
@@ -45,6 +48,12 @@ final class LyricsSheetDrawable extends Drawable {
     private final RectF frame = new RectF();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean isFilled;
+    /** 0 outlined, 1 filled; eased between on a switch. */
+    private float fill;
+    private int alpha = 255;
+    private ValueAnimator anim;
+    private static final long SWITCH_MS = 260L;
+    private static final float DIP = 0.12f;
 
     LyricsSheetDrawable() {
         paint.setColor(0xFFFFFFFF);
@@ -100,7 +109,14 @@ final class LyricsSheetDrawable extends Drawable {
     void setFilled(boolean value) {
         if (isFilled == value) return;
         isFilled = value;
-        invalidateSelf();
+        if (anim != null) anim.cancel();
+        // The first state, before anything is drawn, is taken as it is.
+        if (getBounds().isEmpty()) { fill = value ? 1f : 0f; invalidateSelf(); return; }
+        anim = ValueAnimator.ofFloat(fill, value ? 1f : 0f);
+        anim.setDuration(SWITCH_MS);
+        anim.setInterpolator(new PathInterpolator(0.25f, 0.1f, 0.25f, 1f));
+        anim.addUpdateListener(a -> { fill = (float) a.getAnimatedValue(); invalidateSelf(); });
+        anim.start();
     }
 
     @Override public void draw(Canvas canvas) {
@@ -109,13 +125,16 @@ final class LyricsSheetDrawable extends Drawable {
         float k = side * FILL / Math.max(frame.width(), frame.height());
         int save = canvas.save();
         canvas.translate(getBounds().exactCenterX(), getBounds().exactCenterY());
+        // Smallest halfway through the switch.
+        k *= 1f - DIP * 4f * fill * (1f - fill);
         canvas.scale(k, k);
         canvas.translate(-frame.centerX(), -frame.centerY());
-        canvas.drawPath(isFilled ? filled : outline, paint);
+        if (fill < 1f) { paint.setAlpha(Math.round(alpha * (1f - fill))); canvas.drawPath(outline, paint); }
+        if (fill > 0f) { paint.setAlpha(Math.round(alpha * fill)); canvas.drawPath(filled, paint); }
         canvas.restoreToCount(save);
     }
 
-    @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
+    @Override public void setAlpha(int alpha) { this.alpha = alpha; invalidateSelf(); }
     @Override public void setColorFilter(ColorFilter filter) {
         paint.setColorFilter(filter); invalidateSelf();
     }
