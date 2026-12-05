@@ -46,6 +46,8 @@ object MediaCardRuntime {
     private val layouts = java.util.Collections.newSetFromMap(WeakHashMap<Any, Boolean>())
     /** The outer card's progress bars, one per row holder. */
     private val progress = WeakHashMap<Any, FlipProgress>()
+    /** The outer card's tap-to-enlarge artwork, one per row holder. */
+    private val covers = WeakHashMap<Any, FlipCover>()
     private var applying = false
     private var hasOverrides = false
     private var sleeping = false
@@ -331,6 +333,12 @@ object MediaCardRuntime {
             if (item != null && end != null && action != null && title != null)
                 runCatching { progress[row] = FlipProgress(item, album, end, action, title, field(row, "mMediaBg") as? View) { field(weak.get(), "mMediaController") as? android.media.session.MediaController } }
                     .onFailure { Xp.log("Media card: outer seek row failed: $it") }
+            val art = field(row, "mAlbumArt") as? View
+            val bg = field(row, "mMediaBg") as? View
+            if (item != null && bg != null && art != null && row !in covers)
+                runCatching { covers[row] = FlipCover(item, art, album, field(row, "mAppIcon") as? View,
+                    listOfNotNull(title, field(row, "mHeaderArtist") as? View), bg) }
+                    .onFailure { Xp.log("Media card: outer cover tap failed: $it") }
         }
         (field(row, "mMediaBg") as? View)?.let {
             runCatching { flipGlass(row, it) }.onFailure { e -> Xp.log("Media card: flip glass failed: $e") }
