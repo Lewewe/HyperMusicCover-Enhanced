@@ -600,6 +600,10 @@
     <string name="flip_status_summary">Shows Do Not Disturb and charging status next to the date, or under the clock while music plays</string>
     <string name="flip_face_left">Align the face unlock icon with the date</string>
     <string name="flip_face_left_summary">Line the icon up with the left edge of the date instead of centring it. While music plays, it stays centred under the clock</string>
+    <string name="flip_vol_ring">Volume ring round the camera</string>
+    <string name="flip_vol_ring_summary">Changing the volume shows it as a ring round the upper camera (the lower one with the screen turned round)</string>
+    <string name="flip_prog_ring">Progress ring round the camera</string>
+    <string name="flip_prog_ring_summary">While a song is up, its progress runs as a ring round the other camera</string>
     <string name="flip_lyric_size">Lyrics text size</string>
     <string name="flip_rear">Keep the outer screen on while open</string>
     <string name="flip_rear_summary">While music plays, the outer screen stays on at the back, dimmed, with the clock, the player and lyrics while you use the inner screen. With nothing playing it turns off. After a while it drops to its AOD light, then goes dark after a while more; double-tap it to wake it. You can\'t unlock the phone from it.</string>
@@ -611,6 +615,11 @@
     <string name="flip_rear_scope_summary">The outer screen\'s light is tied to the inner screen\'s. With System Framework in the module\'s scope it gets a light of its own, so it can be brighter too. Without it, it can only go darker than the inner screen.</string>
     <string name="flip_rear_reboot">Restart the phone</string>
     <string name="flip_rear_reboot_summary">System Framework is in the scope now. It takes effect after a restart.</string>
+    <string name="flip_apps_section">MIX Flip outer screen</string>
+    <string name="flip_all_apps">Any app on the outer screen</string>
+    <string name="flip_all_apps_summary">Every app can be added to the outer screen launcher and opened there, not just the ones Xiaomi picked.</string>
+    <string name="flip_all_apps_unsupported">Only on MIX Flip and MIX Flip 2.</string>
+    <string name="flip_all_apps_scope_summary">HyperOS decides which apps may open on the outer screen inside System Framework. Add System Framework to the module\'s scope, then restart the phone.</string>
     <string name="flip_rear_level">Outer screen brightness</string>
     <string name="flip_rear_level_summary">With Auto brightness on, it adjusts by itself and the slider shows where it is. Off, the slider sets it.</string>
     <string name="flip_rear_timeout">AOD after</string>

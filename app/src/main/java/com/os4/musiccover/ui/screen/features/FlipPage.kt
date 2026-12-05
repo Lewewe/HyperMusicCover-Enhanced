@@ -113,6 +113,26 @@ internal fun FlipPageView(
                             ModuleBridge.setFlip(context, "faceleft", it)
                         },
                     )
+                    SwitchPreference(
+                        title = stringResource(R.string.flip_vol_ring),
+                        summary = stringResource(R.string.flip_vol_ring_summary),
+                        checked = module.flipVolRing,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(flipVolRing = it)
+                            ModuleBridge.setFlip(context, "volring", it)
+                        },
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.flip_prog_ring),
+                        summary = stringResource(R.string.flip_prog_ring_summary),
+                        checked = module.flipProgRing,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(flipProgRing = it)
+                            ModuleBridge.setFlip(context, "progring", it)
+                        },
+                    )
                     ValueSlider(
                         title = stringResource(R.string.flip_lyric_size),
                         value = module.flipLyricSp,

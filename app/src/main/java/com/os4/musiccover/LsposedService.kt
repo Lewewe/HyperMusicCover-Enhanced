@@ -91,5 +91,8 @@ object LsposedService {
     }
 
     /** How many of those still run a build older than the one installed; 0 without the service. */
-    fun staleCount(): Int = runningTargets()?.count { it.state == HookedTarget.State.STALE } ?: 0
+    fun staleCount(): Int = runningTargets()?.count {
+        // Only what a restart can reach: system_server stays stale until the phone restarts.
+        it.state == HookedTarget.State.STALE && it.processName.substringBefore(':') in ModuleBridge.RESTART_SCOPES
+    } ?: 0
 }

@@ -452,6 +452,12 @@ public class Main extends XposedModule {
     /** Its brightness by the light at the back (BackDAC); off, the slider alone. */
     static volatile boolean sFlipRearAuto = true;
     static volatile boolean sFlipRearAlone = false;
+    /** The outer screen's rings round its lenses (FlipRings): the volume, and the track's progress. */
+    static volatile boolean sFlipVolRing, sFlipProgRing;
+    /**
+     * Their calibration (debug sliders), in upright outer-screen pixels: x, y and radius change for
+     * the volume ring, then the same for the progress ring.
+     */
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
 
@@ -1026,7 +1032,10 @@ public class Main extends XposedModule {
     public void onSystemServerStarting(SystemServerStartingParam param) {
         Xp.attach(this);
         String d = android.os.Build.DEVICE;
-        if ("ruyi".equals(d) || "bixi".equals(d)) RearBacklight.INSTANCE.install(param.getClassLoader());
+        if ("ruyi".equals(d) || "bixi".equals(d)) {
+            RearBacklight.INSTANCE.install(param.getClassLoader());
+            FlipAllApps.INSTANCE.install(param.getClassLoader());
+        }
     }
 
     /**
@@ -1089,6 +1098,7 @@ public class Main extends XposedModule {
         // The mini player hangs off the shortcut row, not the clock container.
         MiniPlayerRuntime.install(cl);
         MediaCardRuntime.install(cl);
+        FlipRings.INSTANCE.install(cl);
         IslandAudioVisualizer.install(cl);
         IslandIphoneGestures.install(cl);
         PaletteThrottle.INSTANCE.install(cl);
@@ -2167,6 +2177,8 @@ public class Main extends XposedModule {
                     + "\nfliprearlevel=" + sFlipRearLevel
                     + "\nflipreara=" + (sFlipRearAuto ? 1 : 0)
                     + "\nfliprearalone=" + (sFlipRearAlone ? 1 : 0)
+                    + "\nflipvolring=" + (sFlipVolRing ? 1 : 0)
+                    + "\nflipprogring=" + (sFlipProgRing ? 1 : 0)
                     + "\ncolon=" + (HyperTweaks.sForceColon ? 1 : 0)
                     + "\nseekglow=" + (HyperTweaks.sBarGlow ? 1 : 0)
                     + "\nlyrickeep=" + (LockLyrics.sKeepOn ? 1 : 0)
@@ -2317,6 +2329,8 @@ public class Main extends XposedModule {
                         else if ("fliprearlevel".equals(k)) sFlipRearLevel = flipRearLevel(Float.parseFloat(v));
                         else if ("flipreara".equals(k)) sFlipRearAuto = "1".equals(v);
                         else if ("fliprearalone".equals(k)) sFlipRearAlone = "1".equals(v);
+                        else if ("flipvolring".equals(k)) sFlipVolRing = "1".equals(v);
+                        else if ("flipprogring".equals(k)) sFlipProgRing = "1".equals(v);
                         // clockoff, glass and spring are not read: the clock's offset, the glass
                         // clock's end and the transition's spring are all fixed. Each is still
                         // reachable from its own op, for the session.
@@ -3260,6 +3274,17 @@ public class Main extends XposedModule {
                         else if ("rear".equals(what)) sFlipRear = on;
                         else if ("rearauto".equals(what)) sFlipRearAuto = on;
                         else if ("rearalone".equals(what)) sFlipRearAlone = on;
+                        else if ("volring".equals(what)) sFlipVolRing = on;
+                        else if ("progring".equals(what)) sFlipProgRing = on;
+                        else if ("allapps".equals(what)) {
+                            // For system_server (FlipAllApps): Settings.Global, which SystemUI may write.
+                            try {
+                                android.provider.Settings.Global.putInt((sAppCtx != null ? sAppCtx : c)
+                                        .getContentResolver(), FlipAllApps.KEY, on ? 1 : 0);
+                            } catch (Throwable t) {
+                                Xp.log(TAG + "flip all apps not stored: " + t);
+                            }
+                        }
                         saveState();
                         RearScreen.INSTANCE.levelChanged();
                         RearScreen.INSTANCE.sync();
@@ -3414,6 +3439,8 @@ public class Main extends XposedModule {
                         out.putFloat("fliprearlevel", sFlipRearLevel);
                         out.putBoolean("flipreara", sFlipRearAuto);
                         out.putBoolean("fliprearalone", sFlipRearAlone);
+        out.putBoolean("flipvolring", sFlipVolRing);
+        out.putBoolean("flipprogring", sFlipProgRing);
                         out.putFloat("fliprearnow", RearScreen.INSTANCE.getPercent());
                         out.putFloat("glass", sGlassEnd);
                         out.putFloat("spring", sClockResponse);

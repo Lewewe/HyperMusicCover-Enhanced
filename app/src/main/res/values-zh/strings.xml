@@ -607,6 +607,10 @@
     <string name="flip_status_summary">勿扰、充电显示在日期后，播放音乐时显示在时钟下方</string>
     <string name="flip_face_left">人脸解锁图标与日期对齐</string>
     <string name="flip_face_left_summary">图标与日期左边缘对齐，而不是居中；播放音乐时居中显示在时钟下方</string>
+    <string name="flip_vol_ring">摄像头音量环</string>
+    <string name="flip_vol_ring_summary">调节音量时，在上方摄像头（屏幕旋转后为下方）周围以圆环显示音量</string>
+    <string name="flip_prog_ring">摄像头进度环</string>
+    <string name="flip_prog_ring_summary">播放歌曲时，在另一个摄像头周围以圆环显示播放进度</string>
     <string name="flip_lyric_size">歌词字号</string>
     <string name="flip_rear">展开时保持外屏常亮</string>
     <string name="flip_rear_summary">播放音乐时，使用内屏期间外屏在背面保持常亮并调暗，显示时钟、播放器和歌词；没有播放时外屏关闭。一段时间后进入 AOD 低亮度，再过一段时间熄屏，双击即可唤醒。外屏不能解锁手机。</string>
@@ -618,6 +622,11 @@
     <string name="flip_rear_scope_summary">外屏的亮度与内屏绑定。将系统框架加入模块作用域后，外屏就有自己的亮度，也能比内屏更亮。没有它，外屏只能比内屏更暗。</string>
     <string name="flip_rear_reboot">重启手机</string>
     <string name="flip_rear_reboot_summary">系统框架已在作用域中，重启后生效。</string>
+    <string name="flip_apps_section">MIX Flip 外屏</string>
+    <string name="flip_all_apps">外屏可用所有应用</string>
+    <string name="flip_all_apps_summary">所有应用都能加到外屏桌面并在外屏打开，不只是小米挑选的那些。</string>
+    <string name="flip_all_apps_unsupported">仅支持 MIX Flip 和 MIX Flip 2。</string>
+    <string name="flip_all_apps_scope_summary">哪些应用能在外屏打开，是 HyperOS 在系统框架里决定的。请把系统框架加入模块作用域，然后重启手机。</string>
     <string name="flip_rear_level">外屏亮度</string>
     <string name="flip_rear_level_summary">开启自动亮度时，亮度会自动调节，滑块显示当前位置；关闭时，由滑块设定亮度。</string>
     <string name="flip_rear_timeout">进入 AOD 前等待</string>

@@ -276,6 +276,7 @@ internal fun TweaksPageView(
                         }
                     }
                 }
+                FlipAllAppsCard(module.alive, refreshKey)
                 SmallTitle(text = stringResource(R.string.experiments_iphone))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
@@ -1776,5 +1777,60 @@ private object LyricsNotice {
     fun markSeen(context: android.content.Context) {
         context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
             .edit { putBoolean(KEY_SEEN, true) }
+    }
+}
+
+/** Where FlipAllApps stands: wanted, the system scope granted, and its hook running this boot. */
+private data class FlipApps(val on: Boolean = false, val scoped: Boolean = false, val hooked: Boolean = false)
+
+/** Binder and settings reads: off the main thread. */
+private fun flipApps(context: android.content.Context): FlipApps {
+    val cr = context.contentResolver
+    val g = { k: String, d: Int -> runCatching { android.provider.Settings.Global.getInt(cr, k, d) }.getOrDefault(d) }
+    val hooked = g(com.os4.musiccover.FlipAllApps.HOOKED_KEY, -1) == g(android.provider.Settings.Global.BOOT_COUNT, 0)
+    return FlipApps(g(com.os4.musiccover.FlipAllApps.KEY, 0) == 1, hooked || com.os4.musiccover.LsposedService.systemScoped() == true, hooked)
+}
+
+/** Every app on the outer screen launcher: MIX Flip and Flip 2 only, through system_server. */
+@Composable
+private fun FlipAllAppsCard(alive: Boolean, refreshKey: Int) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val flip = android.os.Build.DEVICE == "ruyi" || android.os.Build.DEVICE == "bixi"
+    var state by remember { mutableStateOf(FlipApps()) }
+    val service by com.os4.musiccover.LsposedService.service.collectAsState()
+    LaunchedEffect(refreshKey, service) { state = withContext(Dispatchers.IO) { flipApps(context) } }
+    SmallTitle(text = stringResource(R.string.flip_apps_section))
+    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        SwitchPreference(
+            title = stringResource(R.string.flip_all_apps),
+            summary = stringResource(if (flip) R.string.flip_all_apps_summary else R.string.flip_all_apps_unsupported),
+            checked = state.on && flip,
+            enabled = alive && flip,
+            onCheckedChange = {
+                state = state.copy(on = it)
+                ModuleBridge.setFlip(context, "allapps", it)
+            },
+        )
+        // The start is held in system_server: the system scope, then a restart.
+        if (flip && state.on && !state.hooked) Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            MiuixText(
+                text = stringResource(if (state.scoped) R.string.flip_rear_reboot_summary else R.string.flip_all_apps_scope_summary),
+                fontSize = 13.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            TextButton(
+                text = stringResource(if (state.scoped) R.string.flip_rear_reboot else R.string.flip_rear_scope),
+                enabled = alive,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    scope.launch(Dispatchers.IO) {
+                        if (state.scoped) runCatching { ProcessBuilder("su", "-c", "svc power reboot").start().waitFor() }
+                        else com.os4.musiccover.LsposedService.requestSystemScope { state = flipApps(context) }
+                    }
+                },
+            )
+        }
     }
 }

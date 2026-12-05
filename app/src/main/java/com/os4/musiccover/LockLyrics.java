@@ -1320,6 +1320,24 @@ final class LockLyrics {
         return pkg == null ? "" : pkg;
     }
 
+    /** The track's length from the session's metadata; 0 when it gives none. */
+    static long durationMs() {
+        MediaController controller = sController;
+        if (controller == null) return 0L;
+        try {
+            android.media.MediaMetadata md = Main.sessionMetadata(controller);
+            return md == null ? 0L : Math.max(0L, md.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION));
+        } catch (Throwable t) {
+            return 0L;
+        }
+    }
+
+    /** A track is up, playing or paused. */
+    static boolean loaded() {
+        PlaybackState s = sState;
+        return s != null && (s.getState() == PlaybackState.STATE_PLAYING || s.getState() == PlaybackState.STATE_PAUSED);
+    }
+
     static boolean playing() {
         if (sDemo) return true;
         PlaybackState s = sState;

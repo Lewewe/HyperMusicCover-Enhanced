@@ -421,6 +421,11 @@ final class TinyTemplate {
     }
 
     private static void apply(View template, boolean on) {
+        try {
+            FlipRings.INSTANCE.ensure(template.getContext());
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "flip rings skipped: " + t);
+        }
         // shortcut: the black is not put back when the cover goes; the template's own full-screen
         // picture is opaque again by then. Restore it if a style turns out to rely on it.
         if (on) {
