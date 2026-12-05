@@ -68,6 +68,9 @@ internal object RearScreen {
      * the posture changes, or it would be asked and ended over and over.
      */
     private var refused = false
+    private var retried = false
+    private var askedAt = 0L
+    private const val RETRY_MS = 2000L
     private var ui: RearUi? = null
     private const val WATCH_MS = 1000L
     private const val IDLE_MS = 10_000L
@@ -122,7 +125,7 @@ internal object RearScreen {
         }
 
     private fun onState(id: Int) {
-        if (id != OPENED && id != PRESENTATION) refused = false
+        if (id != OPENED && id != PRESENTATION) { refused = false; retried = false }
         state = id
         sync()
     }
@@ -165,15 +168,22 @@ internal object RearScreen {
             val cb = proxy(cbCls) { name, _ ->
                 if (name == "onRequestCanceled" && requested) {
                     requested = false
-                    // Ended by a fold the posture callback says so too and clears this; ended with
-                    // the phone still open, it is not asked for again until the posture changes.
+                    // Ended by a fold the posture callback says so too and clears this. Ended with
+                    // the phone still open (the hinge settling while it opens ends it too) it is
+                    // asked once more shortly; ended again soon after that, not until the posture changes.
                     refused = true
-                    Xp.log(TAG + "request ended")
+                    val held = SystemClock.elapsedRealtime() - askedAt
+                    if (!retried || held > RETRY_MS) {
+                        retried = true
+                        main.postDelayed({ refused = false; sync() }, RETRY_MS)
+                    }
+                    Xp.log(TAG + "request ended after ${held}ms")
                     sync()
                 }
             }
             m.javaClass.getMethod("requestState", reqCls, Executor::class.java, cbCls).invoke(m, req, onMain, cb)
             requested = true
+            askedAt = SystemClock.elapsedRealtime()
             Xp.log(TAG + "asked for the outer screen")
         }.onFailure { Xp.w(TAG + "request failed: $it") }
     }
