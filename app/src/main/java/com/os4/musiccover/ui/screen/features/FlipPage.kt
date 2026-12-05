@@ -127,6 +127,9 @@ internal fun FlipPageView(
                             ModuleBridge.setFlipLyricSize(context, it)
                         },
                     )
+                }
+                SmallTitle(text = stringResource(R.string.flip_rear_section))
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.flip_rear),
                         summary = stringResource(R.string.flip_rear_summary),
@@ -137,7 +140,21 @@ internal fun FlipPageView(
                             ModuleBridge.setFlip(context, "rear", it)
                         },
                     )
-                    if (module.flipRear) {
+                    // Needs the system_server hook: without it the outer screen sleeps with the inner one.
+                    if (module.flipRear && rear.hooked) SwitchPreference(
+                        title = stringResource(R.string.flip_rear_alone),
+                        summary = stringResource(R.string.flip_rear_alone_summary),
+                        checked = module.flipRearAlone,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(flipRearAlone = it)
+                            ModuleBridge.setFlip(context, "rearalone", it)
+                        },
+                    )
+                }
+                if (module.flipRear) {
+                    SmallTitle(text = stringResource(R.string.flip_rear_light_section))
+                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(
                             title = stringResource(R.string.flip_rear_auto),
                             summary = stringResource(R.string.flip_rear_auto_summary),
@@ -183,6 +200,9 @@ internal fun FlipPageView(
                                 ModuleBridge.setFlipRearLevel(context, it)
                             },
                         )
+                    }
+                    SmallTitle(text = stringResource(R.string.flip_rear_timer_section))
+                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         StandbyTimeRow(
                             title = stringResource(R.string.flip_rear_timeout),
                             summary = stringResource(R.string.flip_rear_timeout_summary),

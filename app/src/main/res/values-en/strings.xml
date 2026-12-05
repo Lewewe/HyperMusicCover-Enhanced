@@ -593,7 +593,10 @@
     <string name="flip_inner_section">Inner screen</string>
     <string name="flip_hinge_art">Keep artwork above the fold</string>
     <string name="flip_hinge_art_summary">When half-folded in portrait, keep large artwork above the crease and show lyrics below it automatically. Shrink the artwork if needed.</string>
-    <string name="flip_outer_section">Outer screen</string>
+    <string name="flip_outer_section">Outer screen, folded</string>
+    <string name="flip_rear_section">Outer screen, open</string>
+    <string name="flip_rear_light_section">Brightness</string>
+    <string name="flip_rear_timer_section">Turning off</string>
     <string name="flip_status_summary">Shows Do Not Disturb and charging status next to the date, or under the clock while music plays</string>
     <string name="flip_face_left">Align the face unlock icon with the date</string>
     <string name="flip_face_left_summary">Line the icon up with the left edge of the date instead of centring it. While music plays, it stays centred under the clock</string>
