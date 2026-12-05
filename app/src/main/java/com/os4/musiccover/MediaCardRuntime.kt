@@ -337,7 +337,7 @@ object MediaCardRuntime {
             val bg = field(row, "mMediaBg") as? View
             if (item != null && bg != null && art != null && row !in covers)
                 runCatching { covers[row] = FlipCover(item, art, album, field(row, "mAppIcon") as? View,
-                    listOfNotNull(title, field(row, "mHeaderArtist") as? View), bg) }
+                    listOfNotNull(title, field(row, "mHeaderArtist") as? View), bg) { field(weak.get(), "mMediaController") as? android.media.session.MediaController } }
                     .onFailure { Xp.log("Media card: outer cover tap failed: $it") }
         }
         (field(row, "mMediaBg") as? View)?.let {

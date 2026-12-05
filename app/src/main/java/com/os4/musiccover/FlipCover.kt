@@ -1,22 +1,38 @@
 package com.os4.musiccover
 
-import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.graphics.Camera
+import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Outline
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.RenderEffect
+import android.graphics.RenderNode
+import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
+import android.media.session.MediaController
+import android.media.session.PlaybackState
+import android.os.SystemClock
+import android.view.Choreographer
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
-import android.view.animation.PathInterpolator
 import android.widget.ImageView
 
 /**
- * A tap on the MIX Flip outer card's artwork opens it big, as the inner lock screen's does: the
- * artwork rises out of the card into a square above it, as wide as the card's content; the card
- * itself stays as it is, and the title and artist slide over to where the thumbnail was. Another
- * tap closes it. It stays in the card's column, so the strip by the lenses stays clear.
+ * A tap on the MIX Flip outer card's artwork opens it big, the inner lock screen's big cover on
+ * the outer one: the artwork flies out of the thumbnail along the inner morph's bowed path and
+ * spring (CoverMorphMotion) into a square above the card, as wide as it, and lands with the inner
+ * square's shadow, rim and corners (CoverCardLayer, CoverCardStyle). Paused it rests at the inner
+ * square's smaller size (CardSpring), and a new song turns it over as the inner one does. Another
+ * tap on it closes it back into the thumbnail.
  *
- * The artwork is drawn past the card's top, so the card stops clipping to its outline while it
- * is open. A touch up there never reaches the card, so a see-through view over the big artwork,
- * in the list's full-screen parent, takes the tap that closes it.
+ * Drawn by a view of its own over the list, in the list's full-screen parent, not by scaling the
+ * OEM's thumbnail: that one is a small hardware layer, clipped by the card, ringed by its rim and
+ * flipped by the OEM with a scaleX of its own. The thumbnail is only hidden while this is out.
  */
 internal class FlipCover(
     private val item: ViewGroup,
@@ -25,129 +41,308 @@ internal class FlipCover(
     private val badge: View?,
     private val texts: List<View>,
     private val bg: View,
-) : View.OnClickListener {
-    private var p = 0f
+    private val controller: () -> MediaController?,
+) : View(item.context), Choreographer.FrameCallback {
+    private val dens = resources.displayMetrics.density
+    private val motion = CoverMorphMotion()
+    private val spring = CardSpring()
+    private var playing = true
+    private var track: String? = null
+    /** A skip: dimmed and blurred by how far it has shrunk, as the inner square's skip. */
+    private var skipping = false
+    private var skipContracted = false
+    /** Shrunk until the new song's art is in, as the inner square waits for it. */
+    private var skipWaiting = false
+    private var skipAt = 0L
+    private var treatment = 0f
+    private val blurNode = RenderNode("flipCoverSkip")
     private var open = false
-    private var anim: ValueAnimator? = null
-    private var big = 0f
-    private var scale = 1f
-    private val catcher = View(item.context).apply { setOnClickListener(this@FlipCover) }
-    private val dens = item.resources.displayMetrics.density
+    private var ticking = false
+    private var lastFrame = 0L
+
+    private var current: Bitmap? = null
+    private var previous: Bitmap? = null
+    private var flipAngle = 0f
+    private var flipTarget = 0f
+    private var flipVelocity = 0f
+    private var flipFrom = 0f
+    private val camera = Camera()
+    private val flipMatrix = Matrix()
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val clip = Path()
+    private val square = RectF()
+    private val src = Rect()
+    private val outline = Outline()
+    private val loc = IntArray(2)
+    private val at = IntArray(2)
 
     init {
-        art.setOnClickListener(this)
-        // The card gone (music off): closed, and the catcher must not be left eating touches.
-        item.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        art.setOnClickListener { toggle() }
+        // The card gone (music off, or the screen turned and the list rebuilt): closed at once,
+        // and opened again if a card is back soon.
+        item.addOnAttachStateChangeListener(object : OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {}
             override fun onViewDetachedFromWindow(v: View) {
-                anim?.cancel(); open = false
-                (catcher.parent as? ViewGroup)?.removeView(catcher)
-                set(0f)
+                if (open) reopenUntil = SystemClock.uptimeMillis() + REOPEN_MS
+                open = false
+                motion.aim(false); motion.value = 0f; motion.velocity = 0f
+                stop()
+                apply()
+                // Off its parent after the layout pass: removing a child mid-layout crashes it.
+                (parent as? ViewGroup)?.let { host -> host.post { if (motion.value == 0f && parent === host) host.removeView(this@FlipCover) } }
             }
         })
+        item.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> item.post(::relayout) }
+        // The OEM swaps the thumbnail's art and redraws it; a new bitmap is a new song.
+        image.viewTreeObserver.addOnPreDrawListener { follow(); true }
     }
 
-    override fun onClick(v: View) {
-        // Opened only while the card is the list's one row (music on): with notifications it stays.
-        if (!open && (item.parent as? ViewGroup)?.childCount != 1) return
-        open = !open
-        if (!open) (catcher.parent as? ViewGroup)?.removeView(catcher)
-        anim?.cancel()
-        anim = ValueAnimator.ofFloat(p, if (open) 1f else 0f).apply {
-            duration = 420
-            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
-            addUpdateListener { set(it.animatedValue as Float) }
-            doOnEnd { if (open) catch() }
-            start()
+    private fun relayout() {
+        if (!item.isAttachedToWindow) return
+        val alone = (item.parent as? ViewGroup)?.childCount == 1
+        if (!open && alone && SystemClock.uptimeMillis() < reopenUntil) {
+            // Just back, its art or its parent may not be: tried again on the next layout.
+            val bmp = thumbnail() ?: current
+            val host = host()
+            if (bmp != null && host != null) {
+                reopenUntil = 0L
+                current = bmp
+                open = true; motion.aim(true); motion.value = 1f; motion.velocity = 0f; spring.snap(target())
+            } else item.postDelayed(::relayout, 100L)
         }
+        if (open && !alone) toggle()
+        apply()
+        invalidate()
     }
 
-    private fun ValueAnimator.doOnEnd(block: () -> Unit) = addListener(object : android.animation.AnimatorListenerAdapter() {
-        var cancelled = false
-        override fun onAnimationCancel(a: android.animation.Animator) { cancelled = true }
-        override fun onAnimationEnd(a: android.animation.Animator) { if (!cancelled) block() }
-    })
+    private fun host(): ViewGroup? {
+        val host = item.parent?.parent as? ViewGroup ?: return null
+        if (parent !== host) {
+            (parent as? ViewGroup)?.removeView(this)
+            host.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        return host
+    }
 
-    private fun set(v: Float) {
-        p = v
-        val top0 = art.top.toFloat()
-        val w0 = art.width.toFloat().coerceAtLeast(1f)
-        val wide = bg.width.toFloat()
-        // As wide as the card, never past the screen's top: the same gap above as at the side.
-        val at = IntArray(2).also { bg.getLocationInWindow(it) }
-        val room = at[1] - at[0].coerceAtLeast(0) - top0
-        big = minOf(wide, room).coerceAtLeast(w0)
+    private fun toggle() {
+        // Opened only while the card is the list's one row (music on): with notifications it stays.
+        if (!open && ((item.parent as? ViewGroup)?.childCount != 1 || host() == null)) return
+        open = !open
+        if (open) { current = thumbnail() ?: return run { open = false }; spring.snap(target()) }
+        motion.aim(open)
+        kick()
+    }
 
-        item.clipChildren = p <= 0f
-        item.clipToPadding = p <= 0f
-        item.clipToOutline = p <= 0f
-        rounded(p > 0f)
-        flat(p > 0f)
-        // Scaled about its centre: the OEM's song-change flip leaves it turned about that centre
-        // (rotationY), and any other pivot would mirror it off to one side.
-        art.pivotX = w0 / 2f
-        art.pivotY = art.height / 2f
-        scale = 1f + (big / w0 - 1f) * p
-        art.scaleX = scale
-        art.scaleY = scale
-        val grow = w0 / 2f * (scale - 1f)
-        // Above the card, as far from its top as the thumbnail sat inside it.
-        art.translationY = -(big + 2f * top0) * p + grow
-        art.translationX = (bg.left - art.left + (wide - big) / 2f) * p + grow
-        art.invalidateOutline()
+    private fun thumbnail(): Bitmap? = (image.drawable as? BitmapDrawable)?.bitmap?.takeIf { !it.isRecycled }
+
+    private fun target() = if (playing && !skipWaiting) CardSpring.PLAYING else CardSpring.PAUSED
+
+    private fun follow() {
+        val c = controller()
+        val state = c?.playbackState?.state
+        val now = state == PlaybackState.STATE_PLAYING
+        // The card's own title and artist: the controller's metadata can come up empty.
+        val key = texts.joinToString("|") { (it as? android.widget.TextView)?.text?.toString().orEmpty() }
+            .takeIf { it.length > texts.size - 1 }
+        val skipped = state == PlaybackState.STATE_SKIPPING_TO_NEXT || state == PlaybackState.STATE_SKIPPING_TO_PREVIOUS
+            || (track != null && key != null && key != track)
+        if (key != null) track = key
+        if (skipped && motion.value > 0f && !skipping) {
+            skipping = true; skipWaiting = true; skipContracted = false; skipAt = SystemClock.uptimeMillis(); kick()
+        }
+        if (now != playing) { playing = now; if (motion.value > 0f) kick() }
+        val bmp = thumbnail() ?: return
+        if (bmp === current) return
+        skipWaiting = false
+        if (motion.value <= 0f) { current = bmp; return }
+        // HyperOS's turn: half a turn forwards, the new art taking the face as it goes edge-on.
+        previous = current
+        current = bmp
+        flipTarget = (Math.round(flipTarget / 180f) + 1) * 180f
+        flipFrom = flipAngle
+        kick()
+    }
+
+    private fun kick() {
+        if (ticking) return
+        ticking = true
+        lastFrame = 0L
+        Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    private fun stop() {
+        ticking = false
+        Choreographer.getInstance().removeFrameCallback(this)
+    }
+
+    override fun doFrame(nowNs: Long) {
+        if (!ticking) return
+        val dt = if (lastFrame == 0L) 1f / 60f else ((nowNs - lastFrame) / 1e9f).coerceIn(0f, 0.05f)
+        lastFrame = nowNs
+        motion.step(dt, CoverMorphMotion.responseFor(true, 0f))
+        spring.step(target(), dt, Main.sClockResponse.takeIf { it > 0f } ?: CardSpring.DEFAULT_RESPONSE)
+        val turning = stepFlip(dt)
+        if (skipping) {
+            if (spring.value < CardSpring.PLAYING - 0.001f) skipContracted = true
+            // Done at the first return to full size, or given up on after the inner square's 4s.
+            if ((skipContracted && playing && spring.value >= CardSpring.PLAYING - 0.001f)
+                || SystemClock.uptimeMillis() - skipAt > 4000L) { skipping = false; skipWaiting = false }
+        }
+        // Eased after the shrink rather than tied to the spring's every frame: on it the dim and
+        // the blur came in at once.
+        val goal = if (skipping) CardSpring.shrinkFraction(spring.value) else 0f
+        treatment += (goal - treatment) * (1f - kotlin.math.exp(-dt / TREATMENT_TAU))
+        if (!skipping && treatment < 0.01f) treatment = 0f
+        if (previous != null && kotlin.math.abs(flipAngle - flipFrom) >= 90f) previous = null
+        apply()
+        invalidate()
+        if (!motion.atRest() || !spring.atRest(target()) || turning || skipping || treatment > 0f) Choreographer.getInstance().postFrameCallback(this)
+        else ticking = false
+    }
+
+    /** The thumbnail hidden while its copy is out, and the title and artist where it was. */
+    private fun apply() {
+        val p = motion.value.coerceIn(0f, 1f)
+        val out = motion.value > 0f || open
+        art.alpha = if (out) 0f else 1f
         badge?.alpha = 1f - p
-        // The thumbnail's rim, scaled up, would ring the big artwork.
-        image.foreground?.alpha = (255 * (1f - p)).toInt()
         val shift = (art.left - (texts.firstOrNull()?.left ?: art.left)) * p
         texts.forEach { it.translationX = shift }
     }
 
-    /**
-     * The artwork's rounding scaled with it would round the big square like an app icon: its
-     * corners go from the thumbnail's to [BIG_RADIUS_DP] on screen instead.
-     */
-    private var native: ViewOutlineProvider? = null
-    private val corners = object : ViewOutlineProvider() {
-        private val o = Outline()
-        override fun getOutline(view: View, outline: Outline) {
-            native?.getOutline(view, o)
-            val r0 = if (o.canClip()) o.radius else 0f
-            val r = r0 + (BIG_RADIUS_DP * dens / scale - r0) * p
-            outline.setRoundRect(0, 0, view.width, view.height, r)
+    /** Spring constants of FlipAnimation, as CoverCardLayer's turn. */
+    private fun stepFlip(dt: Float): Boolean {
+        if (flipAngle == flipTarget && flipVelocity == 0f) return false
+        val k = Math.pow(2.0 * Math.PI / FLIP_RESPONSE, 2.0).toFloat()
+        val damp = (4.0 * Math.PI * FLIP_DAMPING / FLIP_RESPONSE).toFloat()
+        var t = 0f
+        val total = dt.coerceIn(0f, 1f / 30f)
+        while (t < total) {
+            val h = minOf(1f / 480f, total - t)
+            flipVelocity += (-k * (flipAngle - flipTarget) - damp * flipVelocity) * h
+            flipAngle += flipVelocity * h
+            t += h
         }
+        if (kotlin.math.abs(flipAngle - flipTarget) < 0.05f && kotlin.math.abs(flipVelocity) < 1f) {
+            flipAngle = flipTarget; flipVelocity = 0f
+        }
+        return true
     }
 
-    private fun rounded(on: Boolean) {
-        if (on && art.outlineProvider !== corners) { native = art.outlineProvider; art.outlineProvider = corners }
-        else if (!on && art.outlineProvider === corners) art.outlineProvider = native
+    private fun radiusOf(v: View): Float {
+        outline.setEmpty()
+        v.outlineProvider?.getOutline(v, outline)
+        return if (outline.canClip()) outline.radius else 0f
     }
 
-    /**
-     * A layer on the artwork is drawn at the thumbnail's size and then scaled up, pixelated:
-     * while big it is drawn straight, its layers back when it closes.
-     */
-    private var layers: IntArray? = null
-    private fun flat(on: Boolean) {
-        val views = arrayOf(art, image)
-        if (on && layers == null) {
-            layers = IntArray(2) { views[it].layerType }
-            views.forEach { it.setLayerType(View.LAYER_TYPE_NONE, null) }
-        } else if (!on) layers?.let { l -> views.forEachIndexed { i, v -> v.setLayerType(l[i], null) }; layers = null }
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        // Only the open square takes a touch; anywhere else falls through to what is below.
+        if (!open || !square.contains(e.x, e.y)) return false
+        if (e.actionMasked == MotionEvent.ACTION_UP) toggle()
+        return true
     }
 
-    /** The see-through view over the open artwork, in the list's parent, which spans the screen. */
-    private fun catch() {
-        val host = item.parent?.parent as? ViewGroup ?: return
-        if (catcher.parent == null) host.addView(catcher, ViewGroup.LayoutParams(big.toInt(), big.toInt()))
-        // From the card, not the artwork: the OEM's flip leaves it turned (rotationY), and its
-        // window position would be its mirrored edge.
-        val b = IntArray(2).also { bg.getLocationInWindow(it) }
-        val h = IntArray(2).also { host.getLocationInWindow(it) }
-        catcher.translationX = b[0] + (bg.width - big) / 2f - h[0] - catcher.left
-        catcher.translationY = b[1] - bg.top - big - art.top - h[1] - catcher.top
+    override fun onDraw(canvas: Canvas) {
+        val bmp = current?.takeIf { !it.isRecycled } ?: return
+        val p = motion.value
+        if (p <= 0f || !item.isAttachedToWindow) return
+        getLocationInWindow(loc)
+        // From the layout, not the thumbnail's window position: the OEM's flip leaves it turned.
+        item.getLocationInWindow(at)
+        val thumb = CoverMorphMotion.Box(at[0] + art.left - loc[0].toFloat(), at[1] + art.top - loc[1].toFloat(),
+            art.width.toFloat(), art.height.toFloat())
+        val cardX = at[0] + bg.left - loc[0].toFloat()
+        val cardY = at[1] + bg.top - loc[1].toFloat()
+        val inset = (art.top - bg.top).toFloat()
+        // As wide as the card, above it by the thumbnail's inset, never past the screen's top.
+        // The gap above is the card's to the nearer side of the screen (turned 180°, the right).
+        val edge = minOf(cardX, width - cardX - bg.width).coerceAtLeast(0f)
+        val side = minOf(bg.width.toFloat(), cardY - inset - edge).coerceAtLeast(thumb.w)
+        val cover = CoverMorphMotion.Box(cardX + (bg.width - side) / 2f, cardY - inset - side, side, side)
+        val f = CoverMorphMotion.frame(thumb, cover, p, dens)
+        val s = 1f + (spring.value - 1f) * p.coerceIn(0f, 1f)
+        square.set(f.cx() - f.w * s / 2f, f.cy() - f.h * s / 2f, f.cx() + f.w * s / 2f, f.cy() + f.h * s / 2f)
+
+        val style = Main.effectiveCoverStyle()
+        val bigRadius = if (style.corner.isFinite()) side / 2f * style.corner else minOf(radiusOf(item).takeIf { it > 0f } ?: side / 2f * CoverCardStyle.FALLBACK_CORNER, side / 2f)
+        val radius = CoverMorphMotion.artworkRadius(radiusOf(art), bigRadius, square.width(), side, p, false)
+        val deco = CoverMorphMotion.cardDecoration(p)
+        var alpha = 1f
+        var v: View? = item
+        while (v != null && v !== parent) { alpha *= v.alpha; v = v.parent as? View }
+
+        val turned = canvas.save()
+        applyFlip(canvas, square.centerX(), square.centerY())
+        CoverCardLayer.drawShadow(canvas, square, (bigRadius / (side / 2f)).coerceIn(0f, 1f), deco * alpha, paint)
+        val clipped = canvas.save()
+        clip.reset()
+        clip.addRoundRect(square, radius, radius, Path.Direction.CW)
+        canvas.clipPath(clip)
+        val shown = previous?.takeIf { !it.isRecycled && kotlin.math.abs(flipAngle - flipFrom) < 90f } ?: bmp
+        val w = shown.width; val h = shown.height
+        val c = minOf(w, h)
+        src.set((w - c) / 2, (h - c) / 2, (w + c) / 2, (h + c) / 2)
+        drawArt(canvas, shown, alpha)
+        canvas.restoreToCount(clipped)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = dens
+        paint.color = 0x40FFFFFF
+        paint.alpha = (64 * deco * alpha).toInt()
+        canvas.drawRoundRect(square, radius, radius, paint)
+        paint.style = Paint.Style.FILL
+        canvas.restoreToCount(turned)
+    }
+
+    private fun drawArt(canvas: Canvas, shown: Bitmap, alpha: Float) {
+        val t = treatment
+        var target = canvas
+        val l = kotlin.math.floor(square.left).toInt(); val tp = kotlin.math.floor(square.top).toInt()
+        val r = kotlin.math.ceil(square.right).toInt(); val b = kotlin.math.ceil(square.bottom).toInt()
+        val hw = t > 0f && canvas.isHardwareAccelerated
+        if (hw) {
+            blurNode.setPosition(l, tp, r, b)
+            val radius = t * 2f * dens
+            blurNode.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
+            target = blurNode.beginRecording(r - l, b - tp)
+            target.translate(-l.toFloat(), -tp.toFloat())
+        }
+        paint.shader = null
+        paint.style = Paint.Style.FILL
+        paint.color = 0xFFFFFFFF.toInt()
+        paint.alpha = (255 * alpha).toInt()
+        target.drawBitmap(shown, src, square, paint)
+        if (t > 0f) {
+            paint.color = 0xFF000000.toInt()
+            paint.alpha = (51f * alpha * t).toInt()
+            target.drawRect(square, paint)
+        }
+        if (hw) { blurNode.endRecording(); canvas.drawRenderNode(blurNode) }
+    }
+
+    private fun applyFlip(canvas: Canvas, cx: Float, cy: Float) {
+        val a = flipAngle % 360f
+        if (a == 0f) return
+        camera.save()
+        // View's default camera distance: 1280dp, in Camera's 72-per-inch units.
+        camera.setLocation(0f, 0f, -1280f * dens / 72f)
+        camera.rotateY(-a)
+        camera.getMatrix(flipMatrix)
+        camera.restore()
+        val norm = ((a % 360f) + 360f) % 360f
+        // Past edge-on the back is facing: mirrored back, as FlipAnimation's scaleX = -1.
+        if (norm > 90f && norm < 270f) flipMatrix.preScale(-1f, 1f)
+        flipMatrix.preTranslate(-cx, -cy)
+        flipMatrix.postTranslate(cx, cy)
+        canvas.concat(flipMatrix)
     }
 
     private companion object {
-        const val BIG_RADIUS_DP = 20f
+        const val FLIP_DAMPING = 0.72f
+        const val FLIP_RESPONSE = 0.5f
+        const val TREATMENT_TAU = 0.12f
+        const val REOPEN_MS = 2000L
+        /** Open when its card went: a rebuilt card (the screen turned) opens again until then. */
+        var reopenUntil = 0L
     }
 }
