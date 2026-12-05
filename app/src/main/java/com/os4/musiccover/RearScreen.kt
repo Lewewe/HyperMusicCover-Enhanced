@@ -250,7 +250,12 @@ private class RearUi(base: Context, display: Display) {
     private val artist = text(15f, 0x99FFFFFF.toInt(), false)
     private val elapsed = text(13f, 0x99FFFFFF.toInt(), false)
     private val remaining = text(13f, 0x99FFFFFF.toInt(), false)
-    private val bar = Progress(c)
+    private val bar = Progress(c) { f ->
+        val ctl = controller() ?: return@Progress
+        val duration = runCatching { ctl.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) }.getOrNull() ?: 0L
+        if (duration > 0) ctl.transportControls.seekTo((duration * f).toLong())
+        root.postDelayed({ refresh() }, 300L)
+    }
     private val prev = button(TransportIcon(TransportIcon.PREV)) { controller()?.transportControls?.skipToPrevious() }
     private val playIcon = TransportIcon(TransportIcon.PAUSE)
     private val play = button(playIcon) {
@@ -323,7 +328,8 @@ private class RearUi(base: Context, display: Display) {
         card.addView(artist, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = px(62f); rightMargin = px(16f); topMargin = px(34f) })
         card.addView(elapsed, FrameLayout.LayoutParams(-2, -2).apply { leftMargin = px(14f); topMargin = px(64f) })
         card.addView(remaining, FrameLayout.LayoutParams(-2, -2, Gravity.END).apply { rightMargin = px(14f); topMargin = px(64f) })
-        card.addView(bar, FrameLayout.LayoutParams(-1, px(16f)).apply { leftMargin = px(60f); rightMargin = px(60f); topMargin = px(65f) })
+        // 28dp tall to be easy to grab; it draws its 6dp track in the middle, where the 16dp one was.
+        card.addView(bar, FrameLayout.LayoutParams(-1, px(28f)).apply { leftMargin = px(60f); rightMargin = px(60f); topMargin = px(59f) })
         val controls = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -480,11 +486,17 @@ private class RearUi(base: Context, display: Display) {
         val old = shownArt
         val changed = key != shownKey || (old == null) != (bmp == null)
             || (old != null && bmp != null && (old.width != bmp.width || old.height != bmp.height))
-        if (changed && bmp?.isRecycled != true) {
+        // The title, artist and album can come in one at a time: the same picture again is no new song.
+        if (changed && old != null && bmp != null && !old.isRecycled && !bmp.isRecycled
+            && old.width == bmp.width && old.height == bmp.height && old.sameAs(bmp)) shownKey = key
+        else if (changed && bmp?.isRecycled != true) {
+            val same = key == shownKey
             shownKey = key
             shownArt = bmp
             art.setImageBitmap(bmp)
             backdrop.setImageBitmap(bmp)
+            // A new song turns the cover once; its art coming in again later must not turn it twice.
+            if (same) cover?.sameSong()
         }
         val playing = st?.state == PlaybackState.STATE_PLAYING
         playIcon.kind = if (playing) TransportIcon.PAUSE else TransportIcon.PLAY
@@ -494,7 +506,7 @@ private class RearUi(base: Context, display: Display) {
         pos = if (duration > 0) pos.coerceIn(0L, duration) else pos.coerceAtLeast(0L)
         elapsed.text = time(pos)
         remaining.text = if (duration > 0) time(duration) else ""
-        bar.fraction = if (duration > 0) pos.toFloat() / duration else 0f
+        if (!bar.dragging) bar.fraction = if (duration > 0) pos.toFloat() / duration else 0f
     }
 
     private fun time(ms: Long): String {
@@ -529,10 +541,25 @@ private class RearUi(base: Context, display: Display) {
     }
 
     /** The track's progress: a rounded track and how far into it the song is. */
-    private class Progress(c: Context) : View(c) {
+    private class Progress(c: Context, val onSeek: (Float) -> Unit) : View(c) {
         var fraction = 0f
             set(v) { if (field != v) { field = v; invalidate() } }
+        /** Held by a finger: the song's own position does not move it meanwhile. */
+        var dragging = false
+            private set
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (width == 0) return false
+            fraction = (e.x / width).coerceIn(0f, 1f)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { dragging = true; parent?.requestDisallowInterceptTouchEvent(true) }
+                MotionEvent.ACTION_UP -> { dragging = false; onSeek(fraction) }
+                MotionEvent.ACTION_CANCEL -> dragging = false
+            }
+            return true
+        }
+
         override fun onDraw(canvas: Canvas) {
             val h = resources.displayMetrics.density * 6f
             val top = (height - h) / 2f

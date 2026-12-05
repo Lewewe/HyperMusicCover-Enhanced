@@ -211,6 +211,9 @@ internal class FlipCover(
         lyrics?.kick()
     }
 
+    /** The same song's art again, late or sharper: it takes the face without a second turn. */
+    fun sameSong() { thumbnail()?.let { current = it } }
+
     private fun thumbnail(): Bitmap? = (image.drawable as? BitmapDrawable)?.bitmap?.takeIf { !it.isRecycled }
 
     private fun target() = if (playing && !skipWaiting) CardSpring.PLAYING else CardSpring.PAUSED
