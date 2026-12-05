@@ -44,6 +44,8 @@ object MediaCardRuntime {
     private var revision = 0L
     private val states = WeakHashMap<Any, MutableList<CardState>>()
     private val layouts = java.util.Collections.newSetFromMap(WeakHashMap<Any, Boolean>())
+    /** The outer card's progress bars, one per row holder. */
+    private val progress = WeakHashMap<Any, FlipProgress>()
     private var applying = false
     private var hasOverrides = false
     private var sleeping = false
@@ -319,6 +321,17 @@ object MediaCardRuntime {
             }
         state.media = field(row, "mMediaData")
         state.apply()
+        if (row !in progress) {
+            val item = field(row, "mItemView") as? ViewGroup
+            val end = field(row, "mMediaSeamless") as? View
+            val action = field(row, "mAction2") as? ImageView
+            val title = field(row, "mHeaderTitle") as? TextView
+            // Weakly: the map's value must not keep its key alive.
+            val weak = WeakReference(row)
+            if (item != null && end != null && action != null && title != null)
+                runCatching { progress[row] = FlipProgress(item, album, end, action, title, field(row, "mMediaBg") as? View) { field(weak.get(), "mMediaController") as? android.media.session.MediaController } }
+                    .onFailure { Xp.log("Media card: outer seek row failed: $it") }
+        }
         (field(row, "mMediaBg") as? View)?.let {
             runCatching { flipGlass(row, it) }.onFailure { e -> Xp.log("Media card: flip glass failed: $e") }
             TinyTemplate.media(it)
