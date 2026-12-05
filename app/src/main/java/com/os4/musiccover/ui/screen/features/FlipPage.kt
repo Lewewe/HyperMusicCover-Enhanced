@@ -10,7 +10,11 @@ import com.os4.musiccover.RearBacklight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -137,17 +141,25 @@ internal fun FlipPageView(
                             },
                         )
                         // A backlight of its own needs the system scope: ask for it, then a reboot.
-                        if (module.flipRearAuto && !rear.hooked) ArrowPreference(
-                            title = stringResource(if (rear.scoped) R.string.flip_rear_reboot else R.string.flip_rear_scope),
-                            summary = stringResource(if (rear.scoped) R.string.flip_rear_reboot_summary else R.string.flip_rear_scope_summary),
-                            enabled = module.alive,
-                            onClick = {
-                                scope.launch(Dispatchers.IO) {
-                                    if (rear.scoped) runCatching { ProcessBuilder("su", "-c", "svc power reboot").start().waitFor() }
-                                    else LsposedService.requestSystemScope { rear = rearState(context) }
-                                }
-                            },
-                        )
+                        if (module.flipRearAuto && !rear.hooked) Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                            MiuixText(
+                                text = stringResource(if (rear.scoped) R.string.flip_rear_reboot_summary else R.string.flip_rear_scope_summary),
+                                fontSize = 13.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(bottom = 12.dp),
+                            )
+                            TextButton(
+                                text = stringResource(if (rear.scoped) R.string.flip_rear_reboot else R.string.flip_rear_scope),
+                                enabled = module.alive,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    scope.launch(Dispatchers.IO) {
+                                        if (rear.scoped) runCatching { ProcessBuilder("su", "-c", "svc power reboot").start().waitFor() }
+                                        else LsposedService.requestSystemScope { rear = rearState(context) }
+                                    }
+                                },
+                            )
+                        }
                         ValueSlider(
                             title = stringResource(R.string.flip_rear_level),
                             value = module.flipRearLevel,
