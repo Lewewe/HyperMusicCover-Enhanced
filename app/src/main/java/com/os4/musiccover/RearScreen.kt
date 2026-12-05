@@ -12,6 +12,7 @@ import android.graphics.PixelFormat
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -235,7 +236,7 @@ private class RearUi(base: Context, display: Display) {
             // lowest (AOD-like) and back.
             if (dark) wake()
             else if (aod) { aod = false; applyDim(FADE_MS); poke() }
-            else if (!onCard(e)) { aod = true; applyDim(FADE_MS) }
+            else if (!onCard(e)) { aod = true; applyDim(FADE_MS); poke() }
             return true
         }
     })
@@ -302,13 +303,24 @@ private class RearUi(base: Context, display: Display) {
         if (duration > 0) ctl.transportControls.seekTo((duration * f).toLong())
         root.postDelayed({ refresh() }, 300L)
     }
-    private val prev = button(TransportIcon(TransportIcon.PREV)) { controller()?.transportControls?.skipToPrevious() }
+    /**
+     * HyperOS's own transport icons, SystemUI's (this window is in SystemUI): the animated vectors
+     * its media card uses, as HyperImmersive's player has them. Drawn ones if one is missing.
+     */
+    private fun hyperIcon(name: String): Drawable? = runCatching {
+        val id = c.resources.getIdentifier(name, "drawable", "com.android.systemui")
+        if (id == 0) null else c.getDrawable(id)?.mutate()?.apply { setTint(0xFFFFFFFF.toInt()) }
+    }.getOrNull()
+
+    private val prev: ImageView = button(hyperIcon("ic_media_prev") ?: TransportIcon(TransportIcon.PREV)) { controller()?.transportControls?.skipToPrevious() }
     private val playIcon = TransportIcon(TransportIcon.PAUSE)
-    private val play = button(playIcon) {
+    /** Which state the play button shows: a change puts up the other morph and plays it. */
+    private var playShown: Boolean? = null
+    private val play: ImageView = button(playIcon) {
         val c = controller() ?: return@button
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }
-    private val next = button(TransportIcon(TransportIcon.NEXT)) { controller()?.transportControls?.skipToNext() }
+    private val next: ImageView = button(hyperIcon("ic_media_next") ?: TransportIcon(TransportIcon.NEXT)) { controller()?.transportControls?.skipToNext() }
     private val battery = text(18f, 0xFFFFFFFF.toInt(), false)
     private var shownArt: Bitmap? = null
     private var shownKey: String? = null
@@ -332,7 +344,9 @@ private class RearUi(base: Context, display: Display) {
             if (!dark && root.isAttachedToWindow) root.postDelayed(this, TICK_MS)
         }
     }
-    private val timeout = Runnable { sleep() }
+    // Untouched for "AOD after" it drops to AOD; AOD goes dark after "Dark after".
+    private val timeout = Runnable { aod = true; applyDim(FADE_MS); poke() }
+    private val aodEnd = Runnable { sleep() }
 
     init {
         root.setBackgroundColor(0xFF000000.toInt())
@@ -374,6 +388,8 @@ private class RearUi(base: Context, display: Display) {
         card.addView(elapsed, FrameLayout.LayoutParams(-2, -2).apply { leftMargin = px(14f); topMargin = px(64f) })
         card.addView(remaining, FrameLayout.LayoutParams(-2, -2, Gravity.END).apply { rightMargin = px(14f); topMargin = px(64f) })
         // 28dp tall to be easy to grab; it draws its 6dp track in the middle, where the 16dp one was.
+        // Its head's glow and the grown bar spill over it: the card does not clip them.
+        card.clipChildren = false
         card.addView(bar, FrameLayout.LayoutParams(-1, px(28f)).apply { leftMargin = px(60f); rightMargin = px(60f); topMargin = px(59f) })
         val controls = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -412,6 +428,7 @@ private class RearUi(base: Context, display: Display) {
         root.removeCallbacks(uncovered)
         root.removeCallbacks(tick)
         root.removeCallbacks(timeout)
+        root.removeCallbacks(aodEnd)
         runCatching { wm.removeViewImmediate(root) }
     }
 
@@ -446,6 +463,7 @@ private class RearUi(base: Context, display: Display) {
         listenLight(false)
         listenNear(covered)
         root.removeCallbacks(timeout)
+        root.removeCallbacks(aodEnd)
         root.removeCallbacks(uncovered)
         if (covered) root.postDelayed(uncovered, COVER_GRACE_MS)
         content.animate().alpha(0f).setDuration(if (covered) 0L else FADE_MS)
@@ -507,7 +525,9 @@ private class RearUi(base: Context, display: Display) {
 
     private fun poke() {
         root.removeCallbacks(timeout)
-        if (Main.sFlipRearSec > 0f) root.postDelayed(timeout, (Main.sFlipRearSec * 1000f).toLong())
+        root.removeCallbacks(aodEnd)
+        if (aod) { if (Main.sFlipRearDark > 0f) root.postDelayed(aodEnd, (Main.sFlipRearDark * 1000f).toLong()) }
+        else if (Main.sFlipRearSec > 0f) root.postDelayed(timeout, (Main.sFlipRearSec * 1000f).toLong())
     }
 
     private fun setHz(hz: Float) {
@@ -551,7 +571,12 @@ private class RearUi(base: Context, display: Display) {
             if (same) cover?.sameSong()
         }
         val playing = st?.state == PlaybackState.STATE_PLAYING
-        playIcon.kind = if (playing) TransportIcon.PAUSE else TransportIcon.PLAY
+        if (playShown != playing) {
+            playShown = playing
+            val d = hyperIcon(if (playing) "ic_media_pause_animation" else "ic_media_play_animation")
+            if (d != null) { play.setImageDrawable(d); (d as? Animatable)?.start() }
+            else playIcon.kind = if (playing) TransportIcon.PAUSE else TransportIcon.PLAY
+        }
         val duration = md.getLong(MediaMetadata.METADATA_KEY_DURATION)
         var pos = st?.position ?: 0L
         if (playing && st != null) pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
@@ -583,42 +608,105 @@ private class RearUi(base: Context, display: Display) {
         includeFontPadding = false
     }
 
-    private fun button(icon: Drawable, onTap: () -> Unit) = ImageView(c).apply {
+    private fun button(icon: Drawable, onTap: () -> Unit): ImageView = ImageView(c).apply {
         setImageDrawable(icon)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
-        val p = px(13f)
+        val p = px(9f)
         setPadding(p, p, p, p)
         isClickable = true
-        setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onTap(); root.postDelayed({ refresh() }, 300L) }
+        setOnClickListener {
+            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            // Previous/next play their nudge on a tap; play/pause morphs when the state turns.
+            if (this !== play) ((drawable as? Animatable)?.run { stop(); start() })
+            onTap()
+            root.postDelayed({ refresh() }, 300L)
+        }
     }
 
-    /** The track's progress: a rounded track and how far into it the song is. */
+    /**
+     * The track's progress, as HyperOS's media card seek bar (HyperProgressSeekBar) draws it and
+     * HyperImmersive's player copies it: SystemUI's own track shader (raw/music_player_tracker)
+     * with its glowing head (miuix_hyper_progressbar_light_head), a 6dp capsule that grows to
+     * 12dp under a finger. A plain capsule if SystemUI's pieces cannot be had.
+     */
     private class Progress(c: Context, val onSeek: (Float) -> Unit) : View(c) {
         var fraction = 0f
             set(v) { if (field != v) { field = v; invalidate() } }
         /** Held by a finger: the song's own position does not move it meanwhile. */
         var dragging = false
             private set
+        private val dens = resources.displayMetrics.density
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        /** 0..1 how far grown under a finger. */
+        private var grip = 0f
+            set(v) { field = v; invalidate() }
+
+        private val shader: android.graphics.RuntimeShader? = runCatching {
+            val res = c.resources
+            val raw = res.getIdentifier("music_player_tracker", "raw", "com.android.systemui")
+            val img = res.getIdentifier("miuix_hyper_progressbar_light_head", "drawable", "com.android.systemui")
+            val src = res.openRawResource(raw).bufferedReader().use { it.readText() }
+            val head = android.graphics.BitmapFactory.decodeResource(res, img)
+            android.graphics.RuntimeShader(src).apply {
+                setInputShader("uTex", android.graphics.BitmapShader(head, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+                setFloatUniform("uHeadSize", head.width.toFloat(), head.height.toFloat())
+                setFloatUniform("uHeadGlowAlpha", GLOW / BAR_GAIN)
+                setFloatUniform("uTime", 0f)
+                setIntUniform("uIsRtl", 0)
+            }
+        }.getOrNull()
+        /** The shader fills dim on a dark backdrop: lifted as HyperImmersive does (premultiplied white). */
+        private val gain = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(floatArrayOf(
+            BAR_GAIN, 0f, 0f, 0f, 0f, 0f, BAR_GAIN, 0f, 0f, 0f, 0f, 0f, BAR_GAIN, 0f, 0f, 0f, 0f, 0f, BAR_GAIN, 0f)))
+
+        private fun grow(on: Boolean) {
+            android.animation.ValueAnimator.ofFloat(grip, if (on) 1f else 0f).apply {
+                duration = 220
+                interpolator = android.view.animation.PathInterpolator(0.25f, 0.1f, 0.25f, 1f)
+                addUpdateListener { grip = it.animatedValue as Float }
+                start()
+            }
+        }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (width == 0) return false
             fraction = (e.x / width).coerceIn(0f, 1f)
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { dragging = true; parent?.requestDisallowInterceptTouchEvent(true) }
-                MotionEvent.ACTION_UP -> { dragging = false; onSeek(fraction) }
-                MotionEvent.ACTION_CANCEL -> dragging = false
+                MotionEvent.ACTION_DOWN -> { dragging = true; grow(true); parent?.requestDisallowInterceptTouchEvent(true) }
+                MotionEvent.ACTION_UP -> { dragging = false; grow(false); onSeek(fraction) }
+                MotionEvent.ACTION_CANCEL -> { dragging = false; grow(false) }
             }
             return true
         }
 
         override fun onDraw(canvas: Canvas) {
-            val h = resources.displayMetrics.density * 6f
-            val top = (height - h) / 2f
+            val thick = dens * (6f + 6f * grip)
+            val f = fraction.coerceIn(0f, 1f)
+            val w = width.toFloat()
+            val cy = height / 2f
+            val rs = shader
+            if (rs != null) {
+                // The widget is 38dp tall around a 6dp track; the head's glow fills that height.
+                val ch = thick * 38f / 6f
+                rs.setFloatUniform("uResolution", w, ch)
+                rs.setFloatUniform("uTrackCanvasSize", w, ch)
+                rs.setFloatUniform("uTrackPosition", 0f, ch / 2f)
+                rs.setFloatUniform("uTrackSize", w, thick)
+                rs.setFloatUniform("uTrackProgress", f)
+                paint.shader = rs
+                paint.colorFilter = gain
+                canvas.save()
+                canvas.translate(0f, cy - ch / 2f)
+                canvas.drawRect(0f, 0f, w, ch, paint)
+                canvas.restore()
+                return
+            }
+            paint.shader = null
+            paint.colorFilter = null
             paint.color = 0x4DFFFFFF
-            canvas.drawRoundRect(0f, top, width.toFloat(), top + h, h / 2f, h / 2f, paint)
+            canvas.drawRoundRect(0f, cy - thick / 2f, w, cy + thick / 2f, thick / 2f, thick / 2f, paint)
             paint.color = 0xFFFFFFFF.toInt()
-            canvas.drawRoundRect(0f, top, maxOf(h, width * fraction.coerceIn(0f, 1f)), top + h, h / 2f, h / 2f, paint)
+            canvas.drawRoundRect(0f, cy - thick / 2f, maxOf(thick, w * f), cy + thick / 2f, thick / 2f, thick / 2f, paint)
         }
     }
 
@@ -654,6 +742,9 @@ private class RearUi(base: Context, display: Display) {
          * shortcut: measured on ruyi, read it from the display's config if bixi differs.
          */
         const val PANEL_MAX = 0.5f
+        /** HyperImmersive's: how much brighter than SystemUI's shader the bar is drawn, and the head's glow after that. */
+        const val BAR_GAIN = 1.45f
+        const val GLOW = 0.5f
 
         /** The backlight wanted for the light at the back: 1% in the dark, full from 10000 lux. */
         fun backlightFor(lux: Float): Float =

@@ -446,6 +446,7 @@ public class Main extends XposedModule {
     /** Seconds of no touch before it goes dark. */
     static final float FLIP_REAR_SEC = 15f, FLIP_REAR_MIN = 5f, FLIP_REAR_MAX = 3600f;
     static volatile float sFlipRearSec = FLIP_REAR_SEC;
+    static volatile float sFlipRearDark = 120f;
     /** Its brightness, in percent of the inner screen's (the panel follows that one's backlight). */
     static volatile float sFlipRearLevel = 100f;
     /** Its brightness by the light at the back (BackDAC); off, the slider alone. */
@@ -2161,6 +2162,7 @@ public class Main extends XposedModule {
                     + "\nfliplyricsp=" + sFlipLyricSp
                     + "\nfliprear=" + (sFlipRear ? 1 : 0)
                     + "\nfliprearsec=" + sFlipRearSec
+                    + "\nflipreardark=" + sFlipRearDark
                     + "\nfliprearlevel=" + sFlipRearLevel
                     + "\nflipreara=" + (sFlipRearAuto ? 1 : 0)
                     + "\ncolon=" + (HyperTweaks.sForceColon ? 1 : 0)
@@ -2309,6 +2311,7 @@ public class Main extends XposedModule {
                         else if ("fliplyricsp".equals(k)) sFlipLyricSp = flipLyricSp(Float.parseFloat(v));
                         else if ("fliprear".equals(k)) sFlipRear = "1".equals(v);
                         else if ("fliprearsec".equals(k)) sFlipRearSec = flipRearSec(Float.parseFloat(v));
+                        else if ("flipreardark".equals(k)) sFlipRearDark = flipRearSec(Float.parseFloat(v));
                         else if ("fliprearlevel".equals(k)) sFlipRearLevel = flipRearLevel(Float.parseFloat(v));
                         else if ("flipreara".equals(k)) sFlipRearAuto = "1".equals(v);
                         // clockoff, glass and spring are not read: the clock's offset, the glass
@@ -3261,6 +3264,9 @@ public class Main extends XposedModule {
                     } else if ("fliprearsec".equals(op)) {
                         sFlipRearSec = flipRearSec(i.getFloatExtra("sec", FLIP_REAR_SEC));
                         saveState();
+                    } else if ("flipreardark".equals(op)) {
+                        sFlipRearDark = flipRearSec(i.getFloatExtra("sec", 120f));
+                        saveState();
                     } else if ("fliprearlevel".equals(op)) {
                         sFlipRearLevel = flipRearLevel(i.getFloatExtra("level", 100f));
                         saveState();
@@ -3400,6 +3406,7 @@ public class Main extends XposedModule {
                         out.putFloat("fliplyricsp", sFlipLyricSp);
                         out.putBoolean("fliprear", sFlipRear);
                         out.putFloat("fliprearsec", sFlipRearSec);
+                        out.putFloat("flipreardark", sFlipRearDark);
                         out.putFloat("fliprearlevel", sFlipRearLevel);
                         out.putBoolean("flipreara", sFlipRearAuto);
                         out.putFloat("fliprearnow", RearScreen.INSTANCE.getPercent());

@@ -141,6 +141,7 @@ object ModuleBridge {
         /** The outer screen kept on at the back while open, and its seconds before going dark. */
         val flipRear: Boolean = false,
         val flipRearSec: Float = 15f,
+        val flipRearDark: Float = 120f,
         val flipRearLevel: Float = 100f,
         val flipRearAuto: Boolean = true,
         /** The rear screen's brightness right now, in percent; below 0 while it is off. */
@@ -557,6 +558,9 @@ object ModuleBridge {
 
     fun setFlipRearSeconds(context: Context, sec: Float) =
         send(context, "fliprearsec") { putExtra("sec", sec) }
+
+    fun setFlipRearDark(context: Context, sec: Float) =
+        send(context, "flipreardark") { putExtra("sec", sec) }
 
     fun setFlipRearLevel(context: Context, level: Float) =
         send(context, "fliprearlevel") { putExtra("level", level) }
@@ -990,6 +994,7 @@ object ModuleBridge {
             flipLyricSp = b.getFloat("fliplyricsp", 20f),
             flipRear = b.getBoolean("fliprear", false),
             flipRearSec = b.getFloat("fliprearsec", 15f),
+            flipRearDark = b.getFloat("flipreardark", 120f),
             flipRearLevel = b.getFloat("fliprearlevel", 100f),
             flipRearAuto = b.getBoolean("flipreara", true),
             flipRearNow = b.getFloat("fliprearnow", -1f),

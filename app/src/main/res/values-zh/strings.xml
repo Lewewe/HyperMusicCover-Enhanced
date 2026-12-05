@@ -606,7 +606,7 @@
     <string name="flip_face_left_summary">图标与日期左边缘对齐，而不是居中；播放音乐时居中显示在时钟下方</string>
     <string name="flip_lyric_size">歌词字号</string>
     <string name="flip_rear">展开时保持外屏常亮</string>
-    <string name="flip_rear_summary">播放音乐时，使用内屏期间外屏在背面保持常亮并调暗，显示时钟、播放器和歌词；没有播放时外屏关闭。一段时间后自动变黑，双击即可唤醒。外屏不能解锁手机。</string>
+    <string name="flip_rear_summary">播放音乐时，使用内屏期间外屏在背面保持常亮并调暗，显示时钟、播放器和歌词；没有播放时外屏关闭。一段时间后进入 AOD 低亮度，再过一段时间熄屏，双击即可唤醒。外屏不能解锁手机。</string>
     <string name="flip_rear_auto">自动亮度</string>
     <string name="flip_rear_auto_summary">跟随手机背面的光线（BackDAC），而不是内屏的亮度。</string>
     <string name="flip_rear_scope">允许系统权限</string>
@@ -615,8 +615,10 @@
     <string name="flip_rear_reboot_summary">系统框架已在作用域中，重启后生效。</string>
     <string name="flip_rear_level">外屏亮度</string>
     <string name="flip_rear_level_summary">开启自动亮度时，亮度会自动调节，滑块显示当前位置；关闭时，由滑块设定亮度。</string>
-    <string name="flip_rear_timeout">变黑前等待</string>
-    <string name="flip_rear_timeout_summary">无操作达到此时长后，外屏会变黑（5 秒至 60 分钟，0 表示从不）</string>
+    <string name="flip_rear_timeout">进入 AOD 前等待</string>
+    <string name="flip_rear_timeout_summary">无操作达到此时长后，外屏进入 AOD 低亮度（5 秒至 60 分钟，0 表示从不）</string>
+    <string name="flip_rear_dark">熄屏前等待</string>
+    <string name="flip_rear_dark_summary">AOD 低亮度保持此时长后，外屏熄屏（5 秒至 60 分钟，0 表示从不）</string>
     <string name="flip_unsupported">仅支持小米 MIX Flip 和 MIX Flip 2</string>
     <string name="setup_back">返回</string>
     <string name="setup_next">下一步</string>

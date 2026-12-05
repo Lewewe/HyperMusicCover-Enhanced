@@ -97,6 +97,8 @@ internal class FlipCover(
     private val notes = LyricsSheetDrawable()
     private val notesBox = RectF()
     private var notesShown = false
+    /** Pinned, the Notes button put it in to show the lyrics: it stays in until the thumbnail is tapped. */
+    private var toLyrics = false
     private val lyricTick = object : Runnable {
         override fun run() {
             val v = lyrics ?: return
@@ -154,7 +156,7 @@ internal class FlipCover(
 
     /** The lyric page up while the card is the list's one row and its lines are in. */
     private fun syncLyrics() {
-        if (pinned || lyrics != null || !item.isAttachedToWindow || !LockLyrics.outerWanted()
+        if (lyrics != null || !item.isAttachedToWindow || !LockLyrics.outerWanted()
             || (item.parent as? ViewGroup)?.childCount != 1) return
         val host = item.parent?.parent as? ViewGroup ?: return
         val v = LyricView(context)
@@ -199,10 +201,11 @@ internal class FlipCover(
     }
 
     private fun toggle() {
-        if (pinned && open && (item.parent as? ViewGroup)?.childCount == 1) return
+        if (pinned && open && !toLyrics && (item.parent as? ViewGroup)?.childCount == 1) return
         // Opened only while the card is the list's one row (music on): with notifications it stays.
         if (!open && ((item.parent as? ViewGroup)?.childCount != 1 || host() == null)) return
         open = !open
+        if (open) toLyrics = false
         closing = !open
         revealAt = 0L
         if (open) { current = thumbnail() ?: return run { open = false }; spring.snap(target()) }
@@ -234,7 +237,7 @@ internal class FlipCover(
         if (now != playing) { playing = now; if (motion.value > 0f) kick() }
         syncLyrics()
         // Pinned, it flies out as soon as there is art to fly.
-        if (pinned && !open && !closing && thumbnail() != null) item.post(::toggle)
+        if (pinned && !open && !closing && !toLyrics && thumbnail() != null) item.post(::toggle)
         val bmp = thumbnail() ?: return
         if (bmp === current) return
         skipWaiting = false
@@ -300,7 +303,7 @@ internal class FlipCover(
         val p = motion.value.coerceIn(0f, 1f)
         art.alpha = thumbAlpha()
         badge?.alpha = 1f - p
-        if (open) notesShown = !pinned && LockLyrics.outerWanted()
+        if (open) notesShown = LockLyrics.outerWanted()
         // The title takes the thumbnail's place, after the button's room when there is one.
         val room = if (notesShown) (NOTES_DP + NOTES_GAP_DP) * dens else 0f
         val shift = (art.left + room - (texts.firstOrNull()?.left ?: art.left)) * p
@@ -338,7 +341,7 @@ internal class FlipCover(
         val onNotes = notesShown && notesBox.contains(e.x, e.y)
         if (!onNotes && !square.contains(e.x, e.y)) return false
         if (e.actionMasked == MotionEvent.ACTION_UP) {
-            if (onNotes) { lyricsHidden = false; performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY) }
+            if (onNotes) { lyricsHidden = false; toLyrics = true; performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY) }
             toggle()
         }
         return true
