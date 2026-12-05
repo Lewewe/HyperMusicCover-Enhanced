@@ -446,6 +446,8 @@ public class Main extends XposedModule {
     /** Seconds of no touch before it goes dark. */
     static final float FLIP_REAR_SEC = 15f, FLIP_REAR_MIN = 5f, FLIP_REAR_MAX = 3600f;
     static volatile float sFlipRearSec = FLIP_REAR_SEC;
+    /** Its brightness, in percent of the inner screen's (the panel follows that one's backlight). */
+    static volatile float sFlipRearLevel = 100f;
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
 
@@ -2149,6 +2151,7 @@ public class Main extends XposedModule {
                     + "\nfliplyricsp=" + sFlipLyricSp
                     + "\nfliprear=" + (sFlipRear ? 1 : 0)
                     + "\nfliprearsec=" + sFlipRearSec
+                    + "\nfliprearlevel=" + sFlipRearLevel
                     + "\ncolon=" + (HyperTweaks.sForceColon ? 1 : 0)
                     + "\nseekglow=" + (HyperTweaks.sBarGlow ? 1 : 0)
                     + "\nlyrickeep=" + (LockLyrics.sKeepOn ? 1 : 0)
@@ -2295,6 +2298,7 @@ public class Main extends XposedModule {
                         else if ("fliplyricsp".equals(k)) sFlipLyricSp = flipLyricSp(Float.parseFloat(v));
                         else if ("fliprear".equals(k)) sFlipRear = "1".equals(v);
                         else if ("fliprearsec".equals(k)) sFlipRearSec = flipRearSec(Float.parseFloat(v));
+                        else if ("fliprearlevel".equals(k)) sFlipRearLevel = flipRearLevel(Float.parseFloat(v));
                         // clockoff, glass and spring are not read: the clock's offset, the glass
                         // clock's end and the transition's spring are all fixed. Each is still
                         // reachable from its own op, for the session.
@@ -3243,6 +3247,10 @@ public class Main extends XposedModule {
                     } else if ("fliprearsec".equals(op)) {
                         sFlipRearSec = flipRearSec(i.getFloatExtra("sec", FLIP_REAR_SEC));
                         saveState();
+                    } else if ("fliprearlevel".equals(op)) {
+                        sFlipRearLevel = flipRearLevel(i.getFloatExtra("level", 100f));
+                        saveState();
+                        RearScreen.INSTANCE.levelChanged();
                     } else if ("rear".equals(op)) {
                         if (i.hasExtra("dark")) RearScreen.INSTANCE.poke(i.getBooleanExtra("dark", false));
                         setResultData(RearScreen.INSTANCE.describe());
@@ -3378,6 +3386,7 @@ public class Main extends XposedModule {
                         out.putFloat("fliplyricsp", sFlipLyricSp);
                         out.putBoolean("fliprear", sFlipRear);
                         out.putFloat("fliprearsec", sFlipRearSec);
+                        out.putFloat("fliprearlevel", sFlipRearLevel);
                         out.putFloat("glass", sGlassEnd);
                         out.putFloat("spring", sClockResponse);
                         out.putBoolean("card", sCardShowing);
@@ -11447,6 +11456,10 @@ public class Main extends XposedModule {
     private static boolean moved(float x, float y, float fromX, float fromY) {
         float dx = x - fromX, dy = y - fromY;
         return dx * dx + dy * dy > sTwoSlop * sTwoSlop;
+    }
+
+    private static float flipRearLevel(float l) {
+        return Float.isNaN(l) ? 100f : Math.max(10f, Math.min(l, 100f));
     }
 
     private static float flipRearSec(float s) {

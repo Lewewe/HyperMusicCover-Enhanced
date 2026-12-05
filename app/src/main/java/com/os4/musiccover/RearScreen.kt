@@ -181,6 +181,8 @@ internal object RearScreen {
 
     fun describe() = "state=$state requested=$requested refused=$refused on=${Main.sFlipRear} ui=${ui?.describe()}"
 
+    fun levelChanged() { main.post { ui?.levelChanged() } }
+
     /** Test hook (op rear): wake it, or put it dark now. */
     fun poke(dark: Boolean) { ui?.let { if (dark) it.sleep() else it.wake() } }
 }
@@ -235,8 +237,12 @@ private class RearUi(base: Context, display: Display) {
         return e.x >= at[0] && e.x < at[0] + card.width && e.y >= at[1] && e.y < at[1] + card.height
     }
 
+    fun levelChanged() { if (!dark) applyDim(0L) }
+
     private fun applyDim(ms: Long) {
-        dim.animate().alpha(if (aod) AOD_DIM else dimFor(lux)).setDuration(ms).start()
+        // The slider scales what the light sensor leaves of it: 100% is the sensor's alone.
+        val lit = 1f - (1f - dimFor(lux)) * Main.sFlipRearLevel / 100f
+        dim.animate().alpha(if (aod) maxOf(AOD_DIM, lit) else lit).setDuration(ms).start()
     }
     private val content = FrameLayout(c)
     private val dim = View(c)
@@ -278,8 +284,7 @@ private class RearUi(base: Context, display: Display) {
         title = "HMCE rear screen"
         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         setFitInsetsTypes(0)
-        preferredRefreshRate = LIT_HZ
-    }
+        preferredRefreshRate = LIT_HZ    }
 
     private val tick = object : Runnable {
         override fun run() {

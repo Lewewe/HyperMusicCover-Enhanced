@@ -600,6 +600,7 @@
     <string name="flip_lyric_size">Lyrics text size</string>
     <string name="flip_rear">Keep the outer screen on while open</string>
     <string name="flip_rear_summary">While music plays, the outer screen stays on at the back, dimmed, with the clock, the player and lyrics while you use the inner screen. With nothing playing it turns off. It goes dark after a while; double-tap it to wake it. You can\'t unlock the phone from it.</string>
+    <string name="flip_rear_level">Outer screen brightness</string>
     <string name="flip_rear_timeout">Go dark after</string>
     <string name="flip_rear_timeout_summary">With no touch for this long, the outer screen goes dark (5 sec to 60 min, 0 is never)</string>
     <string name="flip_unsupported">Only on Xiaomi MIX Flip and MIX Flip 2</string>

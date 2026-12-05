@@ -141,6 +141,7 @@ object ModuleBridge {
         /** The outer screen kept on at the back while open, and its seconds before going dark. */
         val flipRear: Boolean = false,
         val flipRearSec: Float = 15f,
+        val flipRearLevel: Float = 100f,
         val forceColon: Boolean = false,
         /** The depth effect's limits lifted (Extras). On by default. See HyperTweaks.depthOpen. */
         val depthOpen: Boolean = true,
@@ -553,6 +554,9 @@ object ModuleBridge {
 
     fun setFlipRearSeconds(context: Context, sec: Float) =
         send(context, "fliprearsec") { putExtra("sec", sec) }
+
+    fun setFlipRearLevel(context: Context, level: Float) =
+        send(context, "fliprearlevel") { putExtra("level", level) }
 
     fun setClockBesideDate(context: Context, on: Boolean) =
         send(context, "clockbesidedate") { putExtra("on", on) }
@@ -983,6 +987,7 @@ object ModuleBridge {
             flipLyricSp = b.getFloat("fliplyricsp", 20f),
             flipRear = b.getBoolean("fliprear", false),
             flipRearSec = b.getFloat("fliprearsec", 15f),
+            flipRearLevel = b.getFloat("fliprearlevel", 100f),
             forceColon = b.getBoolean("colon", false),
             depthOpen = b.getBoolean("depthopen", true),
             mediaBarGlow = b.getBoolean("seekglow", true),

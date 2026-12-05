@@ -98,6 +98,19 @@ internal fun FlipPageView(
                         },
                     )
                     if (module.flipRear) {
+                        ValueSlider(
+                            title = stringResource(R.string.flip_rear_level),
+                            value = module.flipRearLevel,
+                            valueRange = 10f..100f,
+                            enabled = module.alive,
+                            detent = 100f,
+                            unit = "%",
+                            steps = 89,
+                            onValueChange = {
+                                module = module.copy(flipRearLevel = it)
+                                ModuleBridge.setFlipRearLevel(context, it)
+                            },
+                        )
                         StandbyTimeRow(
                             title = stringResource(R.string.flip_rear_timeout),
                             summary = stringResource(R.string.flip_rear_timeout_summary),
