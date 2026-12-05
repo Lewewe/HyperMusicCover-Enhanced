@@ -322,17 +322,16 @@ internal class FlipCover(
     private fun syncNotes() {
         if (!open) return
         val want = LockLyrics.outerWanted()
-        if (want == notesShown && notesAnim != null) return
+        // Set before the start: start() runs the first update, whose apply() comes back here.
+        if (want == notesShown) return
         notesShown = want
-        val to = if (want) 1f else 0f
-        if (notesLevel == to) return
         notesAnim?.cancel()
-        notesAnim = ValueAnimator.ofFloat(notesLevel, to).apply {
+        notesAnim = ValueAnimator.ofFloat(notesLevel, if (want) 1f else 0f).apply {
             duration = if (want) 260L else 200L
             interpolator = DecelerateInterpolator()
             addUpdateListener { notesLevel = it.animatedValue as Float; apply(); invalidate() }
-            start()
         }
+        notesAnim?.start()
     }
 
     /** Spring constants of FlipAnimation, as CoverCardLayer's turn. */
