@@ -337,6 +337,11 @@ object MediaCardRuntime {
             // The OEM raises the thumbnail (elevation 30) and it cast a shadow on the card: it keeps the
             // elevation, not the shadow.
             art?.apply { outlineAmbientShadowColor = 0; outlineSpotShadowColor = 0 }
+            // A swipe raises the whole card the same way (ItemTouchHelper's drag elevation), and its
+            // shadow showed dark through the glass.
+            listOfNotNull(item, field(row, "itemView") as? View).forEach {
+                it.outlineAmbientShadowColor = 0; it.outlineSpotShadowColor = 0
+            }
             val bg = field(row, "mMediaBg") as? View
             if (item != null && bg != null && art != null && row !in covers)
                 runCatching { covers[row] = FlipCover(item, art, album, field(row, "mAppIcon") as? View,
