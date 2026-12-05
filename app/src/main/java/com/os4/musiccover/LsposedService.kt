@@ -73,6 +73,23 @@ object LsposedService {
     fun runningTargets(): List<HookedTarget>? =
         bound.value?.let { runCatching { it.runningTargets }.getOrNull() }
 
+    /** The system framework's scope name, for RearBacklight. */
+    const val SYSTEM = "system"
+
+    /** Whether the system framework is in the module's scope; null without the service. Binder call. */
+    fun systemScoped(): Boolean? = bound.value?.let { s -> runCatching { SYSTEM in s.scope }.getOrNull() }
+
+    /** Asks LSPosed for the system scope; [done] gets whether it was approved, on a binder thread. */
+    fun requestSystemScope(done: (Boolean) -> Unit) {
+        val s = bound.value ?: return done(false)
+        runCatching {
+            s.requestScope(listOf(SYSTEM), object : XposedService.OnScopeEventListener {
+                override fun onScopeRequestApproved(scope: List<String>) = done(true)
+                override fun onScopeRequestFailed(message: String) = done(false)
+            })
+        }.onFailure { done(false) }
+    }
+
     /** How many of those still run a build older than the one installed; 0 without the service. */
     fun staleCount(): Int = runningTargets()?.count { it.state == HookedTarget.State.STALE } ?: 0
 }

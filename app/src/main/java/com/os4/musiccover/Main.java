@@ -448,6 +448,8 @@ public class Main extends XposedModule {
     static volatile float sFlipRearSec = FLIP_REAR_SEC;
     /** Its brightness, in percent of the inner screen's (the panel follows that one's backlight). */
     static volatile float sFlipRearLevel = 100f;
+    /** Its brightness by the light at the back (BackDAC); off, the slider alone. */
+    static volatile boolean sFlipRearAuto = true;
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
 
@@ -1015,6 +1017,14 @@ public class Main extends XposedModule {
     @Override
     public void onModuleLoaded(ModuleLoadedParam param) {
         Xp.attach(this);
+    }
+
+    /** Only with the system scope, which the MIX Flip page asks for: the rear screen's backlight. */
+    @Override
+    public void onSystemServerStarting(SystemServerStartingParam param) {
+        Xp.attach(this);
+        String d = android.os.Build.DEVICE;
+        if ("ruyi".equals(d) || "bixi".equals(d)) RearBacklight.INSTANCE.install(param.getClassLoader());
     }
 
     /**
@@ -2152,6 +2162,7 @@ public class Main extends XposedModule {
                     + "\nfliprear=" + (sFlipRear ? 1 : 0)
                     + "\nfliprearsec=" + sFlipRearSec
                     + "\nfliprearlevel=" + sFlipRearLevel
+                    + "\nflipreara=" + (sFlipRearAuto ? 1 : 0)
                     + "\ncolon=" + (HyperTweaks.sForceColon ? 1 : 0)
                     + "\nseekglow=" + (HyperTweaks.sBarGlow ? 1 : 0)
                     + "\nlyrickeep=" + (LockLyrics.sKeepOn ? 1 : 0)
@@ -2299,6 +2310,7 @@ public class Main extends XposedModule {
                         else if ("fliprear".equals(k)) sFlipRear = "1".equals(v);
                         else if ("fliprearsec".equals(k)) sFlipRearSec = flipRearSec(Float.parseFloat(v));
                         else if ("fliprearlevel".equals(k)) sFlipRearLevel = flipRearLevel(Float.parseFloat(v));
+                        else if ("flipreara".equals(k)) sFlipRearAuto = "1".equals(v);
                         // clockoff, glass and spring are not read: the clock's offset, the glass
                         // clock's end and the transition's spring are all fixed. Each is still
                         // reachable from its own op, for the session.
@@ -3240,7 +3252,9 @@ public class Main extends XposedModule {
                         else if ("faceleft".equals(what)) sFlipFaceLeft = on;
                         else if ("hingeart".equals(what)) sFlipHingeArt = on;
                         else if ("rear".equals(what)) sFlipRear = on;
+                        else if ("rearauto".equals(what)) sFlipRearAuto = on;
                         saveState();
+                        RearScreen.INSTANCE.levelChanged();
                         RearScreen.INSTANCE.sync();
                         TinyTemplate.sync();
                         CoverCardLayer.refresh();
@@ -3387,6 +3401,7 @@ public class Main extends XposedModule {
                         out.putBoolean("fliprear", sFlipRear);
                         out.putFloat("fliprearsec", sFlipRearSec);
                         out.putFloat("fliprearlevel", sFlipRearLevel);
+                        out.putBoolean("flipreara", sFlipRearAuto);
                         out.putFloat("glass", sGlassEnd);
                         out.putFloat("spring", sClockResponse);
                         out.putBoolean("card", sCardShowing);

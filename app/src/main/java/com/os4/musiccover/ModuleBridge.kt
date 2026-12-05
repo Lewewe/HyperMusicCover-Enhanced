@@ -142,6 +142,7 @@ object ModuleBridge {
         val flipRear: Boolean = false,
         val flipRearSec: Float = 15f,
         val flipRearLevel: Float = 100f,
+        val flipRearAuto: Boolean = true,
         val forceColon: Boolean = false,
         /** The depth effect's limits lifted (Extras). On by default. See HyperTweaks.depthOpen. */
         val depthOpen: Boolean = true,
@@ -988,6 +989,7 @@ object ModuleBridge {
             flipRear = b.getBoolean("fliprear", false),
             flipRearSec = b.getFloat("fliprearsec", 15f),
             flipRearLevel = b.getFloat("fliprearlevel", 100f),
+            flipRearAuto = b.getBoolean("flipreara", true),
             forceColon = b.getBoolean("colon", false),
             depthOpen = b.getBoolean("depthopen", true),
             mediaBarGlow = b.getBoolean("seekglow", true),

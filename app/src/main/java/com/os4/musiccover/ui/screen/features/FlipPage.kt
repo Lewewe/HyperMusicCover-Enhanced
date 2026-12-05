@@ -1,6 +1,16 @@
 package com.os4.musiccover.ui.screen.features
 
+import android.content.Context
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.os4.musiccover.LsposedService
+import com.os4.musiccover.RearBacklight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +31,18 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
+/** Where the rear screen's own backlight stands: the system scope granted, and its hook running. */
+private data class RearHook(val scoped: Boolean = false, val hooked: Boolean = false)
+
+/** Binder and settings reads: off the main thread. */
+private fun rearState(context: Context): RearHook {
+    val cr = context.contentResolver
+    val hooked = runCatching {
+        Settings.Global.getInt(cr, RearBacklight.HOOKED_KEY, -1) == Settings.Global.getInt(cr, Settings.Global.BOOT_COUNT, 0)
+    }.getOrDefault(false)
+    return RearHook(scoped = hooked || LsposedService.systemScoped() == true, hooked = hooked)
+}
+
 /** The MIX Flip's outer screen: what its lock screen clock row does. */
 @Composable
 internal fun FlipPageView(
@@ -30,7 +52,13 @@ internal fun FlipPageView(
 ) {
     val context = LocalContext.current
     var module by remember { mutableStateOf(ModuleBridge.State()) }
-    LaunchedEffect(refreshKey) { module = ModuleBridge.queryAlive(context) }
+    var rear by remember { mutableStateOf(RearHook()) }
+    val scope = rememberCoroutineScope()
+    val service by LsposedService.service.collectAsState()
+    LaunchedEffect(refreshKey, service) {
+        module = ModuleBridge.queryAlive(context)
+        rear = withContext(Dispatchers.IO) { rearState(context) }
+    }
     PageScaffold(
         title = stringResource(R.string.flip_title),
         isBlurEnabled = isBlurEnabled,
@@ -98,6 +126,28 @@ internal fun FlipPageView(
                         },
                     )
                     if (module.flipRear) {
+                        SwitchPreference(
+                            title = stringResource(R.string.flip_rear_auto),
+                            summary = stringResource(R.string.flip_rear_auto_summary),
+                            checked = module.flipRearAuto,
+                            enabled = module.alive,
+                            onCheckedChange = {
+                                module = module.copy(flipRearAuto = it)
+                                ModuleBridge.setFlip(context, "rearauto", it)
+                            },
+                        )
+                        // A backlight of its own needs the system scope: ask for it, then a reboot.
+                        if (module.flipRearAuto && !rear.hooked) ArrowPreference(
+                            title = stringResource(if (rear.scoped) R.string.flip_rear_reboot else R.string.flip_rear_scope),
+                            summary = stringResource(if (rear.scoped) R.string.flip_rear_reboot_summary else R.string.flip_rear_scope_summary),
+                            enabled = module.alive,
+                            onClick = {
+                                scope.launch(Dispatchers.IO) {
+                                    if (rear.scoped) runCatching { ProcessBuilder("su", "-c", "svc power reboot").start().waitFor() }
+                                    else LsposedService.requestSystemScope { rear = rearState(context) }
+                                }
+                            },
+                        )
                         ValueSlider(
                             title = stringResource(R.string.flip_rear_level),
                             value = module.flipRearLevel,

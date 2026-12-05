@@ -607,6 +607,12 @@
     <string name="flip_lyric_size">歌词字号</string>
     <string name="flip_rear">展开时保持外屏常亮</string>
     <string name="flip_rear_summary">播放音乐时，使用内屏期间外屏在背面保持常亮并调暗，显示时钟、播放器和歌词；没有播放时外屏关闭。一段时间后自动变黑，双击即可唤醒。外屏不能解锁手机。</string>
+    <string name="flip_rear_auto">自动亮度</string>
+    <string name="flip_rear_auto_summary">跟随手机背面的光线（BackDAC），而不是内屏的亮度。</string>
+    <string name="flip_rear_scope">允许系统权限</string>
+    <string name="flip_rear_scope_summary">外屏的亮度与内屏绑定。将系统框架加入模块作用域后，外屏就有自己的亮度，也能比内屏更亮。没有它，外屏只能比内屏更暗。</string>
+    <string name="flip_rear_reboot">重启手机</string>
+    <string name="flip_rear_reboot_summary">系统框架已在作用域中，重启后生效。</string>
     <string name="flip_rear_level">外屏亮度</string>
     <string name="flip_rear_timeout">变黑前等待</string>
     <string name="flip_rear_timeout_summary">无操作达到此时长后，外屏会变黑（5 秒至 60 分钟，0 表示从不）</string>

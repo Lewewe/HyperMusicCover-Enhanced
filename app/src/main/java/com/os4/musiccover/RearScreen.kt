@@ -1,6 +1,7 @@
 package com.os4.musiccover
 
 import android.content.Context
+import android.provider.Settings
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
@@ -81,6 +82,8 @@ internal object RearScreen {
     fun start(c: Context) {
         if (ctx != null || android.os.Build.DEVICE != "ruyi" && android.os.Build.DEVICE != "bixi") return
         ctx = c
+        // A value left by a SystemUI that died with the rear screen up: the inner screen's again.
+        backlight(c, -1f)
         main.post {
             runCatching {
                 val m = c.getSystemService(Class.forName(DSM)) ?: return@runCatching
@@ -183,6 +186,23 @@ internal object RearScreen {
 
     fun levelChanged() { main.post { ui?.levelChanged() } }
 
+    /** RearBacklight is in this boot's system_server (it marks the boot it runs in). */
+    fun hooked(c: Context): Boolean = runCatching {
+        val cr = c.contentResolver
+        Settings.Global.getInt(cr, RearBacklight.HOOKED_KEY, -1) == Settings.Global.getInt(cr, Settings.Global.BOOT_COUNT, 0)
+    }.getOrDefault(false)
+
+    private var sentBacklight = Float.NaN
+
+    /** The rear backlight for RearBacklight to hand over, 0..1; below 0 gives it back to the inner screen's. */
+    fun backlight(c: Context, v: Float) {
+        val value = if (v < 0f) -1f else v
+        if (value == sentBacklight || (value >= 0f && sentBacklight >= 0f && kotlin.math.abs(value - sentBacklight) < 0.005f)) return
+        sentBacklight = value
+        runCatching { Settings.System.putFloat(c.contentResolver, RearBacklight.KEY, value) }
+            .onFailure { Xp.w(TAG + "backlight: $it") }
+    }
+
     /** Test hook (op rear): wake it, or put it dark now. */
     fun poke(dark: Boolean) { ui?.let { if (dark) it.sleep() else it.wake() } }
 }
@@ -240,9 +260,21 @@ private class RearUi(base: Context, display: Display) {
     fun levelChanged() { if (!dark) applyDim(0L) }
 
     private fun applyDim(ms: Long) {
-        // The slider scales what the light sensor leaves of it: 100% is the sensor's alone.
-        val lit = 1f - (1f - dimFor(lux)) * Main.sFlipRearLevel / 100f
+        val level = Main.sFlipRearLevel / 100f
+        if (RearScreen.hooked(c)) {
+            // A backlight of its own (RearBacklight): no black over it, the panel itself dims.
+            RearScreen.backlight(c, if (aod) 0f else (if (Main.sFlipRearAuto) backlightFor(lux) else 1f) * level)
+            dim.animate().alpha(0f).setDuration(ms).start()
+            return
+        }
+        // Without it, black over the inner screen's light: the slider scales what the sensor leaves.
+        val lit = 1f - (if (Main.sFlipRearAuto) 1f - dimFor(lux) else 1f) * level
         dim.animate().alpha(if (aod) maxOf(AOD_DIM, lit) else lit).setDuration(ms).start()
+    }
+
+    /** The hook marking its boot (the first hand-over after the rear screen comes up): switch over. */
+    private val hookWatch = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(self: Boolean) { if (!dark) applyDim(0L) }
     }
     private val content = FrameLayout(c)
     private val dim = View(c)
@@ -355,11 +387,17 @@ private class RearUi(base: Context, display: Display) {
 
     fun attach() {
         wm.addView(root, params)
+        runCatching {
+            c.contentResolver.registerContentObserver(
+                android.provider.Settings.Global.getUriFor(RearBacklight.HOOKED_KEY), false, hookWatch)
+        }
         cover = runCatching { FlipCover(card, art, art, null, listOf(title, artist), cardBg, pinned = true) { controller() } }.getOrNull()
         wake()
     }
 
     fun detach() {
+        runCatching { c.contentResolver.unregisterContentObserver(hookWatch) }
+        RearScreen.backlight(c, -1f)
         listenLight(false)
         listenNear(false)
         root.removeCallbacks(uncovered)
@@ -442,7 +480,7 @@ private class RearUi(base: Context, display: Display) {
     private var listening = false
     private val light = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
-            val l = e.values.firstOrNull() ?: return
+            val l = e.values.getOrNull(BACK_LUX_INDEX) ?: return
             if (lux != LUX_UNKNOWN && kotlin.math.abs(l - lux) < maxOf(1f, lux * 0.1f)) return
             lux = l
             if (!aod) applyDim(LIGHT_MS)
@@ -586,8 +624,12 @@ private class RearUi(base: Context, display: Display) {
         const val DARK_HZ = 60f
         const val TICK_MS = 500L
         const val FADE_MS = 300L
-        /** xiaomi.sensor.back_lux: the light sensor by the outer screen. */
-        const val BACK_LUX_TYPE = 33171055
+        /**
+         * xiaomi.sensor.back_cct, CIT's "BackDAC": the colour sensor by the outer screen, its lux
+         * at [BACK_LUX_INDEX] (after the colour temperature).
+         */
+        const val BACK_LUX_TYPE = 33171058
+        const val BACK_LUX_INDEX = 3
         const val LUX_UNKNOWN = -1f
         /** Proximity Back: the proximity sensor by the outer screen. */
         const val BACK_PROX_TYPE = 33171123
@@ -597,6 +639,11 @@ private class RearUi(base: Context, display: Display) {
         const val LIGHT_MS = 800L
 
         /** How much black over it: 0.6 in the dark, none from 1000 lux up, along log10 of the light. */
+        /** The backlight wanted for the light at the back: 1% in the dark, full from 10000 lux. */
+        fun backlightFor(lux: Float): Float =
+            if (lux < 0f) 0.1f
+            else Math.pow((kotlin.math.log10(lux + 1f) / 4f).toDouble(), 1.5).toFloat().coerceIn(0.01f, 1f)
+
         fun dimFor(lux: Float): Float =
             if (lux < 0f) 0.25f else 0.6f * (1f - (kotlin.math.log10(maxOf(lux, 1f)) / 3f)).coerceIn(0f, 1f)
         // Measured off the outer lock screen turned 180° (1208 x 1392 px at 2.72).
