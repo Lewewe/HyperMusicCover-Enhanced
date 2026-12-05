@@ -71,6 +71,20 @@ internal fun FlipPageView(
                             ModuleBridge.setFlip(context, "faceleft", it)
                         },
                     )
+                    ValueSlider(
+                        title = stringResource(R.string.flip_lyric_size),
+                        value = module.flipLyricSp,
+                        valueRange = 12f..32f,
+                        enabled = module.alive,
+                        detent = 20f,
+                        unit = " sp",
+                        decimal = true,
+                        steps = 199,
+                        onValueChange = {
+                            module = module.copy(flipLyricSp = it)
+                            ModuleBridge.setFlipLyricSize(context, it)
+                        },
+                    )
                 }
             }
         }

@@ -444,9 +444,9 @@ final class LyricView extends View {
 
     Outer outer;
 
-    /** The outer screen's page is the half-folded page's smaller size: the full one filled its card's column. */
+    /** The outer screen's page has its own size (MIX Flip settings): the inner one filled its card's column. */
     private LyricStyle displayStyle() {
-        return outer != null ? LockLyrics.sStyle.folded() : LockLyrics.displayStyle();
+        return outer != null ? LockLyrics.sStyle.sized(Main.sFlipLyricSp) : LockLyrics.displayStyle();
     }
 
     /** The view is wanted where it is: the lock screen's page while cover mode wants it, the outer one always. */

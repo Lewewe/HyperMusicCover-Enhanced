@@ -438,6 +438,9 @@ public class Main extends XposedModule {
     static volatile boolean sClockBesideDate;
     /** The MIX Flip's outer screen: its clock beside the date, the status after it, the face icon at the left. */
     static volatile boolean sFlipStatus = true, sFlipFaceLeft = true, sFlipHingeArt;
+    /** The outer screen's lyric size in sp; 20 is the half-folded page's 0.8 of the default 25. */
+    static final float FLIP_LYRIC_SP = 20f, FLIP_LYRIC_MIN = 12f, FLIP_LYRIC_MAX = 32f;
+    static volatile float sFlipLyricSp = FLIP_LYRIC_SP;
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
 
@@ -2138,6 +2141,7 @@ public class Main extends XposedModule {
                     + "\nflipstatus=" + (sFlipStatus ? 1 : 0)
                     + "\nflipfaceleft=" + (sFlipFaceLeft ? 1 : 0)
                     + "\nfliphingeart=" + (sFlipHingeArt ? 1 : 0)
+                    + "\nfliplyricsp=" + sFlipLyricSp
                     + "\ncolon=" + (HyperTweaks.sForceColon ? 1 : 0)
                     + "\nseekglow=" + (HyperTweaks.sBarGlow ? 1 : 0)
                     + "\nlyrickeep=" + (LockLyrics.sKeepOn ? 1 : 0)
@@ -2281,6 +2285,7 @@ public class Main extends XposedModule {
                         else if ("flipstatus".equals(k)) sFlipStatus = "1".equals(v);
                         else if ("flipfaceleft".equals(k)) sFlipFaceLeft = "1".equals(v);
                         else if ("fliphingeart".equals(k)) sFlipHingeArt = "1".equals(v);
+                        else if ("fliplyricsp".equals(k)) sFlipLyricSp = flipLyricSp(Float.parseFloat(v));
                         // clockoff, glass and spring are not read: the clock's offset, the glass
                         // clock's end and the transition's spring are all fixed. Each is still
                         // reachable from its own op, for the session.
@@ -3221,6 +3226,9 @@ public class Main extends XposedModule {
                         saveState();
                         TinyTemplate.sync();
                         CoverCardLayer.refresh();
+                    } else if ("fliplyricsize".equals(op)) {
+                        sFlipLyricSp = flipLyricSp(i.getFloatExtra("sp", FLIP_LYRIC_SP));
+                        saveState();
                     } else if ("clockbesidedate".equals(op)) {
                         sClockBesideDate = i.getBooleanExtra("on", false);
                         saveState();
@@ -3347,6 +3355,7 @@ public class Main extends XposedModule {
                         out.putBoolean("flipstatus", sFlipStatus);
                         out.putBoolean("flipfaceleft", sFlipFaceLeft);
                         out.putBoolean("fliphingeart", sFlipHingeArt);
+                        out.putFloat("fliplyricsp", sFlipLyricSp);
                         out.putFloat("glass", sGlassEnd);
                         out.putFloat("spring", sClockResponse);
                         out.putBoolean("card", sCardShowing);
@@ -11416,6 +11425,11 @@ public class Main extends XposedModule {
     private static boolean moved(float x, float y, float fromX, float fromY) {
         float dx = x - fromX, dy = y - fromY;
         return dx * dx + dy * dy > sTwoSlop * sTwoSlop;
+    }
+
+    /** A state file and a broadcast are untrusted: a NaN or a stray size never reaches the layout. */
+    private static float flipLyricSp(float sp) {
+        return Float.isNaN(sp) ? FLIP_LYRIC_SP : Math.max(FLIP_LYRIC_MIN, Math.min(sp, FLIP_LYRIC_MAX));
     }
 
     static void refreshLyricsButton() {

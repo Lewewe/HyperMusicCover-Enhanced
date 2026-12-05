@@ -41,6 +41,16 @@ final class LyricStyle {
         return folded;
     }
 
+    private LyricStyle sized;
+
+    /** The same style at another main size, the translation scaled with it (the MIX Flip outer page). */
+    LyricStyle sized(float sp) {
+        LyricStyle s = sized;
+        if (s == null || s.sizeSp != sp) sized = s = new LyricStyle(fill, pos, sideDp,
+                sp, weight, translationSizeSp * sp / sizeSp);
+        return s;
+    }
+
     /** Rows of the main size the band may not shrink under. LyricView holds the same number. */
     private static final float MIN_ROWS = 2.4f;
 
