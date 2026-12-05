@@ -13,7 +13,7 @@ import java.util.List;
  * Its picture is not the wallpaper engine's: each lock style (BaseTinyTemplateView) paints its
  * own crop in an ImageView (mWallpaperLayer), with an overlay and a depth subject above it, all
  * over the wallpaper window that already holds the cover. While the cover backdrop is on they
- * go transparent, so the outer screen shows the same cover the inner one does.
+ * are hidden, so the outer screen shows the same cover the inner one does.
  *
  * shortcut: only the backdrop; the cover card, lyrics and controls are not on the outer screen
  * yet, the OEM's small media card stays.
@@ -28,6 +28,9 @@ final class TinyTemplate {
             "com.android.keyguard.tinyPanel.TinyKeyguardPanelViewControllerImpl";
     private static final String[] LAYERS = {"mWallpaperLayer", "mWallpaperCoverLayer", "mDepthViewLayer"};
     private static final List<WeakReference<View>> sViews = new ArrayList<>();
+    /** The template picture layers this class hid behind the cover. Main thread only. */
+    private static final java.util.Set<View> sHiddenLayers =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private static final String CLS_FACE = "com.miui.keyguard.biometrics.faceunlock.MiuiKeyguardFaceUnlockView";
     /** The outer screen's face views this class has lined up with the date. */
     private static final java.util.Set<View> sLeftFaces =
@@ -409,6 +412,9 @@ final class TinyTemplate {
             for (int i = sViews.size() - 1; i >= 0; i--) {
                 View v = sViews.get(i).get();
                 if (v == null) sViews.remove(i);
+                // At once on the main thread: posted, the OEM's black pager (painted on every lock
+                // screen show, see updateKeyguardWallpaperStateAnim) showed for frames into the AOD.
+                else if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) apply(v, on);
                 else v.post(() -> apply(v, on));
             }
         }
@@ -431,7 +437,17 @@ final class TinyTemplate {
         for (String name : LAYERS) {
             try {
                 Object layer = Xp.getObjectField(template, name);
-                if (layer instanceof View) ((View) layer).setAlpha(on ? 0f : 1f);
+                if (!(layer instanceof View)) continue;
+                View v = (View) layer;
+                // Hidden, not faded: the OEM sets these layers' alpha back to 1 itself on the way
+                // into the AOD (resetAnim, applyAlphaForWallpaper), and that one frame of its own
+                // picture stayed on screen as a flash. Only what was hidden here is shown again.
+                if (on && v.getVisibility() == View.VISIBLE) {
+                    v.setVisibility(View.INVISIBLE);
+                    sHiddenLayers.add(v);
+                } else if (!on && sHiddenLayers.remove(v)) {
+                    v.setVisibility(View.VISIBLE);
+                }
             } catch (Throwable ignored) {
                 // A style without that layer.
             }
