@@ -12,6 +12,10 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -189,18 +193,23 @@ private class RearUi(base: Context, display: Display) {
     private var displayOn = display.state == Display.STATE_ON
     private val taps = GestureDetector(c, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
-        override fun onDoubleTap(e: MotionEvent): Boolean { wake(); return true }
+        override fun onDoubleTap(e: MotionEvent): Boolean { Xp.log("[Rear] double tap"); wake(); return true }
     })
 
     private val root = object : FrameLayout(c) {
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
             // Dark, the screen only listens for its double tap; lit, every touch keeps it lit.
-            if (dark) { taps.onTouchEvent(e); return true }
+            if (dark) {
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) Xp.log("[Rear] touch while dark at ${e.eventTime}")
+                taps.onTouchEvent(e)
+                return true
+            }
             poke()
             return super.dispatchTouchEvent(e)
         }
     }
     private val content = FrameLayout(c)
+    private val dim = View(c)
     private val backdrop = ImageView(c)
     private val host = FrameLayout(c)
     private val list = FrameLayout(c)
@@ -296,8 +305,10 @@ private class RearUi(base: Context, display: Display) {
         content.addView(host, FrameLayout.LayoutParams(-1, -1).apply {
             leftMargin = px(CLOCK_COL_DP); rightMargin = px(CARD_MARGIN_DP)
         })
-        // Dimmed, as a screen at the back should be.
-        content.addView(View(c).apply { setBackgroundColor(DIM) }, FrameLayout.LayoutParams(-1, -1))
+        // Dimmed, as a screen at the back should be, by its own light (see lux).
+        dim.setBackgroundColor(0xFF000000.toInt())
+        dim.alpha = dimFor(LUX_UNKNOWN)
+        content.addView(dim, FrameLayout.LayoutParams(-1, -1))
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
     }
 
@@ -308,12 +319,14 @@ private class RearUi(base: Context, display: Display) {
     }
 
     fun detach() {
+        listenLight(false)
         root.removeCallbacks(tick)
         root.removeCallbacks(timeout)
         runCatching { wm.removeViewImmediate(root) }
     }
 
-    fun describe() = "display=$displayId dark=$dark on=$displayOn hz=${params.preferredRefreshRate}"
+    fun describe() = "display=$displayId dark=$dark on=$displayOn hz=${params.preferredRefreshRate} " +
+        "lux=$lux dim=${dim.alpha} sensor=${backLight != null}"
 
     /** The display turning on again (the phone woken): it comes back lit. */
     fun displayChanged() {
@@ -329,14 +342,43 @@ private class RearUi(base: Context, display: Display) {
         setHz(LIT_HZ)
         root.removeCallbacks(tick)
         root.post(tick)
+        listenLight(true)
         poke()
     }
 
     fun sleep() {
         dark = true
+        listenLight(false)
         root.removeCallbacks(timeout)
         content.animate().alpha(0f).setDuration(FADE_MS).withEndAction { if (dark) content.visibility = View.INVISIBLE }.start()
         setHz(DARK_HZ)
+    }
+
+    /**
+     * The panel's backlight follows the inner screen's (it is that display's brightness follower,
+     * set in system_server), so its own light can only take it down from there: by the back light
+     * sensor, darker in a dark room, not at all in daylight.
+     */
+    private val sensors = c.getSystemService(SensorManager::class.java)
+    private val backLight: Sensor? = sensors?.getDefaultSensor(BACK_LUX_TYPE)
+    private var lux = LUX_UNKNOWN
+    private var listening = false
+    private val light = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val l = e.values.firstOrNull() ?: return
+            if (lux != LUX_UNKNOWN && kotlin.math.abs(l - lux) < maxOf(1f, lux * 0.1f)) return
+            lux = l
+            dim.animate().alpha(dimFor(l)).setDuration(LIGHT_MS).start()
+        }
+        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+    }
+
+    private fun listenLight(on: Boolean) {
+        val s = backLight ?: return
+        if (on == listening) return
+        listening = on
+        if (on) sensors?.registerListener(light, s, SensorManager.SENSOR_DELAY_NORMAL)
+        else sensors?.unregisterListener(light)
     }
 
     private fun poke() {
@@ -446,7 +488,14 @@ private class RearUi(base: Context, display: Display) {
         const val DARK_HZ = 60f
         const val TICK_MS = 500L
         const val FADE_MS = 300L
-        const val DIM = 0x40000000
+        /** xiaomi.sensor.back_lux: the light sensor by the outer screen. */
+        const val BACK_LUX_TYPE = 33171055
+        const val LUX_UNKNOWN = -1f
+        const val LIGHT_MS = 800L
+
+        /** How much black over it: 0.6 in the dark, none from 1000 lux up, along log10 of the light. */
+        fun dimFor(lux: Float): Float =
+            if (lux < 0f) 0.25f else 0.6f * (1f - (kotlin.math.log10(maxOf(lux, 1f)) / 3f)).coerceIn(0f, 1f)
         // Measured off the outer lock screen turned 180° (1208 x 1392 px at 2.72).
         const val CLOCK_COL_DP = 164f
         const val CARD_MARGIN_DP = 18f
