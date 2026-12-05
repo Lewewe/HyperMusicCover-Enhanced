@@ -193,20 +193,36 @@ private class RearUi(base: Context, display: Display) {
     private var displayOn = display.state == Display.STATE_ON
     private val taps = GestureDetector(c, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
-        override fun onDoubleTap(e: MotionEvent): Boolean { Xp.log("[Rear] double tap"); wake(); return true }
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            // Dark, it wakes as usual. Lit, a double tap off the card swaps the usual light for the
+            // lowest (AOD-like) and back.
+            if (dark) wake()
+            else if (!onCard(e)) { aod = !aod; applyDim(FADE_MS) }
+            return true
+        }
     })
 
     private val root = object : FrameLayout(c) {
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
             // Dark, the screen only listens for its double tap; lit, every touch keeps it lit.
-            if (dark) {
-                if (e.actionMasked == MotionEvent.ACTION_DOWN) Xp.log("[Rear] touch while dark at ${e.eventTime}")
-                taps.onTouchEvent(e)
-                return true
-            }
+            taps.onTouchEvent(e)
+            if (dark) return true
             poke()
             return super.dispatchTouchEvent(e)
         }
+    }
+
+    /** At its lowest light: the double tap's AOD look, until a double tap or waking from dark. */
+    private var aod = false
+
+    private fun onCard(e: MotionEvent): Boolean {
+        if (card.visibility != View.VISIBLE) return false
+        val at = IntArray(2).also { card.getLocationInWindow(it) }
+        return e.x >= at[0] && e.x < at[0] + card.width && e.y >= at[1] && e.y < at[1] + card.height
+    }
+
+    private fun applyDim(ms: Long) {
+        dim.animate().alpha(if (aod) AOD_DIM else dimFor(lux)).setDuration(ms).start()
     }
     private val content = FrameLayout(c)
     private val dim = View(c)
@@ -320,13 +336,15 @@ private class RearUi(base: Context, display: Display) {
 
     fun detach() {
         listenLight(false)
+        listenNear(false)
+        root.removeCallbacks(uncovered)
         root.removeCallbacks(tick)
         root.removeCallbacks(timeout)
         runCatching { wm.removeViewImmediate(root) }
     }
 
     fun describe() = "display=$displayId dark=$dark on=$displayOn hz=${params.preferredRefreshRate} " +
-        "lux=$lux dim=${dim.alpha} sensor=${backLight != null}"
+        "lux=$lux dim=${dim.alpha} aod=$aod sensor=${backLight != null} near=${near != null}/$nearListening"
 
     /** The display turning on again (the phone woken): it comes back lit. */
     fun displayChanged() {
@@ -335,23 +353,57 @@ private class RearUi(base: Context, display: Display) {
         displayOn = on
     }
 
-    fun wake() {
+    fun wake(low: Boolean = false) {
         dark = false
+        aod = low
+        applyDim(0L)
+        root.removeCallbacks(uncovered)
         content.visibility = View.VISIBLE
         content.animate().alpha(1f).setDuration(FADE_MS).start()
         setHz(LIT_HZ)
         root.removeCallbacks(tick)
         root.post(tick)
         listenLight(true)
+        listenNear(true)
         poke()
     }
 
-    fun sleep() {
+    /** Dark; [covered] keeps the back proximity sensor on, so it can come back lit if uncovered soon. */
+    fun sleep(covered: Boolean = false) {
         dark = true
         listenLight(false)
+        listenNear(covered)
         root.removeCallbacks(timeout)
-        content.animate().alpha(0f).setDuration(FADE_MS).withEndAction { if (dark) content.visibility = View.INVISIBLE }.start()
+        root.removeCallbacks(uncovered)
+        if (covered) root.postDelayed(uncovered, COVER_GRACE_MS)
+        content.animate().alpha(0f).setDuration(if (covered) 0L else FADE_MS)
+            .withEndAction { if (dark) content.visibility = View.INVISIBLE }.start()
         setHz(DARK_HZ)
+    }
+
+    /**
+     * Laid face down on a table, or in a pocket: dark at once. Uncovered within [COVER_GRACE_MS] it
+     * comes back at its lowest light; later than that it stays dark.
+     */
+    private val near: Sensor? by lazy { sensors?.getDefaultSensor(BACK_PROX_TYPE) }
+    private var nearListening = false
+    private val uncovered = Runnable { listenNear(false) }
+    private val proximity = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val s = near ?: return
+            val isNear = (e.values.firstOrNull() ?: return) < minOf(s.maximumRange, NEAR_CM)
+            if (isNear && !dark) sleep(covered = true)
+            else if (!isNear && dark) wake(low = true)
+        }
+        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+    }
+
+    private fun listenNear(on: Boolean) {
+        val s = near ?: return
+        if (on == nearListening) return
+        nearListening = on
+        if (on) sensors?.registerListener(proximity, s, SensorManager.SENSOR_DELAY_NORMAL)
+        else sensors?.unregisterListener(proximity)
     }
 
     /**
@@ -368,7 +420,7 @@ private class RearUi(base: Context, display: Display) {
             val l = e.values.firstOrNull() ?: return
             if (lux != LUX_UNKNOWN && kotlin.math.abs(l - lux) < maxOf(1f, lux * 0.1f)) return
             lux = l
-            dim.animate().alpha(dimFor(l)).setDuration(LIGHT_MS).start()
+            if (!aod) applyDim(LIGHT_MS)
         }
         override fun onAccuracyChanged(s: Sensor?, a: Int) {}
     }
@@ -491,6 +543,11 @@ private class RearUi(base: Context, display: Display) {
         /** xiaomi.sensor.back_lux: the light sensor by the outer screen. */
         const val BACK_LUX_TYPE = 33171055
         const val LUX_UNKNOWN = -1f
+        /** Proximity Back: the proximity sensor by the outer screen. */
+        const val BACK_PROX_TYPE = 33171123
+        const val NEAR_CM = 5f
+        const val COVER_GRACE_MS = 5000L
+        const val AOD_DIM = 0.85f
         const val LIGHT_MS = 800L
 
         /** How much black over it: 0.6 in the dark, none from 1000 lux up, along log10 of the light. */
