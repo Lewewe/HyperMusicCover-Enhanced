@@ -171,7 +171,8 @@ internal class FlipCover(
             }
 
             override fun show(): Float {
-                if (lyrics !== v || open || closing || lyricsHidden || !LockLyrics.outerWanted()
+                // Fading in as the cover starts back, not after its landing and the thumbnail's fade.
+                if (lyrics !== v || open || lyricsHidden || !LockLyrics.outerWanted()
                     || (item.parent as? ViewGroup)?.childCount != 1) return 0f
                 var alpha = 1f
                 var p: View? = item
