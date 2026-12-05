@@ -334,6 +334,9 @@ object MediaCardRuntime {
                 runCatching { progress[row] = FlipProgress(item, album, end, action, title, field(row, "mMediaBg") as? View) { field(weak.get(), "mMediaController") as? android.media.session.MediaController } }
                     .onFailure { Xp.log("Media card: outer seek row failed: $it") }
             val art = field(row, "mAlbumArt") as? View
+            // The OEM raises the thumbnail (elevation 30) and it cast a shadow on the card: it keeps the
+            // elevation, not the shadow.
+            art?.apply { outlineAmbientShadowColor = 0; outlineSpotShadowColor = 0 }
             val bg = field(row, "mMediaBg") as? View
             if (item != null && bg != null && art != null && row !in covers)
                 runCatching { covers[row] = FlipCover(item, art, album, field(row, "mAppIcon") as? View,
