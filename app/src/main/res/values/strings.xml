@@ -602,6 +602,8 @@
     <string name="flip_rear_summary">While music plays, the outer screen stays on at the back, dimmed, with the clock, the player and lyrics while you use the inner screen. With nothing playing it turns off. After a while it drops to its AOD light, then goes dark after a while more; double-tap it to wake it. You can\'t unlock the phone from it.</string>
     <string name="flip_rear_auto">Auto brightness</string>
     <string name="flip_rear_auto_summary">Follows the light at the back of the phone (BackDAC), not the inner screen\'s.</string>
+    <string name="flip_rear_alone">On with the inner screen off</string>
+    <string name="flip_rear_alone_summary">The outer screen stays on by itself when you turn the inner one off, and you can still use its controls. It goes to AOD and then dark on its own timers.</string>
     <string name="flip_rear_scope">Allow system access</string>
     <string name="flip_rear_scope_summary">The outer screen\'s light is tied to the inner screen\'s. With System Framework in the module\'s scope it gets a light of its own, so it can be brighter too. Without it, it can only go darker than the inner screen.</string>
     <string name="flip_rear_reboot">Restart the phone</string>

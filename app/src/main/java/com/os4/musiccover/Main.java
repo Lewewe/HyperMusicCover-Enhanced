@@ -451,6 +451,7 @@ public class Main extends XposedModule {
     static volatile float sFlipRearLevel = 100f;
     /** Its brightness by the light at the back (BackDAC); off, the slider alone. */
     static volatile boolean sFlipRearAuto = true;
+    static volatile boolean sFlipRearAlone = false;
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
 
@@ -2165,6 +2166,7 @@ public class Main extends XposedModule {
                     + "\nflipreardark=" + sFlipRearDark
                     + "\nfliprearlevel=" + sFlipRearLevel
                     + "\nflipreara=" + (sFlipRearAuto ? 1 : 0)
+                    + "\nfliprearalone=" + (sFlipRearAlone ? 1 : 0)
                     + "\ncolon=" + (HyperTweaks.sForceColon ? 1 : 0)
                     + "\nseekglow=" + (HyperTweaks.sBarGlow ? 1 : 0)
                     + "\nlyrickeep=" + (LockLyrics.sKeepOn ? 1 : 0)
@@ -2314,6 +2316,7 @@ public class Main extends XposedModule {
                         else if ("flipreardark".equals(k)) sFlipRearDark = flipRearSec(Float.parseFloat(v));
                         else if ("fliprearlevel".equals(k)) sFlipRearLevel = flipRearLevel(Float.parseFloat(v));
                         else if ("flipreara".equals(k)) sFlipRearAuto = "1".equals(v);
+                        else if ("fliprearalone".equals(k)) sFlipRearAlone = "1".equals(v);
                         // clockoff, glass and spring are not read: the clock's offset, the glass
                         // clock's end and the transition's spring are all fixed. Each is still
                         // reachable from its own op, for the session.
@@ -3256,6 +3259,7 @@ public class Main extends XposedModule {
                         else if ("hingeart".equals(what)) sFlipHingeArt = on;
                         else if ("rear".equals(what)) sFlipRear = on;
                         else if ("rearauto".equals(what)) sFlipRearAuto = on;
+                        else if ("rearalone".equals(what)) sFlipRearAlone = on;
                         saveState();
                         RearScreen.INSTANCE.levelChanged();
                         RearScreen.INSTANCE.sync();
@@ -3409,6 +3413,7 @@ public class Main extends XposedModule {
                         out.putFloat("flipreardark", sFlipRearDark);
                         out.putFloat("fliprearlevel", sFlipRearLevel);
                         out.putBoolean("flipreara", sFlipRearAuto);
+                        out.putBoolean("fliprearalone", sFlipRearAlone);
                         out.putFloat("fliprearnow", RearScreen.INSTANCE.getPercent());
                         out.putFloat("glass", sGlassEnd);
                         out.putFloat("spring", sClockResponse);

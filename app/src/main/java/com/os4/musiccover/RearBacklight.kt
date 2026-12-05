@@ -32,6 +32,14 @@ internal object RearBacklight {
     @Volatile private var last = floatArrayOf(Float.NaN, INVALID_NITS, 0f)
     @Volatile private var context: Context? = null
     @Volatile private var marked = false
+    /** Settings.System: 1 while RearScreen wants the outer screen on with the inner one asleep. */
+    const val ON_KEY = "hmce_rear_on"
+    /** DisplayPowerRequest.POLICY_BRIGHT, and WindowManagerPolicy.ACTION_PASS_TO_USER. */
+    private const val POLICY_BRIGHT = 3
+    private const val ACTION_PASS_TO_USER = 1
+    @Volatile private var powered: Any? = null
+    @Volatile private var lastRequest: Any? = null
+    @Volatile private var lastWait = false
 
     fun install(loader: ClassLoader) {
         try {
@@ -56,6 +64,62 @@ internal object RearBacklight {
             Xp.log(TAG + "installed")
         } catch (t: Throwable) {
             Xp.w(TAG + "not installed: $t")
+        }
+        installStayOn(loader)
+    }
+
+    /**
+     * The rear screen on by itself: while RearScreen sets [ON_KEY] (lit or at its AOD light), the
+     * outer display keeps a bright power policy with the inner one asleep, and its touches reach it.
+     */
+    private fun installStayOn(loader: ClassLoader) {
+        try {
+            val dpc = Xp.findClass("com.android.server.display.DisplayPowerController", loader)
+            val req = Xp.findClass("android.hardware.display.DisplayManagerInternal\$DisplayPowerRequest", loader)
+            Xp.hook(Xp.findMethodExact(dpc, "requestPowerState", req, Boolean::class.javaPrimitiveType)) { chain ->
+                val args = chain.args.toTypedArray()
+                try {
+                    if (displayId(chain.thisObject) == REAR_DISPLAY) {
+                        powered = chain.thisObject
+                        lastRequest = args[0]
+                        lastWait = args[1] as Boolean
+                        if (stayOn() && (Xp.getObjectField(args[0], "policy") as Int) < POLICY_BRIGHT) {
+                            // A copy: the power group reuses its request object.
+                            args[0] = req.getConstructor(req).newInstance(args[0]).also {
+                                Xp.setObjectField(it, "policy", POLICY_BRIGHT)
+                            }
+                        }
+                    }
+                } catch (t: Throwable) {
+                    Xp.w(TAG + "power: $t")
+                }
+                chain.proceed(args)
+            }
+            val ims = Xp.findClass("com.android.server.input.InputManagerService", loader)
+            Xp.hook(Xp.findMethodExact(ims, "interceptMotionBeforeQueueingNonInteractive",
+                Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
+                Long::class.javaPrimitiveType, Int::class.javaPrimitiveType)) { chain ->
+                val pass = try { chain.args[0] as Int == REAR_DISPLAY && stayOn() } catch (t: Throwable) { false }
+                if (pass) ACTION_PASS_TO_USER else chain.proceed()
+            }
+            Xp.log(TAG + "stay-on installed")
+        } catch (t: Throwable) {
+            Xp.w(TAG + "stay-on not installed: $t")
+        }
+    }
+
+    // Read off the hooks' paths: requestPowerState holds the power manager's lock, and the touch check runs per event.
+    @Volatile private var on = false
+    private fun stayOn() = on
+
+    /** The last power request again, through the hook, so [ON_KEY] takes effect now. */
+    private fun repower() {
+        val p = powered ?: return
+        val r = lastRequest ?: return
+        try {
+            Xp.callMethod(p, "requestPowerState", r, lastWait)
+        } catch (t: Throwable) {
+            Xp.w(TAG + "repower: $t")
         }
     }
 
@@ -86,7 +150,13 @@ internal object RearBacklight {
                     object : ContentObserver(Handler(Looper.getMainLooper())) {
                         override fun onChange(self: Boolean) = refollow()
                     })
+                c.contentResolver.registerContentObserver(Settings.System.getUriFor(ON_KEY), false,
+                    object : ContentObserver(Handler(Looper.getMainLooper())) {
+                        override fun onChange(self: Boolean) { on = Settings.System.getInt(c.contentResolver, ON_KEY, 0) == 1; repower() }
+                    })
+                on = Settings.System.getInt(c.contentResolver, ON_KEY, 0) == 1
                 refollow()
+                repower()
             } catch (t: Throwable) {
                 Xp.w(TAG + "ready: $t")
             }

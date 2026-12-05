@@ -144,6 +144,7 @@ object ModuleBridge {
         val flipRearDark: Float = 120f,
         val flipRearLevel: Float = 100f,
         val flipRearAuto: Boolean = true,
+        val flipRearAlone: Boolean = false,
         /** The rear screen's brightness right now, in percent; below 0 while it is off. */
         val flipRearNow: Float = -1f,
         val forceColon: Boolean = false,
@@ -997,6 +998,7 @@ object ModuleBridge {
             flipRearDark = b.getFloat("flipreardark", 120f),
             flipRearLevel = b.getFloat("fliprearlevel", 100f),
             flipRearAuto = b.getBoolean("flipreara", true),
+            flipRearAlone = b.getBoolean("fliprearalone", false),
             flipRearNow = b.getFloat("fliprearnow", -1f),
             forceColon = b.getBoolean("colon", false),
             depthOpen = b.getBoolean("depthopen", true),

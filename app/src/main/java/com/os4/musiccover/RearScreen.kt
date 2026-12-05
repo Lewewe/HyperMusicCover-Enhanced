@@ -85,6 +85,7 @@ internal object RearScreen {
         ctx = c
         // A value left by a SystemUI that died with the rear screen up: the inner screen's again.
         backlight(c, -1f)
+        stayOn(c, false)
         main.post {
             runCatching {
                 val m = c.getSystemService(Class.forName(DSM)) ?: return@runCatching
@@ -207,6 +208,16 @@ internal object RearScreen {
             .onFailure { Xp.w(TAG + "backlight: $it") }
     }
 
+    private var sentOn: Boolean? = null
+
+    /** For RearBacklight: keep the outer screen on with the inner one asleep (lit or at its AOD light). */
+    fun stayOn(c: Context, on: Boolean) {
+        if (on == sentOn) return
+        sentOn = on
+        runCatching { Settings.System.putInt(c.contentResolver, RearBacklight.ON_KEY, if (on) 1 else 0) }
+            .onFailure { Xp.w(TAG + "stayOn: $it") }
+    }
+
     /** Test hook (op rear): wake it, or put it dark now. */
     fun poke(dark: Boolean) { ui?.let { if (dark) it.sleep() else it.wake() } }
 }
@@ -270,6 +281,7 @@ private class RearUi(base: Context, display: Display) {
             if (RearScreen.hooked(c)) backlightFor(lux) else 1f - dimFor(lux)
         } else Main.sFlipRearLevel / 100f
         RearScreen.percent = share * 100f
+        RearScreen.stayOn(c, Main.sFlipRearAlone && RearScreen.hooked(c))
         if (RearScreen.hooked(c)) {
             // A backlight of its own (RearBacklight): no black over it, the panel itself dims.
             RearScreen.backlight(c, if (aod) 0f else share * PANEL_MAX)
@@ -422,6 +434,7 @@ private class RearUi(base: Context, display: Display) {
     fun detach() {
         runCatching { c.contentResolver.unregisterContentObserver(hookWatch) }
         RearScreen.backlight(c, -1f)
+        RearScreen.stayOn(c, false)
         RearScreen.percent = -1f
         listenLight(false)
         listenNear(false)
@@ -460,6 +473,7 @@ private class RearUi(base: Context, display: Display) {
     /** Dark; [covered] keeps the back proximity sensor on, so it can come back lit if uncovered soon. */
     fun sleep(covered: Boolean = false) {
         dark = true
+        RearScreen.stayOn(c, false)
         listenLight(false)
         listenNear(covered)
         root.removeCallbacks(timeout)
