@@ -303,7 +303,7 @@ private class RearUi(base: Context, display: Display) {
 
     fun attach() {
         wm.addView(root, params)
-        cover = runCatching { FlipCover(card, art, art, null, listOf(title, artist), cardBg) { controller() } }.getOrNull()
+        cover = runCatching { FlipCover(card, art, art, null, listOf(title, artist), cardBg, pinned = true) { controller() } }.getOrNull()
         wake()
     }
 

@@ -41,6 +41,8 @@ internal class FlipCover(
     private val badge: View?,
     private val texts: List<View>,
     private val bg: View,
+    /** Always out, never back in the thumbnail, and no lyric page (RearScreen). */
+    private val pinned: Boolean = false,
     private val controller: () -> MediaController?,
 ) : View(item.context), Choreographer.FrameCallback {
     private val dens = resources.displayMetrics.density
@@ -106,7 +108,7 @@ internal class FlipCover(
         art.setOnClickListener { toggle() }
         // Held on the thumbnail, the lyrics go or come back, as on the lock screen.
         art.setOnLongClickListener {
-            if (open || closing || !LockLyrics.outerWanted()) return@setOnLongClickListener false
+            if (pinned || open || closing || !LockLyrics.outerWanted()) return@setOnLongClickListener false
             lyricsHidden = !lyricsHidden
             lyrics?.kick()
             true
@@ -152,7 +154,7 @@ internal class FlipCover(
 
     /** The lyric page up while the card is the list's one row and its lines are in. */
     private fun syncLyrics() {
-        if (lyrics != null || !item.isAttachedToWindow || !LockLyrics.outerWanted()
+        if (pinned || lyrics != null || !item.isAttachedToWindow || !LockLyrics.outerWanted()
             || (item.parent as? ViewGroup)?.childCount != 1) return
         val host = item.parent?.parent as? ViewGroup ?: return
         val v = LyricView(context)
@@ -197,6 +199,7 @@ internal class FlipCover(
     }
 
     private fun toggle() {
+        if (pinned && open && (item.parent as? ViewGroup)?.childCount == 1) return
         // Opened only while the card is the list's one row (music on): with notifications it stays.
         if (!open && ((item.parent as? ViewGroup)?.childCount != 1 || host() == null)) return
         open = !open
@@ -227,6 +230,8 @@ internal class FlipCover(
         }
         if (now != playing) { playing = now; if (motion.value > 0f) kick() }
         syncLyrics()
+        // Pinned, it flies out as soon as there is art to fly.
+        if (pinned && !open && !closing && thumbnail() != null) item.post(::toggle)
         val bmp = thumbnail() ?: return
         if (bmp === current) return
         skipWaiting = false
@@ -292,7 +297,7 @@ internal class FlipCover(
         val p = motion.value.coerceIn(0f, 1f)
         art.alpha = thumbAlpha()
         badge?.alpha = 1f - p
-        if (open) notesShown = LockLyrics.outerWanted()
+        if (open) notesShown = !pinned && LockLyrics.outerWanted()
         // The title takes the thumbnail's place, after the button's room when there is one.
         val room = if (notesShown) (NOTES_DP + NOTES_GAP_DP) * dens else 0f
         val shift = (art.left + room - (texts.firstOrNull()?.left ?: art.left)) * p
