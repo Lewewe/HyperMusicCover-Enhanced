@@ -57,6 +57,14 @@ internal class FlipCover(
     private var treatment = 0f
     private val blurNode = RenderNode("flipCoverSkip")
     private var open = false
+    /**
+     * On the way back, until the thumbnail is in again: the copy dips below the thumbnail's size
+     * and bounces back (CoverMorphMotion's landing), and only then does the thumbnail fade in
+     * under it, over CoverMorphLayer's THUMB_FADE_MS. Cut at the first touch of zero, the bounce
+     * was never seen.
+     */
+    private var closing = false
+    private var revealAt = 0L
     private var ticking = false
     private var lastFrame = 0L
 
@@ -85,7 +93,7 @@ internal class FlipCover(
             override fun onViewAttachedToWindow(v: View) {}
             override fun onViewDetachedFromWindow(v: View) {
                 if (open) reopenUntil = SystemClock.uptimeMillis() + REOPEN_MS
-                open = false
+                open = false; closing = false
                 motion.aim(false); motion.value = 0f; motion.velocity = 0f
                 stop()
                 apply()
@@ -129,6 +137,8 @@ internal class FlipCover(
         // Opened only while the card is the list's one row (music on): with notifications it stays.
         if (!open && ((item.parent as? ViewGroup)?.childCount != 1 || host() == null)) return
         open = !open
+        closing = !open
+        revealAt = 0L
         if (open) { current = thumbnail() ?: return run { open = false }; spring.snap(target()) }
         motion.aim(open)
         kick()
@@ -197,15 +207,25 @@ internal class FlipCover(
         if (previous != null && kotlin.math.abs(flipAngle - flipFrom) >= 90f) previous = null
         apply()
         invalidate()
-        if (!motion.atRest() || !spring.atRest(target()) || turning || skipping || treatment > 0f) Choreographer.getInstance().postFrameCallback(this)
+        if (closing && motion.atRest()) {
+            if (revealAt == 0L) revealAt = SystemClock.uptimeMillis()
+            else if (thumbAlpha() >= 1f) { closing = false; revealAt = 0L; apply() }
+        }
+        if (!motion.atRest() || !spring.atRest(target()) || turning || skipping || treatment > 0f || closing) Choreographer.getInstance().postFrameCallback(this)
         else ticking = false
+    }
+
+    private fun thumbAlpha() = when {
+        open -> 0f
+        !closing -> 1f
+        revealAt == 0L -> 0f
+        else -> ((SystemClock.uptimeMillis() - revealAt) / THUMB_FADE_MS.toFloat()).coerceIn(0f, 1f)
     }
 
     /** The thumbnail hidden while its copy is out, and the title and artist where it was. */
     private fun apply() {
         val p = motion.value.coerceIn(0f, 1f)
-        val out = motion.value > 0f || open
-        art.alpha = if (out) 0f else 1f
+        art.alpha = thumbAlpha()
         badge?.alpha = 1f - p
         val shift = (art.left - (texts.firstOrNull()?.left ?: art.left)) * p
         texts.forEach { it.translationX = shift }
@@ -246,7 +266,7 @@ internal class FlipCover(
     override fun onDraw(canvas: Canvas) {
         val bmp = current?.takeIf { !it.isRecycled } ?: return
         val p = motion.value
-        if (p <= 0f || !item.isAttachedToWindow) return
+        if (!(open || closing) || !item.isAttachedToWindow) return
         getLocationInWindow(loc)
         // From the layout, not the thumbnail's window position: the OEM's flip leaves it turned.
         item.getLocationInWindow(at)
@@ -341,6 +361,7 @@ internal class FlipCover(
         const val FLIP_DAMPING = 0.72f
         const val FLIP_RESPONSE = 0.5f
         const val TREATMENT_TAU = 0.12f
+        const val THUMB_FADE_MS = 120L
         const val REOPEN_MS = 2000L
         /** Open when its card went: a rebuilt card (the screen turned) opens again until then. */
         var reopenUntil = 0L
