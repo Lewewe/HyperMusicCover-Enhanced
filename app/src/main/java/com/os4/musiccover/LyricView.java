@@ -444,6 +444,11 @@ final class LyricView extends View {
 
     Outer outer;
 
+    /** The outer screen's page is the half-folded page's smaller size: the full one filled its card's column. */
+    private LyricStyle displayStyle() {
+        return outer != null ? LockLyrics.sStyle.folded() : LockLyrics.displayStyle();
+    }
+
     /** The view is wanted where it is: the lock screen's page while cover mode wants it, the outer one always. */
     private boolean attachedWanted() {
         return outer != null || LockLyrics.wantsAttached();
@@ -501,7 +506,7 @@ final class LyricView extends View {
         romaPaint.setColor(0xFFFFFFFF);
         onlineTransPaint.setColor(0xFFFFFFFF);
         bgPaint.setColor(0xFFFFFFFF);
-        applyPaintStyle(LockLyrics.displayStyle());
+        applyPaintStyle(displayStyle());
         // No frame rate is asked for here. The keyguard window renders at 60Hz on this 120Hz
         // panel unless the screen is touched, and neither setRequestedFrameRate on this view nor
         // a 120Hz vote on the window's own layer moved HyperOS off that (SurfaceFlinger dumps,
@@ -655,7 +660,7 @@ final class LyricView extends View {
                 || LockLyrics.sAlign != builtAlign
                 // The face's slots are in the layout too: switching the companion moves them.
                 || LockLyrics.kaomojiInterludes() != builtFaces
-                || !LockLyrics.displayStyle().sameLayout(layoutStyle))
+                || !displayStyle().sameLayout(layoutStyle))
                 && (attachedWanted() || show == 0f)
                 && !(swapping && pageFade > 0f)) {
             if (layOut()) {
@@ -1720,7 +1725,7 @@ final class LyricView extends View {
         final int width = getWidth();
         final int transOn = LockLyrics.below();
         final int alignOn = LockLyrics.sAlign;
-        final LyricStyle style = LockLyrics.displayStyle();
+        final LyricStyle style = displayStyle();
         final List<LyricLine> ls = LockLyrics.lines();
         if (!ls.isEmpty() && v == wantVersion && width == wantWidth && transOn == wantTrans
                 && alignOn == wantAlign && style.sameLayout(wantStyle)) return false;
@@ -1774,7 +1779,7 @@ final class LyricView extends View {
                         if (v != LockLyrics.version() || width != getWidth()
                                 || transOn != LockLyrics.below()
                                 || alignOn != LockLyrics.sAlign
-                                || !style.sameLayout(LockLyrics.displayStyle())
+                                || !style.sameLayout(displayStyle())
                                 || !attachedWanted()) {
                             return;
                         }

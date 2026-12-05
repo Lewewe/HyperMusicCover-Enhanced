@@ -91,6 +91,10 @@ internal class FlipCover(
      * cover is out and comes back once the cover is in the thumbnail again.
      */
     private var lyrics: LyricView? = null
+    /** The lock screen's Notes button, by the title while the big cover is out: back to the lyrics. */
+    private val notes = LyricsSheetDrawable()
+    private val notesBox = RectF()
+    private var notesShown = false
     private val lyricTick = object : Runnable {
         override fun run() {
             val v = lyrics ?: return
@@ -100,6 +104,13 @@ internal class FlipCover(
 
     init {
         art.setOnClickListener { toggle() }
+        // Held on the thumbnail, the lyrics go or come back, as on the lock screen.
+        art.setOnLongClickListener {
+            if (open || closing || !LockLyrics.outerWanted()) return@setOnLongClickListener false
+            lyricsHidden = !lyricsHidden
+            lyrics?.kick()
+            true
+        }
         // The card gone (music off, or the screen turned and the list rebuilt): closed at once,
         // and opened again if a card is back soon.
         item.addOnAttachStateChangeListener(object : OnAttachStateChangeListener {
@@ -160,7 +171,7 @@ internal class FlipCover(
             }
 
             override fun show(): Float {
-                if (lyrics !== v || open || closing || !LockLyrics.outerWanted()
+                if (lyrics !== v || open || closing || lyricsHidden || !LockLyrics.outerWanted()
                     || (item.parent as? ViewGroup)?.childCount != 1) return 0f
                 var alpha = 1f
                 var p: View? = item
@@ -280,7 +291,10 @@ internal class FlipCover(
         val p = motion.value.coerceIn(0f, 1f)
         art.alpha = thumbAlpha()
         badge?.alpha = 1f - p
-        val shift = (art.left - (texts.firstOrNull()?.left ?: art.left)) * p
+        if (open) notesShown = LockLyrics.outerWanted()
+        // The title takes the thumbnail's place, after the button's room when there is one.
+        val room = if (notesShown) (NOTES_DP + NOTES_GAP_DP) * dens else 0f
+        val shift = (art.left + room - (texts.firstOrNull()?.left ?: art.left)) * p
         texts.forEach { it.translationX = shift }
     }
 
@@ -310,9 +324,14 @@ internal class FlipCover(
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        // Only the open square takes a touch; anywhere else falls through to what is below.
-        if (!open || !square.contains(e.x, e.y)) return false
-        if (e.actionMasked == MotionEvent.ACTION_UP) toggle()
+        // Only the open square and the button take a touch; anywhere else falls through to what is below.
+        if (!open) return false
+        val onNotes = notesShown && notesBox.contains(e.x, e.y)
+        if (!onNotes && !square.contains(e.x, e.y)) return false
+        if (e.actionMasked == MotionEvent.ACTION_UP) {
+            if (onNotes) { lyricsHidden = false; performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY) }
+            toggle()
+        }
         return true
     }
 
@@ -365,6 +384,28 @@ internal class FlipCover(
         canvas.drawRoundRect(square, radius, radius, paint)
         paint.style = Paint.Style.FILL
         canvas.restoreToCount(turned)
+        drawNotes(canvas, p.coerceIn(0f, 1f) * alpha)
+    }
+
+    /** Grows in beside the title as the cover goes out, and away as it comes back. */
+    private fun drawNotes(canvas: Canvas, look: Float) {
+        val title = texts.firstOrNull() as? android.widget.TextView
+        if (!notesShown || look <= 0f || title == null) return
+        val size = NOTES_DP * dens
+        val top = at[1] - loc[1] + title.top.toFloat()
+        val bottom = at[1] - loc[1] + (texts.lastOrNull()?.bottom ?: title.bottom).toFloat()
+        val x = at[0] - loc[0] + art.left.toFloat()
+        val y = (top + bottom - size) / 2f
+        notesBox.set(x, y, x + size, y + size)
+        val s = NOTES_APPEAR + (1f - NOTES_APPEAR) * look
+        val save = canvas.save()
+        canvas.scale(s, s, notesBox.centerX(), notesBox.centerY())
+        val pad = (8f * dens).toInt()
+        notes.setBounds(notesBox.left.toInt() + pad, notesBox.top.toInt() + pad, notesBox.right.toInt() - pad, notesBox.bottom.toInt() - pad)
+        notes.colorFilter = android.graphics.PorterDuffColorFilter(title.currentTextColor, android.graphics.PorterDuff.Mode.SRC_IN)
+        notes.alpha = (255 * look).toInt()
+        notes.draw(canvas)
+        canvas.restoreToCount(save)
     }
 
     private fun drawArt(canvas: Canvas, shown: Bitmap, alpha: Float) {
@@ -416,6 +457,12 @@ internal class FlipCover(
         const val TREATMENT_TAU = 0.12f
         const val THUMB_FADE_MS = 120L
         const val REOPEN_MS = 2000L
+        /** LyricsButton's size, gap and grow-in scale. */
+        const val NOTES_DP = 40f
+        const val NOTES_GAP_DP = 6f
+        const val NOTES_APPEAR = 0.6f
+        // shortcut: the outer page's hold-to-hide is not saved, a SystemUI restart shows the lyrics again.
+        var lyricsHidden = false
         /** Open when its card went: a rebuilt card (the screen turned) opens again until then. */
         var reopenUntil = 0L
     }
