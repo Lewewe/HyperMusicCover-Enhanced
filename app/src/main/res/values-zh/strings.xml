@@ -703,6 +703,7 @@
     <string name="extension_group_timing">时间</string>
     <string name="migrate_title">准备好迁移了</string>
     <string name="migrate_needs_root">请授予 HMC-E Root 权限后再迁移。</string>
+    <string name="migrate_new_app_installed">新版 HMC-E 已经安装。请先卸载它，再点一次迁移，设置才会带过去。</string>
     <string name="migrate_wait_for_legacy">请先在旧版 HMC-E 中完成迁移，或卸载旧版应用，再启用此模块。</string>
     <string name="migrate_summary">迁移到新版 HMC-E，保留你的设置。需要 Root 权限，之后请重新设置 LSPosed。</string>
     <string name="migrate_downloading">正在下载新版应用…</string>

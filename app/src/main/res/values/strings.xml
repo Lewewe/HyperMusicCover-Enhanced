@@ -696,6 +696,7 @@
     <string name="extension_group_timing">Timing</string>
     <string name="migrate_title">Ready to migrate</string>
     <string name="migrate_needs_root">Grant HMC-E root access to migrate.</string>
+    <string name="migrate_new_app_installed">The new HMC-E is already installed. Uninstall it, then tap Migrate again to bring your settings over.</string>
     <string name="migrate_wait_for_legacy">Complete migration in the old HMC-E app, or remove it, before enabling this module.</string>
     <string name="migrate_summary">Move to the new HMC-E app and keep your settings. Root access is required; set up LSPosed again afterwards.</string>
     <string name="migrate_downloading">Downloading the new app…</string>

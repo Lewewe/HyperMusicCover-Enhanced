@@ -113,8 +113,11 @@ object UpdateInstaller {
 
     /** [apkUrl] is the release asset's own URL; the hosts to try it through are worked out here. */
     fun start(context: Context, apkUrl: String, fileName: String, expectedPackage: String = context.packageName, reuseCached: Boolean = false): Job? {
-        if (inFlight || PackageMigration.state.value.running) return null
-        inFlight = true
+        // Locked like migrationDownload: the UI and UpdateJob can call this at the same moment.
+        synchronized(UpdateInstaller) {
+            if (inFlight || PackageMigration.state.value.running) return null
+            inFlight = true
+        }
         lastOutcome = null
         progress = null
         cancelled = false

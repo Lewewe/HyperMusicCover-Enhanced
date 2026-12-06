@@ -49,7 +49,7 @@ internal object PackageMigration {
                     app.packageManager.getApplicationInfo(PackageMigrationPolicy.CURRENT, 0)
                 } catch (_: PackageManager.NameNotFoundException) { null }
                 check(existing == null || prefs.getBoolean("installed_by_migration", false)) {
-                    "The new app is already installed; open it to keep its settings"
+                    app.getString(R.string.migrate_new_app_installed)
                 }
                 val asset = UpdateApi.migrationApk()
                 val apk = UpdateInstaller.migrationDownload(app, asset)

@@ -208,6 +208,8 @@ internal class FlipCover(
     }
 
     private fun toggle() {
+        // Any toggle settles a tap still waiting for its double tap window.
+        dropPendingTap()
         if (pinned && open && !toLyrics && (item.parent as? ViewGroup)?.childCount == 1) return
         // Opened only while the card is the list's one row (music on): with notifications it stays.
         if (!open && ((item.parent as? ViewGroup)?.childCount != 1 || host() == null)) return
@@ -366,8 +368,10 @@ internal class FlipCover(
         if (!onNotes && !square.contains(e.x, e.y)) return false
         when (e.actionMasked) {
             // A second tap inside the window is the system's double tap to sleep, not a toggle.
-            MotionEvent.ACTION_DOWN -> pendingTap?.let {
-                removeCallbacks(it); pendingTap = null; secondTap = true
+            // Set on every DOWN, so a second finger that slid off the square never marks the next tap.
+            MotionEvent.ACTION_DOWN -> {
+                secondTap = pendingTap != null
+                dropPendingTap()
             }
             MotionEvent.ACTION_UP -> when {
                 secondTap -> secondTap = false
@@ -382,6 +386,11 @@ internal class FlipCover(
 
     private var pendingTap: Runnable? = null
     private var secondTap = false
+
+    private fun dropPendingTap() {
+        pendingTap?.let(::removeCallbacks)
+        pendingTap = null
+    }
 
     override fun onDraw(canvas: Canvas) {
         val bmp = current?.takeIf { !it.isRecycled } ?: return
