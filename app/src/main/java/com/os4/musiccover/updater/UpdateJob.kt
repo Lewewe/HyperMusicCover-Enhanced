@@ -70,7 +70,7 @@ class UpdateJob : JobService() {
         post(builder(version, releaseUrl).setContentText(getString(R.string.update_downloading))
             .setOngoing(true).setProgress(0, 0, true).build())
         // A root install kills this process, so getting past join() means it did not land.
-        UpdateInstaller.start(this, apkUrl, "HyperMusicCover-Enhanced-v$version.apk")?.join() ?: return
+        UpdateInstaller.start(this, apkUrl, UpdateApi.apkFileName(version))?.join() ?: return
         val message = when (val outcome = UpdateInstaller.lastOutcome) {
             InstallOutcome.Installed -> return nm().cancel(NOTIFICATION)
             InstallOutcome.NotOurs -> getString(R.string.update_not_ours)

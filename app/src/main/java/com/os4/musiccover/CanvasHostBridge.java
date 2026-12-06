@@ -149,7 +149,7 @@ final class CanvasHostBridge {
                 return out;
             }
             if (!verified) {
-                verified = context.getPackageManager().checkSignatures("com.yzc26623.HyperMusicCoverEnhanced", "com.yzc26623.HyperCanvas") == android.content.pm.PackageManager.SIGNATURE_MATCH;
+                verified = context.getPackageManager().checkSignatures(BuildConfig.APPLICATION_ID, "com.yzc26623.HyperCanvas") == android.content.pm.PackageManager.SIGNATURE_MATCH;
                 if (!verified) return out;
             }
             if (ready && (Main.miniPlayerSession() == null || !"com.spotify.music".equals(Main.miniPlayerSession().getPackageName()))) {

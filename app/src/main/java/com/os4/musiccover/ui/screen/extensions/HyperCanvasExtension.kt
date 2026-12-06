@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -286,6 +287,7 @@ private const val OPEN_WALLPAPER_BACKGROUND = "openWallpaperBackground"
 @Composable
 internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val state = model.state
     // Its setup came undone, or it went: back to the list, where the step is.
     LaunchedEffect(model.canOpen, model.stage, model.release.installedVersion) {
@@ -306,10 +308,10 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
         val schema = model.schema?.let { if (it.isEmpty) LegacySchemas.hyperCanvas(context) else it }
             ?.let {
                 if (!model.blocked) it
-                else withSummary(it, "enabled", context.getString(R.string.hypercanvas_background_blocked), Bundle().apply {
+                else withSummary(it, "enabled", resources.getString(R.string.hypercanvas_background_blocked), Bundle().apply {
                     putString("type", "action")
-                    putString("title", context.getString(R.string.cover_hide_player_background))
-                    putString("summary", context.getString(R.string.hypercanvas_open_wallpaper_background))
+                    putString("title", resources.getString(R.string.cover_hide_player_background))
+                    putString("summary", resources.getString(R.string.hypercanvas_open_wallpaper_background))
                     putString("method", OPEN_WALLPAPER_BACKGROUND)
                     putBoolean("always", true)
                 })

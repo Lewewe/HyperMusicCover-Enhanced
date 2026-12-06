@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -112,7 +113,7 @@ object UpdateInstaller {
 
     /** [apkUrl] is the release asset's own URL; the hosts to try it through are worked out here. */
     fun start(context: Context, apkUrl: String, fileName: String, expectedPackage: String = context.packageName, reuseCached: Boolean = false): Job? {
-        if (inFlight) return null
+        if (inFlight || PackageMigration.state.value.running) return null
         inFlight = true
         lastOutcome = null
         progress = null
@@ -245,7 +246,7 @@ object UpdateInstaller {
      *
      * A successful self-update kills this process. [UpdateReceiver] handles its scope restart.
      */
-    private fun rootInstall(file: File, user: Int?): InstallOutcome? {
+    internal fun rootInstall(file: File, user: Int?): InstallOutcome? {
         val apk = file.absolutePath.replace("'", "'\"'\"'")
         val userArg = user?.let { " --user $it" }.orEmpty()
         val script = "if [ \"\$(id -u)\" != 0 ]; then exit 77; fi; printf '%s\\n' '$ROOT_CONFIRMED'; " +
@@ -264,6 +265,31 @@ object UpdateInstaller {
         if (ROOT_CONFIRMED !in lines) return null
         if (process.exitValue() == 0) return InstallOutcome.Installed
         return InstallOutcome.Failed(lines.lastOrNull { it != ROOT_CONFIRMED } ?: "Root installation failed")
+    }
+
+    /** Download and verify without handing this cross-package migration to an installer UI. */
+    internal suspend fun migrationDownload(context: Context, asset: GithubAsset): File = withContext(Dispatchers.IO) {
+        synchronized(UpdateInstaller) {
+            check(!inFlight) { "Another download is running" }
+            inFlight = true
+            progress = null
+            cancelled = false
+        }
+        try {
+            val file = download(context, asset.url, asset.name)
+            if (!UpdateApi.isOurs(context, file, PackageMigrationPolicy.CURRENT)) {
+                file.delete()
+                error("Migration APK package or signature does not match")
+            }
+            val archive = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+            check(archive != null && archive.longVersionCode >= com.os4.musiccover.BuildConfig.VERSION_CODE) {
+                "Migration APK is older than this app"
+            }
+            file
+        } finally {
+            currentCall = null
+            inFlight = false
+        }
     }
 
     /**

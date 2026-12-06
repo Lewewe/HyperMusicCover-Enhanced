@@ -235,6 +235,7 @@ internal object RearScreen {
 /** The window on the outer display, and what is in it. */
 private class RearUi(base: Context, display: Display) {
     val displayId = display.displayId
+    @android.annotation.SuppressLint("WrongConstant") // The rear lock screen uses an internal system window type.
     private val window: Context = base.createDisplayContext(display).createWindowContext(TYPE_REAR, null)
     private val wm = window.getSystemService(WindowManager::class.java)
     /**

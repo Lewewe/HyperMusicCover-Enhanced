@@ -694,4 +694,12 @@
     <string name="extension_group_appearance">Appearance</string>
     <string name="extension_group_lyrics">Lyrics</string>
     <string name="extension_group_timing">Timing</string>
+    <string name="migrate_title">Ready to migrate</string>
+    <string name="migrate_wait_for_legacy">Complete migration in the old HMC-E app, or remove it, before enabling this module.</string>
+    <string name="migrate_summary">Move to the new HMC-E app and keep your settings. Root access is required; set up LSPosed again afterwards.</string>
+    <string name="migrate_downloading">Downloading the new app…</string>
+    <string name="migrate_installing">Installing the new app…</string>
+    <string name="migrate_copying">Backing up and carrying your settings over…</string>
+    <string name="migrate_opening">Opening the new app…</string>
+    <string name="migrate_failed">Migration paused. Tap to try again.</string>
 </resources>

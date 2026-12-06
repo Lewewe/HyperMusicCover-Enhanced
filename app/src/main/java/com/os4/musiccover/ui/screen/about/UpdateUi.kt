@@ -115,7 +115,7 @@ class UpdateController internal constructor(internal val states: UpdateStates) {
         UpdateInstaller.start(
             context,
             target.apkUrl,
-            "HyperMusicCover-Enhanced-v${target.versionName}.apk",
+            com.os4.musiccover.updater.UpdateApi.apkFileName(target.versionName),
         )
     }
 

@@ -49,6 +49,7 @@ internal object FlipRings {
     }
 
     /** Main thread: the window up while either ring is on, gone when both are off. */
+    @android.annotation.SuppressLint("WrongConstant") // SystemUI can use the hidden secure system overlay type.
     fun ensure(context: Context) {
         val want = Main.sFlipVolRing || Main.sFlipProgRing
         val v = view

@@ -7,6 +7,7 @@ import com.os4.musiccover.updater.UpdateJob
 class HyperMusicCoverApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.os4.musiccover.updater.PackageMigration.consumeMarker(this)
         runCatching { UpdateJob.schedulePeriodic(this) }.onFailure { Log.w("HyperMusicCover.Update", "no update check scheduled", it) }
         // A crash in this app's own UI asks GitHub straight away: the fix may already be out, and
         // its notification can install it without opening the UI that crashed.

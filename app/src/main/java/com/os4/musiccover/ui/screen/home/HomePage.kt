@@ -8,6 +8,13 @@
 package com.os4.musiccover.ui.screen.home
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.os4.musiccover.updater.PackageMigration
+import com.os4.musiccover.updater.UpdateInstaller
+import com.os4.musiccover.ui.util.iconColor
+import kotlinx.coroutines.delay
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -188,6 +195,7 @@ fun HomePageView(
         extraBottomPadding = extraBottomPadding,
         actions = { RestartMenu() },
     ) {
+        if (BuildConfig.LEGACY) item { MigrationCard() }
         if (update.update != null) {
             item { UpdateCard(update, moduleVersion) }
         }
@@ -453,6 +461,70 @@ fun HomePageView(
  * The bar is a white wash rather than a second colour so it stays a little lighter in every theme.
  */
 @Composable
+private fun HomeActionCard(
+    title: String, color: Color, tint: Color, icon: ImageVector, progress: Float,
+    onClick: () -> Unit, corner: @Composable BoxScope.() -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(color = color),
+        onClick = onClick, showIndication = true, pressFeedbackType = PressFeedbackType.Sink) {
+        Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.matchParentSize()) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Color.White.copy(alpha = 0.2f)))
+            }
+            Box(Modifier.matchParentSize().offset(27.dp, 31.dp), contentAlignment = Alignment.BottomEnd) {
+                Icon(icon, null, Modifier.size(110.dp), tint = tint)
+            }
+            Column(Modifier.padding(16.dp, 14.dp)) {
+                MiuixText(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(1.dp))
+                content()
+            }
+            corner()
+        }
+    }
+}
+
+@Composable
+private fun MigrationCard() {
+    val context = LocalContext.current
+    val migration by PackageMigration.state.collectAsState()
+    val tint = remember { iconColor(context.packageManager.getApplicationIcon(context.packageName)) }
+    val color = androidx.compose.ui.graphics.lerp(MiuixTheme.colorScheme.surface, tint,
+        if (isInDarkTheme()) 0.24f else 0.30f)
+    var downloaded by remember { mutableStateOf(0f) }
+    LaunchedEffect(migration.stage) {
+        while (migration.stage == PackageMigration.Stage.DOWNLOAD) {
+            downloaded = UpdateInstaller.progress ?: 0f
+            delay(100)
+        }
+    }
+    val progress by animateFloatAsState(when (migration.stage) {
+        PackageMigration.Stage.DOWNLOAD -> downloaded * 0.65f
+        PackageMigration.Stage.INSTALL -> .7f
+        PackageMigration.Stage.COPY -> .85f
+        PackageMigration.Stage.OPEN -> 1f
+        else -> 0f
+    })
+    val stage = when (migration.stage) {
+        PackageMigration.Stage.READY -> R.string.migrate_summary
+        PackageMigration.Stage.DOWNLOAD -> R.string.migrate_downloading
+        PackageMigration.Stage.INSTALL -> R.string.migrate_installing
+        PackageMigration.Stage.COPY -> R.string.migrate_copying
+        PackageMigration.Stage.OPEN -> R.string.migrate_opening
+        PackageMigration.Stage.FAILED -> R.string.migrate_failed
+    }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp)) {
+        HomeActionCard(stringResource(R.string.migrate_title), color, tint,
+            Icons.AutoMirrored.Rounded.ArrowForward, progress,
+            onClick = { if (!migration.running) PackageMigration.start(context) }) {
+            MiuixText(stringResource(stage), fontSize = 15.sp, modifier = Modifier.padding(end = 68.dp))
+            migration.error?.let { MiuixText(it, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, end = 68.dp)) }
+        }
+    }
+}
+
+@Composable
 private fun UpdateCard(update: UpdateController, oldVersion: String) {
     val context = LocalContext.current
     val dynamicColor = MiuixTheme.isDynamicColor
@@ -463,64 +535,17 @@ private fun UpdateCard(update: UpdateController, oldVersion: String) {
     }
     val iconTint = if (dynamicColor) MiuixTheme.colorScheme.primary.copy(alpha = 0.8f) else Color(0xFF3D8BEA)
     val progress by animateFloatAsState(if (update.installing) update.progress ?: 0f else 0f)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(top = 12.dp),
-    ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors(color = cardColor),
-        onClick = { update.directUpdate(context) },
-        showIndication = true,
-        pressFeedbackType = PressFeedbackType.Sink,
-    ) {
-        Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.matchParentSize()) {
-                Box(
-                    Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(progress)
-                        .background(Color.White.copy(alpha = 0.2f))
-                )
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp)) {
+        HomeActionCard(stringResource(R.string.update_card_title), cardColor, iconTint, MiuixIcons.Update,
+            progress, onClick = { update.directUpdate(context) },
+            corner = { ChangelogPill(Modifier.align(Alignment.TopEnd).padding(10.dp).clearAndSetSemantics {}) }) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MiuixText("v" + update.update?.versionName, fontSize = 15.sp)
+                Icon(Icons.Rounded.ArrowUpward, null, Modifier.padding(vertical = 5.dp).size(16.dp),
+                    tint = MiuixTheme.colorScheme.onSurface)
+                MiuixText(oldVersion, fontSize = 15.sp)
             }
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .offset(27.dp, 31.dp),
-                contentAlignment = Alignment.BottomEnd,
-            ) {
-                Icon(
-                    modifier = Modifier.size(110.dp),
-                    imageVector = MiuixIcons.Update,
-                    tint = iconTint,
-                    contentDescription = null,
-                )
-            }
-            Column(modifier = Modifier.padding(16.dp, 14.dp)) {
-                MiuixText(
-                    text = stringResource(R.string.update_card_title),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(1.dp))
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    MiuixText(text = "v" + update.update?.versionName, fontSize = 15.sp)
-                    Icon(
-                        modifier = Modifier
-                            .padding(vertical = 5.dp)
-                            .size(16.dp),
-                        imageVector = Icons.Rounded.ArrowUpward,
-                        tint = MiuixTheme.colorScheme.onSurface,
-                        contentDescription = null,
-                    )
-                    MiuixText(text = oldVersion, fontSize = 15.sp)
-                }
-            }
-            ChangelogPill(Modifier.align(Alignment.TopEnd).padding(10.dp).clearAndSetSemantics {})
         }
-    }
     // The pill is drawn in the card, to sink with it, and pressed out here: in the card a press on
     // it would also be the card's download and sink. An unseen copy, so the two are the same size;
     // the padding is the touch target around the small pill.

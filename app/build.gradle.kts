@@ -19,6 +19,19 @@ fun signingValue(key: String, env: String): String? =
     keystoreProperties.getProperty(key) ?: System.getenv(env)
 
 val releaseStorePath = signingValue("storeFile", "SIGNING_STORE_FILE")
+val legacyPackage = providers.gradleProperty("mcLegacy").orNull?.toBooleanStrict() ?: false
+val appVersionName = providers.gradleProperty("mcVersionName").orNull ?: "1.1.7"
+val versionParts = appVersionName.substringBefore('-').split('.').map(String::toInt)
+require(versionParts.size == 3) { "mcVersionName must be a dotted triple: $appVersionName" }
+require(!legacyPackage || versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2] <= 10107) {
+    "Legacy package support ends at 1.1.7; 1.1.8 and later must use top.yzc26623.HMCEnhanced"
+}
+val updateApiUrl = providers.gradleProperty("mcUpdateApiUrl").orNull
+    ?: "https://api.github.com/repos/Lewewe/HyperMusicCover-Enhanced/releases"
+val localUpdates = updateApiUrl != "https://api.github.com/repos/Lewewe/HyperMusicCover-Enhanced/releases"
+require(!localUpdates || updateApiUrl.matches(Regex("http://127\\.0\\.0\\.1:[0-9]+/releases"))) {
+    "Test updates must use the local loopback server"
+}
 
 android {
     namespace = "com.os4.musiccover"
@@ -28,14 +41,19 @@ android {
         // The fork has its own installation and LSPosed identity. Enable this package's scope
         // and disable the old module when migrating. Internal classes and probe actions keep
         // their namespace so callers and documented diagnostics remain compatible.
-        applicationId = "com.yzc26623.HyperMusicCoverEnhanced"
+        applicationId = if (legacyPackage) "com.yzc26623.HyperMusicCoverEnhanced" else "top.yzc26623.HMCEnhanced"
+        buildConfigField("boolean", "LEGACY", legacyPackage.toString())
+        buildConfigField("String", "UPDATE_API_URL", "\"$updateApiUrl\"")
+        manifestPlaceholders["localUpdates"] = localUpdates.toString()
         minSdk = 35
         targetSdk = 37
         // Build properties can override the release version for local test builds.
-        versionCode = (findProperty("mcVersionCode") as String?)?.toInt() ?: 10106000
-        versionName = ((findProperty("mcVersionName") as String?) ?: "1.1.6") +
+        versionCode = (findProperty("mcVersionCode") as String?)?.toInt() ?: 10107000
+        versionName = appVersionName +
                 ((findProperty("mcVersionSuffix") as String?) ?: "")
     }
+
+    sourceSets.getByName("main").res.srcDir(if (legacyPackage) "src/legacy/res" else "src/current/res")
 
     signingConfigs {
         if (releaseStorePath != null) {

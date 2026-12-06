@@ -1,5 +1,6 @@
 package com.os4.musiccover
 
+import android.content.Intent
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -145,6 +146,7 @@ class SetupActivity : ComponentActivity() {
                         1 -> StepsHost(page.coerceIn(1, 2), onBack = { page-- }, onNext = { page++ })
                         else -> DonePage {
                             markDone(this@SetupActivity)
+                            if (isTaskRoot) startActivity(Intent(this@SetupActivity, MainActivity::class.java))
                             finish()
                         }
                     }
@@ -156,11 +158,18 @@ class SetupActivity : ComponentActivity() {
     companion object {
         private const val KEY = "setup_done"
         /** Done once finished, and for anyone updating over an earlier install: setup is for new installs only. */
-        fun isDone(context: Context) =
-            context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY, false) ||
-                context.packageManager.getPackageInfo(context.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
+        fun isDone(context: Context): Boolean {
+            val prefs = context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
+            val updated = context.packageManager.getPackageInfo(context.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
+            return !com.os4.musiccover.updater.PackageMigrationPolicy.needsSetup(
+                prefs.getBoolean(KEY, false), updated,
+                prefs.getBoolean(com.os4.musiccover.updater.PackageMigrationPolicy.SETUP_PENDING, false))
+        }
         fun markDone(context: Context) =
-            context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE).edit { putBoolean(KEY, true) }
+            context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+                putBoolean(KEY, true)
+                remove(com.os4.musiccover.updater.PackageMigrationPolicy.SETUP_PENDING)
+            }
     }
 }
 
@@ -384,6 +393,21 @@ private fun RootCards() {
 @Composable
 private fun LsposedCards(onHooked: (Boolean) -> Unit) {
     val context = LocalContext.current
+    fun legacyPresent() = !BuildConfig.LEGACY && runCatching {
+        context.packageManager.getPackageInfo(com.os4.musiccover.updater.PackageMigrationPolicy.LEGACY, 0)
+    }.isSuccess
+    var waitingForLegacy by remember { mutableStateOf(legacyPresent()) }
+    LaunchedEffect(Unit) {
+        while (waitingForLegacy) {
+            onHooked(false)
+            delay(500)
+            waitingForLegacy = legacyPresent()
+        }
+    }
+    if (waitingForLegacy) {
+        Text(stringResource(R.string.migrate_wait_for_legacy), fontSize = 15.sp)
+        return
+    }
     val scope = rememberCoroutineScope()
     var alive by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(true) }

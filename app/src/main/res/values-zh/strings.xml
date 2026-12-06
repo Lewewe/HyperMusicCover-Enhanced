@@ -701,4 +701,13 @@
     <string name="extension_group_appearance">外观</string>
     <string name="extension_group_lyrics">歌词</string>
     <string name="extension_group_timing">时间</string>
+    <string name="migrate_title">准备好迁移了</string>
+    <string name="migrate_needs_root">请授予 HMC-E Root 权限后再迁移。</string>
+    <string name="migrate_wait_for_legacy">请先在旧版 HMC-E 中完成迁移，或卸载旧版应用，再启用此模块。</string>
+    <string name="migrate_summary">迁移到新版 HMC-E，保留你的设置。需要 Root 权限，之后请重新设置 LSPosed。</string>
+    <string name="migrate_downloading">正在下载新版应用…</string>
+    <string name="migrate_installing">正在安装新版应用…</string>
+    <string name="migrate_copying">正在备份并迁移你的设置…</string>
+    <string name="migrate_opening">正在打开新版应用…</string>
+    <string name="migrate_failed">迁移已暂停，点按重试。</string>
 </resources>

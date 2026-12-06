@@ -26,12 +26,12 @@ object LogExport {
         echo "== device"
         getprop ro.product.model; getprop ro.mi.os.version.incremental; getprop ro.build.version.incremental
         echo "== packages"
-        for p in com.yzc26623.HyperMusicCoverEnhanced com.yzc26623.HyperImmersive com.yzc26623.HyperCanvas com.yzc26623.HyperRear; do
+        for p in com.yzc26623.HyperMusicCoverEnhanced top.yzc26623.HMCEnhanced com.yzc26623.HyperImmersive com.yzc26623.HyperCanvas com.yzc26623.HyperRear; do
           echo "${'$'}p ${'$'}(dumpsys package ${'$'}p 2>/dev/null | grep -m1 versionName)"
         done
         echo "== module log"
         for f in ${'$'}(ls -tr /data/adb/lspd/log.old/modules_* /data/adb/lspd/log/modules_* 2>/dev/null); do
-          grep -F com.yzc26623.Hyper "${'$'}f"
+          grep -F -e com.yzc26623.Hyper -e top.yzc26623.HMCEnhanced "${'$'}f"
         done | tail -n 20000
         echo "== crash"
         logcat -d -b crash

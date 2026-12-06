@@ -27,7 +27,7 @@ import java.security.MessageDigest
  */
 
 private const val REPO = "Lewewe/HyperMusicCover-Enhanced"
-private const val RELEASES_LIST = "https://api.github.com/repos/$REPO/releases"
+private val RELEASES_LIST = BuildConfig.UPDATE_API_URL
 
 /**
  * `v1.2.3`, or a small update on top of it: `v1.2.3-1`, `v1.2.3-rev2`. Numeric parts, each within
@@ -315,10 +315,23 @@ object UpdateApi {
 
     /** Match the fork's published asset name without selecting an upstream APK by accident. */
     internal fun releaseApk(release: GithubRelease): GithubAsset? =
-        release.assets.firstOrNull { it.name == "HyperMusicCover-Enhanced-${release.tagName}.apk" }
-            ?: release.assets.firstOrNull {
-                it.name.startsWith("HyperMusicCover-Enhanced-v") && it.name.endsWith(".apk")
-            }
+        PackageMigrationPolicy.releaseApk(release, BuildConfig.LEGACY)
+
+    /** Migration can use the same version as the legacy app, unlike an ordinary update. */
+    internal suspend fun migrationApk(): GithubAsset = withContext(Dispatchers.IO) {
+        val connection = HttpCall(RELEASES_LIST, 15_000).open("application/vnd.github+json")
+        try {
+            check(connection.responseCode in 200..299) { "HTTP ${connection.responseCode}" }
+            val release = parseReleases(connection.inputStream.bufferedReader().use { it.readText() })
+                .firstOrNull { !it.prerelease && STABLE_TAG.matches(it.tagName) }
+                ?: error("No stable release")
+            PackageMigrationPolicy.releaseApk(release, false) ?: error("Migration APK is not published yet")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun apkFileName(version: String): String = PackageMigrationPolicy.assetName("v$version", BuildConfig.LEGACY)
 
     /**
      * Every version's notes stacked newest-first, each under its own `# vX.Y.Z` heading and cut at
@@ -369,7 +382,8 @@ object UpdateApi {
      * networks where that works.
      */
     fun apkCandidates(browserUrl: String): List<String> =
-        listOf(browserUrl, PROXY_PREFIX + browserUrl)
+        if (browserUrl.startsWith("http://127.0.0.1:") && RELEASES_LIST.startsWith("http://127.0.0.1:"))
+            listOf(browserUrl) else listOf(browserUrl, PROXY_PREFIX + browserUrl)
 
     /**
      * [apkCandidates], but starting from whichever one worked last time.
