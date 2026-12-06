@@ -364,12 +364,24 @@ internal class FlipCover(
         if (!open) return false
         val onNotes = notesShown && notesLevel > 0.5f && notesBox.contains(e.x, e.y)
         if (!onNotes && !square.contains(e.x, e.y)) return false
-        if (e.actionMasked == MotionEvent.ACTION_UP) {
-            if (onNotes) { lyricsHidden = false; toLyrics = true; performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY) }
-            toggle()
+        when (e.actionMasked) {
+            // A second tap inside the window is the system's double tap to sleep, not a toggle.
+            MotionEvent.ACTION_DOWN -> pendingTap?.let {
+                removeCallbacks(it); pendingTap = null; secondTap = true
+            }
+            MotionEvent.ACTION_UP -> when {
+                secondTap -> secondTap = false
+                onNotes -> { lyricsHidden = false; toLyrics = true; performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); toggle() }
+                // Held back like the inner cover's tap (Main.armLockTap).
+                else -> Runnable { pendingTap = null; if (open && Main.screenOn()) toggle() }
+                    .also { pendingTap = it; postDelayed(it, Main.TAP_CONFIRM_MS) }
+            }
         }
         return true
     }
+
+    private var pendingTap: Runnable? = null
+    private var secondTap = false
 
     override fun onDraw(canvas: Canvas) {
         val bmp = current?.takeIf { !it.isRecycled } ?: return

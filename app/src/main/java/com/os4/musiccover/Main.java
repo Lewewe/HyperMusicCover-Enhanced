@@ -847,7 +847,7 @@ public class Main extends XposedModule {
      * double tap can end later than ours - the margin is that difference. Not a guess to be
      * trimmed without measuring first.
      */
-    private static final long TAP_CONFIRM_MS =
+    static final long TAP_CONFIRM_MS =
             android.view.ViewConfiguration.getDoubleTapTimeout() + 60L;
     /** Armed by a tap on the cover, cancelled while it is still a candidate double tap. */
     private static Runnable sPendingTap;
