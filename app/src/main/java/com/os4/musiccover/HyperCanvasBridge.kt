@@ -17,7 +17,9 @@ internal object HyperCanvasBridge {
      * broadcast, not an activity, starts it: HyperOS then needs no cross-app launch approval.
      */
     suspend fun refreshActivation(): Boolean =
-        su("am force-stop --user $extensionUser com.yzc26623.HyperCanvas") &&
+        // 10008 is HyperOS autostart: without it every cold start of the bridge provider is rejected.
+        su("appops set --user $extensionUser com.yzc26623.HyperCanvas 10008 allow; " +
+            "am force-stop --user $extensionUser com.yzc26623.HyperCanvas") &&
             su("am broadcast --user $extensionUser --include-stopped-packages " +
                 "-n com.yzc26623.HyperCanvas/com.os4.canvas.BridgeReceiver -a com.os4.canvas.REQUEST_BRIDGE")
 
