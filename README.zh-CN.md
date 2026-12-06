@@ -83,6 +83,12 @@ cd HyperMusicCover-Enhanced
 
 支持开发：[Ko-fi](https://ko-fi.com/yzc26623)（国际）· [爱发电](https://afdian.com/a/yzc26623)（中国大陆）· 许可证：[AGPL-3.0](LICENSE)
 
+## 下载量
+
+![HMC-E 及扩展的 APK 下载量](docs/images/downloads.svg)
+
+每天从 GitHub Releases 更新，包含 Beta 和 Alpha 版 APK。统计的是下载次数，并非独立用户数；不包含已删除的文件及其他平台的下载量。
+
 ## Star 趋势
 
 <a href="https://star-history.com/#Lewewe/HyperMusicCover-Enhanced&Lewewe/HyperCanvas&Lewewe/HyperImmersive&Lewewe/HyperRear&Date">

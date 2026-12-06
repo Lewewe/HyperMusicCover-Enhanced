@@ -1,0 +1,38 @@
+name: Update download chart
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-chart
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/test-download-chart.py
+      - run: python tools/download-chart.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Commit chart
+        run: |
+          git add docs/images/downloads.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: update APK download totals'
+          git push origin HEAD:main

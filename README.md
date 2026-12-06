@@ -83,6 +83,12 @@ You'll need Android SDK 37, sign the app and extensions with the same key (`keys
 
 Support development: [Ko-fi](https://ko-fi.com/yzc26623) (international) · [Afdian](https://afdian.com/a/yzc26623) (mainland China) · License: [AGPL-3.0](LICENSE)
 
+## Downloads
+
+![APK downloads for HMC-E and its extensions](docs/images/downloads.svg)
+
+Updated daily from GitHub Releases, including beta and alpha APKs. Counts downloads, not unique users; deleted assets and downloads from other sites are not included.
+
 ## Star history
 
 <a href="https://star-history.com/#Lewewe/HyperMusicCover-Enhanced&Lewewe/HyperCanvas&Lewewe/HyperImmersive&Lewewe/HyperRear&Date">

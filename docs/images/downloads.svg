@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="380" viewBox="0 0 860 380" role="img" aria-labelledby="title desc">
+<title id="title">HMC-E and extensions — APK downloads</title>
+<desc id="desc">Total 5,527 downloads. HMC-E: 3,725; HyperCanvas: 929; HyperImmersive: 834; HyperRear: 39</desc>
+<style>text{font-family:system-ui,-apple-system,Segoe UI,sans-serif;fill:#e5e7eb}.muted{fill:#9ca3af}</style>
+<rect width="860" height="380" rx="20" fill="#111827"/>
+<text x="30" y="43" font-size="23" font-weight="600">APK downloads</text>
+<text x="830" y="43" text-anchor="end" font-size="23" font-weight="600">5,527 total</text>
+<a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases">
+<text x="30" y="104" font-size="17">HMC-E</text>
+<rect x="200" y="82" width="540" height="32" rx="8" fill="#1f2937"/>
+<rect x="200" y="82" width="540.00" height="32" rx="8" fill="#60a5fa"/>
+<text x="830" y="104" text-anchor="end" font-size="17">3,725</text></a>
+<a href="https://github.com/Lewewe/HyperCanvas/releases">
+<text x="30" y="162" font-size="17">HyperCanvas</text>
+<rect x="200" y="140" width="540" height="32" rx="8" fill="#1f2937"/>
+<rect x="200" y="140" width="134.67" height="32" rx="8" fill="#a78bfa"/>
+<text x="830" y="162" text-anchor="end" font-size="17">929</text></a>
+<a href="https://github.com/Lewewe/HyperImmersive/releases">
+<text x="30" y="220" font-size="17">HyperImmersive</text>
+<rect x="200" y="198" width="540" height="32" rx="8" fill="#1f2937"/>
+<rect x="200" y="198" width="120.90" height="32" rx="8" fill="#34d399"/>
+<text x="830" y="220" text-anchor="end" font-size="17">834</text></a>
+<a href="https://github.com/Lewewe/HyperRear/releases">
+<text x="30" y="278" font-size="17">HyperRear</text>
+<rect x="200" y="256" width="540" height="32" rx="8" fill="#1f2937"/>
+<rect x="200" y="256" width="5.65" height="32" rx="8" fill="#fb923c"/>
+<text x="830" y="278" text-anchor="end" font-size="17">39</text></a>
+<text x="30" y="337" class="muted" font-size="13">All published GitHub release APKs, including prereleases · Not unique users</text>
+<text x="30" y="360" class="muted" font-size="13">Updated 2026-12-06 00:03 UTC · Deleted assets and external downloads are not included</text>
+</svg>
