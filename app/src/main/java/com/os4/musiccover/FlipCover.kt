@@ -374,7 +374,8 @@ internal class FlipCover(
                 dropPendingTap()
             }
             MotionEvent.ACTION_UP -> when {
-                secondTap -> secondTap = false
+                // The open square takes the touch, so the lock screen never sees this double tap: sleep here.
+                secondTap -> { secondTap = false; sleep() }
                 onNotes -> { lyricsHidden = false; toLyrics = true; performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); toggle() }
                 // Held back like the inner cover's tap (Main.armLockTap).
                 else -> Runnable { pendingTap = null; if (open && Main.screenOn()) toggle() }
@@ -386,6 +387,15 @@ internal class FlipCover(
 
     private var pendingTap: Runnable? = null
     private var secondTap = false
+
+    /** Screen off, into AOD when it is on. Hidden API; SystemUI holds DEVICE_POWER. */
+    private fun sleep() {
+        runCatching {
+            val pm = context.getSystemService(android.os.PowerManager::class.java)
+            android.os.PowerManager::class.java.getMethod("goToSleep", Long::class.javaPrimitiveType)
+                .invoke(pm, android.os.SystemClock.uptimeMillis())
+        }.onFailure { Xp.log("MCFlipCover: double tap could not sleep: $it") }
+    }
 
     private fun dropPendingTap() {
         pendingTap?.let(::removeCallbacks)
