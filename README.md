@@ -50,7 +50,7 @@ They offer you experiences that the original module would struggle to provide—
 
 ## Install
 
-**Requires:** rooted HyperOS 4 (Android 16+) with LSPosed (modern Xposed API)
+**Requires:** rooted HyperOS 4 (Android 15+) with LSPosed (modern Xposed API)
 
 1. Download the APK from [Releases](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases) and install it.
 2. Enable the module in LSPosed with its recommended scopes, then restart the scopes.

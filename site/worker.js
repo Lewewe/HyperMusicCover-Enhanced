@@ -5,12 +5,18 @@ const API = "https://api.github.com/repos/Lewewe/HyperMusicCover-Enhanced/releas
 const FRESH = "https://hmce-cache/releases";
 const STALE = "https://hmce-cache/releases-stale";
 
+// A cached copy carries the cache's own max-age (7 days for the stale one, and Cloudflare may raise
+// it to 4 hours), which browsers would keep; visitors always get 10 minutes.
+const fresh = (r) => new Response(r.body, {
+  headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=600" },
+});
+
 export default {
   async fetch(request, env, ctx) {
     if (new URL(request.url).pathname !== "/api/releases") return new Response("Not found", { status: 404 });
     const cache = caches.default;
     const hit = await cache.match(FRESH);
-    if (hit) return hit;
+    if (hit) return fresh(hit);
 
     const headers = { Accept: "application/vnd.github.html+json", "User-Agent": "hmce-site" };
     if (env.GITHUB_TOKEN) headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`; // optional, lifts the limit
@@ -27,7 +33,8 @@ export default {
       ]));
       return new Response(body, { headers: { ...type, "Cache-Control": "public, max-age=600" } });
     } catch (e) {
-      return (await cache.match(STALE)) ?? new Response("[]", { status: 502, headers: { "Content-Type": "application/json" } });
+      const stale = await cache.match(STALE);
+      return stale ? fresh(stale) : new Response("[]", { status: 502, headers: { "Content-Type": "application/json" } });
     }
   },
 };

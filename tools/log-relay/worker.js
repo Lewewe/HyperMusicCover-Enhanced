@@ -51,18 +51,27 @@ export default {
       caption += `\nFrom: ${from || "Anonymous"}`;
       caption += `\n\n${reason || "(no reason given)"}`;
     }
-    // Kept before Telegram is tried, so a report Telegram refuses can still be pulled.
-    await env.REPORTS.put(name, await new Blob([caption, "\n\n", log]).arrayBuffer(), { expirationTtl: KEEP_SECONDS });
+    // Kept before Telegram is tried, so a report Telegram refuses can still be pulled. A KV failure
+    // (daily write limit, outage) must not stop the report reaching Telegram.
+    await env.REPORTS.put(name, await new Blob([caption, "\n\n", log]).arrayBuffer(), { expirationTtl: KEEP_SECONDS })
+      .catch(() => {});
     const first = await telegram(env, { caption: caption.slice(0, 1000) }, log, name);
     if (!first.ok) return refused(first);
+    // The log is already delivered, so a refused photo or video still answers 200: a 502 here made
+    // the app report a failure and the user send the whole report again.
+    let failed = 0;
     if (media.length) {
       const reply = String((await first.json()).result.message_id);
       for (const m of media) {
         const next = await telegram(env, { reply_to_message_id: reply }, m, clip(m.name || "media"));
-        if (!next.ok) return refused(next);
+        if (!next.ok) failed++;
+      }
+      if (failed) {
+        const note = new Blob([`${failed} of ${media.length} photos or videos were refused by Telegram.`], { type: "text/plain" });
+        await telegram(env, { reply_to_message_id: reply }, note, "media-refused.txt").catch(() => {});
       }
     }
-    return new Response("sent");
+    return new Response(failed ? `sent, ${failed} media refused` : "sent");
   },
 };
 

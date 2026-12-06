@@ -50,7 +50,7 @@
 
 ## 安装
 
-**要求：** 已 Root 的 HyperOS 4（Android 16+），以及支持现代 Xposed API 的 LSPosed。
+**要求：** 已 Root 的 HyperOS 4（Android 15+），以及支持现代 Xposed API 的 LSPosed。
 
 1. 从 [Releases](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases) 下载并安装 APK。
 2. 在 LSPosed 中启用模块并勾选推荐作用域，然后重启作用域。
