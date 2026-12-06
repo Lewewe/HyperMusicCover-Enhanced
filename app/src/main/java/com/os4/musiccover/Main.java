@@ -1104,6 +1104,7 @@ public class Main extends XposedModule {
         PaletteThrottle.INSTANCE.install(cl);
         // Draw lasting lock screen status beside the date, clear of the pill.
         DateStatus.INSTANCE.install(cl);
+        SubScreenRebind.INSTANCE.install(cl);
         // "Has notifications" as the clock faces are told it, less the rows nobody can see.
         NotifPresence.install(cl);
 
