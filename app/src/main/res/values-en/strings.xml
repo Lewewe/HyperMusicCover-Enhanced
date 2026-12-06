@@ -702,4 +702,6 @@
     <string name="migrate_copying">Backing up and carrying your settings over…</string>
     <string name="migrate_opening">Opening the new app…</string>
     <string name="migrate_failed">Migration paused. Tap to try again.</string>
+    <string name="migrate_needs_root">Grant HMC-E root access to migrate.</string>
+    <string name="migrate_new_app_installed">The new HMC-E is already installed. Uninstall it, then tap Migrate again to bring your settings over.</string>
 </resources>
