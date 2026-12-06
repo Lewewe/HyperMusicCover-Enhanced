@@ -45,7 +45,7 @@ They offer you experiences that the original module would struggle to provide—
 | --- | --- |
 | <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** | Spotify Canvas on your lock screen |
 | <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(alpha)* | A Stand By-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally |
-| <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(alpha)* | Xiaomi 17 Pro series rear screen: A major redesign of the rear-screen music player, delivering the best features developers could hope for, with lyrics and a visualizer powered by HMC-E |
+| <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(beta)* | Xiaomi 17 Pro and 18 Pro series rear screen: A major redesign of the rear-screen music player, delivering the best features developers could hope for, with lyrics and a visualizer powered by HMC-E |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(coming soon)* | An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way |
 
 ## Install

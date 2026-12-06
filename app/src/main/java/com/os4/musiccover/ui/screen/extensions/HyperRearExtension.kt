@@ -33,7 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal val HyperRearInfo = ExtensionInfo("HyperRear", "Alpha", HyperRearRelease,
+internal val HyperRearInfo = ExtensionInfo("HyperRear", "Beta", HyperRearRelease,
     R.drawable.ic_extension_hyperrear, R.string.hyperrear_downloading)
 
 /**
