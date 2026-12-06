@@ -78,7 +78,9 @@ internal object PackageMigration {
                 // Detached, with no inherited pipes: uninstalling the legacy app kills this process.
                 val handoff = "sleep 2; am start --user $extensionUser -n " +
                     "${PackageMigrationPolicy.CURRENT}/com.os4.musiccover.SetupActivity && " +
-                    "pm uninstall --user $extensionUser ${PackageMigrationPolicy.LEGACY}"
+                    "pm uninstall --user $extensionUser ${PackageMigrationPolicy.LEGACY} && " +
+                    // The settings are in the new app now; a failed step keeps the copy for a retry.
+                    "rm -rf ${PackageMigrationPolicy.quote(backup)}"
                 val q = PackageMigrationPolicy::quote
                 check(suBlocking("nohup sh -c ${q(handoff)} </dev/null >${q("$backup/handoff.log")} 2>&1 &")) {
                     "Could not open the new app; the legacy app was kept"
