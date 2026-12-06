@@ -37,10 +37,10 @@ internal val HyperRearInfo = ExtensionInfo("HyperRear", "Alpha", HyperRearReleas
     R.drawable.ic_extension_hyperrear, R.string.hyperrear_downloading)
 
 /**
- * The phones with the rear screen HyperRear is made for (17 Pro, 17 Pro Max, 18 Pro), for before it
+ * The phones with the rear screen HyperRear is made for (17 Pro, 17 Pro Max, 18 Pro, 18 Pro Max), for before it
  * is installed; once it is, its own schema says (HyperRearModel.supported).
  */
-private val REAR_DEVICES = setOf("pandora", "popsicle", "hongkong")
+private val REAR_DEVICES = setOf("pandora", "popsicle", "hongkong", "madrid")
 internal val rearSupported = android.os.Build.DEVICE in REAR_DEVICES
 
 private val GREEN = androidx.compose.ui.graphics.Color(0xFF388E3C)

@@ -538,7 +538,7 @@
     <string name="hyperimmersive_remove_failed">无法移除 HyperImmersive。请检查 Root 权限后重试。</string>
     <string name="hyperrear_list_summary">全新设计的背屏音乐播放器，适用于所有音乐应用，歌词与频谱由 HMC-E 提供</string>
     <string name="hyperrear_downloading">正在下载 HyperRear…</string>
-    <string name="hyperrear_unsupported">本扩展仅支持小米 17 Pro、17 Pro Max 与小米 18 Pro</string>
+    <string name="hyperrear_unsupported">本扩展仅支持小米 17 Pro、17 Pro Max、小米 18 Pro 与 18 Pro Max</string>
     <string name="hyperrear_hook_ok">✓ 已挂钩背屏中心</string>
     <string name="hyperrear_hook_scope">背屏中心尚未加入 LSPosed 作用域</string>
     <string name="hyperrear_hook_waiting">背屏中心尚未加载 HyperRear</string>

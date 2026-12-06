@@ -531,7 +531,7 @@
     <string name="hyperimmersive_remove_failed">Could not remove HyperImmersive. Check root access and try again.</string>
     <string name="hyperrear_list_summary">A redesigned rear-screen music player for every app, with lyrics and a visualizer powered by HMC-E</string>
     <string name="hyperrear_downloading">Downloading HyperRear…</string>
-    <string name="hyperrear_unsupported">Only supports the Xiaomi 17 Pro, 17 Pro Max and 18 Pro</string>
+    <string name="hyperrear_unsupported">Only supports the Xiaomi 17 Pro, 17 Pro Max, 18 Pro and 18 Pro Max</string>
     <string name="hyperrear_hook_ok">✓ Hooked into the rear screen app</string>
     <string name="hyperrear_hook_scope">The rear screen app is not in the LSPosed scope yet</string>
     <string name="hyperrear_hook_waiting">The rear screen app has not loaded HyperRear yet</string>
