@@ -12,6 +12,8 @@ PROJECTS = (
     ("HyperImmersive", "HyperImmersive", "#34d399"),
     ("HyperRear", "HyperRear", "#fb923c"),
 )
+# Its LSPosed Modules Repository copy: installs through LSPosed download from here.
+MIRRORS = {"HyperMusicCover-Enhanced": "Xposed-Modules-Repo/top.yzc26623.HMCEnhanced"}
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -39,10 +41,11 @@ def collect():
     totals = []
     for label, repo, color in PROJECTS:
         count = 0
-        for release in pages(f"repos/Lewewe/{repo}/releases"):
-            if not release["draft"]:
-                # Read assets separately so a release with >100 assets is not truncated.
-                count += apk_total(pages(f"repos/Lewewe/{repo}/releases/{release['id']}/assets"))
+        for source in (f"Lewewe/{repo}", *([MIRRORS[repo]] if repo in MIRRORS else [])):
+            for release in pages(f"repos/{source}/releases"):
+                if not release["draft"]:
+                    # Read assets separately so a release with >100 assets is not truncated.
+                    count += apk_total(pages(f"repos/{source}/releases/{release['id']}/assets"))
         totals.append((label, repo, color, count))
     return totals
 
@@ -70,7 +73,7 @@ def render(totals, updated):
             f'<text x="830" y="{y + 22}" text-anchor="end" font-size="17">{count:,}</text></a>',
         ])
     rows.extend([
-        '<text x="30" y="337" class="muted" font-size="13">All published GitHub release APKs, including prereleases · Not unique users</text>',
+        '<text x="30" y="337" class="muted" font-size="13">All published GitHub release APKs, including prereleases and the LSPosed Modules Repository · Not unique users</text>',
         f'<text x="30" y="360" class="muted" font-size="13">Updated {escape(updated)} · Deleted assets and external downloads are not included</text>',
         '</svg>\n',
     ])
