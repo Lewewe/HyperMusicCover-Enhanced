@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 zyl6932 (HyperMusicCover, https://github.com/zyl6932/HyperMusicCover)
+// Modifications Copyright (C) 2026 TakeKazeX
 package com.os4.musiccover
 
 import org.junit.Assert.assertEquals

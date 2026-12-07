@@ -1,5 +1,13 @@
-HyperMusicCover
-Copyright (C) 2026 zyl6932
+HyperMusicCover-Enhanced
+Copyright (C) 2026 Lewewe (https://github.com/Lewewe/HyperMusicCover-Enhanced)
+and the contributors named in each file's header.
+
+Based on HyperMusicCover
+Copyright (C) 2026 zyl6932 (https://github.com/zyl6932/HyperMusicCover)
+
+Every source file names its authors in its header: the one who wrote it first,
+then each who changed it ("Modifications Copyright"). Keep those lines, and this
+notice, in any copy or derived work.
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU Affero General Public License as published by the Free
@@ -14,7 +22,7 @@ with this program; the full text is in LICENSE at the root of this repository,
 and at <https://www.gnu.org/licenses/agpl-3.0.txt>.
 
 The complete corresponding source for every published build is this repository:
-<https://github.com/zyl6932/HyperMusicCover>
+<https://github.com/Lewewe/HyperMusicCover-Enhanced>
 
 --------------------------------------------------------------------------------
 Third-party code

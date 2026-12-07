@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 puhboo
 package com.os4.musiccover;
 
 /** Fit the complete companion block, including its reserved beat pulse, inside the live gap. */

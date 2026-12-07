@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 zyl6932 (HyperMusicCover, https://github.com/zyl6932/HyperMusicCover)
 /*
  * The QRC decryption is ported from HyperLyrics Enhanced (juren233/HyperLyrics-Enhanced,
  * online/utils/TripleDesCustom.kt and QmCryptoUtils in CryptoUtils.kt), GPL-3.0, and is used here
