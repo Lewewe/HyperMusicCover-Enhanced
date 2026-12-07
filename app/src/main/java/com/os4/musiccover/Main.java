@@ -683,8 +683,13 @@ public class Main extends XposedModule {
      */
     private static volatile int sCardL, sCardT, sCardW, sCardH;
 
+    /** Each orientation's last card width: on a tablet turned with the card put away, the held
+     *  rect is the other orientation's and is not measured again until the card comes back. */
+    private static volatile int sCardWLand, sCardWPort;
+
     static int cardWidth() {
-        return sCardW;
+        int w = sScreenW > sScreenH ? sCardWLand : sCardWPort;
+        return w > 0 ? w : sCardW;
     }
     /** The reading waiting to be confirmed by holding still. See sampleCardRect(). */
     private static int sCardSampleL, sCardSampleT, sCardSampleW, sCardSampleH;
@@ -9326,6 +9331,7 @@ public class Main extends XposedModule {
             return;
         }
         if (now - sCardSampleAt < CARD_SETTLE_MS) return;
+        if (sScreenW > sScreenH) sCardWLand = w; else sCardWPort = w;
         if (loc[0] == sCardL && loc[1] == sCardT && w == sCardW && h == sCardH) return;
         sCardL = loc[0];
         sCardT = loc[1];
