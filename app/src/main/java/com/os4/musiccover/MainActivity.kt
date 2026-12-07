@@ -361,8 +361,11 @@ private fun MainScreen(
     BackHandler(enabled = selectedIndex != 0) { goToPage(0) }
 
     // A tablet held sideways gets the side rail HyperOS's own tablet apps use; anything else keeps the bottom bar.
-    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-    val useRail = cfg.smallestScreenWidthDp >= 600 && cfg.screenWidthDp > cfg.screenHeightDp
+    // Asks the screen, not this window, so the rail stays when a sub-page splits the window in half.
+    androidx.compose.ui.platform.LocalConfiguration.current // recompose on rotation
+    val screen = context.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
+    val density = context.resources.displayMetrics.density
+    val useRail = screen.width() > screen.height() && minOf(screen.width(), screen.height()) / density >= 600
     Row(Modifier.fillMaxSize()) {
     if (useRail) NavigationRail {
         items.forEachIndexed { index, label ->
