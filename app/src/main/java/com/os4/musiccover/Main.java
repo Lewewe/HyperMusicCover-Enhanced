@@ -9332,7 +9332,7 @@ public class Main extends XposedModule {
             return;
         }
         if (now - sCardSampleAt < CARD_SETTLE_MS) return;
-        if (sScreenW > sScreenH) sCardWLand = w; else sCardWPort = w;
+        if (sScreenW > sScreenH) sCardWLand = w; else CoverCardStyle.sTabletPortraitCard = sCardWPort = w;
         if (loc[0] == sCardL && loc[1] == sCardT && w == sCardW && h == sCardH) return;
         sCardL = loc[0];
         sCardT = loc[1];

@@ -149,6 +149,9 @@ final class CoverCardStyle {
     }
 
     /** The square reserves its full playing size even while the paused artwork scales inward. */
+    /** The media card's width upright, from Main.sampleCardRect; read only on a tablet. */
+    static volatile float sTabletPortraitCard;
+
     Rect place(float width, float height, float density, float clockBottom,
                float mediaTop) {
         return place(width, height, density, clockBottom, mediaTop, 1f);
@@ -171,7 +174,11 @@ final class CoverCardStyle {
         if (!Float.isFinite(mediaTop) || mediaTop <= height / 3f
                 || mediaTop > height) return null;
         float bottom = mediaTop - gap;
-        float room = Math.min((width - 2f * gap) / widthRatio,
+        float across = width - 2f * gap;
+        // A tablet held upright: no wider than the media card under it (the user, 2026-12-07).
+        float card = sTabletPortraitCard;
+        if (height > width && width / density >= 600f && card > 0f) across = Math.min(across, card);
+        float room = Math.min(across / widthRatio,
                 (bottom - top) / heightRatio);
         float least = 96f * density;
         if (room < least || !Float.isFinite(room)) return null;
