@@ -1970,6 +1970,12 @@ final class LockLyrics {
 
     private static int sLyricsButtonState = -1;
 
+    /** The media card was measured again; on a tablet the lyric column follows its width. */
+    static void cardMoved() {
+        LyricView v = sView;
+        if (v != null && LyricView.tablet(v.getResources())) v.relayout();
+    }
+
     /** Anything that may change whether the view should be showing. */
     static void refresh() {
         ClockCollapse.refreshArtworkSize();

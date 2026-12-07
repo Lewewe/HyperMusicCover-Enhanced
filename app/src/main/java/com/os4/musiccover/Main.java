@@ -682,6 +682,10 @@ public class Main extends XposedModule {
      * sampled here, while the keyguard is actually up, and kept for the app to ask about later.
      */
     private static volatile int sCardL, sCardT, sCardW, sCardH;
+
+    static int cardWidth() {
+        return sCardW;
+    }
     /** The reading waiting to be confirmed by holding still. See sampleCardRect(). */
     private static int sCardSampleL, sCardSampleT, sCardSampleW, sCardSampleH;
     private static long sCardSampleAt;
@@ -9328,6 +9332,7 @@ public class Main extends XposedModule {
         sCardH = h;
         Xp.log(TAG + "media card at " + sCardL + "," + sCardT + " " + sCardW + "x" + sCardH);
         CoverCardLayer.refresh();
+        LockLyrics.cardMoved();
         saveStateSoon();
     }
 
