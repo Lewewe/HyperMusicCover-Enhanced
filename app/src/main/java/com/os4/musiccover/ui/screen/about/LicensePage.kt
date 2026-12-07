@@ -7,6 +7,7 @@
  */
 package com.os4.musiccover.ui.screen.about
 
+import com.os4.musiccover.ui.util.tabletColumn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -68,6 +69,7 @@ fun LicensePageContent(
             BlurredBar(backdrop, blurActive, topAppBarScrollBehavior) {
                 TopAppBar(
                     title = stringResource(R.string.third_party_licenses_title),
+                    modifier = Modifier.tabletColumn(),
                     color = barColor,
                     scrollBehavior = topAppBarScrollBehavior,
                     // Shared with every other page that has a back arrow. This page keeps its
@@ -124,6 +126,7 @@ fun LicensePageContent(
                 state = lazyListState,
                 modifier = Modifier
                     .fillMaxSize()
+                    .tabletColumn()
                     .pageScrollModifiers(
                         showTopAppBar = true,
                         topAppBarScrollBehavior = topAppBarScrollBehavior,

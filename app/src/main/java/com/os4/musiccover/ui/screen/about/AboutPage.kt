@@ -7,6 +7,7 @@
  */
 package com.os4.musiccover.ui.screen.about
 
+import com.os4.musiccover.ui.util.tabletColumn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -284,6 +285,7 @@ private fun AboutContent(
             state = lazyListState,
             modifier = Modifier
                 .fillMaxSize()
+                .tabletColumn()
                 .pageScrollModifiers(
                     showTopAppBar = true,
                     topAppBarScrollBehavior = topAppBarScrollBehavior,

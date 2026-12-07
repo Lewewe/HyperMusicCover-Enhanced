@@ -20,6 +20,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -58,6 +60,8 @@ import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationRail
+import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -356,9 +360,26 @@ private fun MainScreen(
     // action, down to the refresh the pages do when they come to the front.
     BackHandler(enabled = selectedIndex != 0) { goToPage(0) }
 
+    // A tablet held sideways gets the side rail HyperOS's own tablet apps use; anything else keeps the bottom bar.
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val useRail = cfg.smallestScreenWidthDp >= 600 && cfg.screenWidthDp > cfg.screenHeightDp
+    Row(Modifier.fillMaxSize()) {
+    if (useRail) NavigationRail {
+        items.forEachIndexed { index, label ->
+            NavigationRailItem(
+                selected = selectedIndex == index,
+                onClick = { goToPage(index) },
+                icon = icons[index],
+                label = label,
+                // miuix's rail draws every item alike; dim the others the way the bottom bar does.
+                modifier = Modifier.alpha(if (selectedIndex == index) 1f else .5f),
+            )
+        }
+    }
     Scaffold(
+        modifier = Modifier.weight(1f),
         bottomBar = {
-            BottomNavigationBar(
+            if (!useRail) BottomNavigationBar(
                 mode = navBarMode,
                 items = items,
                 icons = icons,
@@ -432,6 +453,7 @@ private fun MainScreen(
                 }
             }
         }
+    }
     }
 }
 
