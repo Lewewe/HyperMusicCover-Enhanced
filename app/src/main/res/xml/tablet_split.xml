@@ -22,14 +22,4 @@
         <SplitPairFilter window:primaryActivityName="*/com.os4.musiccover.MainActivity" window:secondaryActivityName="*/com.os4.musiccover.ThemeActivity" />
         <SplitPairFilter window:primaryActivityName="*/com.os4.musiccover.MainActivity" window:secondaryActivityName="*/com.os4.musiccover.DonateActivity" />
     </SplitPairRule>
-    <!-- Keeps the main page split with an empty pane, so a sub-page never resizes it. -->
-    <SplitPlaceholderRule
-        window:placeholderActivityName="com.os4.musiccover.SplitPlaceholderActivity"
-        window:splitRatio="0.45"
-        window:splitMinWidthDp="840"
-        window:splitMinSmallestWidthDp="600"
-        window:finishPrimaryWithPlaceholder="always"
-        window:stickyPlaceholder="false">
-        <ActivityFilter window:activityName="*/com.os4.musiccover.MainActivity" />
-    </SplitPlaceholderRule>
 </resources>
