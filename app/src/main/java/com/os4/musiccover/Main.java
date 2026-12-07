@@ -8054,7 +8054,9 @@ public class Main extends XposedModule {
                     ClockCollapse.unzoomY(layer, mediaTop) - xy[1], aspect);
         }
         r = CoverCardLayer.foldTarget(layer, r, clockBottom, aspect);
-        return r == null ? null : CoverMorphMotion.cardBox(xy[0] + r.x,
+        // Side lyrics: the flight aims straight at where the card will rest, left of the middle.
+        float split = SplitLyrics.splitTarget() ? layer.getWidth() / 4f : 0f;
+        return r == null ? null : CoverMorphMotion.cardBox(xy[0] + r.x - split,
                 xy[1] + r.y, r.side, CoverCardLayer.renderedScale(layer),
                 aspect);
     }
@@ -9558,8 +9560,8 @@ public class Main extends XposedModule {
                     openLyricsFromButton();
                 } else if (sCoverMode && LockLyrics.wantsAttached() && SplitLyrics.available()) {
                     Xp.log(TAG + "thumbnail tapped: cover out beside the lyrics");
+                    SplitLyrics.side(true); // first, so the flight aims at the left half
                     beginCompactArtworkMorph(true);
-                    SplitLyrics.side(true);
                     refreshMediaCardForMorph();
                     LockLyrics.refresh();
                 } else if (sCoverMode && LockLyrics.wantsAttached()) {
