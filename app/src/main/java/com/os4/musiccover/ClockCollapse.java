@@ -100,6 +100,9 @@ final class ClockCollapse {
 
     /** Whether the doze about to start should keep our clock. Read once, at the start of sleep. */
     private static boolean keepInAod() {
+        // A tablet with no AOD just goes dark: the page and the clock stay as they are, rather
+        // than falling to the OEM's clock and playing the entry again on wake (the user, 2026-12-07).
+        if (noAodTablet()) return true;
         // Canvas and its artwork backdrop retain the upper clock pose in full-screen AOD.
         if (LockHold.heldBy(LockHold.Owner.CANVAS) && !Main.coverModeOn()
                 && !ImmersiveHost.holdsClock())
@@ -108,6 +111,13 @@ final class ClockCollapse {
         // clock (ImmersiveHost), and only that doze - the plain one is the OEM's, page and clock
         // alike.
         return Main.sAodSmall && Main.fullAodOn();
+    }
+
+    private static boolean noAodTablet() {
+        View c = Main.sContainer;
+        return c != null && c.getResources().getConfiguration().smallestScreenWidthDp >= 600
+                && android.provider.Settings.Secure.getInt(c.getContext().getContentResolver(),
+                        "aod_mode", 0) != 1;
     }
 
     /**
