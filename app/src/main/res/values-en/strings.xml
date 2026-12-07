@@ -627,6 +627,12 @@
     <string name="flip_rear_dark">Dark after</string>
     <string name="flip_rear_dark_summary">After this long at its AOD light, the outer screen goes dark (5 sec to 60 min, 0 is never)</string>
     <string name="flip_unsupported">Only on Xiaomi MIX Flip and MIX Flip 2</string>
+    <string name="tablet_title">Tablet exclusive</string>
+    <string name="tablet_summary">Lock screen on a big screen</string>
+    <string name="tablet_unsupported">Only on tablets</string>
+    <string name="tablet_landscape_section">Landscape</string>
+    <string name="tablet_split_lyrics">Lyrics beside the cover</string>
+    <string name="tablet_split_lyrics_summary">Tap the lyrics button and the big cover slides left to make room for the lyrics on the right. Tap the cover to fold it back into the player</string>
     <string name="setup_back">Back</string>
     <string name="setup_next">Next</string>
     <string name="setup_checking">Checking…</string>

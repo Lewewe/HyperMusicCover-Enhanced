@@ -851,6 +851,7 @@ final class LockLyrics {
 
     /** The user's page choice, before temporary notification or AOD overrides. */
     static boolean userWantsCompactArtwork() {
+        if (SplitLyrics.split()) return false;
         // The player alone is a choice too: without it a notification that came in grew the
         // square back in the doze, and only on the sleeps that had one.
         return wanted() && hasLyrics() || sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics())
@@ -858,6 +859,8 @@ final class LockLyrics {
     }
 
     static boolean wantsCompactArtwork() {
+        // Side lyrics keep the big cover up beside them (SplitLyrics).
+        if (SplitLyrics.split()) return false;
         return !foldedArtwork() && (wantsAttached() || compactWithoutLyrics());
     }
 
@@ -1976,8 +1979,15 @@ final class LockLyrics {
         if (v != null && LyricView.tablet(v.getResources())) v.relayout();
     }
 
+    /** The side-lyrics spring moved: the column rides it to the right half. */
+    static void splitMoved() {
+        LyricView v = sView;
+        if (v != null) v.setTranslationX(SplitLyrics.shift(v));
+    }
+
     /** Anything that may change whether the view should be showing. */
     static void refresh() {
+        SplitLyrics.sync();
         ClockCollapse.refreshArtworkSize();
         updateBlur();
         updateHdr();

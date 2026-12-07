@@ -165,6 +165,11 @@
             android:label="@string/flip_title"
             android:theme="@style/Theme.HyperMusicCover" />
         <activity
+            android:name=".TabletActivity"
+            android:exported="false"
+            android:label="@string/tablet_title"
+            android:theme="@style/Theme.HyperMusicCover" />
+        <activity
             android:name=".TweaksActivity"
             android:exported="false"
             android:label="@string/features_tweaks_title"

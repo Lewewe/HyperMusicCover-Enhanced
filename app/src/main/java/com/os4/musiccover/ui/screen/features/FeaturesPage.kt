@@ -170,6 +170,17 @@ private fun FeatureList(
                         onClick = { onOpen(com.os4.musiccover.FlipActivity::class.java) },
                     )
                 }
+                // Tablets only (smallest width 600dp); greyed out elsewhere, like the Flip page.
+                val tablet = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    ArrowPreference(
+                        title = stringResource(R.string.tablet_title),
+                        startAction = { FeatureIcon(R.drawable.ic_features_tablet, enabled = tablet) },
+                        summary = stringResource(if (tablet) R.string.tablet_summary else R.string.tablet_unsupported),
+                        enabled = tablet,
+                        onClick = { onOpen(com.os4.musiccover.TabletActivity::class.java) },
+                    )
+                }
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {

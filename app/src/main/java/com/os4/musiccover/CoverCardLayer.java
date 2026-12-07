@@ -824,6 +824,9 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         float density = getResources().getDisplayMetrics().density;
         CoverCardStyle.Rect normal = style.place(getWidth(), getHeight(), density,
                 clock - loc[1], media - loc[1], shownAspect());
+        // Side lyrics: the square rides the spring to the middle of the left half.
+        float split = SplitLyrics.shift(this);
+        if (normal != null && split != 0f) normal = new CoverCardStyle.Rect(normal.x - split, normal.y, normal.side);
         return fitFold(this, normal, clock - loc[1], shownAspect(), fold.value);
     }
 
@@ -944,6 +947,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
             return false;
         }
         float k = Math.min(1f, dt * 3f / response);
+        // The side-lyrics spring is the motion itself; easing after it would only drag it.
+        if (SplitLyrics.moving()) drawX = goal.x;
         drawX += (goal.x - drawX) * k;
         drawY += (goal.y - drawY) * k;
         drawSide += (goal.side - drawSide) * k;

@@ -523,6 +523,8 @@ final class LyricView extends View {
      * card plus the inset a phone puts around it, so the lines start where the card's title does.
      */
     private int column(int width) {
+        // Side lyrics: the right half, the cover having the left (SplitLyrics).
+        if (SplitLyrics.splitTarget()) return width / 2;
         int card = Main.cardWidth();
         if (tablet(getResources()) && card > 0 && getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_PORTRAIT) {

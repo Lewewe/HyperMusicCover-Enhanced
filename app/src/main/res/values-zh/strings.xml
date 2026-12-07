@@ -634,6 +634,12 @@
     <string name="flip_rear_dark">熄屏前等待</string>
     <string name="flip_rear_dark_summary">AOD 低亮度保持此时长后，外屏熄屏（5 秒至 60 分钟，0 表示从不）</string>
     <string name="flip_unsupported">仅支持小米 MIX Flip 和 MIX Flip 2</string>
+    <string name="tablet_title">平板专属</string>
+    <string name="tablet_summary">大屏锁屏</string>
+    <string name="tablet_unsupported">仅支持平板</string>
+    <string name="tablet_landscape_section">横屏</string>
+    <string name="tablet_split_lyrics">歌词与封面并排</string>
+    <string name="tablet_split_lyrics_summary">点歌词按钮，大封面滑到左边，右边显示歌词；点封面收回播放器</string>
     <string name="setup_back">返回</string>
     <string name="setup_next">下一步</string>
     <string name="setup_checking">正在检查…</string>

@@ -2167,6 +2167,7 @@ public class Main extends XposedModule {
                     + "\nwallpaperdim=" + sWallpaperDim
                     + "\nhideplayerbackground=" + (sHidePlayerBackground ? 1 : 0)
                     + "\ncoverontap=" + (sCoverOnTap ? 1 : 0)
+                    + "\nsplitlyrics=" + (SplitLyrics.sEnabled ? 1 : 0)
                     + "\nhidefp=" + (sHideFp ? 1 : 0)
                     + "\nlockisland=" + (sLockIsland ? 1 : 0)
                     + "\nbatteryfill=" + (sBatteryFill ? 1 : 0)
@@ -2356,6 +2357,7 @@ public class Main extends XposedModule {
                         else if ("wallpaperdim".equals(k)) sWallpaperDim = Math.max(0, Math.min(80, Integer.parseInt(v)));
                         else if ("hideplayerbackground".equals(k)) sHidePlayerBackground = "1".equals(v);
                         else if ("coverontap".equals(k)) sCoverOnTap = "1".equals(v);
+                        else if ("splitlyrics".equals(k)) SplitLyrics.sEnabled = "1".equals(v);
                         else if ("hidefp".equals(k)) sHideFp = "1".equals(v);
                         else if ("lockisland".equals(k)) sLockIsland = "1".equals(v);
                         else if ("batteryfill".equals(k)) sBatteryFill = "1".equals(v);
@@ -3137,6 +3139,10 @@ public class Main extends XposedModule {
                         CoverBackdrop.sync(true);
                         if (sCoverMode) CoverPush.pushArtAsync(true, false);
                         LockLyrics.refresh();
+                    } else if ("splitlyrics".equals(op)) {
+                        SplitLyrics.sEnabled = i.getBooleanExtra("on", false);
+                        saveState();
+                        LockLyrics.refresh();
                     } else if ("coverontap".equals(op)) {
                         boolean resting = coverOnTapResting();
                         sCoverOnTap = i.getBooleanExtra("on", false);
@@ -3432,6 +3438,7 @@ public class Main extends XposedModule {
                         out.putInt("coverstyle", sCoverCardStyle.mode);
                         out.putBoolean("hideplayerbackground", sHidePlayerBackground);
                         out.putBoolean("coverontap", sCoverOnTap);
+                        out.putBoolean("splitlyrics", SplitLyrics.sEnabled);
                         out.putInt("wallpaperdim", sWallpaperDim);
                         out.putFloat("covercardfill", sCoverCardStyle.fill);
                         out.putFloat("covercardpos", sCoverCardStyle.pos);
@@ -9017,7 +9024,8 @@ public class Main extends XposedModule {
                 && LockLyrics.sEnabled && LockLyrics.hasLyrics() && !LockLyrics.playerChosen();
         boolean foldedLyrics = onKeyguard && LockLyrics.foldedArtwork();
         float exc = stepLyricArt(!fullScreenLyrics && !foldedLyrics
-                && (sMcArtInLyrics || LockLyrics.compactWithoutLyrics()) && sLyricUp);
+                && (sMcArtInLyrics || LockLyrics.compactWithoutLyrics()) && sLyricUp
+                && !SplitLyrics.split()); // beside the lyrics the big cover is the artwork
         // Slide both text lines into the thumbnail's freed space as the artwork leaves.
         // Full-screen lyrics always hide it, by the same spring: switched, the title jumped there.
         float hideP = fullScreenLyrics || foldedLyrics || sMcHideArt ? p * (1f - exc) : 0f;
@@ -9544,6 +9552,15 @@ public class Main extends XposedModule {
                     if (resting) CoverBackdrop.sync(true);
                     LockLyrics.setArtworkCompact(false);
                     // With lyrics the line above does nothing, and the blur still has to lift.
+                    LockLyrics.refresh();
+                } else if (sCoverMode && SplitLyrics.split()) {
+                    // Beside the cover the thumbnail's spot is the lyrics button: they close.
+                    openLyricsFromButton();
+                } else if (sCoverMode && LockLyrics.wantsAttached() && SplitLyrics.available()) {
+                    Xp.log(TAG + "thumbnail tapped: cover out beside the lyrics");
+                    beginCompactArtworkMorph(true);
+                    SplitLyrics.side(true);
+                    refreshMediaCardForMorph();
                     LockLyrics.refresh();
                 } else if (sCoverMode && LockLyrics.wantsAttached()) {
                     beginCompactArtworkMorph(true);
@@ -11596,6 +11613,13 @@ public class Main extends XposedModule {
         // Only the big cover itself has to fold into the thumbnail; between the player and the
         // lyrics the thumbnail is already on the card, so there is nothing to morph.
         // The full-screen cover has no thumbnail to hold, so its lyrics go back to the cover.
+        if (SplitLyrics.available() && !fromPlayer && (!showing || SplitLyrics.split())) {
+            // Side lyrics: they open beside the cover, and close back to the cover alone.
+            if (!showing) SplitLyrics.side(true);
+            onTwoFingerTap(false);
+            applyMediaCard();
+            return;
+        }
         LockLyrics.setPlayerChosen(showing && coverMorphCardMode());
         onTwoFingerTap(!fromPlayer && !showing);
         applyMediaCard();
@@ -11783,6 +11807,12 @@ public class Main extends XposedModule {
                 FullCoverPop.play(false);
                 LockLyrics.setArtworkCompact(true);
             }
+        } else if (SplitLyrics.split()) {
+            Xp.log(TAG + "tap at y=" + y + ": side cover into the player, lyrics back");
+            beginCompactArtworkMorph(false);
+            SplitLyrics.side(false);
+            refreshMediaCardForMorph();
+            LockLyrics.refresh();
         } else if (LockLyrics.sEnabled && LockLyrics.hasDisplayContent() && !LockLyrics.wantsAttached()
                 && !LockLyrics.compactWithoutLyrics()) {
             // Lyrics there but hidden: into the player over the blurred artwork, not out of

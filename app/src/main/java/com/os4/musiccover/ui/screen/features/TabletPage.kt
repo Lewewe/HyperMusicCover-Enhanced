@@ -1,0 +1,55 @@
+package com.os4.musiccover.ui.screen.features
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.os4.musiccover.ModuleBridge
+import com.os4.musiccover.R
+import com.os4.musiccover.ui.util.PageScaffold
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+
+/** What only a tablet's lock screen does. */
+@Composable
+internal fun TabletPageView(
+    isBlurEnabled: Boolean,
+    refreshKey: Int,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    var module by remember { mutableStateOf(ModuleBridge.State()) }
+    LaunchedEffect(refreshKey) { module = ModuleBridge.queryAlive(context) }
+    PageScaffold(
+        title = stringResource(R.string.tablet_title),
+        isBlurEnabled = isBlurEnabled,
+        onBack = onBack,
+    ) {
+        item {
+            Column {
+                SmallTitle(text = stringResource(R.string.tablet_landscape_section))
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    SwitchPreference(
+                        title = stringResource(R.string.tablet_split_lyrics),
+                        summary = stringResource(R.string.tablet_split_lyrics_summary),
+                        checked = module.splitLyrics,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(splitLyrics = it)
+                            ModuleBridge.setSplitLyrics(context, it)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
