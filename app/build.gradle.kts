@@ -170,6 +170,7 @@ dependencies {
     implementation(libs.commonmark.ext.autolink)
     implementation(libs.commonmark.ext.task.list.items)
     implementation(libs.androidx.webkit)
+    implementation("androidx.window:window:1.5.0")
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

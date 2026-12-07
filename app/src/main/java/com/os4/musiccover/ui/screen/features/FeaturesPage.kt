@@ -175,8 +175,11 @@ private fun FeatureList(
                         onClick = { onOpen(com.os4.musiccover.FlipActivity::class.java) },
                     )
                 }
-                // Tablets only (smallest width 600dp); greyed out elsewhere, like the Flip page.
-                val tablet = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+                // Tablets only, as the device itself says (ro.build.characteristics); greyed out
+                // elsewhere, like the Flip page. Not a dp check: a window beside a sub-page is narrow.
+                val tablet = remember {
+                    com.os4.musiccover.ui.screen.home.SystemVersion.prop("ro.build.characteristics").contains("tablet")
+                }
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
                         title = stringResource(R.string.tablet_title),
