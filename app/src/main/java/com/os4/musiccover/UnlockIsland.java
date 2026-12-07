@@ -55,6 +55,9 @@ final class UnlockIsland {
 
     private static final String CHANNEL = "hmce_lock_island";
     private static final int NOTIFICATION_ID = 0x4D434C49;
+    private static final long TURN_REPOST_MS = 400L;
+    private static boolean sWatchingTurns;
+    private static int sOrientation;
     /**
      * The iPhone's shackle flips open in about four frames at 30fps (130ms); twelve posts 20ms
      * apart, about as fast as the focus plugin inflates them, so it reads smooth.
@@ -205,17 +208,10 @@ final class UnlockIsland {
         try {
             Xp.hookAll(Class.forName("miui.systemui.dynamicisland.window.content.DynamicIslandContentView", false, pl),
                     "onIslandClick", chain -> {
-                        try {
-                            Object data = Xp.callMethod(chain.getThisObject(), "getCurrentIslandData");
-                            Bundle x = (Bundle) Xp.callMethod(data, "getExtras");
-                            android.service.notification.StatusBarNotification sbn = x.getParcelable("miui.sbn");
-                            if (sbn != null && sbn.getId() == NOTIFICATION_ID
-                                    && CHANNEL.equals(sbn.getNotification().getChannelId())) {
-                                bounce((View) chain.getThisObject());
-                                rescan();
-                                return null;
-                            }
-                        } catch (Throwable ignored) {
+                        if (ours(chain.getThisObject())) {
+                            bounce((View) chain.getThisObject());
+                            rescan();
+                            return null;
                         }
                         return chain.proceed();
                     });
@@ -223,11 +219,52 @@ final class UnlockIsland {
         } catch (Throwable t) {
             Xp.log(Main.TAG + "lock island: no tap hook: " + t);
         }
+        // A tablet centres an island between the status bar and the date under it, 29px down:
+        // ours sits in the status bar instead, level with its icons (the user, 2026-12-07).
+        try {
+            Xp.hookAll(Class.forName("miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView", false, pl),
+                    "calculateBigIslandY", chain -> {
+                        Object r = chain.proceed();
+                        View v = (View) chain.getThisObject();
+                        if (v.getResources().getConfiguration().smallestScreenWidthDp >= 600 && ours(v)) {
+                            int bar = (Integer) Xp.getObjectField(v, "statusBarHeight");
+                            int h = (Integer) Xp.getObjectField(v, "islandViewHeight");
+                            if (bar > h) {
+                                Xp.setObjectField(v, "islandViewMarginTop", (bar - h) / 2);
+                                Xp.callMethod(v, "updateMarginTop");
+                            }
+                        }
+                        return r;
+                    });
+        } catch (Throwable t) {
+            Xp.log(Main.TAG + "lock island: no tablet placement: " + t);
+        }
+    }
+
+    /** Whether an island view is showing our padlock. */
+    private static boolean ours(Object island) {
+        try {
+            Object data = Xp.callMethod(island, "getCurrentIslandData");
+            Bundle x = (Bundle) Xp.callMethod(data, "getExtras");
+            android.service.notification.StatusBarNotification sbn = x.getParcelable("miui.sbn");
+            return sbn != null && sbn.getId() == NOTIFICATION_ID
+                    && CHANNEL.equals(sbn.getNotification().getChannelId());
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** A tap swells the island out and eases it back, never dipping under 1 on the way. */
     private static void bounce(View island) {
         island.animate().cancel();
+        // About the island itself: the view is the whole window, and swelling about its middle
+        // threw the island up into the screen's edge.
+        try {
+            island.setPivotX(island.getWidth() / 2f);
+            island.setPivotY((Integer) Xp.getObjectField(island, "islandViewMarginTop")
+                    + (Integer) Xp.getObjectField(island, "islandViewHeight") / 2f);
+        } catch (Throwable ignored) {
+        }
         island.animate().scaleX(1.08f).scaleY(1.08f).setDuration(150L)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator())
                 .withEndAction(() -> island.animate().scaleX(1f).scaleY(1f).setDuration(250L)
@@ -522,6 +559,26 @@ final class UnlockIsland {
                 nm.createNotificationChannel(ch);
                 sChannelReady = true;
             }
+            if (!sWatchingTurns) {
+                sWatchingTurns = true;
+                sOrientation = ctx.getResources().getConfiguration().orientation;
+                // A broadcast, not ComponentCallbacks: SystemUI's application never passes those on.
+                ctx.registerReceiver(new android.content.BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context c, android.content.Intent i) {
+                        int o = c.getResources().getConfiguration().orientation;
+                        if (o == sOrientation) return;
+                        sOrientation = o;
+                        // The plugin drops every island on a turn and never brings ours back.
+                        if (sPosted && !sOpened && Main.sLockIsland) {
+                            Main.main().postDelayed(() -> {
+                                if (sPosted && !sOpened && Main.keyguardLocked()) show();
+                            }, TURN_REPOST_MS);
+                        }
+                    }
+                }, new android.content.IntentFilter(android.content.Intent.ACTION_CONFIGURATION_CHANGED),
+                        Context.RECEIVER_NOT_EXPORTED);
+            }
             Bitmap frame = fade > 0f ? faded(fade) : frame(open);
             long seq = ++sSequence;
             String key = "miui.focus.pic_hmce_lock_" + seq;
@@ -537,7 +594,8 @@ final class UnlockIsland {
                     .put("textInfo", new JSONObject().put("title", " ").put("showHighlightColor", false));
             // Never the system's to time out: an open padlock kept on the lock screen (face
             // unlocked, "stay on lock screen") waits for the swipe, and remove() takes it away.
-            int duration = 60;
+            // Kept until the unlock (the user, 2026-12-07): a day, which no lock screen outlasts.
+            int duration = 24 * 60 * 60;
             JSONObject island = new JSONObject()
                     .put("islandProperty", 0)
                     .put("islandPriority", 0)
