@@ -645,7 +645,7 @@
     <string name="tablet_split_lyrics_summary">点歌词按钮，大封面滑到左边，右边显示歌词；点封面收回播放器</string>
     <string name="tablet_capsule_section">胶囊</string>
     <string name="tablet_capsule_left">展开的胶囊靠左</string>
-    <string name="tablet_capsule_left_summary">平板的胶囊在左边时钟旁，展开后也就在那里打开——不再跑到屏幕中间</string>
+    <string name="tablet_capsule_left_summary">平板的胶囊在左边时钟旁，展开后也就在那里、状态栏下方打开——不再跑到屏幕中间</string>
     <string name="setup_back">返回</string>
     <string name="setup_next">下一步</string>
     <string name="setup_checking">正在检查…</string>
