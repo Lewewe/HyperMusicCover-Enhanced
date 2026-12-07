@@ -240,6 +240,7 @@ object IslandIphoneGestures {
             }
             installExpandedTop(loader)
             installHold(loader)
+            TabletIslandLeft.install(loader)
             Xp.log("Island gestures installed")
         }.onFailure { Xp.w("Island gestures hooks unavailable: $it") }
     }

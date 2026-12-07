@@ -51,6 +51,19 @@ internal fun TabletPageView(
                         },
                     )
                 }
+                SmallTitle(text = stringResource(R.string.tablet_capsule_section))
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    SwitchPreference(
+                        title = stringResource(R.string.tablet_capsule_left),
+                        summary = stringResource(R.string.tablet_capsule_left_summary),
+                        checked = module.tabletIslandLeft,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(tabletIslandLeft = it)
+                            ModuleBridge.setTabletIslandLeft(context, it)
+                        },
+                    )
+                }
             }
         }
     }

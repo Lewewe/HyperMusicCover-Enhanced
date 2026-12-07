@@ -2175,6 +2175,7 @@ public class Main extends XposedModule {
                     + "\nhideplayerbackground=" + (sHidePlayerBackground ? 1 : 0)
                     + "\ncoverontap=" + (sCoverOnTap ? 1 : 0)
                     + "\nsplitlyrics=" + (SplitLyrics.sEnabled ? 1 : 0)
+                    + "\ntabletislandleft=" + (TabletIslandLeft.sEnabled ? 1 : 0)
                     + "\nhidefp=" + (sHideFp ? 1 : 0)
                     + "\nlockisland=" + (sLockIsland ? 1 : 0)
                     + "\nbatteryfill=" + (sBatteryFill ? 1 : 0)
@@ -2365,6 +2366,7 @@ public class Main extends XposedModule {
                         else if ("hideplayerbackground".equals(k)) sHidePlayerBackground = "1".equals(v);
                         else if ("coverontap".equals(k)) sCoverOnTap = "1".equals(v);
                         else if ("splitlyrics".equals(k)) SplitLyrics.sEnabled = "1".equals(v);
+                        else if ("tabletislandleft".equals(k)) TabletIslandLeft.sEnabled = "1".equals(v);
                         else if ("hidefp".equals(k)) sHideFp = "1".equals(v);
                         else if ("lockisland".equals(k)) sLockIsland = "1".equals(v);
                         else if ("batteryfill".equals(k)) sBatteryFill = "1".equals(v);
@@ -3146,6 +3148,9 @@ public class Main extends XposedModule {
                         CoverBackdrop.sync(true);
                         if (sCoverMode) CoverPush.pushArtAsync(true, false);
                         LockLyrics.refresh();
+                    } else if ("tabletislandleft".equals(op)) {
+                        TabletIslandLeft.sEnabled = i.getBooleanExtra("on", false);
+                        saveState();
                     } else if ("splitlyrics".equals(op)) {
                         SplitLyrics.sEnabled = i.getBooleanExtra("on", false);
                         saveState();
@@ -3446,6 +3451,7 @@ public class Main extends XposedModule {
                         out.putBoolean("hideplayerbackground", sHidePlayerBackground);
                         out.putBoolean("coverontap", sCoverOnTap);
                         out.putBoolean("splitlyrics", SplitLyrics.sEnabled);
+                        out.putBoolean("tabletislandleft", TabletIslandLeft.sEnabled);
                         out.putInt("wallpaperdim", sWallpaperDim);
                         out.putFloat("covercardfill", sCoverCardStyle.fill);
                         out.putFloat("covercardpos", sCoverCardStyle.pos);
