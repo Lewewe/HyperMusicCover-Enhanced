@@ -56,6 +56,7 @@
     <string name="language_default">Default</string>
     <string name="language_zh_cn">简体中文</string>
     <string name="language_en">English</string>
+    <string name="language_vi">Tiếng Việt</string>
     <string name="export_settings">Export Settings</string>
     <string name="export_settings_summary">Save the current settings as a JSON file</string>
     <string name="import_settings">Import Settings</string>
@@ -246,7 +247,7 @@
     <string name="mini_style">Capsule style</string>
     <string name="mini_style_summary">How multiple capsules share the row</string>
     <string name="mini_coloros_full_size">Full-size buttons</string>
-    <string name="mini_coloros_full_size_summary">The torch and camera buttons at full size instead of 80%. The capsule matches their height and gets shorter to fit</string>
+    <string name="mini_coloros_full_size_summary" formatted="false">The torch and camera buttons at full size instead of 80%. The capsule matches their height and gets shorter to fit</string>
     <string name="mini_style_coloros">ColorOS · one at a time, swipe to switch</string>
     <string name="mini_style_hyperos">HyperOS · big capsule with a small one beside it</string>
     <string name="mini_widen">Widen when a shortcut is off</string>
@@ -484,7 +485,7 @@
     <string name="mini_media_collapsed">Keep music artwork collapsed</string>
     <string name="mini_media_collapsed_summary">With the lock screen capsule on, music starts as a capsule. Tap or swipe up to open it. The cover or lyrics view you picked stays the same.</string>
     <string name="lyrics_depth_blur">Inactive lyrics blur</string>
-    <string name="lyrics_depth_blur_summary">How much the lines before and after the current one are blurred. 100% keeps the original look, 0% turns the blur off. The line being sung is always sharp.</string>
+    <string name="lyrics_depth_blur_summary" formatted="false">How much the lines before and after the current one are blurred. 100% keeps the original look, 0% turns the blur off. The line being sung is always sharp.</string>
     <string name="tab_experiments">A/B</string>
     <string name="experiments_iphone">iPhone-ify</string>
     <string name="experiments_upcoming">Coming soon</string>

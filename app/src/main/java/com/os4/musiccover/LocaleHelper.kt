@@ -19,7 +19,8 @@ object LocaleHelper {
     enum class Language(val code: String) {
         SYSTEM(""),
         ZH_CN("zh-CN"),
-        EN("en")
+        EN("en"),
+        VI("vi")
     }
 
     fun getSavedLanguage(context: Context): Language {
