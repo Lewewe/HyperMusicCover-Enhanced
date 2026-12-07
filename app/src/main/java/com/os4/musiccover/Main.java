@@ -1136,6 +1136,7 @@ public class Main extends XposedModule {
                 CoverMorphLayer.cancel();
                 sContainer = (View) chain.getThisObject();
                 captureScreenSize(sContainer);
+                MiniPlayerRuntime.onKeyguardAttached(sContainer);
                 // The clock container attach is the first reliably-fired event after both
                 // modules' onPackageLoaded, so arming the HyperLight counter-hook here - not
                 // from setGlassColor, which this build never calls on the all_in_one clock -

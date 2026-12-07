@@ -917,6 +917,35 @@ object MiniPlayerRuntime {
     /** The last effect whose empty recording was thrown away, for `op mini`. */
     @Volatile private var emptyEffect = "none"
 
+    /**
+     * A tablet has no shortcut row (like a MIX Fold), and may never build one: the keyguard
+     * coming up is the pill's cue there instead. Phones keep waiting for addShortcutViews.
+     */
+    @JvmStatic fun onKeyguardAttached(clock: View) {
+        if (clock.resources.configuration.smallestScreenWidthDp >= 600) {
+            scheduleInstall(clock.rootView, null)
+        }
+    }
+
+    /**
+     * A tablet's stand-ins for the buttons: two GONE views in the empty keyguard_shortcut_container,
+     * read by the controller as both buttons switched off (the pill centred above the navigation
+     * bar), and faded with the bottom area as real buttons would be.
+     */
+    private fun tabletAnchors(root: View): Pair<View, View>? {
+        if (root.resources.configuration.smallestScreenWidthDp < 600) return null
+        fun find(name: String) = root.resources.getIdentifier(name, "id", "com.android.systemui")
+            .takeIf { it != 0 }?.let { root.findViewById<ViewGroup>(it) }
+        val parent = find("keyguard_shortcut_container") ?: find("keyguard_root_view") ?: return null
+        fun anchor(side: String): View = parent.findViewWithTag("hmc_tablet_$side")
+            ?: View(parent.context).also {
+                it.tag = "hmc_tablet_$side"
+                it.visibility = View.GONE
+                parent.addView(it, ViewGroup.LayoutParams(0, 0))
+            }
+        return anchor("left") to anchor("right")
+    }
+
     /** The shortcut row has just been built: the pill goes between its two buttons. */
     private fun scheduleInstall(root: View, shortcutController: Any?) {
         lastRoot = WeakReference(root)
@@ -937,7 +966,8 @@ object MiniPlayerRuntime {
             synchronized(controllers) { controllers.remove(host) }
             return
         }
-        val (left, right) = resolveShortcuts(shortcutController) ?: findShortcuts(root) ?: return
+        val (left, right) = resolveShortcuts(shortcutController) ?: findShortcuts(root)
+            ?: tabletAnchors(root) ?: return
         if (left === right) return
         if (old != null && old.left === left && old.right === right) {
             old.controller.refresh()
@@ -12986,8 +13016,8 @@ private class MiniPlayerController(
         // ColorOS's capsule takes the room its smaller torch and camera give up.
         val shortcutD = shortcutDiameter().toFloat()
         val width = sizedPillWidth(MiniPlayerGeometry.clearOfDiscsPx(
-            MiniPlayerGeometry.widthPx(min(maxOf(requestedWidth, if (colorOs()) host.width else 0),
-                (host.width * if (colorOs()) .72f else .64f).toInt()),
+            MiniPlayerGeometry.widthPx(min(maxOf(requestedWidth, if (colorOs()) rowRoom() else 0),
+                (rowRoom() * if (colorOs()) .72f else .64f).toInt()),
                 host.width, centerX, dp(12f)),
             centerX, l?.get(0), r?.get(0), shortcutD,
             // ColorOS keeps room either side for its brackets.
@@ -13003,6 +13033,17 @@ private class MiniPlayerController(
                 centerX, l?.get(0), r?.get(0), shortcutD, gap.toFloat(), 0),
             height, gap, dp(MiniPlayerGeometry.MIN_PILL_DP))
         return compactRest(PillRest(pillWidth, height, centerX, centerY))
+    }
+
+    /**
+     * The width the row's shares are of: the screen on a phone; on a tablet the notification
+     * column (the media card plus a phone's 14dp inset each side), or the capsule ran across
+     * most of a landscape screen.
+     */
+    private fun rowRoom(): Int {
+        if (left.tag != "hmc_tablet_left") return host.width
+        val card = Main.cardWidth()
+        return if (card > 0) min(host.width, card + 2 * dp(14f)) else host.width
     }
 
     /**
@@ -13090,6 +13131,9 @@ private class MiniPlayerController(
         val margin = listOf(left, right).firstOrNull { it.width > 0 && it.height > 0 }
             ?.let { restCentre(it)[0] }
             ?.let { cx -> (min(cx, host.width - cx) - shortcutRadius).coerceAtLeast(dp(12f).toFloat()) }
+            // A tablet has no buttons: the row spans the notification column, the media card's.
+            ?: Main.cardWidth().takeIf { left.tag == "hmc_tablet_left" && it in 1 until host.width }
+                ?.let { (host.width - it) / 2f }
             ?: dp(12f).toFloat()
         val start = l?.let { it[0] + shortcutRadius + gap } ?: margin
         val end = r?.let { it[0] - shortcutRadius - gap } ?: (host.width - margin)
