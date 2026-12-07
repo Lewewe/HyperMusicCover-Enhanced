@@ -1135,6 +1135,7 @@ public class Main extends XposedModule {
                     + " - the clock squeeze cannot be driven on this build");
         }
 
+        MiniPlayerRuntime.hookTabletStackEnd(cl);
         try {
             Xp.hookAll(sContainerCls, "onAttachedToWindow", chain -> {
                 Object result = chain.proceed();
