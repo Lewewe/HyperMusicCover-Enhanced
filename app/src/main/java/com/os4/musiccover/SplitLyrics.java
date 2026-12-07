@@ -63,6 +63,8 @@ final class SplitLyrics {
         float target = split() ? 1f : 0f;
         if (target == sTarget) return;
         sTarget = target;
+        Xp.log("[MCLyric] side lyrics " + (target > 0f ? "on" : "off") + " from " + progress
+                + (Main.sContainer != null && Main.sContainer.isShown() ? "" : " (not shown)"));
         LockLyrics.cardMoved();
         if (sAnim != null) sAnim.cancel();
         View c = Main.sContainer;

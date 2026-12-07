@@ -827,7 +827,10 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         float density = getResources().getDisplayMetrics().density;
         CoverCardStyle.Rect normal = style.place(getWidth(), getHeight(), density,
                 clock - loc[1], media - loc[1], shownAspect());
-        // Side lyrics: the square rides the spring to the middle of the left half.
+        // Side lyrics: the square rides the spring to the middle of the left half. Cover mode, the
+        // lyrics and the orientation can each change without a lyrics refresh (back from the pill,
+        // the cover sat big in the middle with the lyrics over it), so the spring is re-aimed here.
+        if (SplitLyrics.split() != SplitLyrics.splitTarget()) post(SplitLyrics::sync);
         float split = SplitLyrics.shift(this);
         if (normal != null && split != 0f) normal = new CoverCardStyle.Rect(normal.x - split, normal.y, normal.side);
         return fitFold(this, normal, clock - loc[1], shownAspect(), fold.value);
