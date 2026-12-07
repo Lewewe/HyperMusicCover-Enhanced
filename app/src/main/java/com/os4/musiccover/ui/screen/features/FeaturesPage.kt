@@ -328,6 +328,52 @@ internal fun TweaksPageView(
                             ModuleBridge.setChargeIsland(context, it)
                         },
                     )
+                    // Graduated from the A/B tab.
+                    SwitchPreference(
+                        title = stringResource(R.string.island_iphone_gestures),
+                        summary = stringResource(R.string.island_iphone_gestures_summary),
+                        checked = module.islandIphoneGestures,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(islandIphoneGestures = it)
+                            ModuleBridge.setIslandIphoneGestures(context, it)
+                        },
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.island_iphone_top),
+                        summary = stringResource(R.string.island_iphone_top_summary),
+                        checked = module.islandIphoneTop,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(islandIphoneTop = it)
+                            ModuleBridge.setIslandIphoneTop(context, it)
+                        },
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.island_iphone_focus_black),
+                        summary = stringResource(R.string.island_iphone_focus_black_summary),
+                        checked = module.islandIphoneFocusBlack,
+                        enabled = module.alive && module.islandIphoneTop,
+                        onCheckedChange = {
+                            module = module.copy(islandIphoneFocusBlack = it)
+                            ModuleBridge.setIslandIphoneFocusBlack(context, it)
+                        },
+                    )
+                    ValueSlider(
+                        title = stringResource(R.string.island_iphone_radius),
+                        summary = stringResource(R.string.island_iphone_radius_summary),
+                        value = module.islandIphoneRadius.toFloat(),
+                        valueRange = com.os4.musiccover.IslandGesturePolicy.MIN_RADIUS_DP.toFloat()..
+                            com.os4.musiccover.IslandGesturePolicy.MAX_RADIUS_DP.toFloat(),
+                        enabled = module.alive && module.islandIphoneTop,
+                        detent = com.os4.musiccover.IslandGesturePolicy.DEFAULT_RADIUS_DP.toFloat(),
+                        unit = " dp",
+                        onValueChange = {
+                            val dp = it.toInt()
+                            module = module.copy(islandIphoneRadius = dp)
+                            ModuleBridge.setIslandIphoneRadius(context, dp)
+                        },
+                    )
                 }
                 SmallTitle(text = stringResource(R.string.fingerprint_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {

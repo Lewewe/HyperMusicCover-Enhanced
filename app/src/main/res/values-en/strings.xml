@@ -487,6 +487,9 @@
     <string name="lyrics_depth_blur_summary">How much the lines before and after the current one are blurred. 100% keeps the original look, 0% turns the blur off. The line being sung is always sharp.</string>
     <string name="tab_experiments">A/B</string>
     <string name="experiments_iphone">iPhone-ify</string>
+    <string name="experiments_upcoming">Coming soon</string>
+    <string name="experiments_upcoming_none">No experiments running right now</string>
+    <string name="experiments_upcoming_summary">New experimental features show up here first, before they settle into their own pages. The iPhone-ify experiments have graduated — find them in Features → Extras.</string>
     <string name="island_iphone_gestures">iPhone-style capsule gestures</string>
     <string name="island_iphone_gestures_summary">Just like iPhone, hold to expand the capsule and tap to open its app. Turn off to restore HyperOS gestures.</string>
     <string name="island_iphone_top">Expanded capsule at the camera</string>

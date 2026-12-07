@@ -495,6 +495,9 @@
     <string name="lyrics_depth_blur_summary">调整已唱过和即将唱到的歌词模糊，100% 为原始效果，0% 关闭模糊，正在演唱的歌词保持清晰。</string>
     <string name="tab_experiments">A/B</string>
     <string name="experiments_iphone">iPhone-ify</string>
+    <string name="experiments_upcoming">即将推出</string>
+    <string name="experiments_upcoming_none">目前没有正在测试的功能</string>
+    <string name="experiments_upcoming_summary">新的实验性功能会先在这里登场，稳定后再搬到各自的页面。iPhone-ify 的实验已经转正——在 功能 → 更多功能 里就能找到。</string>
     <string name="island_iphone_gestures">iPhone 风格胶囊手势</string>
     <string name="island_iphone_gestures_summary">与 iPhone 一致：长按展开胶囊，轻点打开对应应用。关闭后恢复 HyperOS 原有操作。</string>
     <string name="island_iphone_top">展开的胶囊贴近摄像头</string>
