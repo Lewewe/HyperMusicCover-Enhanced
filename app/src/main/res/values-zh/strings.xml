@@ -56,6 +56,7 @@
     <string name="language_default">默认</string>
     <string name="language_zh_cn">简体中文</string>
     <string name="language_en">English</string>
+    <string name="language_vi">Tiếng Việt</string>
     <string name="export_settings">导出设置</string>
     <string name="export_settings_summary">将当前设置保存为 JSON 文件</string>
     <string name="import_settings">导入设置</string>
@@ -222,7 +223,7 @@
     <string name="mini_style">胶囊样式</string>
     <string name="mini_style_summary">多个胶囊如何共用一行</string>
     <string name="mini_coloros_full_size">全尺寸按钮</string>
-    <string name="mini_coloros_full_size_summary">手电筒和相机按钮由 80% 恢复为 100%，胶囊同样变高，并缩短长度以适应</string>
+    <string name="mini_coloros_full_size_summary" formatted="false">手电筒和相机按钮由 80% 恢复为 100%，胶囊同样变高，并缩短长度以适应</string>
     <string name="mini_style_coloros">ColorOS · 一次一个，滑动切换</string>
     <string name="mini_style_hyperos">HyperOS · 大胶囊旁带小胶囊</string>
     <string name="mini_widen">快捷方式关闭时加宽</string>
@@ -492,7 +493,7 @@
     <string name="mini_media_collapsed">播放音乐时不自动展开封面</string>
     <string name="mini_media_collapsed_summary">启用锁屏胶囊时，开始播放先显示音乐胶囊，点击或上滑后再展开，保留已选择的封面或歌词状态。</string>
     <string name="lyrics_depth_blur">非当前歌词模糊</string>
-    <string name="lyrics_depth_blur_summary">调整已唱过和即将唱到的歌词模糊，100% 为原始效果，0% 关闭模糊，正在演唱的歌词保持清晰。</string>
+    <string name="lyrics_depth_blur_summary" formatted="false">调整已唱过和即将唱到的歌词模糊，100% 为原始效果，0% 关闭模糊，正在演唱的歌词保持清晰。</string>
     <string name="tab_experiments">A/B</string>
     <string name="experiments_iphone">iPhone-ify</string>
     <string name="experiments_upcoming">即将推出</string>
