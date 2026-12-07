@@ -4231,6 +4231,12 @@ public class WallpaperProbe {
     private static Bitmap screenSized(Bitmap src) {
         int w = sSurfaceW, h = sSurfaceH;
         if (!sTexFit || src == null || w <= 0 || h <= 0) return null;
+        // A tablet's keyguard engine keeps its surface at the natural portrait size when the
+        // lock screen turns, and scales that surface up over the landscape screen itself. A
+        // landscape wallpaper cut to the portrait surface came out a slice stretched 2x; left
+        // whole, the engine fills the screen 1:1. The module's own art, composed portrait, still
+        // wants the cut (without it the cover look was lost, A/B on piano 2026-12-07).
+        if (turnedAgainstSurface(w, h) && (src.getWidth() > src.getHeight()) != (w > h)) return null;
         if (src.getWidth() == w && src.getHeight() == h) return null;
         // A new source makes every cut of the old one useless at once.
         if (sScreenArtOf != src) {
@@ -4256,6 +4262,21 @@ public class WallpaperProbe {
         Xp.log(TAG + "texture fitted to the screen: " + describe(src)
                 + " -> " + describe(fitted) + " (" + sScreenArts.size() + " cut(s) held)");
         return fitted;
+    }
+
+    /** A tablet (sw >= 600) whose default display is the other way round from this surface. */
+    private static boolean turnedAgainstSurface(int w, int h) {
+        Context c = sCtx;
+        if (c == null || c.getResources().getConfiguration().smallestScreenWidthDp < 600) return false;
+        try {
+            android.view.Display d = c.getSystemService(android.hardware.display.DisplayManager.class)
+                    .getDisplay(android.view.Display.DEFAULT_DISPLAY);
+            android.graphics.Point p = new android.graphics.Point();
+            d.getRealSize(p);
+            return (p.x > p.y) != (w > h);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static String describe(Object o) {
