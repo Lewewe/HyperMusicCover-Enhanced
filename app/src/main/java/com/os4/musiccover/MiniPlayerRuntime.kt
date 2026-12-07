@@ -13008,6 +13008,14 @@ private class MiniPlayerController(
         val requestedWidth = dp(config.getDouble(MiniPlayerConfig.WIDTH).toFloat())
         val height = (discDiameter() * rowStyleScale()).roundToInt()
         val centerY = rowCentreY(l, r, height)
+        // A tablet: as wide as the media card, like every notification there (the maintainer's
+        // call), whatever the style's width; centred, as the card is.
+        val card = Main.cardWidth()
+        if (left.tag == "hmc_tablet_left" && card in 1..host.width) {
+            val pillWidth = if (!small) card else MiniPlayerGeometry.pillBesideIslandPx(card, card,
+                height, dp(MiniPlayerGeometry.DISC_GAP_DP), dp(MiniPlayerGeometry.MIN_PILL_DP))
+            return compactRest(PillRest(pillWidth, height, host.width / 2f, centerY))
+        }
         if ((l == null || r == null) && config.optBoolean(MiniPlayerConfig.ADAPTIVE_WIDTH)) {
             widenedRest(l, r, small, height, centerY)?.let { return compactRest(it) }
         }
@@ -13016,8 +13024,8 @@ private class MiniPlayerController(
         // ColorOS's capsule takes the room its smaller torch and camera give up.
         val shortcutD = shortcutDiameter().toFloat()
         val width = sizedPillWidth(MiniPlayerGeometry.clearOfDiscsPx(
-            MiniPlayerGeometry.widthPx(min(maxOf(requestedWidth, if (colorOs()) rowRoom() else 0),
-                (rowRoom() * if (colorOs()) .72f else .64f).toInt()),
+            MiniPlayerGeometry.widthPx(min(maxOf(requestedWidth, if (colorOs()) host.width else 0),
+                (host.width * if (colorOs()) .72f else .64f).toInt()),
                 host.width, centerX, dp(12f)),
             centerX, l?.get(0), r?.get(0), shortcutD,
             // ColorOS keeps room either side for its brackets.
@@ -13033,17 +13041,6 @@ private class MiniPlayerController(
                 centerX, l?.get(0), r?.get(0), shortcutD, gap.toFloat(), 0),
             height, gap, dp(MiniPlayerGeometry.MIN_PILL_DP))
         return compactRest(PillRest(pillWidth, height, centerX, centerY))
-    }
-
-    /**
-     * The width the row's shares are of: the screen on a phone; on a tablet the notification
-     * column (the media card plus a phone's 14dp inset each side), or the capsule ran across
-     * most of a landscape screen.
-     */
-    private fun rowRoom(): Int {
-        if (left.tag != "hmc_tablet_left") return host.width
-        val card = Main.cardWidth()
-        return if (card > 0) min(host.width, card + 2 * dp(14f)) else host.width
     }
 
     /**
@@ -13131,9 +13128,6 @@ private class MiniPlayerController(
         val margin = listOf(left, right).firstOrNull { it.width > 0 && it.height > 0 }
             ?.let { restCentre(it)[0] }
             ?.let { cx -> (min(cx, host.width - cx) - shortcutRadius).coerceAtLeast(dp(12f).toFloat()) }
-            // A tablet has no buttons: the row spans the notification column, the media card's.
-            ?: Main.cardWidth().takeIf { left.tag == "hmc_tablet_left" && it in 1 until host.width }
-                ?.let { (host.width - it) / 2f }
             ?: dp(12f).toFloat()
         val start = l?.let { it[0] + shortcutRadius + gap } ?: margin
         val end = r?.let { it[0] - shortcutRadius - gap } ?: (host.width - margin)
