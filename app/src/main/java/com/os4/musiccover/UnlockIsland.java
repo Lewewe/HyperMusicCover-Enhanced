@@ -222,13 +222,15 @@ final class UnlockIsland {
             Xp.log(Main.TAG + "lock island: no tap hook: " + t);
         }
         // A tablet centres an island between the status bar and the date under it, 29px down:
-        // ours sits in the status bar instead, level with its icons (the user, 2026-12-07).
+        // ours sits in the status bar instead, level with its icons (the user, 2026-12-07), and
+        // so does the charging island on the lock screen (ChargeIsland), as the pair it is there.
         try {
             Xp.hookAll(Class.forName("miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView", false, pl),
                     "calculateBigIslandY", chain -> {
                         Object r = chain.proceed();
                         View v = (View) chain.getThisObject();
-                        if (v.getResources().getConfiguration().smallestScreenWidthDp >= 600 && ours(v)) {
+                        if (v.getResources().getConfiguration().smallestScreenWidthDp >= 600
+                                && (ours(v) || lockedCharge(v))) {
                             int bar = (Integer) Xp.getObjectField(v, "statusBarHeight");
                             int h = (Integer) Xp.getObjectField(v, "islandViewHeight");
                             if (bar > h) {
@@ -240,6 +242,17 @@ final class UnlockIsland {
                     });
         } catch (Throwable t) {
             Xp.log(Main.TAG + "lock island: no tablet placement: " + t);
+        }
+    }
+
+    /** Whether an island view is showing HyperOS's charging island over the lock screen. */
+    private static boolean lockedCharge(View island) {
+        try {
+            Object data = Xp.callMethod(island, "getCurrentIslandData");
+            return "charge".equals(Xp.callMethod(data, "getKey"))
+                    && island.getContext().getSystemService(android.app.KeyguardManager.class).isKeyguardLocked();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
