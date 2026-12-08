@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover
 
+import android.app.KeyguardManager
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Canvas
@@ -16,7 +17,7 @@ import android.widget.ImageButton
 /**
  * On a tablet the media card's right-hand button (action4, the player's second custom action)
  * becomes HyperImmersive's: whatever the player puts there is dropped, and in landscape a tap
- * opens StandBy, which a tablet never opens by itself. Upright the button is hidden.
+ * opens StandBy, which a tablet never opens by itself. Upright or unlocked the button is hidden.
  *
  * HyperOS binds every card button through MiuiMediaActionButtonUtils.setSemanticButton(button,
  * action); handing it our own MediaAction keeps its icon handling, enabled state and
@@ -63,8 +64,9 @@ object TabletHiButton {
         runCatching { button.context.packageManager.getPackageInfo(HI, 0) }.isSuccess
 
     /**
-     * Shown in landscape only. HyperOS does not bind the card again when the screen turns, but
-     * it lays it out again, so the button follows every layout; with the toggle off it is left shown.
+     * Shown on the lock screen in landscape only. HyperOS does not bind the card again when the
+     * screen turns or unlocks, but it lays it out again, so the button follows every layout; with
+     * the toggle off it is left shown.
      */
     private fun follow(button: ImageButton) {
         if (button.getTag(TAG_FOLLOW) != null) return show(button)
@@ -74,8 +76,9 @@ object TabletHiButton {
     }
 
     private fun show(button: ImageButton) {
-        val visibility = if (!sEnabled || button.resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE) android.view.View.VISIBLE else android.view.View.INVISIBLE
+        val here = button.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            button.context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+        val visibility = if (!sEnabled || here) android.view.View.VISIBLE else android.view.View.INVISIBLE
         if (button.visibility != visibility) button.post { button.visibility = visibility }
     }
 
