@@ -644,6 +644,8 @@
     <string name="tablet_landscape_section">横屏</string>
     <string name="tablet_split_lyrics">歌词与封面并排</string>
     <string name="tablet_split_lyrics_summary">点歌词按钮，大封面滑到左边，右边显示歌词；点封面收回播放器</string>
+    <string name="tablet_hi_button">HyperImmersive 按钮</string>
+    <string name="tablet_hi_button_summary">媒体播放器右边的按钮换成 HyperImmersive 的，不管音乐 App 在那里放了什么。点它打开 StandBy——平板上它不会自己打开</string>
     <string name="tablet_capsule_section">胶囊</string>
     <string name="tablet_capsule_left">展开的胶囊靠左</string>
     <string name="tablet_capsule_left_summary">平板的胶囊在左边时钟旁，展开后也就在那里、状态栏下方打开——不再跑到屏幕中间</string>

@@ -50,6 +50,16 @@ internal fun TabletPageView(
                             ModuleBridge.setSplitLyrics(context, it)
                         },
                     )
+                    SwitchPreference(
+                        title = stringResource(R.string.tablet_hi_button),
+                        summary = stringResource(R.string.tablet_hi_button_summary),
+                        checked = module.tabletHiButton,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(tabletHiButton = it)
+                            ModuleBridge.setTabletHiButton(context, it)
+                        },
+                    )
                 }
                 SmallTitle(text = stringResource(R.string.tablet_capsule_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {

@@ -53,6 +53,7 @@ object ModuleBridge {
         val coverOnTap: Boolean = false,
         val splitLyrics: Boolean = false,
         val tabletIslandLeft: Boolean = false,
+        val tabletHiButton: Boolean = false,
         val wallpaperDim: Int = 35,
         /**
          * The square's side as a share of the room between the clock and the media card, and
@@ -488,6 +489,9 @@ object ModuleBridge {
 
     fun setTabletIslandLeft(context: Context, on: Boolean) =
         send(context, "tabletislandleft") { putExtra("on", on) }
+
+    fun setTabletHiButton(context: Context, on: Boolean) =
+        send(context, "tablethibutton") { putExtra("on", on) }
 
     fun setCover(context: Context, on: Boolean) = send(context, "pushart") { putExtra("on", on) }
 
@@ -978,6 +982,7 @@ object ModuleBridge {
             coverOnTap = b.getBoolean("coverontap", false),
             splitLyrics = b.getBoolean("splitlyrics", false),
             tabletIslandLeft = b.getBoolean("tabletislandleft", false),
+            tabletHiButton = b.getBoolean("tablethibutton", false),
             wallpaperDim = b.getInt("wallpaperdim", 35),
             coverCardFill = b.getFloat("covercardfill", 1f),
             coverCardPos = b.getFloat("covercardpos", 0.5f),

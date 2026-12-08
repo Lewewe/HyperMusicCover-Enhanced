@@ -637,6 +637,8 @@
     <string name="tablet_landscape_section">Landscape</string>
     <string name="tablet_split_lyrics">Lyrics beside the cover</string>
     <string name="tablet_split_lyrics_summary">Tap the lyrics button and the big cover slides left to make room for the lyrics on the right. Tap the cover to fold it back into the player</string>
+    <string name="tablet_hi_button">HyperImmersive button</string>
+    <string name="tablet_hi_button_summary">The right-hand button on the media player becomes HyperImmersive\'s, whatever the music app puts there. Tap it to open StandBy — on a tablet it never opens by itself</string>
     <string name="tablet_capsule_section">Capsule</string>
     <string name="tablet_capsule_left">Expanded capsule on the left</string>
     <string name="tablet_capsule_left_summary">A tablet keeps its capsule by the clock on the left, so the expanded capsule opens right there too, just under the status bar — not in the middle of the screen</string>

@@ -1114,6 +1114,7 @@ public class Main extends XposedModule {
         // The mini player hangs off the shortcut row, not the clock container.
         MiniPlayerRuntime.install(cl);
         MediaCardRuntime.install(cl);
+        TabletHiButton.install(cl);
         FlipRings.INSTANCE.install(cl);
         IslandAudioVisualizer.install(cl);
         IslandIphoneGestures.install(cl);
@@ -2176,6 +2177,7 @@ public class Main extends XposedModule {
                     + "\ncoverontap=" + (sCoverOnTap ? 1 : 0)
                     + "\nsplitlyrics=" + (SplitLyrics.sEnabled ? 1 : 0)
                     + "\ntabletislandleft=" + (TabletIslandLeft.sEnabled ? 1 : 0)
+                    + "\ntablethibutton=" + (TabletHiButton.sEnabled ? 1 : 0)
                     + "\nhidefp=" + (sHideFp ? 1 : 0)
                     + "\nlockisland=" + (sLockIsland ? 1 : 0)
                     + "\nbatteryfill=" + (sBatteryFill ? 1 : 0)
@@ -2367,6 +2369,7 @@ public class Main extends XposedModule {
                         else if ("coverontap".equals(k)) sCoverOnTap = "1".equals(v);
                         else if ("splitlyrics".equals(k)) SplitLyrics.sEnabled = "1".equals(v);
                         else if ("tabletislandleft".equals(k)) TabletIslandLeft.sEnabled = "1".equals(v);
+                        else if ("tablethibutton".equals(k)) TabletHiButton.sEnabled = "1".equals(v);
                         else if ("hidefp".equals(k)) sHideFp = "1".equals(v);
                         else if ("lockisland".equals(k)) sLockIsland = "1".equals(v);
                         else if ("batteryfill".equals(k)) sBatteryFill = "1".equals(v);
@@ -3148,6 +3151,9 @@ public class Main extends XposedModule {
                         CoverBackdrop.sync(true);
                         if (sCoverMode) CoverPush.pushArtAsync(true, false);
                         LockLyrics.refresh();
+                    } else if ("tablethibutton".equals(op)) {
+                        TabletHiButton.sEnabled = i.getBooleanExtra("on", false);
+                        saveState();
                     } else if ("tabletislandleft".equals(op)) {
                         TabletIslandLeft.sEnabled = i.getBooleanExtra("on", false);
                         saveState();
@@ -3452,6 +3458,7 @@ public class Main extends XposedModule {
                         out.putBoolean("coverontap", sCoverOnTap);
                         out.putBoolean("splitlyrics", SplitLyrics.sEnabled);
                         out.putBoolean("tabletislandleft", TabletIslandLeft.sEnabled);
+                        out.putBoolean("tablethibutton", TabletHiButton.sEnabled);
                         out.putInt("wallpaperdim", sWallpaperDim);
                         out.putFloat("covercardfill", sCoverCardStyle.fill);
                         out.putFloat("covercardpos", sCoverCardStyle.pos);
@@ -5947,7 +5954,7 @@ public class Main extends XposedModule {
         return false;
     }
 
-    private static String sysProp(String key) {
+    static String sysProp(String key) {
         try {
             Class<?> sp = Class.forName("android.os.SystemProperties");
             Object s = sp.getMethod("get", String.class).invoke(null, key);
