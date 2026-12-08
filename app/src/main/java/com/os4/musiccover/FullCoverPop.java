@@ -50,6 +50,9 @@ final class FullCoverPop {
     static void play(boolean grow) {
         cancel();
         if (Main.coverMorphCardMode()) return;
+        // Folding to the player over the wallpaper: the frosted backdrop is not what lies beneath,
+        // and held for the hand-over it showed blurred artwork for ~0.8s (K90 report, 2026-12-09).
+        if (!grow && (Main.sHidePlayerBackground || Main.sCoverOnTap)) return;
         ViewGroup layer = CoverPush.coverLayer();
         Bitmap art = Main.coverMorphSource();
         CoverMorphMotion.Box box = art == null ? null : Main.coverMorphTarget(art);

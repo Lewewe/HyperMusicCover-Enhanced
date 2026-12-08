@@ -6509,7 +6509,9 @@ public class Main extends XposedModule {
         // made on the main thread at the moment the animation has to start.
         // Only while the cover is up: outside it, a track may have changed since the square last
         // had art, and it would fly the previous album.
-        Bitmap own = sCoverMode ? CoverCardLayer.currentArt() : null;
+        // Same track too: resting on the wallpaper (cover-on-tap) the square takes no new art, and
+        // opening after a skip flew the last album (2026-12-09).
+        Bitmap own = sCoverMode ? CoverCardLayer.currentArtOfTrack(sTrackKey) : null;
         // A copy, not the square's own: a tap back in mid-flight pushes the art again, and the
         // square recycles its previous bitmap 180ms into that crossfade - the one the copy was
         // flying, which then drew nothing until the morph had landed (~450ms of no cover).

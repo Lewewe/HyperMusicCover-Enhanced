@@ -638,6 +638,13 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         return p == null || p.art.isRecycled() ? null : p.art;
     }
 
+    /** The square's art, only while it is still the playing track's. */
+    static Bitmap currentArtOfTrack(String trackKey) {
+        CoverCardLayer v = sView;
+        Prepared p = v == null ? null : v.current;
+        return p == null || !Main.sameTrack(p.trackKey, trackKey) ? null : currentArt();
+    }
+
     /** Whether a point on screen falls on the square as it was last drawn, shown and lit. */
     static boolean artworkAt(float x, float y) {
         CoverCardLayer v = sView;
