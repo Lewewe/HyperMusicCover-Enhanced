@@ -371,18 +371,30 @@ object IslandIphoneGestures {
 
     private fun topLayout(view: View): TopLayout? {
         if (!top) return null
-        val pillTop = field(view, "islandViewMarginTop") as? Int ?: return null
-        val pillHeight = field(view, "islandViewHeight") as? Int ?: return null
-        if (pillTop <= 0 || pillHeight <= 0) return null
+        val pillTop = field(view, "islandViewMarginTop") as? Int ?: return skipTop("no islandViewMarginTop")
+        val pillHeight = field(view, "islandViewHeight") as? Int ?: return skipTop("no islandViewHeight")
+        if (pillTop <= 0 || pillHeight <= 0) return skipTop("pill top=$pillTop height=$pillHeight")
         val density = view.resources.displayMetrics.density
         val root = view.rootView ?: view
         val pill = Rect(0, pillTop, maxOf(view.width, 1), pillTop + pillHeight)
         // Wherever a camera sits in the top edge under the pill, whatever the screen's width or
         // display size: a phone set to a small display size went past the old 600dp check. Turned
         // sideways, the cutout leaves the top edge and the card goes back to HyperOS's place.
-        if (topHole(root, pill) == null) return null
+        if (topHole(root, pill) == null) return skipTop("no top cutout under pill $pill, cutout " +
+            runCatching { root.rootWindowInsets?.displayCutout?.boundingRectTop }.getOrNull())
         val lens = cutout(root, pill)
         return TopLayout(pillTop, pillHeight, lens, radiusDp * density, CAMERA_GAP_DP * density)
+    }
+
+    @Volatile private var lastTopSkip: String? = null
+
+    /** Why the card stays where HyperOS puts it, logged once per reason: reports showed nothing. */
+    private fun skipTop(why: String): TopLayout? {
+        if (lastTopSkip != why) {
+            lastTopSkip = why
+            Xp.log("Island at camera skipped: $why")
+        }
+        return null
     }
 
     /** Only when HyperOS would place the card lower, as getExpandedViewY() below decides. */
@@ -403,7 +415,10 @@ object IslandIphoneGestures {
     private fun installExpandedTop(loader: ClassLoader) {
         val base = runCatching { Xp.findClass(BASE, loader) }.getOrNull() ?: return
         val updater = runCatching { Xp.findClass(UPDATER, loader) }.getOrNull()
-        if (!declares(base, "getExpandedViewY")) return
+        if (!declares(base, "getExpandedViewY")) {
+            Xp.log("Island at camera unavailable: no getExpandedViewY")
+            return
+        }
         runCatching {
             Xp.hookAll(base, "getExpandedViewY") { chain ->
                 val y = chain.proceed()
