@@ -67,6 +67,8 @@ internal object DateStatus {
 
     /** The switch on the island page (MiniPlayerConfig.STATUS_AT_DATE, with the islands on). */
     @Volatile private var switchOn = false
+    /** The lock screen capsule itself: on, nothing is left on the line beneath the pill. */
+    @Volatile private var capsuleOn = false
     private var switchRead = false
 
     private var ctx: Context? = null
@@ -211,7 +213,8 @@ internal object DateStatus {
             Xp.hookAll(cls, "updateIndication") { chain ->
                 val type = (chain.args[0] as? Number)?.toInt()
                 if (passing || type == null || type !in MOVED || chain.args.size != 3) {
-                    return@hookAll chain.proceed()
+                    val drop = type != null && chain.args.size == 3 && chain.args[1] != null && capsule()
+                    return@hookAll if (drop) chain.proceed(dropped(chain.args)) else chain.proceed()
                 }
                 controllerRef = WeakReference(chain.thisObject)
                 updateMethod = chain.executable as Method
@@ -224,13 +227,10 @@ internal object DateStatus {
                 val result = if (indication != null && withholds(type)) {
                     withheld.add(type)
                     // Shown now, it would stay up until the queue turned: let it go at once.
-                    val args = chain.args.toTypedArray()
-                    args[1] = null
-                    args[2] = true
-                    chain.proceed(args)
+                    chain.proceed(dropped(chain.args))
                 } else {
                     withheld.remove(type)
-                    chain.proceed()
+                    if (indication != null && capsule()) chain.proceed(dropped(chain.args)) else chain.proceed()
                 }
                 later()
                 result
@@ -297,10 +297,21 @@ internal object DateStatus {
         if (!switchRead) {
             val c = ctx ?: Main.appContext() ?: return false
             switchOn = MiniPlayerRuntime.statusAtDate(c)
+            capsuleOn = MiniPlayerRuntime.capsuleEnabled(c)
             switchRead = true
         }
         return switchOn
     }
+
+    /** The capsule is on: every bottom line goes, passing ones (a fingerprint miss) too. */
+    private fun capsule(): Boolean {
+        enabled()
+        return capsuleOn
+    }
+
+    /** The call with its indication taken away, so the controller lets the type go at once. */
+    private fun dropped(args: List<Any?>): Array<Any?> =
+        args.toTypedArray().also { it[1] = null; it[2] = true }
 
     private fun withholds(type: Int): Boolean =
         active() && (type != BATTERY || plugged)

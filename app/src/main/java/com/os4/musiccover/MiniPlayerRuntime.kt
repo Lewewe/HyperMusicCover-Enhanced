@@ -72,6 +72,10 @@ object MiniPlayerRuntime {
         it.optBoolean(MiniPlayerConfig.ENABLED) && it.optBoolean(MiniPlayerConfig.STATUS_AT_DATE)
     }
 
+    /** Whether the lock screen capsule is on, which takes the line beneath the pill away. */
+    @JvmStatic fun capsuleEnabled(context: Context): Boolean =
+        JSONObject(configJson(context)).optBoolean(MiniPlayerConfig.ENABLED)
+
     @JvmStatic fun applyConfig(context: Context, raw: String?) {
         MiniPlayerConfig.apply(prefs(context), raw)
         DateStatus.configChanged()
