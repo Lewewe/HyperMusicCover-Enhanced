@@ -16,7 +16,7 @@ import android.widget.ImageButton
 /**
  * On a tablet the media card's right-hand button (action4, the player's second custom action)
  * becomes HyperImmersive's: whatever the player puts there is dropped, and in landscape a tap
- * opens StandBy, which a tablet never opens by itself. Upright the slot stays empty.
+ * opens StandBy, which a tablet never opens by itself. Upright the button is hidden.
  *
  * HyperOS binds every card button through MiuiMediaActionButtonUtils.setSemanticButton(button,
  * action); handing it our own MediaAction keeps its icon handling, enabled state and
@@ -31,6 +31,8 @@ object TabletHiButton {
     private const val EXTRA_SIDE = "side"
 
     @JvmField @Volatile var sEnabled = false
+    /** Marks a button whose layouts are already followed; any id unique to this module. */
+    private val TAG_FOLLOW = 0x484d4345
 
     @JvmStatic fun install(loader: ClassLoader) {
         if (!Main.sysProp("ro.build.characteristics").contains("tablet")) return
@@ -43,8 +45,9 @@ object TabletHiButton {
                 val button = chain.args.getOrNull(0) as? ImageButton
                 if (!sEnabled || button == null || !isRightSlot(button)) return@hookAll chain.proceed()
                 val args = chain.args.toTypedArray()
-                args[1] = if (shown(button)) make.newInstance(HiButtonDrawable(button.resources.displayMetrics.density),
+                args[1] = if (installed(button)) make.newInstance(HiButtonDrawable(button.resources.displayMetrics.density),
                     Runnable { open(button) }, label(button), null, null) else null
+                follow(button)
                 chain.proceed(args)
             }
             Xp.log("Tablet HI button installed")
@@ -56,10 +59,25 @@ object TabletHiButton {
         return id != 0 && button.id == id
     }
 
-    /** Landscape only, and only with HyperImmersive installed. */
-    private fun shown(button: ImageButton): Boolean =
-        button.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-            runCatching { button.context.packageManager.getPackageInfo(HI, 0) }.isSuccess
+    private fun installed(button: ImageButton): Boolean =
+        runCatching { button.context.packageManager.getPackageInfo(HI, 0) }.isSuccess
+
+    /**
+     * Shown in landscape only. HyperOS does not bind the card again when the screen turns, but
+     * it lays it out again, so the button follows every layout; with the toggle off it is left shown.
+     */
+    private fun follow(button: ImageButton) {
+        if (button.getTag(TAG_FOLLOW) != null) return show(button)
+        button.setTag(TAG_FOLLOW, true)
+        button.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> show(v as ImageButton) }
+        show(button)
+    }
+
+    private fun show(button: ImageButton) {
+        val visibility = if (!sEnabled || button.resources.configuration.orientation ==
+            Configuration.ORIENTATION_LANDSCAPE) android.view.View.VISIBLE else android.view.View.INVISIBLE
+        if (button.visibility != visibility) button.post { button.visibility = visibility }
+    }
 
     private fun label(button: ImageButton): String =
         if (button.resources.configuration.locales[0].language == "zh") "打开 HyperImmersive" else "Open HyperImmersive"
