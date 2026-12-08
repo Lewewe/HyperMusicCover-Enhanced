@@ -343,7 +343,9 @@ internal fun TweaksPageView(
                         title = stringResource(R.string.island_iphone_top),
                         summary = stringResource(R.string.island_iphone_top_summary),
                         checked = module.islandIphoneTop,
-                        enabled = module.alive,
+                        // Blocked on tablets (the module refuses it too): no camera to expand at.
+                        enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
+                            .prop("ro.build.characteristics").contains("tablet"),
                         onCheckedChange = {
                             module = module.copy(islandIphoneTop = it)
                             ModuleBridge.setIslandIphoneTop(context, it)

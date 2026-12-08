@@ -90,7 +90,9 @@ object IslandIphoneGestures {
     @JvmStatic fun enabled(): Boolean = active
     @JvmStatic fun topEnabled(): Boolean = top
     /** Read on every expansion, so a change applies from the next one without a restart. */
-    @JvmStatic fun configureTop(on: Boolean) {
+    @JvmStatic fun configureTop(want: Boolean) {
+        // Never on a tablet: its island sits by the clock on the left, not at a camera.
+        val on = want && !Main.sysProp("ro.build.characteristics").contains("tablet")
         val changed = top != on
         top = on
         if (changed) MediaCardRuntime.islandThemeForced()
