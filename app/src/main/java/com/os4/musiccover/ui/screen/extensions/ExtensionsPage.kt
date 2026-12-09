@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.os4.musiccover.R
@@ -32,7 +31,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiveModel, rear: HyperRearModel,
     isBlurEnabled: Boolean, isCurrent: Boolean, extraBottomPadding: Dp) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     HyperCanvasUpdates(canvas, isCurrent)
     HyperImmersiveUpdates(standby, isCurrent)
     HyperRearUpdates(rear, isCurrent)
@@ -41,9 +39,9 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
             canvas.release.refreshLocal(context)
             standby.release.refreshLocal(context)
             rear.release.refreshLocal(context)
-            canvas.release.check(resources)
-            standby.release.check(resources)
-            rear.release.check(resources) // Unsupported phones too: its changelog is still readable.
+            canvas.release.check(context)
+            standby.release.check(context)
+            rear.release.check(context) // Unsupported phones too: its changelog is still readable.
         }
     }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }

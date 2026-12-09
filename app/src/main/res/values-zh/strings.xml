@@ -188,6 +188,7 @@
     <string name="update_cancel">取消</string>
     <string name="update_close">关闭</string>
     <string name="update_failed">更新失败：%1$s</string>
+    <string name="github_rate_limited">已达到 GitHub 请求次数限制，请在 %1$s 后重试。</string>
     <string name="update_status_title">更新</string>
     <string name="update_saved_to_downloads">没有应用能直接打开安装包，已保存到「下载/%1$s」，请在文件管理器里安装</string>
     <string name="update_no_installer">没有找到可以安装 APK 的应用，请在文件管理器里手动安装</string>

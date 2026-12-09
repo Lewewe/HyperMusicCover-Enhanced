@@ -102,6 +102,8 @@ internal class ReleaseState(val info: ExtensionInfo) {
     var checking by mutableStateOf(true)
     var fetching by mutableStateOf(false)
     var status by mutableStateOf("")
+    var rateLimited by mutableStateOf(false)
+        private set
     /** The app could not get the APK itself: the pill opens the releases page instead. */
     var githubOnly by mutableStateOf(false)
     var installedVersion by mutableStateOf<String?>(null)
@@ -117,15 +119,26 @@ internal class ReleaseState(val info: ExtensionInfo) {
         downloadedVersion = info.release.downloadedVersion(context)
     }
 
-    suspend fun check(resources: Resources) {
+    suspend fun check(context: Context) {
+        val resources = context.resources
         if (latest != null && System.currentTimeMillis() - checkedAt < RECHECK_MS) { checking = false; return }
         checking = true
         githubOnly = false
         try {
-            latest = info.release.latest()
+            latest = info.release.latest(context)
             checkedAt = System.currentTimeMillis()
+            status = ""
+            rateLimited = false
         } catch (e: CancellationException) { throw e }
+        catch (e: com.os4.musiccover.updater.GithubRateLimited) {
+            val time = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM)
+                .format(java.util.Date(e.retryAt))
+            status = resources.getString(R.string.github_rate_limited, time)
+            rateLimited = true
+            githubOnly = latest == null
+        }
         catch (e: Exception) {
+            rateLimited = false
             status = resources.getString(R.string.update_failed, e.message.orEmpty())
             githubOnly = latest == null
         } finally { checking = false }
@@ -376,7 +389,7 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
             }
         }
         if (release.status.isNotEmpty() && !release.fetching &&
-            (installed == null || (release.githubOnly && release.canDownload)))
+            (release.rateLimited || installed == null || (release.githubOnly && release.canDownload)))
             Text(release.status, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     }
 }
@@ -613,6 +626,8 @@ internal fun ExtensionManageGroup(info: ExtensionInfo, release: ReleaseState, un
     var removalStatus by remember { mutableStateOf("") }
     var asking by remember { mutableStateOf(false) }
     ExtensionGroup(R.string.extension_group_manage) {
+        if (release.rateLimited && !release.fetching)
+            Text(release.status, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         val latest = release.latest
         if (release.canDownload || release.fetching) ArrowPreference(
             title = stringResource(R.string.extension_update_to, latest?.version.orEmpty()),

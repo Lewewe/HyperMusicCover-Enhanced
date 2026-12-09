@@ -219,6 +219,7 @@
     <string name="update_cancel">Cancel</string>
     <string name="update_close">Close</string>
     <string name="update_failed">Update failed: %1$s</string>
+    <string name="github_rate_limited">GitHub request limit reached. Try again after %1$s.</string>
     <string name="update_status_title">Update</string>
     <string name="update_no_installer">No app on this device can install APKs. Install it from a file manager.</string>
     <string name="update_saved_to_downloads">No app could open the package, so it was saved to Download/%1$s. Install it from a file manager.</string>

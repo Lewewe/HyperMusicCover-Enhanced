@@ -212,6 +212,7 @@
     <string name="update_cancel">Hủy</string>
     <string name="update_close">Đóng</string>
     <string name="update_failed">Không cập nhật được: %1$s</string>
+    <string name="github_rate_limited">Đã đạt giới hạn yêu cầu GitHub. Thử lại sau %1$s.</string>
     <string name="update_status_title">Cập nhật</string>
     <string name="update_saved_to_downloads">Không có ứng dụng mở được gói cài đặt nên tệp đã được lưu tại Download/%1$s. Hãy cài đặt bằng trình quản lý tệp.</string>
     <string name="update_no_installer">Thiết bị không có ứng dụng cài đặt APK. Hãy mở tệp trong trình quản lý tệp để cài đặt.</string>

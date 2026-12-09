@@ -37,10 +37,8 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
         return null
     }
 
-    suspend fun latest(): Release = withContext(Dispatchers.IO) {
-        val connection = HttpCall("https://api.github.com/repos/Lewewe/$name/releases?per_page=20", 15_000)
-            .open("application/vnd.github+json")
-        try {
+    suspend fun latest(context: android.content.Context): Release = withContext(Dispatchers.IO) {
+        GithubRateLimit.request(context, "https://api.github.com/repos/Lewewe/$name/releases?per_page=20") { connection ->
             check(connection.responseCode == 200) { "GitHub HTTP ${connection.responseCode}" }
             val releases = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
             val notes = (0 until releases.length()).map { releases.getJSONObject(it) }
@@ -57,13 +55,11 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
                     val url = asset.optString("browser_download_url")
                     if (assetName.matches(Regex("$name-[A-Za-z0-9._-]+\\.apk"))
                         && url.startsWith("https://github.com/Lewewe/$name/releases/download/")) {
-                        return@withContext Release(release.getString("tag_name").removePrefix("v"), GithubAsset(assetName, url), notes)
+                        return@request Release(release.getString("tag_name").removePrefix("v"), GithubAsset(assetName, url), notes)
                     }
                 }
             }
             error("No $name APK is available")
-        } finally {
-            connection.disconnect()
         }
     }
 }
