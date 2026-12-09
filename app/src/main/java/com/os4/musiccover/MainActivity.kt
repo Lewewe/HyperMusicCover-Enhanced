@@ -40,6 +40,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -373,7 +378,7 @@ private fun MainScreen(
     val density = context.resources.displayMetrics.density
     val useRail = screen.width() > screen.height() && minOf(screen.width(), screen.height()) / density >= 600
     Row(Modifier.fillMaxSize()) {
-    if (useRail) NavigationRail {
+    val railItems: @Composable () -> Unit = {
         items.forEachIndexed { index, label ->
             NavigationRailItem(
                 selected = selectedIndex == index,
@@ -385,6 +390,22 @@ private fun MainScreen(
             )
         }
     }
+    // The floating bar on a tablet: the same items in a pill on the left, centred top to bottom.
+    if (useRail && navBarMode != 0) Box(
+        Modifier.fillMaxHeight().padding(start = 16.dp, end = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val pill = RoundedCornerShape(36.dp)
+        Column(
+            Modifier
+                // The rail's items fill the width they are given.
+                .width(80.dp)
+                .shadow(1.dp, pill)
+                .background(MiuixTheme.colorScheme.surfaceContainer, pill)
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) { railItems() }
+    } else if (useRail) NavigationRail { railItems() }
     Scaffold(
         modifier = Modifier.weight(1f),
         bottomBar = {
