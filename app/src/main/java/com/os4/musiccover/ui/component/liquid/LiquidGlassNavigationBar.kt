@@ -351,7 +351,9 @@ internal fun IosLiquidGlassNavigationBar(
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
-                .padding(bottom = bottomPaddingValue, start = 36.dp, end = 36.dp)
+                // 16dp a side: 36dp here plus the caller's 12dp left six tabs ~46dp each on a
+                // 376dp-wide phone (MIX Flip), cutting their labels.
+                .padding(bottom = bottomPaddingValue, start = 16.dp, end = 16.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.CenterStart,
         ) {

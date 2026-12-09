@@ -37,6 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
@@ -476,7 +479,6 @@ private fun BottomNavigationBar(
                 List(items.size) { i -> NavigationItem(items[i], icons[i]) }
             }
             IosLiquidGlassNavigationBar(
-                modifier = Modifier.padding(horizontal = 12.dp),
                 items = navigationItems,
                 selectedIndex = selectedIndex,
                 onItemClick = onItemSelected,
@@ -489,6 +491,17 @@ private fun BottomNavigationBar(
             val floatingBarColor =
                 if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surfaceContainer
             val floatingBarShape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius)
+            // miuix sizes each item 48dp with 12dp between and 12dp inside the pill: six items need
+            // 372dp, the whole width of a 376dp phone (MIX Flip). Narrow the items until the pill
+            // keeps 16dp from each edge; the cut is only their transparent padding.
+            val screenDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+            val itemDp = ((screenDp - 32.dp - 24.dp - 12.dp * (items.size - 1)) / items.size)
+                .coerceIn(36.dp, 48.dp)
+            val itemModifier = Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val w = itemDp.roundToPx().coerceAtMost(placeable.width)
+                layout(w, placeable.height) { placeable.place((w - placeable.width) / 2, 0) }
+            }
             val isDark = isInDarkTheme()
             val floatingHighlight = remember(isDark) {
                 if (isDark) Highlight.GlassStrokeMiddleDark else Highlight.GlassStrokeMiddleLight
@@ -517,6 +530,7 @@ private fun BottomNavigationBar(
                         onClick = { onItemSelected(index) },
                         icon = icons[index],
                         label = label,
+                        modifier = itemModifier,
                         enabled = true
                     )
                 }
