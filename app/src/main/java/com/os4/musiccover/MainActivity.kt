@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.layout
@@ -72,7 +73,7 @@ import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationRail
+import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
@@ -394,7 +395,6 @@ private fun MainScreen(
     val screen = context.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
     val density = context.resources.displayMetrics.density
     val useRail = screen.width() > screen.height() && minOf(screen.width(), screen.height()) / density >= 600
-    Row(Modifier.fillMaxSize()) {
     val railItems: @Composable () -> Unit = {
         items.forEachIndexed { index, label ->
             NavigationRailItem(
@@ -407,28 +407,18 @@ private fun MainScreen(
             )
         }
     }
-    // The floating bar on a tablet: the same items in a pill on the left, centred top to bottom.
-    if (useRail && navBarMode != 0) Box(
-        Modifier.fillMaxHeight().padding(start = 16.dp, end = 4.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        val pill = RoundedCornerShape(36.dp)
-        if (navBarMode == 2) IosLiquidGlassNavigationRail(
-            items = List(items.size) { i -> NavigationItem(items[i], icons[i]) },
-            selectedIndex = selectedIndex,
-            onItemClick = { goToPage(it) },
-            backdrop = backdrop,
-            isBlurActive = isBlurEnabled,
-        ) else Column(
-            Modifier
-                // The rail's items fill the width they are given.
-                .width(80.dp)
-                .shadow(1.dp, pill)
-                .background(MiuixTheme.colorScheme.surfaceContainer, pill)
-                .padding(vertical = 12.dp),
+    val floatingRail = useRail && navBarMode != 0
+    Box(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize()) {
+    // miuix's NavigationRail scrolls its items from the top; this one centres them.
+    if (useRail && !floatingRail) Row(Modifier.fillMaxHeight().background(surfaceColor)) {
+        Column(
+            Modifier.fillMaxHeight().width(80.dp),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { railItems() }
-    } else if (useRail) NavigationRail { railItems() }
+        VerticalDivider()
+    }
     Scaffold(
         modifier = Modifier.weight(1f),
         bottomBar = {
@@ -457,7 +447,8 @@ private fun MainScreen(
                 state = pagerState,
                 beyondViewportPageCount = 1,
                 overscrollEffect = null,
-                modifier = Modifier.fillMaxSize(),
+                // Room for the floating rail, which sits over this box's surface.
+                modifier = Modifier.fillMaxSize().padding(start = if (floatingRail) 100.dp else 0.dp),
             ) { page ->
                 when (page) {
                     0 -> HomePageView(
@@ -506,6 +497,31 @@ private fun MainScreen(
                 }
             }
         }
+    }
+    }
+    // The floating bar on a tablet: a pill on the left, centred top to bottom. Drawn over the
+    // page's backdrop, as the bottom bar is, so the glass has the page's surface behind it and
+    // not the window's empty edge, which the lens pulled in as a black rim.
+    if (floatingRail) Box(
+        Modifier.fillMaxHeight().padding(start = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val pill = RoundedCornerShape(36.dp)
+        if (navBarMode == 2) IosLiquidGlassNavigationRail(
+            items = List(items.size) { i -> NavigationItem(items[i], icons[i]) },
+            selectedIndex = selectedIndex,
+            onItemClick = { goToPage(it) },
+            backdrop = backdrop,
+            isBlurActive = isBlurEnabled,
+        ) else Column(
+            Modifier
+                // The rail's items fill the width they are given.
+                .width(80.dp)
+                .shadow(1.dp, pill)
+                .background(MiuixTheme.colorScheme.surfaceContainer, pill)
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) { railItems() }
     }
     }
 }
