@@ -41,10 +41,12 @@ export default {
       log = new Blob([await request.arrayBuffer()], { type: "text/plain" });
     }
     if (log.size === 0 || log.size > MAX_BYTES) return new Response("bad size", { status: 413 });
-    const name = `hmce_${clip(device)}_${stamp}.txt`;
+    const n = await nextNumber(env);
+    const name = `hmce_${n ? `${n}_` : ""}${clip(device)}_${stamp}.txt`;
 
     // The full reason is also at the top of the log; a caption holds 1024 characters.
-    let caption = `HMC-E ${version}\nDevice: ${device}`;
+    // "#n" first, so a report can be named by its number.
+    let caption = `${n ? `#${n}\n` : ""}HMC-E ${version}\nDevice: ${device}`;
     if (reason !== null) {
       if (os) caption += `\nOS: ${os}`;
       caption += `\nTime: ${time || new Date().toISOString()}`;
@@ -75,6 +77,32 @@ export default {
   },
 };
 
+const COUNTER = "meta:count";
+
+// shortcut: KV read-then-write, two reports in the same second can share a number; use a Durable Object if that matters.
+// Starts after the reports already kept, so the first number follows what pull.py has seen. 0 when KV fails.
+async function nextNumber(env) {
+  try {
+    let last = Number(await env.REPORTS.get(COUNTER));
+    if (!last) last = (await reportKeys(env)).length;
+    await env.REPORTS.put(COUNTER, String(last + 1));
+    return last + 1;
+  } catch {
+    return 0;
+  }
+}
+
+async function reportKeys(env) {
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.REPORTS.list({ cursor });
+    keys.push(...page.keys.map((k) => k.name).filter((k) => !k.startsWith("meta:")));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return keys;
+}
+
 function telegram(env, fields, file, name) {
   const form = new FormData();
   form.append("chat_id", env.CHAT_ID);
@@ -95,14 +123,8 @@ async function read(request, env) {
     return body ? new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } })
       : new Response("gone", { status: 404 });
   }
-  const keys = [];
-  let cursor;
-  do {
-    const page = await env.REPORTS.list({ cursor });
-    keys.push(...page.keys.map((k) => k.name));
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-  return Response.json(keys);
+  if (key.startsWith("meta:")) return new Response("gone", { status: 404 });
+  return Response.json(await reportKeys(env));
 }
 
 // Telegram's description ("chat not found", "Unauthorized") says which secret is wrong; it never echoes the token.
