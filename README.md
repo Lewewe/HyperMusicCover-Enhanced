@@ -8,6 +8,7 @@
     <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases"><img alt="Download" src="https://img.shields.io/github/v/release/Lewewe/HyperMusicCover-Enhanced?style=flat-square&amp;label=Download&amp;color=f38caf" /></a>
     <a href="https://t.me/HyperMusicCoverEnhanced"><img alt="Official Telegram group" src="https://img.shields.io/badge/Telegram-Official_group-26A5E4?style=flat-square&amp;logo=telegram" /></a>
     <a href="https://t.me/HyperMusicCoverEnhancedChannel"><img alt="Official Telegram channel" src="https://img.shields.io/badge/Telegram-Official_channel-26A5E4?style=flat-square&amp;logo=telegram" /></a>
+    <a href="https://www.coolapk.com/u/44820168"><img alt="CoolApk profile" src="https://img.shields.io/badge/CoolApk-Profile-11B86A?style=flat-square" /></a>
     <a href="LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-ffaaa3?style=flat-square" /></a>
     <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced">
     <img src="https://img.shields.io/github/stars/Lewewe/HyperMusicCover-Enhanced?style=for-the-badge&logo=github&label=Star&color=yellow" alt="Star on GitHub">
@@ -16,6 +17,18 @@
 </div>
 
 Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover).
+
+https://github.com/user-attachments/assets/a595fdb1-d2a8-4577-b8fd-6eb45711801b
+
+<p align="center"><strong>Outer screen</strong></p>
+
+https://github.com/user-attachments/assets/c54c8275-3e30-4203-89ef-ac75da1efc3e
+
+<p align="center"><strong>Tablet</strong></p>
+
+https://github.com/user-attachments/assets/61fa2b9f-2046-419b-a061-1031b7704415
+
+<p align="center"><strong>Main screen</strong></p>
 
 ## Features
 
@@ -31,6 +44,8 @@ Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover)
 | 🎛️ **Player styling** | Artwork shape, backgrounds, materials, colors and scrolling titles |
 | 🔔 **Notifications & AOD** | Plays well with the notification stack, HyperOS and ColorOS-style capsules, and the always-on display |
 | 📲 **Foldables** | Supports the Xiaomi MIX Flip series, featuring an improved outer display for an enhanced experience |
+| 📟 **Tablets** | Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen |
+| 🫧 **Make the app yours** | Monet themes, a floating navigation bar and Liquid Glass, with a side rail and pages that open beside each other on landscape tablets |
 | ⬆️ **One-tap updates** | An update card lets you update directly — if you have root access, it will automatically restart the scopes for you |
 
 Every change is in the [release notes](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases). This page tracks `main`, so a feature listed here may only land in the next release.
@@ -56,11 +71,16 @@ They offer you experiences that the original module would struggle to provide—
 2. Enable the module in LSPosed with its recommended scopes, then restart the scopes.
 3. Open the app to set it up.
 
+> [!IMPORTANT]
+> Starting with 1.1.8, HMC-E uses `top.yzc26623.HMCEnhanced` only. If you still use `com.yzc26623.HyperMusicCoverEnhanced`, update to [1.1.7](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/tag/v1.1.7) first, then tap **Ready to migrate** on the home page. With root access, it installs the new package and transfers your settings.
+
 To add an extension, open the **Extensions** tab, select the extension you want, tap **Download**, and follow the steps it shows.
+
+The app is available in English, 简体中文 and Tiếng Việt.
 
 ## Feedback
 
-Most testing happens on a Xiaomi 17 Pro and a Xiaomi MIX Flip, so other phones may turn up things we haven't seen. News goes out on the [Telegram channel](https://t.me/HyperMusicCoverEnhancedChannel). For questions, there's the [Telegram group](https://t.me/HyperMusicCoverEnhanced). To report a bug, click the “Export Logs” button to send them directly to the developer, or [open an issue](https://github.com/Lewewe/HyperMusicCover-Enhanced/issues) and include your device, HyperOS version, module version and music app.
+Testing covers a Xiaomi 17 Pro, a Xiaomi MIX Flip and a tablet running HyperOS 4, so other devices may turn up things we haven't seen. News goes out on the [Telegram channel](https://t.me/HyperMusicCoverEnhancedChannel). For questions, there's the [Telegram group](https://t.me/HyperMusicCoverEnhanced). To report a bug, click the “Export Logs” button to send device details, settings, extension traces and saved app crashes directly to the developer; each report gets a number. You can also [open an issue](https://github.com/Lewewe/HyperMusicCover-Enhanced/issues) and include your device, HyperOS version, module version and music app.
 
 ## Build
 
@@ -76,6 +96,7 @@ You'll need Android SDK 37, sign the app and extensions with the same key (`keys
 
 - [Lewewe](https://github.com/Lewewe): fork development
 - [puhboo](https://github.com/puhboo): lyrics and HyperCanvas renderer contributions
+- [tuankietcom3130-lgtm](https://github.com/tuankietcom3130-lgtm): Vietnamese translation
 - [zyl6932](https://github.com/zyl6932/HyperMusicCover): original HyperMusicCover
 - [juren233 / HyperLyrics-Enhanced](https://github.com/juren233/HyperLyrics-Enhanced): player styling foundation ([details](docs/media-card-customization.md))
 - [miuix](https://github.com/compose-miuix-ui/miuix) and the other libraries listed in the app's Credits page

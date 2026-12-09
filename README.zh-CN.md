@@ -8,6 +8,7 @@
     <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases"><img alt="下载" src="https://img.shields.io/github/v/release/Lewewe/HyperMusicCover-Enhanced?style=flat-square&amp;label=Download&amp;color=f38caf" /></a>
     <a href="https://t.me/HyperMusicCoverEnhanced"><img alt="官方 Telegram 群组" src="https://img.shields.io/badge/Telegram-Official_group-26A5E4?style=flat-square&amp;logo=telegram" /></a>
     <a href="https://t.me/HyperMusicCoverEnhancedChannel"><img alt="官方 Telegram 频道" src="https://img.shields.io/badge/Telegram-Official_channel-26A5E4?style=flat-square&amp;logo=telegram" /></a>
+    <a href="https://www.coolapk.com/u/44820168"><img alt="酷安主页" src="https://img.shields.io/badge/CoolApk-Profile-11B86A?style=flat-square" /></a>
     <a href="LICENSE"><img alt="AGPL-3.0 许可证" src="https://img.shields.io/badge/License-AGPL--3.0-ffaaa3?style=flat-square" /></a>
     <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced">
     <img src="https://img.shields.io/github/stars/Lewewe/HyperMusicCover-Enhanced?style=for-the-badge&logo=github&label=Star&color=yellow" alt="在 GitHub 上 Star">
@@ -16,6 +17,18 @@
 </div>
 
 基于 [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover) 的分支开发。
+
+https://github.com/user-attachments/assets/a595fdb1-d2a8-4577-b8fd-6eb45711801b
+
+<p align="center"><strong>Outer screen</strong></p>
+
+https://github.com/user-attachments/assets/c54c8275-3e30-4203-89ef-ac75da1efc3e
+
+<p align="center"><strong>Tablet</strong></p>
+
+https://github.com/user-attachments/assets/61fa2b9f-2046-419b-a061-1031b7704415
+
+<p align="center"><strong>Main screen</strong></p>
 
 ## 功能
 
@@ -31,6 +44,8 @@
 | 🎛️ **播放器外观** | 封面形状、背景、材质、配色和歌名滚动 |
 | 🔔 **通知与 AOD** | 和通知堆叠、HyperOS 与 ColorOS 风格胶囊、息屏显示都能配合 |
 | 📲 **折叠屏** | 支持小米 MIX Flip 系列，外屏体验也一并改进 |
+| 📟 **平板支持** | 横屏时歌词与大封面并排，锁屏胶囊适配横竖屏，让大屏空间得到充分利用 |
+| 🫧 **个性化界面** | Monet 主题、悬浮导航栏与液态玻璃；平板横屏时提供侧边栏，子页面可以在主页面旁边打开 |
 | ⬆️ **一键更新** | 通过更新卡片直接更新；有 Root 的话还会自动重启作用域 |
 
 每次的改动都写在[发布页](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases)。本页跟着 `main` 分支走，这里列出的功能可能要到下一个版本才有。
@@ -56,11 +71,16 @@
 2. 在 LSPosed 中启用模块并勾选推荐作用域，然后重启作用域。
 3. 打开应用进行设置。
 
+> [!IMPORTANT]
+> 从 1.1.8 起，HMC-E 仅提供新包名 `top.yzc26623.HMCEnhanced`。如果还在使用 `com.yzc26623.HyperMusicCoverEnhanced`，请先更新到 [1.1.7](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/tag/v1.1.7)，再点首页的 **准备好迁移了** 卡片。有 Root 权限时，它会安装新包名版本并迁移设置。
+
 安装扩展：打开 **Extensions** 页，选择想要的扩展，点 **Download**，再按提示操作。
+
+应用支持 English、简体中文和 Tiếng Việt。
 
 ## 反馈
 
-平时主要在小米 17 Pro 和小米 MIX Flip 上测试，别的机型可能会遇到我们没见过的问题。更新消息发在 [Telegram 频道](https://t.me/HyperMusicCoverEnhancedChannel)，有问题可以去 [Telegram 群组](https://t.me/HyperMusicCoverEnhanced) 问。报 bug 可以点击“导出日志”按钮直接发送给开发者，或[提交 Issue](https://github.com/Lewewe/HyperMusicCover-Enhanced/issues)，写上设备、HyperOS 版本、模块版本和音乐应用。
+目前在小米 17 Pro、小米 MIX Flip 和搭载 HyperOS 4 的平板上测试，其他设备可能会遇到我们没见过的问题。更新消息发在 [Telegram 频道](https://t.me/HyperMusicCoverEnhancedChannel)，有问题可以去 [Telegram 群组](https://t.me/HyperMusicCoverEnhanced) 问。报 bug 可以点击“导出日志”按钮，把设备信息、设置、扩展运行记录及保存的应用崩溃直接发送给开发者，每份报告都有编号。也可以[提交 Issue](https://github.com/Lewewe/HyperMusicCover-Enhanced/issues)，写上设备、HyperOS 版本、模块版本和音乐应用。
 
 ## 构建
 
@@ -76,6 +96,7 @@ cd HyperMusicCover-Enhanced
 
 - [Lewewe](https://github.com/Lewewe)：分支开发
 - [puhboo](https://github.com/puhboo)：歌词功能及 HyperCanvas 渲染器贡献
+- [tuankietcom3130-lgtm](https://github.com/tuankietcom3130-lgtm)：越南语翻译
 - [zyl6932](https://github.com/zyl6932/HyperMusicCover)：原始 HyperMusicCover 项目
 - [juren233 / HyperLyrics-Enhanced](https://github.com/juren233/HyperLyrics-Enhanced)：播放器外观功能基础（[详情](docs/media-card-customization.md)）
 - [miuix](https://github.com/compose-miuix-ui/miuix) 及应用内致谢页列出的其他库
