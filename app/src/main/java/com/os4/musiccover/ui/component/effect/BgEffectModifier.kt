@@ -159,7 +159,8 @@ private class BgEffectNode(
                 val now = withFrameNanos { it }
                 if (now - lastEmit < minDeltaNanos) continue
                 lastEmit = now
-                animTime = startOffset + (now - origin) / 1_000_000_000f
+                // Half speed: at full speed the blobs swept a phone screen in a few seconds.
+                animTime = startOffset + (now - origin) / 2_000_000_000f
                 invalidateDraw()
             }
         }
