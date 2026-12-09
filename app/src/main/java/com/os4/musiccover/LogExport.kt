@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
  * phones), so the module log is read from there, previous boot first. Only lines from our own
  * packages are kept: other modules' lines in the same file can carry the user's private data.
  * The crash buffer is taken whole, since a SystemUI or app crash is what most reports need.
+ * The saved settings go in too, with API keys hidden, so a report says which features were on.
  */
 object LogExport {
     /**
@@ -26,11 +27,24 @@ object LogExport {
 
     private val SCRIPT = """
         echo "== device"
-        getprop ro.product.model; getprop ro.mi.os.version.incremental; getprop ro.build.version.incremental
+        for k in ro.product.marketname ro.product.model ro.product.device ro.mi.os.version.incremental \
+          ro.build.version.incremental ro.build.version.release ro.build.version.sdk ro.build.characteristics \
+          ro.build.fingerprint persist.sys.locale ro.product.locale; do
+          echo "${'$'}k=${'$'}(getprop ${'$'}k)"
+        done
+        wm size; wm density
+        echo "uptime=${'$'}(uptime)"
+        for f in /data/adb/modules/*/module.prop; do
+          grep -q -i lsposed "${'$'}f" && echo "lsposed ${'$'}(grep -m1 '^version=' "${'$'}f")"
+        done
         echo "== packages"
-        for p in com.yzc26623.HyperMusicCoverEnhanced top.yzc26623.HMCEnhanced com.yzc26623.HyperImmersive com.yzc26623.HyperCanvas com.yzc26623.HyperRear; do
+        for p in com.yzc26623.HyperMusicCoverEnhanced top.yzc26623.HMCEnhanced com.yzc26623.HyperImmersive com.yzc26623.HyperCanvas com.yzc26623.HyperRear \
+          com.android.systemui miui.systemui.plugin com.miui.miwallpaper com.miui.aod; do
           echo "${'$'}p ${'$'}(dumpsys package ${'$'}p 2>/dev/null | grep -m1 versionName)"
         done
+        echo "== settings"
+        # Every saved setting, as SystemUI loads it at start; API keys are hidden.
+        sed -E 's/^([A-Za-z]*key)=.*/\1=<hidden>/' /data/user_de/0/com.android.systemui/files/mc_cover_state 2>/dev/null
         echo "== module log"
         for f in ${'$'}(ls -tr /data/adb/lspd/log.old/modules_* /data/adb/lspd/log/modules_* 2>/dev/null); do
           grep -F -e com.yzc26623.Hyper -e top.yzc26623.HMCEnhanced "${'$'}f"
