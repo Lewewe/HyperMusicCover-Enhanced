@@ -539,3 +539,90 @@ internal fun IosLiquidGlassNavigationBar(
         }
     }
 }
+
+/**
+ * The liquid glass bar stood on its side for a landscape tablet: the same glass pill and
+ * highlight, items stacked top to bottom, and a tinted lens that springs to the selected one.
+ * No drag-to-switch here; a tap is all the side rail needs.
+ */
+@Composable
+internal fun IosLiquidGlassNavigationRail(
+    items: List<NavigationItem>,
+    selectedIndex: Int,
+    onItemClick: (Int) -> Unit,
+    backdrop: LayerBackdrop?,
+    isBlurActive: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = isInDarkTheme()
+    val pillShape = remember { CircleShape }
+    val accentColor = MiuixTheme.colorScheme.primary
+    val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
+    val containerColor = if (isBlurActive) surfaceContainer.copy(alpha = 0.4f) else surfaceContainer
+    val baseHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
+    val itemHeight = 64.dp
+    val indicatorY by androidx.compose.animation.core.animateDpAsState(
+        targetValue = itemHeight * selectedIndex,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+        label = "railIndicator",
+    )
+    Box(
+        modifier
+            .dropShadow(pillShape, Shadow(radius = 10.dp, color = Color.Black, alpha = 0.2f))
+            .then(
+                if (isBlurActive && backdrop != null) Modifier.drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { pillShape },
+                    effects = {
+                        vibrancy()
+                        blur(4.dp.toPx(), 4.dp.toPx())
+                        lens(refractionHeight = 24.dp.toPx(), refractionAmount = 24.dp.toPx())
+                    },
+                    highlight = { baseHighlight.copy(alpha = 0.75f) },
+                    onDrawSurface = { drawRect(containerColor) },
+                ) else Modifier.background(containerColor, pillShape),
+            )
+            .padding(4.dp)
+            .width(64.dp)
+            .selectableGroup(),
+    ) {
+        Box(
+            Modifier
+                .graphicsLayer { translationY = indicatorY.toPx() }
+                .background(
+                    if (isDark) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.1f),
+                    pillShape,
+                )
+                .width(64.dp)
+                .height(itemHeight),
+        )
+        Column {
+            items.forEachIndexed { index, item ->
+                val selected = index == selectedIndex
+                CompositionLocalProvider(
+                    LocalContentColor provides if (selected) accentColor else MiuixTheme.colorScheme.onSurface,
+                ) {
+                    Column(
+                        Modifier
+                            .clickable(interactionSource = null, indication = null, role = Role.Tab) {
+                                onItemClick(index)
+                            }
+                            .semantics { this.selected = selected }
+                            .width(64.dp)
+                            .height(itemHeight),
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+                        horizontalAlignment = CenterHorizontally,
+                    ) {
+                        Icon(modifier = Modifier.size(22.dp), imageVector = item.icon, contentDescription = null)
+                        LazyText(
+                            text = item.label,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

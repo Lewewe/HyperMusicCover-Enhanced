@@ -56,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.ui.component.PagerNavigationSpringSpec
 import com.os4.musiccover.ui.component.liquid.IosLiquidGlassNavigationBar
+import com.os4.musiccover.ui.component.liquid.IosLiquidGlassNavigationRail
 import com.os4.musiccover.ui.screen.experiments.ExperimentsPageView
 import com.os4.musiccover.ui.screen.experiments.ExperimentsUnlock
 import androidx.compose.runtime.collectAsState
@@ -129,6 +130,20 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
+     * On a tablet the theme screen opens beside this one, so this activity never pauses and
+     * onResume never re-reads what it saved. Re-read on every write to the settings instead.
+     */
+    private var prefsEpoch by mutableStateOf(0)
+    private val prefsListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> prefsEpoch++ }
+
+    override fun onDestroy() {
+        getSharedPreferences(AppSettings.PREFS_NAME, MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(prefsListener)
+        super.onDestroy()
+    }
+
+    /**
      * Deliberately not applied the moment the theme setting changes: it is a configuration
      * change, so the activity is recreated and the switch visibly jumps. Doing it once the app
      * is off screen gets the same result - the splash is right on the next launch - with nobody
@@ -148,6 +163,8 @@ class MainActivity : ComponentActivity() {
         }
 
         val savedSettings = AppSettings.load(this)
+        getSharedPreferences(AppSettings.PREFS_NAME, MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(prefsListener)
         if (savedInstanceState == null && !SetupActivity.isDone(this)) {
             startActivity(Intent(this, SetupActivity::class.java))
         }
@@ -168,8 +185,8 @@ class MainActivity : ComponentActivity() {
             // Re-read on the way back from the theme screen, which saves its own changes while
             // this activity is stopped. Keyed on the epoch so the values follow it, and nothing
             // else does - the pager keeps its page and every other page keeps its state.
-            val settings = remember(settingsEpoch) { AppSettings.load(this@MainActivity) }
-            var themeMode by remember(settingsEpoch) {
+            val settings = remember(settingsEpoch, prefsEpoch) { AppSettings.load(this@MainActivity) }
+            var themeMode by remember(settingsEpoch, prefsEpoch) {
                 mutableStateOf(
                     try {
                         ColorSchemeMode.valueOf(settings.themeMode)
@@ -178,9 +195,9 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
-            var isFloatingNavbar by remember(settingsEpoch) { mutableStateOf(settings.isFloatingNavbar) }
-            var isLiquidGlass by remember(settingsEpoch) { mutableStateOf(settings.isLiquidGlass) }
-            var isBlurEnabled by remember(settingsEpoch) { mutableStateOf(settings.isBlurEnabled) }
+            var isFloatingNavbar by remember(settingsEpoch, prefsEpoch) { mutableStateOf(settings.isFloatingNavbar) }
+            var isLiquidGlass by remember(settingsEpoch, prefsEpoch) { mutableStateOf(settings.isLiquidGlass) }
+            var isBlurEnabled by remember(settingsEpoch, prefsEpoch) { mutableStateOf(settings.isBlurEnabled) }
 
             fun persistState() {
                 AppSettings.save(
@@ -396,7 +413,13 @@ private fun MainScreen(
         contentAlignment = Alignment.Center,
     ) {
         val pill = RoundedCornerShape(36.dp)
-        Column(
+        if (navBarMode == 2) IosLiquidGlassNavigationRail(
+            items = List(items.size) { i -> NavigationItem(items[i], icons[i]) },
+            selectedIndex = selectedIndex,
+            onItemClick = { goToPage(it) },
+            backdrop = backdrop,
+            isBlurActive = isBlurEnabled,
+        ) else Column(
             Modifier
                 // The rail's items fill the width they are given.
                 .width(80.dp)
