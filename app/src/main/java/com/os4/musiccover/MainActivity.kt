@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -506,6 +509,15 @@ private fun BottomNavigationBar(
             val floatingHighlight = remember(isDark) {
                 if (isDark) Highlight.GlassStrokeMiddleDark else Highlight.GlassStrokeMiddleLight
             }
+            // As high as the liquid glass bar: 8dp over the system bar. miuix puts its own
+            // transparent inset under the 52dp pill, which sat it ~15dp higher on the MIX Flip,
+            // so the bar claims only the pill plus that gap and its inset runs off the bottom.
+            val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Box(Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val h = (52.dp + 8.dp + systemBottom).roundToPx().coerceAtMost(placeable.height)
+                layout(placeable.width, h) { placeable.place(0, 0) }
+            }) {
             FloatingNavigationBar(
                 modifier = if (blurActive && backdrop != null) {
                     Modifier.textureBlur(
@@ -534,6 +546,7 @@ private fun BottomNavigationBar(
                         enabled = true
                     )
                 }
+            }
             }
         }
 
