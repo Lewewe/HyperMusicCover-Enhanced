@@ -71,7 +71,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.os4.musiccover.ui.component.animation.DampedDragAnimation
@@ -178,8 +183,11 @@ internal fun IosLiquidGlassNavigationBar(
     isBlurActive: Boolean,
     modifier: Modifier = Modifier,
     badge: (Int) -> (@Composable () -> Unit)? = { null },
+    // Stood on its side for a landscape tablet's side rail: tabs top to bottom, drag along y.
+    vertical: Boolean = false,
 ) {
     val isDark = isInDarkTheme()
+    fun along(o: Offset) = if (vertical) o.y else o.x
     val pillShape = remember { CircleShape }
     val accentColor = MiuixTheme.colorScheme.primary
     val tabContentColor = MiuixTheme.colorScheme.onSurface
@@ -188,7 +196,7 @@ internal fun IosLiquidGlassNavigationBar(
 
     val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val isLtr = vertical || LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
     val tabsCount = items.size
 
@@ -232,9 +240,9 @@ internal fun IosLiquidGlassNavigationBar(
                 val indicatorX = currentValue * tabWidthPx
                 val pad = with(density) { 4.dp.toPx() }
                 val globalTouchX = if (isLtr) {
-                    pad + indicatorX + offset.x
+                    pad + indicatorX + along(offset)
                 } else {
-                    totalWidthPx - pad - tabWidthPx - indicatorX + offset.x
+                    totalWidthPx - pad - tabWidthPx - indicatorX + along(offset)
                 }
                 globalTouchX in 0f..totalWidthPx
             },
@@ -254,11 +262,11 @@ internal fun IosLiquidGlassNavigationBar(
             onDrag = { _, dragAmount ->
                 if (tabWidthPx > 0f) {
                     updateValue(
-                        (targetValue + dragAmount.x / tabWidthPx * if (isLtr) 1f else -1f)
+                        (targetValue + along(dragAmount) / tabWidthPx * if (isLtr) 1f else -1f)
                             .coerceIn(0f, (tabsCount - 1).toFloat()),
                     )
                     animationScope.launch {
-                        offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
+                        offsetAnimation.snapTo(offsetAnimation.value + along(dragAmount))
                     }
                 }
             },
@@ -278,7 +286,10 @@ internal fun IosLiquidGlassNavigationBar(
         InteractiveHighlight(
             animationScope = animationScope,
             position = { layerSize, _ ->
-                Offset(
+                if (vertical) Offset(
+                    x = layerSize.width / 2f,
+                    y = (dampedDrag.value + 0.5f) * tabWidthPx + panelOffset,
+                ) else Offset(
                     x = if (isLtr) {
                         (dampedDrag.value + 0.5f) * tabWidthPx + panelOffset
                     } else {
@@ -304,7 +315,9 @@ internal fun IosLiquidGlassNavigationBar(
         }
     }
 
-    val tabsContent: @Composable RowScope.() -> Unit = {
+    // The tabs, laid out as a Row or, stood on its side, a Column; `tabModifier` is each tab's
+    // share of that strip.
+    val tabsItems: @Composable (tabModifier: Modifier) -> Unit = { tabModifier ->
         val tabScale = LocalIosTabScale.current
         items.forEachIndexed { index, item ->
             Column(
@@ -319,8 +332,7 @@ internal fun IosLiquidGlassNavigationBar(
                         },
                     )
                     .semantics { selected = index == currentIndex }
-                    .weight(1f)
-                    .fillMaxHeight()
+                    .then(tabModifier)
                     .graphicsLayer {
                         val s = tabScale()
                         scaleX = s
@@ -348,25 +360,52 @@ internal fun IosLiquidGlassNavigationBar(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    // The same bar on either axis: `thick` is across the strip, `long` along it.
+    fun Modifier.thick(d: Dp) = if (vertical) width(d) else height(d)
+    fun Modifier.long(d: Dp) = if (vertical) height(d) else width(d)
+    fun Modifier.padAlong(d: Dp) = if (vertical) padding(vertical = d) else padding(horizontal = d)
+    fun GraphicsLayerScope.shift(v: Float) {
+        if (vertical) translationY = v else translationX = v
+    }
+
+    @Composable
+    fun Strip(modifier: Modifier) {
+        if (vertical) {
+            Column(modifier, horizontalAlignment = CenterHorizontally) {
+                tabsItems(Modifier.weight(1f).fillMaxWidth())
+            }
+        } else {
+            Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+                tabsItems(Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+    }
+
+    Column(
+        modifier = if (vertical) modifier.width(64.dp).height(64.dp * tabsCount + 8.dp) else modifier.fillMaxWidth(),
+    ) {
         Box(
-            modifier = Modifier
-                // 16dp a side: 36dp here plus the caller's 12dp left six tabs ~46dp each on a
-                // 376dp-wide phone (MIX Flip), cutting their labels.
-                .padding(bottom = bottomPaddingValue, start = 16.dp, end = 16.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.CenterStart,
+            modifier = if (vertical) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
+                    // 16dp a side: 36dp here plus the caller's 12dp left six tabs ~46dp each on a
+                    // 376dp-wide phone (MIX Flip), cutting their labels.
+                    .padding(bottom = bottomPaddingValue, start = 16.dp, end = 16.dp)
+                    .fillMaxWidth()
+            },
+            contentAlignment = if (vertical) Alignment.TopCenter else Alignment.CenterStart,
         ) {
             CompositionLocalProvider(LocalContentColor provides tabContentColor) {
-                Row(
+                Strip(
                     modifier = Modifier
                         .selectableGroup()
                         .onSizeChanged { coords ->
-                            totalWidthPx = coords.width.toFloat()
+                            totalWidthPx = (if (vertical) coords.height else coords.width).toFloat()
                             val contentWidthPx = totalWidthPx - with(density) { 8.dp.toPx() }
                             tabWidthPx = (contentWidthPx / tabsCount).coerceAtLeast(0f)
                         }
-                        .graphicsLayer { translationX = panelOffset }
+                        .graphicsLayer { shift(panelOffset) }
                         .dropShadow(
                             shape = pillShape,
                             shadow = Shadow(
@@ -398,8 +437,8 @@ internal fun IosLiquidGlassNavigationBar(
                                     },
                                     highlight = { baseHighlight.copy(alpha = 0.75f) },
                                     layerBlock = {
-                                        val width = size.width.coerceAtLeast(1f)
-                                        val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDrag.pressProgress)
+                                        val length = (if (vertical) size.height else size.width).coerceAtLeast(1f)
+                                        val s = lerp(1f, 1f + 16.dp.toPx() / length, dampedDrag.pressProgress)
                                         scaleX = s
                                         scaleY = s
                                     },
@@ -411,10 +450,8 @@ internal fun IosLiquidGlassNavigationBar(
                             },
                         )
                         .then(if (isBlurActive) interactiveHighlight.modifier else Modifier)
-                        .height(64.dp)
+                        .thick(64.dp)
                         .padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = tabsContent,
                 )
             }
 
@@ -423,12 +460,12 @@ internal fun IosLiquidGlassNavigationBar(
                     LocalIosTabScale provides { lerp(1f, 1.2f, dampedDrag.pressProgress) },
                     LocalContentColor provides accentColor,
                 ) {
-                    Row(
+                    Strip(
                         modifier = Modifier
                             .clearAndSetSemantics {}
                             .alpha(0f)
                             .layerBackdrop(tabsBackdrop)
-                            .graphicsLayer { translationX = panelOffset }
+                            .graphicsLayer { shift(panelOffset) }
                             .drawBackdrop(
                                 backdrop = backdrop,
                                 shape = { pillShape },
@@ -443,25 +480,24 @@ internal fun IosLiquidGlassNavigationBar(
                                 onDrawSurface = { drawRect(containerColor) },
                             )
                             .then(interactiveHighlight.modifier)
-                            .height(56.dp)
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = tabsContent,
+                            .thick(56.dp)
+                            .padAlong(4.dp),
                     )
                 }
             }
 
             if (tabWidthPx > 0f) {
                 val tabWidthDp = with(density) { tabWidthPx.toDp() }
+                // The indicator's position along the bar.
+                fun indicatorShift(): Float {
+                    val progressOffset = dampedDrag.value * tabWidthPx
+                    return if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                }
                 if (isBlurActive && combinedBackdrop != null) {
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .graphicsLayer {
-                                val singleTabWidth = tabWidthPx
-                                val progressOffset = dampedDrag.value * singleTabWidth
-                                translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
-                            }
+                            .padAlong(4.dp)
+                            .graphicsLayer { shift(indicatorShift()) }
                             .then(interactiveHighlight.gestureModifier)
                             .then(dampedDrag.modifier)
                             .drawBackdrop(
@@ -478,11 +514,12 @@ internal fun IosLiquidGlassNavigationBar(
                                 },
                                 highlight = { pillHighlight.copy(alpha = dampedDrag.pressProgress) },
                                 layerBlock = {
-                                    scaleX = dampedDrag.scaleX
-                                    scaleY = dampedDrag.scaleY
+                                    // Stretched along the bar and squeezed across it as it moves.
                                     val v = dampedDrag.velocity / 10f
-                                    scaleX /= 1f - (v * 0.75f).coerceIn(-0.2f, 0.2f)
-                                    scaleY *= 1f - (v * 0.25f).coerceIn(-0.2f, 0.2f)
+                                    val stretch = 1f / (1f - (v * 0.75f).coerceIn(-0.2f, 0.2f))
+                                    val squeeze = 1f - (v * 0.25f).coerceIn(-0.2f, 0.2f)
+                                    scaleX = dampedDrag.scaleX * if (vertical) squeeze else stretch
+                                    scaleY = dampedDrag.scaleY * if (vertical) stretch else squeeze
                                 },
                                 onDrawSurface = {
                                     val progress = dampedDrag.pressProgress
@@ -500,126 +537,44 @@ internal fun IosLiquidGlassNavigationBar(
                                     alpha = dampedDrag.pressProgress,
                                 )
                             }
-                            .height(56.dp)
-                            .width(tabWidthDp),
+                            .thick(56.dp)
+                            .long(tabWidthDp),
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .graphicsLayer {
-                                val progressOffset = dampedDrag.value * tabWidthPx
-                                translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
-                            }
+                            .padAlong(4.dp)
+                            .graphicsLayer { shift(indicatorShift()) }
                             .then(dampedDrag.modifier)
                             .clip(pillShape)
                             .background(accentColor.copy(alpha = 0.15f), pillShape)
-                            .height(56.dp)
-                            .width(tabWidthDp),
-                        contentAlignment = Alignment.CenterStart,
+                            .thick(56.dp)
+                            .long(tabWidthDp),
+                        contentAlignment = if (vertical) Alignment.TopCenter else Alignment.CenterStart,
                     ) {
                         CompositionLocalProvider(LocalContentColor provides accentColor) {
-                            Row(
+                            val fullLength = with(density) { (totalWidthPx - 8.dp.toPx()).toDp() }
+                            Strip(
                                 modifier = Modifier
                                     .clearAndSetSemantics {}
-                                    .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                                    .requiredWidth(with(density) { (totalWidthPx - 8.dp.toPx()).toDp() })
-                                    .height(56.dp)
+                                    .then(
+                                        if (vertical) {
+                                            Modifier
+                                                .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                                                .requiredHeight(fullLength)
+                                        } else {
+                                            Modifier
+                                                .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                                                .requiredWidth(fullLength)
+                                        },
+                                    )
+                                    .thick(56.dp)
                                     .graphicsLayer {
                                         val progressOffset = dampedDrag.value * tabWidthPx
-                                        translationX = if (isLtr) -progressOffset else progressOffset
+                                        shift(if (isLtr) -progressOffset else progressOffset)
                                     },
-                                verticalAlignment = Alignment.CenterVertically,
-                                content = tabsContent,
                             )
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * The liquid glass bar stood on its side for a landscape tablet: the same glass pill and
- * highlight, items stacked top to bottom, and a tinted lens that springs to the selected one.
- * No drag-to-switch here; a tap is all the side rail needs.
- */
-@Composable
-internal fun IosLiquidGlassNavigationRail(
-    items: List<NavigationItem>,
-    selectedIndex: Int,
-    onItemClick: (Int) -> Unit,
-    backdrop: LayerBackdrop?,
-    isBlurActive: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val isDark = isInDarkTheme()
-    val pillShape = remember { CircleShape }
-    val accentColor = MiuixTheme.colorScheme.primary
-    val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
-    val containerColor = if (isBlurActive) surfaceContainer.copy(alpha = 0.4f) else surfaceContainer
-    val baseHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
-    val itemHeight = 64.dp
-    val indicatorY by androidx.compose.animation.core.animateDpAsState(
-        targetValue = itemHeight * selectedIndex,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
-        label = "railIndicator",
-    )
-    Box(
-        modifier
-            .dropShadow(pillShape, Shadow(radius = 10.dp, color = Color.Black, alpha = 0.2f))
-            .then(
-                if (isBlurActive && backdrop != null) Modifier.drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { pillShape },
-                    effects = {
-                        vibrancy()
-                        blur(4.dp.toPx(), 4.dp.toPx())
-                        lens(refractionHeight = 24.dp.toPx(), refractionAmount = 24.dp.toPx())
-                    },
-                    highlight = { baseHighlight.copy(alpha = 0.75f) },
-                    onDrawSurface = { drawRect(containerColor) },
-                ) else Modifier.background(containerColor, pillShape),
-            )
-            .padding(4.dp)
-            .width(64.dp)
-            .selectableGroup(),
-    ) {
-        Box(
-            Modifier
-                .graphicsLayer { translationY = indicatorY.toPx() }
-                .background(
-                    if (isDark) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.1f),
-                    pillShape,
-                )
-                .width(64.dp)
-                .height(itemHeight),
-        )
-        Column {
-            items.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
-                CompositionLocalProvider(
-                    LocalContentColor provides if (selected) accentColor else MiuixTheme.colorScheme.onSurface,
-                ) {
-                    Column(
-                        Modifier
-                            .clickable(interactionSource = null, indication = null, role = Role.Tab) {
-                                onItemClick(index)
-                            }
-                            .semantics { this.selected = selected }
-                            .width(64.dp)
-                            .height(itemHeight),
-                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-                        horizontalAlignment = CenterHorizontally,
-                    ) {
-                        Icon(modifier = Modifier.size(22.dp), imageVector = item.icon, contentDescription = null)
-                        LazyText(
-                            text = item.label,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
             }

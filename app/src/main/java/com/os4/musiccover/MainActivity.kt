@@ -57,7 +57,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.ui.component.PagerNavigationSpringSpec
 import com.os4.musiccover.ui.component.liquid.IosLiquidGlassNavigationBar
-import com.os4.musiccover.ui.component.liquid.IosLiquidGlassNavigationRail
 import com.os4.musiccover.ui.screen.experiments.ExperimentsPageView
 import com.os4.musiccover.ui.screen.experiments.ExperimentsUnlock
 import androidx.compose.runtime.collectAsState
@@ -507,7 +506,8 @@ private fun MainScreen(
         contentAlignment = Alignment.Center,
     ) {
         val pill = RoundedCornerShape(36.dp)
-        if (navBarMode == 2) IosLiquidGlassNavigationRail(
+        if (navBarMode == 2) IosLiquidGlassNavigationBar(
+            vertical = true,
             items = List(items.size) { i -> NavigationItem(items[i], icons[i]) },
             selectedIndex = selectedIndex,
             onItemClick = { goToPage(it) },
