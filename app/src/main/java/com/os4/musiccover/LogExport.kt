@@ -44,12 +44,15 @@ object LogExport {
         done
         echo "== settings"
         # Every saved setting, as SystemUI loads it at start; API keys are hidden.
-        sed -E 's/^([A-Za-z]*key)=.*/\1=<hidden>/' /data/user_de/0/com.android.systemui/files/mc_cover_state 2>/dev/null
+        # Through init's root: su started from this app keeps its mount namespace, where app data
+        # isolation hides every other app's data directory.
+        R=/proc/1/root
+        sed -E 's/^([A-Za-z]*key)=.*/\1=<hidden>/' ${'$'}R/data/user_de/0/com.android.systemui/files/mc_cover_state 2>/dev/null
         echo "== extensions"
         # Each extension's settings (keys, tokens and cities hidden) and its own trace and crash files.
         for p in com.yzc26623.HyperImmersive com.yzc26623.HyperCanvas com.yzc26623.HyperRear top.yzc26623.HyperRearCalibrator; do
           pm path ${'$'}p >/dev/null 2>&1 || continue
-          d=/data/user/0/${'$'}p
+          d=${'$'}R/data/user/0/${'$'}p
           echo "-- ${'$'}p"
           for f in ${'$'}d/shared_prefs/*.xml; do
             [ -f "${'$'}f" ] || continue
