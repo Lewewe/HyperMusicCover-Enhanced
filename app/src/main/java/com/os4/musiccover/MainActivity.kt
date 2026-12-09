@@ -408,16 +408,10 @@ private fun MainScreen(
     }
     val floatingRail = useRail && navBarMode != 0
     Box(Modifier.fillMaxSize()) {
+    // Both rails sit over the pages rather than beside them, so a page's own background (About's)
+    // can run under them; every other page keeps clear of the rail with this much at its start.
+    val railPad = if (!useRail) 0.dp else if (floatingRail) 100.dp else 81.dp
     Row(Modifier.fillMaxSize()) {
-    // miuix's NavigationRail scrolls its items from the top; this one centres them.
-    if (useRail && !floatingRail) Row(Modifier.fillMaxHeight().background(surfaceColor)) {
-        Column(
-            Modifier.fillMaxHeight().width(80.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) { railItems() }
-        VerticalDivider()
-    }
     Scaffold(
         modifier = Modifier.weight(1f),
         bottomBar = {
@@ -446,9 +440,9 @@ private fun MainScreen(
                 state = pagerState,
                 beyondViewportPageCount = 1,
                 overscrollEffect = null,
-                // Room for the floating rail, which sits over this box's surface.
-                modifier = Modifier.fillMaxSize().padding(start = if (floatingRail) 100.dp else 0.dp),
+                modifier = Modifier.fillMaxSize(),
             ) { page ->
+                Box(Modifier.padding(start = if (page == 4) 0.dp else railPad)) {
                 when (page) {
                     0 -> HomePageView(
                         isBlurEnabled = isBlurEnabled,
@@ -486,6 +480,7 @@ private fun MainScreen(
                         isBlurEnabled = isBlurEnabled,
                         isCurrent = isAboutCurrent,
                         extraBottomPadding = navBarHeight,
+                        extraStartPadding = railPad,
                     )
                     5 -> ExperimentsPageView(
                         isBlurEnabled = isBlurEnabled,
@@ -494,9 +489,19 @@ private fun MainScreen(
                         extraBottomPadding = navBarHeight,
                     )
                 }
+                }
             }
         }
     }
+    }
+    // miuix's NavigationRail scrolls its items from the top; this one centres them.
+    if (useRail && !floatingRail) Row(Modifier.fillMaxHeight()) {
+        Column(
+            Modifier.fillMaxHeight().width(80.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) { railItems() }
+        VerticalDivider()
     }
     // The floating bar on a tablet: a pill on the left, centred top to bottom. Drawn over the
     // page's backdrop, as the bottom bar is, so the glass has the page's surface behind it and

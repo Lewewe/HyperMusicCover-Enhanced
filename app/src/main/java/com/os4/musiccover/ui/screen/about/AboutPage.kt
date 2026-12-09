@@ -96,6 +96,8 @@ fun AboutPageContent(
     isBlurEnabled: Boolean = true,
     isCurrent: () -> Boolean = { true },
     extraBottomPadding: Dp = 0.dp,
+    // Room for a tablet's side rail: the background runs under it, the content does not.
+    extraStartPadding: Dp = 0.dp,
 ) {
     // Owns the check, the install and the four dialogs; see UpdateUi.kt. It has to sit above the
     // Scaffold because the dialogs open their own windows and cannot be nested in the page body.
@@ -169,6 +171,7 @@ fun AboutPageContent(
                     color = barColor,
                     titleColor = titleColor,
                     defaultWindowInsetsPadding = false,
+                    modifier = Modifier.padding(start = extraStartPadding),
                 )
             }
         },
@@ -189,6 +192,7 @@ fun AboutPageContent(
                 isCurrent = isCurrent,
                 update = update,
                 onIconTap = onIconTap,
+                extraStartPadding = extraStartPadding,
             )
         }
     }
@@ -208,6 +212,7 @@ private fun AboutContent(
     isCurrent: () -> Boolean,
     update: UpdateController,
     onIconTap: () -> Unit,
+    extraStartPadding: Dp,
 ) {
     val uriHandler = LocalUriHandler.current
     // `rememberBlurBackdrop` answers "can this device blur", not "did the user ask for it": on
@@ -285,6 +290,7 @@ private fun AboutContent(
             state = lazyListState,
             modifier = Modifier
                 .fillMaxSize()
+                .padding(start = extraStartPadding)
                 .tabletColumn()
                 .pageScrollModifiers(
                     showTopAppBar = true,
