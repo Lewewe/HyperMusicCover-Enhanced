@@ -387,6 +387,9 @@
     <string name="media_customization_summary">Cover styles, backgrounds and motion for notification and expanded capsule players</string>
     <string name="media_scope_notification">Notification &amp; lock screen player</string>
     <string name="media_scope_island">Expanded capsule player</string>
+    <string name="media_player_style">Player style</string>
+    <string name="media_player_style_coloros">ColorOS 17</string>
+    <string name="media_player_style_hyperos">HyperOS</string>
     <string name="media_style_cover">Cover style</string>
     <string name="media_style_native">Default</string>
     <string name="media_style_circle">Circular</string>

@@ -330,8 +330,15 @@ internal object MediaOutputVisualizer {
             host.offsetDescendantRectToMyCoords(v, albumRect)
             val density = host.resources.displayMetrics.density
             val size = (24f * density).toInt().coerceAtLeast(1)
-            val centerX = host.width - 29f * density
-            val centerY = albumRect.exactCenterY()
+            var centerX = host.width - 29f * density
+            var centerY = albumRect.exactCenterY()
+            // The ColorOS card moves the output button to the bottom-right slot: centre on the button itself.
+            val b = button.get()
+            if (MediaCardRuntime.colorOs() && b != null && b.width > 0 && b.isLaidOut) {
+                b.getDrawingRect(rect)
+                host.offsetDescendantRectToMyCoords(b, rect)
+                centerX = rect.exactCenterX(); centerY = rect.exactCenterY()
+            }
             aodBars.setBounds((centerX - size * .5f).toInt(), (centerY - size * .5f).toInt(),
                 (centerX + size * .5f).toInt(), (centerY + size * .5f).toInt())
             if (aodHost?.get() == null) { host.overlay.add(aodBars); aodHost = WeakReference(host) }

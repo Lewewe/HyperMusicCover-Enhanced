@@ -639,17 +639,21 @@ final class ClockCollapse {
                 // the doze showed the OEM's big clock over the blur (CoolApk report; filmed on the
                 // MIX Flip, 2026-11-27). sCoverRestTop is that cover's own pose, and the lyrics
                 // page's too: let go, the doze lost the lyrics until the wake (paused, unlocked,
-                // then asleep - MIX Flip, 2026-11-30). The compact player and the companion keep
-                // the native clock, so they still fall back.
-                sAodHeld = keepInAod()
+                // then asleep - MIX Flip, 2026-11-30). A blurred compact page retains its own
+                // native-size, top-anchored pose; it must not borrow the big-cover pose.
+                boolean keepClock = keepInAod();
+                boolean compactHeld = AodArtworkPolicy.keepCompactClock(keepClock, compactPage,
+                        sCompactRestTop, sCompactRestUnit);
+                sAodHeld = compactHeld || keepClock
                         && (Main.aodArtworkExpanded() || CanvasHostBridge.keepsClockInAod()
                             || Main.coverModeOn() && (!LockLyrics.userWantsCompactArtwork()
                                 || LockLyrics.wantsAttached() && !LockLyrics.companionPage()))
                         && !Float.isNaN(sCoverRestTop);
                 if (sAodHeld) {
-                    sFromTop = sCoverRestTop;
-                    sFromUnit = sCoverRestUnit;
-                    sFromDate = sCoverRestDate;
+                    sFromTop = compactHeld ? sCompactRestTop : sCoverRestTop;
+                    sFromUnit = compactHeld ? sCompactRestUnit : sCoverRestUnit;
+                    sFromDate = compactHeld ? sCompactRestDate : sCoverRestDate;
+                    if (compactHeld && !Float.isNaN(sFloor)) sAodHoldY = targetY(sFloor, natural);
                     Main.captureAodGlass();
                     Main.setCardProgressFrom(1f);
                 }
@@ -970,6 +974,20 @@ final class ClockCollapse {
         return sCoverRestTop + "," + sCoverRestUnit + "," + sCoverRestDate;
     }
 
+    static String compactRestPose() {
+        return sCompactRestTop + "," + sCompactRestUnit + "," + sCompactRestDate;
+    }
+
+    static void restoreCompactRestPose(String v) {
+        String[] parts = v.split(",");
+        if (parts.length != 3) return;
+        float top = Float.parseFloat(parts[0]);
+        float unit = Float.parseFloat(parts[1]);
+        float date = Float.parseFloat(parts[2]);
+        if (!AodArtworkPolicy.canRememberPose(true, false, true, top, unit, date, Main.sScreenH)) return;
+        sCompactRestTop = top; sCompactRestUnit = unit; sCompactRestDate = date;
+    }
+
     static void restoreCoverRestPose(String v) {
         String[] p = v.split(",");
         if (p.length != 3) return;
@@ -994,11 +1012,13 @@ final class ClockCollapse {
                 && AodArtworkPolicy.canRememberPose(Main.keyguardLocked() && Main.onKeyguardNow(),
                         MiniPlayerScene.INSTANCE.getKeyguardGoingAway(), Main.screenOnCached(),
                         top, unit, date, Main.sScreenH);
-        // shortcut: not saved across a SystemUI restart like the cover's; save it if that bites.
         if (remember && CoverBackdrop.blurredCompactPlayer()) {
+            boolean moved = !samePose(top, sCompactRestTop) || !samePose(unit, sCompactRestUnit)
+                    || !samePose(date, sCompactRestDate);
             sCompactRestTop = top;
             sCompactRestUnit = unit;
             sCompactRestDate = date;
+            if (moved) Main.saveStateSoon();
         } else if (remember && !LockLyrics.wantsCompactArtwork()) {
             boolean moved = !samePose(top, sCoverRestTop) || !samePose(unit, sCoverRestUnit)
                     || !samePose(date, sCoverRestDate);

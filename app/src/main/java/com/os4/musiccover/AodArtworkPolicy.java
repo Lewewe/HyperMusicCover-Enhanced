@@ -4,6 +4,11 @@ package com.os4.musiccover;
 
 /** Restore only notification-constrained big artwork, never a user-selected compact page. */
 final class AodArtworkPolicy {
+    static boolean keepCompactClock(boolean keepClock, boolean blurredCompact, float top, float size) {
+        return keepClock && blurredCompact && Float.isFinite(top) && top >= 0f
+                && Float.isFinite(size) && size > 0f;
+    }
+
     /** Edge contact and invalid measurements must not collapse artwork. */
     static boolean clockOverlapsArtwork(float left, float top, float right, float bottom,
                                          float artLeft, float artTop, float artRight, float artBottom) {

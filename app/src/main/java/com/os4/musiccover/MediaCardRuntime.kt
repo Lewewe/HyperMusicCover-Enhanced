@@ -109,6 +109,7 @@ object MediaCardRuntime {
     }
 
     private fun setting(scope: String, name: String) = values.getValue("$scope.$name")
+    @JvmStatic fun colorOs() = setting("notification", "style") == MediaCardConfig.STYLE_COLOROS
 
     /** The forced theme as the notification's numbers have it: 0 native, 1 light, 2 dark. */
     private fun forcedTheme(scope: String): Int =
@@ -133,12 +134,16 @@ object MediaCardRuntime {
     private fun outputWaveSelected(scope: String): Boolean = on("island", "visualizer") &&
         values.getValue(MediaCardConfig.outputWaveKey(scope, Main.keyguardLocked())) != 0
 
-    private fun on(scope: String, name: String) = setting(scope, name) != 0
+    // The ColorOS card always shows its source icon; the saved hideSource choice comes back with the HyperOS style.
+    private fun on(scope: String, name: String) = setting(scope, name) != 0 &&
+        !(scope == "notification" && name == "hideSource" && colorOs())
 
     @JvmStatic fun install(loader: ClassLoader) {
         for ((name, scope) in listOf(NOTIFICATION to "notification", ISLAND to "island")) {
             val clazz = runCatching { Xp.findClass(name, loader) }.getOrNull() ?: continue
-            for (method in listOf("attach", "bindMediaData", "setAlbumImage", "setMusicBgShader", "updateForegroundColors", "setSeamless")) {
+            // onFullAodStateChanged puts mediaBg back to the native height on wake; re-apply in the same call,
+            // or the stack lays the ColorOS card out at that height for a frame and it jumps (2026-12-10).
+            for (method in listOf("attach", "bindMediaData", "setAlbumImage", "setMusicBgShader", "updateForegroundColors", "setSeamless", "onFullAodStateChanged")) {
                 if (clazz.declaredMethods.none { it.name == method }) continue
                 Xp.hookAll(clazz, method) { chain ->
                     val result = chain.proceed()
@@ -151,6 +156,27 @@ object MediaCardRuntime {
                     }
                     result
                 }
+            }
+            // Song text changes in setInfoText (from bindMediaData and the metadata callback).
+            if (scope == "notification") Xp.hookAll(clazz, "setInfoText") { chain ->
+                val switch = if (colorOs() && !applying)
+                    chain.thisObject?.let { owner -> states[owner]?.mapNotNull { runCatching { it.decor.snapshot() }.getOrNull() } } else null
+                val result = chain.proceed()
+                switch?.forEach { safely("text switch") { it.play() } }
+                result
+            }
+            // Leaving the AOD: slide the ColorOS button row and fade the seek row in instead of popping them.
+            if (scope == "notification") Xp.hookAll(clazz, "onFullAodStateChanged") { chain ->
+                val owner = chain.thisObject
+                val holder = owner?.let { o -> runCatching { Xp.getObjectField(o, "holder") }.getOrNull() }
+                val seek = holder?.let { runCatching { Xp.getObjectField(it, "seekBar") as? View }.getOrNull() }
+                // The AOD card as laid out (it can differ from the fullAod dimen), so the row starts where it was.
+                val fromHeight = holder?.let { runCatching { (Xp.getObjectField(it, "mediaBg") as? View)?.height }.getOrNull() } ?: 0
+                val wasHidden = seek != null && seek.visibility != View.VISIBLE
+                val result = chain.proceed()
+                if (wasHidden && fromHeight > 0 && chain.args.firstOrNull() == false && colorOs() && !applying)
+                    safely("aod wake") { states[owner]?.forEach { it.decor.wake(fromHeight) } }
+                result
             }
             Xp.hookAll(clazz, "detach") { chain ->
                 chain.thisObject?.let { owner -> states.remove(owner)?.forEach { it.restore() } }
@@ -193,6 +219,26 @@ object MediaCardRuntime {
                 }
             }.onFailure { Xp.w("Media material hook failed: $name: $it") }
         }
+
+        // On wake NotifiFullAodController animates the header to qs_media_session_height_expanded, and the stack
+        // places the card for that height until the animation ends, then slides it down: aim it at the ColorOS height.
+        runCatching { Xp.hookAll(Xp.findClass("com.android.systemui.statusbar.notification.mediacontrol.MiuiMediaHeaderView", loader), "setAnimateHeight") { chain ->
+            val height = chain.args.firstOrNull() as? Int
+            val res = (chain.thisObject as? View)?.resources
+            val id = res?.getIdentifier("qs_media_session_height_expanded", "dimen", "com.android.systemui") ?: 0
+            if (height != null && height > 0 && id != 0 && colorOs() && height == res!!.getDimensionPixelSize(id))
+                chain.proceed(arrayOf(Math.round(ColorOsMediaCard.HEIGHT_DP * res.displayMetrics.density)))
+            else {
+                // Going to the AOD: HyperOS hides the seek row only once its fade is over, which its layout hides
+                // under the shrinking card but ours (seek row above the buttons) shows, then snaps. Hide it now.
+                val aodId = res?.getIdentifier("qs_media_session_height_expanded_fullAod", "dimen", "com.android.systemui") ?: 0
+                if (height != null && height > 0 && aodId != 0 && colorOs() && height == res!!.getDimensionPixelSize(aodId))
+                    states.filter { (_, cards) -> cards.any { it.scope == "notification" } }.keys.toList().forEach { owner ->
+                        safely("aod layout") { Xp.callMethod(owner, "onFullAodStateChanged", true) }
+                    }
+                chain.proceed()
+            }
+        } }.onFailure { Xp.w("Media header height hook failed: $it") }
 
         // A screen transition may happen without any media-data callback.
         for ((clazz, method) in listOf("com.android.systemui.keyguard.WakefulnessLifecycle" to "dispatchStartedGoingToSleep",
@@ -454,9 +500,10 @@ object MediaCardRuntime {
         fun hidden(target: Any, name: String, hide: Boolean) {
             if (hide && id(name) != 0) Xp.callMethod(target, "setVisibility", id(name), View.GONE)
         }
+        if (colorOs()) ColorOsMediaCard.relayout(layout, field(owner, "normalAlbumLayout"), context)
         if (setting("notification", "cover") == 3) {
             hidden(layout, "album_art", true)
-            for ((name, anchor, margin) in listOf(Triple("header_title", 6, 26f), Triple("header_artist", 6, 26f),
+            if (!colorOs()) for ((name, anchor, margin) in listOf(Triple("header_title", 6, 26f), Triple("header_artist", 6, 26f),
                 Triple("actions", 3, 67.5f), Triple("action0", 3, 78.5f))) {
                 if (id(name) != 0) Xp.callMethod(layout, "setGoneMargin", id(name), anchor, (margin * context.resources.displayMetrics.density).toInt())
             }
@@ -498,6 +545,7 @@ object MediaCardRuntime {
         private var seekColors: Array<ColorStateList?>? = null
         private var nativePaused = false
         private val islandTheme = MediaIslandTheme()
+        val decor = ColorOsMediaCard.Decor(holder)
         private var seekPaint: Paint? = null
         private var originalSeekFilter: ColorFilter? = null
         private var seekShaderColor: Int? = null
@@ -513,7 +561,7 @@ object MediaCardRuntime {
         private val nativeClip = android.graphics.Rect()
         private val overlayClip = android.graphics.Rect()
         private val preDraw = android.view.ViewTreeObserver.OnPreDrawListener {
-            if (hasOverrides) { syncBackgroundGeometry(); motion() }
+            if (hasOverrides) { syncBackgroundGeometry(); motion(); decor.sync() }
             true
         }
 
@@ -556,6 +604,8 @@ object MediaCardRuntime {
             applyTheme()
             applyBackground()
             motion()
+            if (scope == "notification" && colorOs()) decor.apply(album, playing(), field(media, "artwork") as? Icon,
+                field(media, "packageName") as? String) else decor.restore()
         }
 
         fun applyElements() {
@@ -597,6 +647,16 @@ object MediaCardRuntime {
                 }
             }
             roundApplied = round
+            // ColorOS rounds its 44dp cover at 10dp; HyperOS's shape is kept for every other style.
+            if (!round) {
+                val colorOsArt = scope == "notification" && colorOs()
+                val shape = if (colorOsArt) ColorOsMediaCard.artOutline else originalOutline
+                if (album.outlineProvider !== shape) {
+                    album.outlineProvider = shape
+                    album.clipToOutline = colorOsArt || originalClip
+                    album.invalidateOutline()
+                }
+            }
             if (cover == 3) {
                 if (imageVisibility == null) imageVisibility = albumView.visibility
                 if (albumView.visibility != View.GONE) albumView.visibility = View.GONE
@@ -921,7 +981,7 @@ object MediaCardRuntime {
             islandTheme.restore()
             disposed = true
             scrollingText.forEach { it.restore() }
-            stopRotation(); removeOverlay(); restoreColors()
+            stopRotation(); removeOverlay(); restoreColors(); decor.restore()
             hidden.forEach { (view, visibility) -> view.visibility = visibility }; hidden.clear()
             imageVisibility?.let { albumView.visibility = it }; imageVisibility = null
             album.outlineProvider = originalOutline; album.clipToOutline = originalClip

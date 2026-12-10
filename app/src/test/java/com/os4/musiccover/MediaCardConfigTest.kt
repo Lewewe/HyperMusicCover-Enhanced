@@ -6,6 +6,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MediaCardConfigTest {
+    @Test fun colorOsStyleKeepsTheSavedHideSourceChoice() {
+        val saved = MediaCardConfig.parse("""{"notification.style":1,"notification.hideSource":1,"island.hideSource":1}""")
+        assertEquals(1, saved.getValue("notification.hideSource"))
+        assertEquals(1, MediaCardConfig.parse(MediaCardConfig.encode(saved + ("notification.style" to 0))).getValue("notification.hideSource"))
+    }
     @Test fun bluetoothSyncAdjustmentKeepsItsSignAndBounds() {
         val defaults = MediaCardConfig.parse(null)
         assertEquals(1, defaults.getValue("island.btSync"))

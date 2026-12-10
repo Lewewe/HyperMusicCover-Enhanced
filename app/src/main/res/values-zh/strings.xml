@@ -395,6 +395,9 @@
     <string name="media_customization_summary">自定义通知与胶囊展开态播放器的封面、背景和动态效果</string>
     <string name="media_scope_notification">通知与锁屏播放器</string>
     <string name="media_scope_island">胶囊展开态播放器</string>
+    <string name="media_player_style">播放器样式</string>
+    <string name="media_player_style_coloros">ColorOS 17</string>
+    <string name="media_player_style_hyperos">HyperOS</string>
     <string name="media_style_cover">封面样式</string>
     <string name="media_style_native">默认</string>
     <string name="media_style_circle">圆形</string>

@@ -387,6 +387,9 @@
     <string name="media_customization_summary">Kiểu ảnh bìa, nền và chuyển động cho trình phát trong bảng thông báo và viên nang mở rộng</string>
     <string name="media_scope_notification">Trình phát trên bảng thông báo và màn hình khóa</string>
     <string name="media_scope_island">Trình phát trong viên nang mở rộng</string>
+    <string name="media_player_style">Kiểu trình phát</string>
+    <string name="media_player_style_coloros">ColorOS 17</string>
+    <string name="media_player_style_hyperos">HyperOS</string>
     <string name="media_style_cover">Kiểu ảnh bìa</string>
     <string name="media_style_native">Mặc định</string>
     <string name="media_style_circle">Hình tròn</string>
@@ -637,6 +640,8 @@
     <string name="tablet_landscape_section">Màn hình ngang</string>
     <string name="tablet_split_lyrics">Lời bài hát cạnh ảnh bìa</string>
     <string name="tablet_split_lyrics_summary">Chạm nút lời bài hát để ảnh bìa lớn trượt sang trái, nhường chỗ cho lời bên phải. Chạm vào ảnh bìa để thu lại vào trình phát.</string>
+    <string name="tablet_hi_button">Nút HyperImmersive</string>
+    <string name="tablet_hi_button_summary">Nút bên phải trên trình phát nhạc sẽ thành nút của HyperImmersive, dù ứng dụng nhạc đặt gì ở đó. Chạm vào để mở StandBy — trên máy tính bảng nó không tự mở.</string>
     <string name="tablet_capsule_section">Viên nang</string>
     <string name="tablet_capsule_left">Viên nang mở rộng bên trái</string>
     <string name="tablet_capsule_left_summary">Trên máy tính bảng, viên nang nằm cạnh đồng hồ bên trái, nên viên nang mở rộng cũng bung ra ngay đó, ngay dưới thanh trạng thái, thay vì ở giữa màn hình.</string>

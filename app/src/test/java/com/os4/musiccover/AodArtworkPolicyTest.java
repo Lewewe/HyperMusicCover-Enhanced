@@ -6,6 +6,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class AodArtworkPolicyTest {
+    @Test public void homeToFullAodKeepsTheBlurredCompactClocksOwnPose() {
+        assertTrue(AodArtworkPolicy.keepCompactClock(true, true, 356f, 292f));
+        assertFalse(AodArtworkPolicy.keepCompactClock(false, true, 356f, 292f));
+        assertFalse(AodArtworkPolicy.keepCompactClock(true, false, 356f, 292f));
+        assertFalse(AodArtworkPolicy.keepCompactClock(true, true, Float.NaN, 292f));
+        assertFalse(AodArtworkPolicy.keepCompactClock(true, true, 356f, 0f));
+    }
     @Test public void notificationCompactWakeWaitsForNativeLayoutAndReconcilesOnce() {
         AodArtworkPolicy policy = new AodArtworkPolicy();
         policy.beginWake(true, true, true);

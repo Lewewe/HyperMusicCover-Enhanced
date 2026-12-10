@@ -2268,6 +2268,7 @@ public class Main extends XposedModule {
                     + "\ncardrect=" + sCardL + "," + sCardT + "," + sCardW + "," + sCardH
                     // Also a measurement: the first doze after a SystemUI start needs it.
                     + "\ncoverpose=" + ClockCollapse.coverRestPose()
+                    + "\ncompactpose=" + ClockCollapse.compactRestPose()
                     + "\n").getBytes());
             af.finishWrite(f);
         } catch (Throwable t) {
@@ -2451,6 +2452,7 @@ public class Main extends XposedModule {
                             }
                         }
                         else if ("coverpose".equals(k)) ClockCollapse.restoreCoverRestPose(v);
+                        else if ("compactpose".equals(k)) ClockCollapse.restoreCompactRestPose(v);
                     } catch (Throwable t) {
                         Xp.log(TAG + "setting unreadable, keeping the default: "
                                 + k + "=" + v + " (" + t + ")");
@@ -12202,7 +12204,13 @@ public class Main extends XposedModule {
                         ? sAodCoverGlass[0] + "," + sAodCoverGlass[1] + ","
                           + sAodCoverGlass[2] + " fill=" + sAodCoverGlass[3]
                         : "none")
-                + " guardHits=" + sMiGlassGuardHits);
+                + " guardHits=" + sMiGlassGuardHits
+                // Which page the doze starts from: the compact/blurred case reads differently.
+                + " page blurredCompact=" + CoverBackdrop.blurredCompactPlayer()
+                + " player=" + LockLyrics.playerPage() + " attached=" + LockLyrics.wantsAttached()
+                + " userCompact=" + LockLyrics.userWantsCompactArtwork()
+                + " compactpose=" + ClockCollapse.compactRestPose()
+                + " coverpose=" + ClockCollapse.coverRestPose());
         // The clock's own state, because the whole setting is about where it is drawn: phase,
         // the pose being held, and the two the AOD recorded for the wake to start from.
         sb.append(" | ").append(ClockCollapse.describe());

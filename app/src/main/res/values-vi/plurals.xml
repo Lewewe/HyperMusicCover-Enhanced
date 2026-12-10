@@ -1,0 +1,5 @@
+<resources>
+    <plurals name="lyrics_bpm_players_selected">
+        <item quantity="other">Đã chọn %1$d trình phát</item>
+    </plurals>
+</resources>

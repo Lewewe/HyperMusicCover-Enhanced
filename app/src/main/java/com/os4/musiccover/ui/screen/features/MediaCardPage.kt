@@ -109,9 +109,12 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                 item { SmallTitle(stringResource(if (scope == "notification") R.string.media_scope_notification else R.string.media_scope_island)) }
                 item {
                     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                        if (scope == "notification") MediaChoice(scope, "style", R.string.media_player_style,
+                            listOf(R.string.media_player_style_hyperos, R.string.media_player_style_coloros), values, module.alive, push)
                         MediaChoice(scope, "cover", R.string.media_style_cover,
                             listOf(R.string.media_style_native, R.string.media_style_circle, R.string.media_style_rotating, R.string.media_style_hidden), values, module.alive, push)
-                        MediaSwitch(scope, "hideSource", R.string.media_hide_source, values, module.alive, push)
+                        MediaSwitch(scope, "hideSource", R.string.media_hide_source, values,
+                            module.alive && !(scope == "notification" && values.getValue("notification.style") == MediaCardConfig.STYLE_COLOROS), push)
                         MediaSwitch(scope, "hideDevice", R.string.media_hide_device, values, module.alive, push)
                     }
                 }
