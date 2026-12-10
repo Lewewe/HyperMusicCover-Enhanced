@@ -467,6 +467,8 @@ public class Main extends XposedModule {
      */
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
+    /** Set by a tap into the cover, read once by the next enterCoverMode. */
+    private static boolean sKeepPageOnEntry;
 
     /** Cover on tap: the player alone, at entry or folded back to, sits on the native wallpaper. */
     static boolean coverOnTapResting() {
@@ -7429,8 +7431,12 @@ public class Main extends XposedModule {
     private static void enterCoverMode(boolean animate) {
         sCoverMode = true;
         TinyTemplate.sync();
+        // Cover on tap rests on the player alone, but a tap back in (the pill, the artwork) keeps the
+        // page the user chose: forced to the player, the big cover it opened on jumped away (2026-12-10).
+        boolean keepPage = sKeepPageOnEntry;
+        sKeepPageOnEntry = false;
         if (sCoverOnTap) {
-            LockLyrics.setPlayerChosen(true);
+            if (!keepPage) LockLyrics.setPlayerChosen(true);
             CanvasHostBridge.suspendForBackdrop();
             CoverBackdrop.sync(true);
         }
@@ -10290,6 +10296,7 @@ public class Main extends XposedModule {
             CoverMorphLayer.cancel();
         }
         sTapSuppressed = true;
+        sKeepPageOnEntry = false;
         Xp.log(TAG + why + ": leaving cover mode");
         MotionTrace.start("toggle-out");
         setCoverEnabled(false, true);
@@ -10317,6 +10324,7 @@ public class Main extends XposedModule {
         }
         sTapSuppressed = false;
         sTrackKey = "";
+        sKeepPageOnEntry = true;
         Xp.log(TAG + why + ": expanding into cover mode");
         MotionTrace.start("toggle-in");
         onMediaUpdate(true);
