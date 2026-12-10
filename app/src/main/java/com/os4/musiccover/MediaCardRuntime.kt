@@ -134,9 +134,10 @@ object MediaCardRuntime {
     private fun outputWaveSelected(scope: String): Boolean = on("island", "visualizer") &&
         values.getValue(MediaCardConfig.outputWaveKey(scope, Main.keyguardLocked())) != 0
 
-    // The ColorOS card always shows its source icon; the saved hideSource choice comes back with the HyperOS style.
-    private fun on(scope: String, name: String) = setting(scope, name) != 0 &&
-        !(scope == "notification" && name == "hideSource" && colorOs())
+    // The ColorOS card draws its own corner source icon, so the native badges always hide; the saved hideSource
+    // choice comes back with the HyperOS style.
+    private fun on(scope: String, name: String) =
+        if (scope == "notification" && name == "hideSource" && colorOs()) true else setting(scope, name) != 0
 
     @JvmStatic fun install(loader: ClassLoader) {
         for ((name, scope) in listOf(NOTIFICATION to "notification", ISLAND to "island")) {
