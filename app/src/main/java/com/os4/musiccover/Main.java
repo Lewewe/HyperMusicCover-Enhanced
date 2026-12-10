@@ -1983,6 +1983,7 @@ public class Main extends XposedModule {
             // Its bounds are computed inside its own draw; see ClockCollapse.onGlyphDrawn().
             Xp.hookAll(timeView, "onDraw", chain -> {
                 View glyph = (View) chain.getThisObject();
+                ClockGlyphClip.beforeDraw(glyph);
                 ClockArtworkColor.apply(glyph, glassStyleFor(glyph) ? coverTint() : 0);
                 Object result = chain.proceed();
                 ClockCollapse.onGlyphDrawn((View) chain.getThisObject());
