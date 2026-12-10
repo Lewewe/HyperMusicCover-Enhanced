@@ -47,6 +47,9 @@ object MediaCardRuntime {
     private var revision = 0L
     private val states = WeakHashMap<Any, MutableList<CardState>>()
     private val layouts = java.util.Collections.newSetFromMap(WeakHashMap<Any, Boolean>())
+    private val islandLayouts = java.util.Collections.newSetFromMap(WeakHashMap<Any, Boolean>())
+    private val islandArtSize = WeakHashMap<View, Pair<Int, Int>>()
+    private val islandOwnSets = WeakHashMap<View, Any>()
     /** The outer card's progress bars, one per row holder. */
     private val progress = WeakHashMap<Any, FlipProgress>()
     /** The outer card's tap-to-enlarge artwork, one per row holder. */
@@ -108,8 +111,11 @@ object MediaCardRuntime {
         refresh()
     }
 
-    private fun setting(scope: String, name: String) = values.getValue("$scope.$name")
-    @JvmStatic fun colorOs() = setting("notification", "style") == MediaCardConfig.STYLE_COLOROS
+    // The ColorOS card has its own background, so the HyperOS background options sit out while it is on.
+    private fun setting(scope: String, name: String): Int =
+        if (name in MediaCardConfig.hyperOsBackground && colorOs()) MediaCardConfig.defaults.getValue(name)
+        else values.getValue("$scope.$name")
+    @JvmStatic fun colorOs(): Boolean = values.getValue("notification.style") == MediaCardConfig.STYLE_COLOROS
 
     /** The forced theme as the notification's numbers have it: 0 native, 1 light, 2 dark. */
     private fun forcedTheme(scope: String): Int =
@@ -137,7 +143,7 @@ object MediaCardRuntime {
     // The ColorOS card draws its own corner source icon, so the native badges always hide; the saved hideSource
     // choice comes back with the HyperOS style.
     private fun on(scope: String, name: String) =
-        if (scope == "notification" && name == "hideSource" && colorOs()) true else setting(scope, name) != 0
+        if (name == "hideSource" && colorOs()) true else setting(scope, name) != 0
 
     @JvmStatic fun install(loader: ClassLoader) {
         for ((name, scope) in listOf(NOTIFICATION to "notification", ISLAND to "island")) {
@@ -197,6 +203,12 @@ object MediaCardRuntime {
                 result
             }
         }
+        // The island loads its constraints once per inflation; give it the same ColorOS layout as the shade card.
+        runCatching { Xp.hookAll(Xp.findClass("com.android.systemui.statusbar.notification.mediaisland.MiuiIslandMediaControllerImpl", loader), "resetPlayerHolder") { chain ->
+            val result = chain.proceed()
+            chain.thisObject?.let { owner -> islandLayouts.add(owner); safely("island layout") { configureIslandLayout(owner) } }
+            result
+        } }.onFailure { Xp.w("Island layout hook failed: $it") }
         // Theme the native material by its resource-resolution context, including Soft Glass.
         for (name in listOf("MediaViewNormalEffect", "MediaViewBlurEffect", "MediaViewBlurOnKeyguardEffect",
             "MediaViewGlassEffect", "MediaViewGlassOnKeyguardEffect", "MediaViewGlassOnKeyguardLightWallPaperEffect", "MediaViewGlassFullAodEffect")) {
@@ -463,6 +475,7 @@ object MediaCardRuntime {
                 configureLayout(owner)
                 methods.firstOrNull { it.name in listOf("updateLayout\$1", "updateLayout\$6") && it.parameterCount == 0 }?.apply { isAccessible = true }?.invoke(owner)
             } }
+            islandLayouts.toList().forEach { owner -> safely("island layout") { configureIslandLayout(owner) } }
             val materialTheme = setting("notification", "theme")
             if (refreshedMaterialTheme != materialTheme) {
                 refreshedMaterialTheme = materialTheme
@@ -492,6 +505,37 @@ object MediaCardRuntime {
 
     @JvmStatic fun describe(): String = states.values.flatten().joinToString("\n") {
         "${it.scope} theme=${setting(it.scope, "theme")} materialCount=${materials.size} clip=${it.overlay?.clipToOutline} attached=${it.album.isAttachedToWindow} shown=${it.album.isShown} background=${setting(it.scope, "background")} flow=${setting(it.scope, "flow")} cover=${setting(it.scope, "cover")} overlay=${it.overlay != null} rotation=${it.rotation?.isRunning == true} token=${it.requestToken.hashCode()} geometry=${it.geometryReport()}"
+    }
+
+    /** HyperOS's island set stays untouched: ColorOS applies an edited copy, HyperOS re-applies the original. */
+    private fun configureIslandLayout(owner: Any) {
+        val native = field(owner, "normalLayoutIsland") ?: return
+        val context = field(owner, "context") as? Context ?: return
+        val set = if (colorOs()) native.javaClass.getDeclaredConstructor().newInstance().also {
+            Xp.callMethod(it, "clone", native)
+            ColorOsMediaCard.relayout(it, null, context)
+        } else native
+        val art = Math.round(44f * ColorOsMediaCard.LAYOUT_SCALE * context.resources.displayMetrics.density)
+        for (name in listOf("miuiPlayerHolder", "miuiDummyPlayerHolder")) {
+            val holder = field(owner, name) ?: continue
+            (field(holder, "player") as? View)?.let { player ->
+                // PlayerIslandConstraintLayout re-applies its own copy of the set on every attach: swap that too.
+                val own = field(player, "normalLayoutIsland")
+                if (own != null) {
+                    val original = islandOwnSets.getOrPut(player) { own }
+                    runCatching { Xp.setObjectField(player, "normalLayoutIsland", if (colorOs()) set else original) }
+                }
+                Xp.callMethod(set, "applyTo", player)
+            }
+            // The cover image inside the island's album frame has a fixed size of its own.
+            val image = field(holder, "albumImageView") as? View ?: continue
+            val params = image.layoutParams ?: continue
+            val size = if (colorOs()) art to art else islandArtSize.remove(image) ?: continue
+            if (colorOs()) islandArtSize.putIfAbsent(image, params.width to params.height)
+            if (params.width != size.first || params.height != size.second) {
+                params.width = size.first; params.height = size.second; image.layoutParams = params
+            }
+        }
     }
 
     private fun configureLayout(owner: Any) {
@@ -538,6 +582,31 @@ object MediaCardRuntime {
         private var outputWaveTracked = false
         private var activeColors: Pair<Int, Int>? = null
         private val hidden = WeakHashMap<View, Int>()
+        private var glass: android.graphics.drawable.Drawable? = null
+        private val shaderAlpha = WeakHashMap<View, Float>()
+        private var glassBackground: android.graphics.drawable.Drawable? = null
+
+        /** The ColorOS card sits on the shade card's glass; on the island it replaces HyperOS's artwork shader. */
+        private fun islandGlass(on: Boolean) {
+            val bg = background ?: return
+            if (on) {
+                // A new song can put the shader back; dress the card again whenever the glass is gone.
+                if (glass == null || bg.background !== glass) {
+                    if (glass == null || bg.background != null) glassBackground = bg.background
+                    MiniPlayerRuntime.material(bg, bg.javaClass.classLoader ?: return, pill = false)
+                    glass = bg.background
+                }
+                // MusicBgView draws its artwork shader into a small child it scales up: hide that child.
+                (bg as? ViewGroup)?.let { g -> for (i in 0 until g.childCount) g.getChildAt(i).let { child ->
+                    if (child.alpha != 0f) { shaderAlpha.putIfAbsent(child, child.alpha); child.alpha = 0f }
+                } }
+            } else if (glass != null) {
+                glass = null
+                shaderAlpha.forEach { (child, alpha) -> child.alpha = alpha }; shaderAlpha.clear()
+                MiniPlayerRuntime.clearMaterial(bg)
+                bg.background = glassBackground; glassBackground = null
+            }
+        }
         private val textColors = WeakHashMap<TextView, ColorStateList>()
         private val scrollingText = listOf("titleText", "artistText").mapNotNull {
             (field(holder, it) as? TextView)?.let(::MediaTextMarquee)
@@ -605,7 +674,8 @@ object MediaCardRuntime {
             applyTheme()
             applyBackground()
             motion()
-            if (scope == "notification" && colorOs()) decor.apply(album, playing(), field(media, "artwork") as? Icon,
+            if (scope == "island") safely("island glass") { islandGlass(colorOs()) }
+            if (colorOs()) decor.apply(album, playing(), field(media, "artwork") as? Icon,
                 field(media, "packageName") as? String) else decor.restore()
         }
 
@@ -650,7 +720,7 @@ object MediaCardRuntime {
             roundApplied = round
             // ColorOS rounds its 44dp cover at 10dp; HyperOS's shape is kept for every other style.
             if (!round) {
-                val colorOsArt = scope == "notification" && colorOs()
+                val colorOsArt = colorOs()
                 val shape = if (colorOsArt) ColorOsMediaCard.artOutline else originalOutline
                 if (album.outlineProvider !== shape) {
                     album.outlineProvider = shape

@@ -8,6 +8,8 @@ import org.json.JSONObject
 object MediaCardConfig {
     /** Lock screen player layout: HyperOS's own, or the ColorOS 17 card ([ColorOsMediaCard]). */
     const val STYLE_COLOROS = 1
+    /** HyperOS card background options; the ColorOS style ignores them. */
+    val hyperOsBackground = setOf("background", "theme", "flow", "pauseRestore", "tone", "animate", "blur", "invert")
 
     /** Visualizer bar colour modes: the artwork gradient, white, dark grey, the custom colour. */
     const val WAVE_GRADIENT = 0

@@ -105,6 +105,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                         values, module.alive, push, R.string.media_scroll_text_summary)
                 }
             }
+            val colorOs = values.getValue("notification.style") == MediaCardConfig.STYLE_COLOROS
             for (scope in MediaCardConfig.scopes) {
                 item { SmallTitle(stringResource(if (scope == "notification") R.string.media_scope_notification else R.string.media_scope_island)) }
                 item {
@@ -113,12 +114,12 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                             listOf(R.string.media_player_style_hyperos, R.string.media_player_style_coloros), values, module.alive, push)
                         MediaChoice(scope, "cover", R.string.media_style_cover,
                             listOf(R.string.media_style_native, R.string.media_style_circle, R.string.media_style_rotating, R.string.media_style_hidden), values, module.alive, push)
-                        MediaSwitch(scope, "hideSource", R.string.media_hide_source, values,
-                            module.alive && !(scope == "notification" && values.getValue("notification.style") == MediaCardConfig.STYLE_COLOROS), push)
+                        MediaSwitch(scope, "hideSource", R.string.media_hide_source, values, module.alive && !colorOs, push)
                         MediaSwitch(scope, "hideDevice", R.string.media_hide_device, values, module.alive, push)
                     }
                 }
-                item {
+                // The ColorOS card has its own background: the HyperOS background options don't apply to it.
+                if (!colorOs) item {
                     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
                         MediaChoice(scope, "background", R.string.media_background_style,
                             listOf(R.string.media_style_native, R.string.media_background_mosaic, R.string.media_background_blur,

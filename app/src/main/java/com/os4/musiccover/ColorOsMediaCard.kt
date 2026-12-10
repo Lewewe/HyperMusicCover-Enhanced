@@ -52,7 +52,7 @@ internal object ColorOsMediaCard {
     private const val PARENT = 0
 
     const val HEIGHT_DP = 157f
-    private const val LAYOUT_SCALE = HEIGHT_DP / 144f
+    const val LAYOUT_SCALE = HEIGHT_DP / 144f
     private const val SECONDARY = 0x8AFFFFFF.toInt() // coui_color_label_secondary_dark
     private const val TRACK = 0x26FFFFFF // coui_color_label_quaternary_dark
     // Media card fill over the row blur: plugin common/util/c.b("#BF000000", "#1A000000"), angle -180.
@@ -129,7 +129,7 @@ internal object ColorOsMediaCard {
     /** Text, colour, background and progress styling for one card; [restore] puts HyperOS's back. */
     class Decor(private val holder: Any) {
         private val texts = WeakHashMap<TextView, TextState>()
-        private var bg: ImageView? = null
+        private var bg: View? = null
         private var bgForeground: Drawable? = null
         private var play: View? = null
         private var playBackground: Drawable? = null
@@ -211,9 +211,9 @@ internal object ColorOsMediaCard {
             }
             syncSourceIcon(density)
 
-            (field("mediaBg") as? ImageView)?.let { view ->
+            ((field("mediaBg") ?: field("mediaBgView")) as? View)?.let { view ->
                 if (bg == null) { bg = view; bgForeground = view.foreground }
-                if (view.foreground !is ScrimDrawable) view.foreground = ScrimDrawable(view)
+                if (view.foreground !is ScrimDrawable) view.foreground = ScrimDrawable(view, SCRIM)
             }
             (actions.getOrNull(2) as? View)?.let { button ->
                 if (play == null) { play = button; playBackground = button.background }
@@ -369,7 +369,7 @@ internal object ColorOsMediaCard {
     }
 
     /** The card fill ColorOS lays over its row blur, clipped to the native card outline. */
-    private class ScrimDrawable(private val owner: View) : GradientDrawable(Orientation.TOP_BOTTOM, SCRIM) {
+    private class ScrimDrawable(private val owner: View, colors: IntArray) : GradientDrawable(Orientation.TOP_BOTTOM, colors) {
         private val outline = Outline()
         override fun onBoundsChange(r: android.graphics.Rect) {
             super.onBoundsChange(r)

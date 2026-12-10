@@ -2004,6 +2004,18 @@ object MiniPlayerRuntime {
         View::class.java.getMethod("setPassWindowBlurEnabled", Boolean::class.javaPrimitiveType)
     }
 
+    /** Takes off what [material] put on a non-pill view and its container. */
+    internal fun clearMaterial(view: View) {
+        runCatching {
+            for (target in listOfNotNull(view.parent as? View, view)) {
+                backgroundMode.invoke(target, 0)
+                backgroundRadius.invoke(target, 0)
+                viewBlurMode.invoke(target, 0)
+                passWindowBlur.invoke(target, false)
+            }
+        }.onFailure { Xp.log("MCMini: material reset failed: $it") }
+    }
+
     private val suppressedPillBackdrops = WeakHashMap<View, Boolean>()
     private val configuredBackdropViews = WeakHashMap<ImageView, Boolean>()
     private val configuredBackdropRadii = WeakHashMap<View, Int>()
@@ -2073,10 +2085,10 @@ object MiniPlayerRuntime {
     }
 
     /** [pill] off: a view that is not the pill's (the MIX Flip's outer card), so not the pill's own blur setting. */
-    internal fun material(view: ImageView, classLoader: ClassLoader, pill: Boolean = true) {
-        if (pill && configuredBackground(view)) return
+    internal fun material(view: View, classLoader: ClassLoader, pill: Boolean = true) {
+        if (pill && view is ImageView && configuredBackground(view)) return
         // Clear only our previous custom blur before replaying the native recipe.
-        if (configuredBackdropViews.remove(view) == true) runCatching {
+        if (configuredBackdropViews.remove(view as? ImageView) == true) runCatching {
             run {
                 for (target in listOfNotNull(view.parent as? View, view)) {
                     backgroundMode.invoke(target, 0)
@@ -2113,7 +2125,7 @@ object MiniPlayerRuntime {
             } }
             if (cardRecipe == null) loadRecipe(ctx, classLoader)
             val recipe = cardRecipe ?: error("the card has not been dressed yet")
-            view.setImageDrawable(null)
+            (view as? ImageView)?.setImageDrawable(null)
             view.background = cardBackground?.newDrawable(res)?.mutate()
             run {
                 recipe.forEach { call ->
@@ -2124,7 +2136,7 @@ object MiniPlayerRuntime {
             }
             // The outer card is not one: the inner screen's AOD dim, which also runs on a touch of
             // the outer lock screen, flashed it white.
-            if (pill) {
+            if (pill && view is ImageView) {
                 dressedViews.add(view)
                 // Dressed in the AOD - a small island coming up there: dimmed as the rest are.
                 aodDimArgs?.let { run { dimView(view, it) } }
@@ -2135,8 +2147,8 @@ object MiniPlayerRuntime {
                 materialFailed = true
                 Xp.w("MCMini: card material unavailable, plain fill instead: $cause")
             }
-            view.background = null
-            view.setImageDrawable(GradientDrawable().apply { setColor(0x9E1F2324.toInt()) })
+            val fill = GradientDrawable().apply { setColor(0x9E1F2324.toInt()) }
+            if (view is ImageView) { view.background = null; view.setImageDrawable(fill) } else view.background = fill
         }
     }
 }
