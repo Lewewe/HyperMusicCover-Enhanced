@@ -781,26 +781,36 @@ object IslandIphoneGestures {
             collectText(content, texts, 0, 8)
             // The font's ascent already leaves air above the glyphs: no extra gap, the title sits
             // right under the lens.
+            // Empty text (the call card lays a blank TextView over the whole card) draws nothing.
             down = texts.filter { text ->
                 val left = viewLeft(text, content)
-                left < lensRight && left + text.width > lensLeft
+                !text.text.isNullOrEmpty() && left < lensRight && left + text.width > lensLeft
             }.maxOfOrNull { IslandGesturePolicy.cameraPadding(lensBottom, textBox(it, content).top, 0f) } ?: 0f
         }
-        val old = lowered[content] ?: 0f
-        if (old != down) {
-            content.translationY = content.translationY - old + down
-            val side = Math.round(down) - Math.round(old)
-            content.setPadding(content.paddingLeft + side, content.paddingTop, content.paddingRight + side, content.paddingBottom)
-            if (down == 0f) lowered.remove(content) else lowered[content] = down
-        }
         val extra = Math.round(2 * down)
+        // Content moves only once the card has the room: a card HyperOS did not resize would cut it.
+        val asked = askedHeight[owner]
+        val height = call(owner, "getExpandedViewHeight") as? Int
+        val room = asked != null && height != null && height - asked >= extra
+        lower(content, if (room) down else 0f)
         if ((grown[owner] ?: 0) == extra) return
         if (extra == 0) grown.remove(owner) else grown[owner] = extra
-        // Not from inside this layout pass: re-run HyperOS's sizing with what the island asked.
+        // Not from inside this layout pass: re-run HyperOS's sizing with what the island asked,
+        // then place the content again, as the content itself may not lay out anew.
         main.post { runCatching {
             Xp.callMethod(owner, "updateExpandedSize", askedWidth[owner] ?: return@runCatching,
-                askedHeight[owner] ?: return@runCatching, call(owner, "getCurrentIslandData") ?: return@runCatching)
+                asked ?: return@runCatching, call(owner, "getCurrentIslandData") ?: return@runCatching)
+            main.post { runCatching { placeText(owner, content) } }
         }.onFailure { Xp.w("Island card grow failed: $it") } }
+    }
+
+    private fun lower(content: android.view.ViewGroup, down: Float) {
+        val old = lowered[content] ?: 0f
+        if (old == down) return
+        content.translationY = content.translationY - old + down
+        val side = Math.round(down) - Math.round(old)
+        content.setPadding(content.paddingLeft + side, content.paddingTop, content.paddingRight + side, content.paddingBottom)
+        if (down == 0f) lowered.remove(content) else lowered[content] = down
     }
 
 
