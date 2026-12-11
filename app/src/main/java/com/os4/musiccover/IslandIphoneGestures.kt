@@ -31,6 +31,7 @@ object IslandIphoneGestures {
     private const val WINDOW = "miui.systemui.dynamicisland.window.DynamicIslandWindowView"
     private const val TOUCH = "miui.systemui.dynamicisland.touch.domain.interactor.DynamicIslandTouchInteractor"
     private const val BASE = "miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView"
+    private const val COORDINATOR = "miui.systemui.dynamicisland.event.DynamicIslandEventCoordinator"
     private const val UPDATER = "miui.systemui.dynamicisland.anim.ui.animator.IslandPropertyUpdater"
     private const val DELEGATE = "miui.systemui.dynamicisland.anim.DynamicIslandAnimationDelegate"
     private const val CAMERA_GAP_DP = 6f
@@ -250,6 +251,7 @@ object IslandIphoneGestures {
                 result
             }
             installExpandedTop(loader)
+            installMiniWindowDrag(loader)
             installHold(loader)
             TabletIslandLeft.install(loader)
             Xp.log("Island gestures installed")
@@ -575,6 +577,25 @@ object IslandIphoneGestures {
         val card = call(owner, "getExpandedView") as? android.view.ViewGroup ?: return
         focusThemes.getOrPut(owner) { MediaIslandTheme() }
             .applyCard(card, focusBlack && content.javaClass.name != MEDIA_CARD && liftedLayout(owner) != null)
+    }
+
+    /**
+     * Pulling the card's bar down drags it out as a native-styled copy into a mini window, which
+     * drops the camera card's look mid-gesture. A card at the camera has no bar and no pull.
+     */
+    private fun installMiniWindowDrag(loader: ClassLoader) {
+        val base = runCatching { Xp.findClass(BASE, loader) }.getOrNull() ?: return
+        val coordinator = runCatching { Xp.findClass(COORDINATOR, loader) }.getOrNull() ?: return
+        if (!declares(base, "canExpandedViewSlide") || !declares(coordinator, "canExpandedViewTrack")) return
+        runCatching {
+            // Shows the bar; the pull itself is gated by canExpandedViewTrack.
+            Xp.hookAll(base, "canExpandedViewSlide") { chain ->
+                if ((chain.args.firstOrNull() as? View)?.let(::liftedLayout) != null) false else chain.proceed()
+            }
+            Xp.hookAll(coordinator, "canExpandedViewTrack") { chain ->
+                if ((chain.args.firstOrNull() as? View)?.let(::liftedLayout) != null) false else chain.proceed()
+            }
+        }.onFailure { Xp.w("Island mini window block unavailable: $it") }
     }
 
     private fun blackenAllFocus() = focusThemes.keys.toList().forEach { owner ->
