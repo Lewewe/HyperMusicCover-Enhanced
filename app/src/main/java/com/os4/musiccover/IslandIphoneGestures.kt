@@ -452,10 +452,17 @@ object IslandIphoneGestures {
                 if (owner != null && content != null) runCatching {
                     // HyperOS clamps to this maximum; only a music card at the camera passes it.
                     nativeMaxHeight.remove(owner)?.let { Xp.setObjectField(owner, "expandedViewMaxHeight", it) }
-                    if (content.javaClass.name != MEDIA_CARD) return@runCatching
-                    val native = nativeCardHeight(content)
-                    val width = args.getOrNull(0) as? Int ?: return@runCatching
-                    val height = if (liftedLayout(owner) != null) native + cardExtra(width) else native
+                    val lifted = liftedLayout(owner) != null
+                    val native: Int
+                    val height: Int
+                    if (content.javaClass.name == MEDIA_CARD) {
+                        native = nativeCardHeight(content)
+                        val width = args.getOrNull(0) as? Int ?: return@runCatching
+                        height = if (lifted) native + cardExtra(width) else native
+                    } else {
+                        native = args.getOrNull(1) as? Int ?: return@runCatching
+                        height = if (lifted) native + (grown[owner] ?: 0) else native
+                    }
                     args[1] = height
                     if (height != native) {
                         nativeMaxHeight[owner] = field(owner, "expandedViewMaxHeight") as Int
@@ -712,6 +719,11 @@ object IslandIphoneGestures {
         val texts = ArrayList<android.widget.TextView>()
         collectText(group, texts, 0)
         val layout = liftedLayout(owner)
+        if (content.javaClass.name != MEDIA_CARD) {
+            texts.forEach { unshift(it) }
+            growCard(owner, group, layout)
+            return
+        }
         if (layout == null) {
             texts.forEach { unshift(it) }
             return
@@ -739,13 +751,73 @@ object IslandIphoneGestures {
         }
     }
 
-    private fun collectText(group: android.view.ViewGroup, out: MutableList<android.widget.TextView>, depth: Int) {
+    private fun collectText(group: android.view.ViewGroup, out: MutableList<android.widget.TextView>, depth: Int,
+                            maxDepth: Int = 3) {
         for (i in 0 until group.childCount) {
             val child = group.getChildAt(i)
             if (child.visibility != View.VISIBLE || child.width <= 0) continue
             if (child is android.widget.TextView && child !is android.widget.Button) out += child
-            else if (child is android.view.ViewGroup && depth < 3) collectText(child, out, depth + 1)
+            else if (child is android.view.ViewGroup && depth < maxDepth) collectText(child, out, depth + 1, maxDepth)
         }
+    }
+
+    /** Extra height each non-music card at the camera takes, and how far its content moved down. */
+    private val grown = WeakHashMap<View, Int>()
+    private val lowered = WeakHashMap<View, Float>()
+
+    /**
+     * HyperOS's own templates (focus notifications such as InstallerX's) pack the title against
+     * the top and the buttons against the bottom, so at the camera there is no room to move text
+     * inside the card. The card grows instead: its content moves below the lens, and a bottom row
+     * of buttons gets a gap that follows the rounder corner.
+     */
+    private fun growCard(owner: View, content: android.view.ViewGroup, layout: TopLayout?) {
+        var down = 0f
+        var pad = 0f
+        if (layout != null) {
+            val base = (askedHeight[owner] ?: content.height).toFloat()
+            val lensLeft = layout.lens.left - (owner.width - content.width) / 2f
+            val lensRight = lensLeft + layout.lens.width()
+            val lensBottom = layout.lens.bottom - layout.pillTop.toFloat()
+            val texts = ArrayList<android.widget.TextView>()
+            collectText(content, texts, 0, 8)
+            down = texts.filter { text ->
+                val left = viewLeft(text, content)
+                left < lensRight && left + text.width > lensLeft
+            }.maxOfOrNull { IslandGesturePolicy.cameraPadding(lensBottom, textBox(it, content).top, layout.gap) } ?: 0f
+            pad = bottomButtonPad(content, content, base, layout.radius, 0, 0f)
+        }
+        val old = lowered[content] ?: 0f
+        if (old != down) {
+            content.translationY = content.translationY - old + down
+            if (down == 0f) lowered.remove(content) else lowered[content] = down
+        }
+        val extra = Math.round(down + pad)
+        if ((grown[owner] ?: 0) == extra) return
+        if (extra == 0) grown.remove(owner) else grown[owner] = extra
+        // Not from inside this layout pass: re-run HyperOS's sizing with what the island asked.
+        main.post { runCatching {
+            Xp.callMethod(owner, "updateExpandedSize", askedWidth[owner] ?: return@runCatching,
+                askedHeight[owner] ?: return@runCatching, call(owner, "getCurrentIslandData") ?: return@runCatching)
+        }.onFailure { Xp.w("Island card grow failed: $it") } }
+    }
+
+    /** Gap to add under a bottom row of buttons so each one's ends sit as round as the card's corner. */
+    private fun bottomButtonPad(v: View, content: View, base: Float, radius: Float, top: Int, best: Float): Float {
+        var result = best
+        if (v !== content && v.isClickable && v.width < content.width * 0.95f) {
+            val bottom = top + v.height
+            if (top + v.height / 2f > base * 0.6f)
+                result = maxOf(result, radius - v.height / 2f - (base - bottom))
+            return result
+        }
+        val group = v as? android.view.ViewGroup ?: return result
+        for (i in 0 until group.childCount) {
+            val child = group.getChildAt(i)
+            if (child.visibility != View.VISIBLE || child.width <= 0) continue
+            result = bottomButtonPad(child, content, base, radius, top + child.top, result)
+        }
+        return result
     }
 
     private fun viewLeft(view: View, content: View): Float {
