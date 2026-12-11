@@ -2693,7 +2693,12 @@ public class WallpaperProbe {
         }
     }
 
+    /** Engine classes already reported: a fade asks every frame, which was ~14k lines (#21). */
+    private static final java.util.Set<Class<?>> sNoFrameReqReported =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static void reportNoFrameRequest(Object eng) {
+        if (!sNoFrameReqReported.add(eng.getClass())) return;
         // Nothing to call, so say what this build DOES have: the methods taking one boolean are
         // the only candidates, and naming them is the whole of what re-deriving the name needs.
         Xp.log(TAG + "reload: no frame request on " + eng.getClass().getSimpleName()
