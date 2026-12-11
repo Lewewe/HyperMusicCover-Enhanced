@@ -8102,6 +8102,16 @@ public class Main extends XposedModule {
 
     /** Arms the liquid-glass -> filled morph across the collapse. See applyGlassMorph(). */
     static void armGlassMorph() {
+        // updateGlassValue -> TimeView.setUnShade pushes glassData through setMiGlass even on a
+        // non-glass glyph. After glass -> Blend the OEM keeps the old glass colours and data,
+        // so the morph turned a Blend clock into frosted glass (report #20 on 4.0.10).
+        boolean glass = false;
+        for (View root : clockRoots()) glass |= glassGlyphs(root);
+        if (!glass) {
+            sGlassV0 = sGlassV1 = sAppliedGlassV = Float.NaN;
+            sGlassSettled = false;
+            return;
+        }
         sGlassV0 = 0f;
         sGlassV1 = sGlassEnd;
         sAppliedGlassV = Float.NaN;
