@@ -235,6 +235,10 @@ internal fun TweaksPageView(
     val scope = rememberCoroutineScope()
     var module by remember { mutableStateOf(ModuleBridge.State()) }
     LaunchedEffect(refreshKey) { module = ModuleBridge.queryAlive(context) }
+    val colorOsPlayer = remember(module.mediaCardConfig) {
+        com.os4.musiccover.MediaCardConfig.parse(module.mediaCardConfig)
+            .getValue("notification.style") == com.os4.musiccover.MediaCardConfig.STYLE_COLOROS
+    }
     var restartPending by rememberSaveable { mutableStateOf(false) }
     var restarting by remember { mutableStateOf(false) }
     var restartFailed by remember { mutableStateOf(false) }
@@ -343,9 +347,10 @@ internal fun TweaksPageView(
                         title = stringResource(R.string.island_iphone_top),
                         summary = stringResource(R.string.island_iphone_top_summary),
                         checked = module.islandIphoneTop,
-                        // Blocked on tablets (the module refuses it too): no camera to expand at.
+                        // Blocked on tablets (the module refuses it too): no camera to expand at. Blocked under
+                        // the ColorOS 17 player style as well, which the module also holds it off for.
                         enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
-                            .prop("ro.build.characteristics").contains("tablet"),
+                            .prop("ro.build.characteristics").contains("tablet") && !colorOsPlayer,
                         onCheckedChange = {
                             module = module.copy(islandIphoneTop = it)
                             ModuleBridge.setIslandIphoneTop(context, it)
@@ -355,7 +360,7 @@ internal fun TweaksPageView(
                         title = stringResource(R.string.island_iphone_focus_black),
                         summary = stringResource(R.string.island_iphone_focus_black_summary),
                         checked = module.islandIphoneFocusBlack,
-                        enabled = module.alive && module.islandIphoneTop,
+                        enabled = module.alive && module.islandIphoneTop && !colorOsPlayer,
                         onCheckedChange = {
                             module = module.copy(islandIphoneFocusBlack = it)
                             ModuleBridge.setIslandIphoneFocusBlack(context, it)
@@ -367,7 +372,7 @@ internal fun TweaksPageView(
                         value = module.islandIphoneRadius.toFloat(),
                         valueRange = com.os4.musiccover.IslandGesturePolicy.MIN_RADIUS_DP.toFloat()..
                             com.os4.musiccover.IslandGesturePolicy.MAX_RADIUS_DP.toFloat(),
-                        enabled = module.alive && module.islandIphoneTop,
+                        enabled = module.alive && module.islandIphoneTop && !colorOsPlayer,
                         detent = com.os4.musiccover.IslandGesturePolicy.DEFAULT_RADIUS_DP.toFloat(),
                         unit = " dp",
                         onValueChange = {

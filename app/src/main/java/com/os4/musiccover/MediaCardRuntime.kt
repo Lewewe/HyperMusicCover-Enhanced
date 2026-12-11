@@ -80,6 +80,7 @@ object MediaCardRuntime {
         MediaOutputVisualizer.configure(outputWavesOn())
         AudioWaveSync.configure(on("island", "btSync"), setting("island", "btOffset"))
         applyWaveStyle()
+        IslandIphoneGestures.styleChanged()
         revision++
         hasOverrides = overrides()
         refresh()
@@ -96,6 +97,7 @@ object MediaCardRuntime {
             main.post { states.values.toList().flatten().forEach { safely("output wave") { it.applyElements() } } }
             return
         }
+        if (key == "notification.style") IslandIphoneGestures.styleChanged()
         revision++
         hasOverrides = overrides()
         refresh()

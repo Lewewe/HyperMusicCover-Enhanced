@@ -89,10 +89,19 @@ object IslandIphoneGestures {
 
     @JvmStatic fun enabled(): Boolean = active
     @JvmStatic fun topEnabled(): Boolean = top
+    @Volatile private var wantTop = false
+    /** The saved switch, which is what is stored and shown even while the ColorOS style holds it off. */
+    @JvmStatic fun topWanted(): Boolean = wantTop
+    /** The player style moved: re-decide with the saved switch, doing nothing if the answer is the same. */
+    @JvmStatic fun styleChanged() = applyTop(wantTop, always = false)
     /** Read on every expansion, so a change applies from the next one without a restart. */
-    @JvmStatic fun configureTop(want: Boolean) {
-        // Never on a tablet: its island sits by the clock on the left, not at a camera.
-        val on = want && !Main.sysProp("ro.build.characteristics").contains("tablet")
+    @JvmStatic fun configureTop(want: Boolean) = applyTop(want, always = true)
+    private fun applyTop(want: Boolean, always: Boolean) {
+        wantTop = want
+        // Never on a tablet: its island sits by the clock on the left, not at a camera. Nor under the
+        // ColorOS 17 player style, whose island card has its own layout; the saved choice comes back with HyperOS.
+        val on = want && !Main.sysProp("ro.build.characteristics").contains("tablet") && !MediaCardRuntime.colorOs()
+        if (!always && top == on) return
         val changed = top != on
         top = on
         if (changed) MediaCardRuntime.islandThemeForced()
@@ -882,6 +891,16 @@ object IslandIphoneGestures {
 
     private val cardShapes = WeakHashMap<View, CardShape>()
 
+    /**
+     * Paused, the image shrinks inside the artwork's clip and needs its own corners. Checked each
+     * time rather than once: OS4.0.10.0 hands the image back its own outline and clip after the
+     * card is shaped, and the paused artwork came out square.
+     */
+    private fun roundImage(shape: CardShape) {
+        if (shape.image.outlineProvider !== shape.rounded) shape.image.outlineProvider = shape.rounded
+        if (!shape.image.clipToOutline) shape.image.clipToOutline = true
+    }
+
     private fun cardView(card: View, name: String): View? = card.findViewById(
         card.resources.getIdentifier(name, "id", card.context.packageName))
 
@@ -946,12 +965,8 @@ object IslandIphoneGestures {
                     place(control, Box(box.width, box.height, bottom + box.top, box.start)) or changed
             }
             shape.radius = size * ART_RADIUS
-            if (shape.art.outlineProvider !== shape.rounded) {
-                shape.art.outlineProvider = shape.rounded
-                shape.image.outlineProvider = shape.rounded
-                // Paused it shrinks inside the artwork's clip, and needs its own corners.
-                shape.image.clipToOutline = true
-            }
+            roundImage(shape)
+            if (shape.art.outlineProvider !== shape.rounded) shape.art.outlineProvider = shape.rounded
         }
         // ConstraintLayout rereads its children only when it is itself asked to lay out again.
         if (changed) {
@@ -987,6 +1002,7 @@ object IslandIphoneGestures {
         var level = motion?.level?.invoke() ?: to
         fun apply() {
             val scale = 1f - (1f - PAUSED_SCALE) * level
+            if (scale < 1f) cardShapes.values.firstOrNull { it.image === image }?.let(::roundImage)
             image.scaleX = scale
             image.scaleY = scale
             if (level == 0f) image.clearColorFilter()

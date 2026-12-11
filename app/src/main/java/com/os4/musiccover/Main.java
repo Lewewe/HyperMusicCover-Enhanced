@@ -2226,7 +2226,7 @@ public class Main extends XposedModule {
                     + "\nlyricalive=" + LockLyrics.sAliveFx
                     + "\nlyricdepthblur=" + LockLyrics.sDepthBlur
                     + "\nislandiphonegestures=" + (IslandIphoneGestures.enabled() ? 1 : 0)
-                    + "\nislandiphonetop=" + (IslandIphoneGestures.topEnabled() ? 1 : 0)
+                    + "\nislandiphonetop=" + (IslandIphoneGestures.topWanted() ? 1 : 0)
                     + "\nislandiphoneradius=" + IslandIphoneGestures.radiusDp()
                     + "\nislandiphonefocusblack=" + (IslandIphoneGestures.focusBlack() ? 1 : 0)
                     + "\nspicylyrics=" + (LockLyrics.sSpicyLyricsEnabled ? 1 : 0)
@@ -3541,7 +3541,7 @@ public class Main extends XposedModule {
                         out.putInt("lyricalive", LockLyrics.sAliveFx);
                         out.putInt("lyricdepthblur", LockLyrics.sDepthBlur);
                         out.putBoolean("islandiphonegestures", IslandIphoneGestures.enabled());
-                        out.putBoolean("islandiphonetop", IslandIphoneGestures.topEnabled());
+                        out.putBoolean("islandiphonetop", IslandIphoneGestures.topWanted());
                         out.putInt("islandiphoneradius", IslandIphoneGestures.radiusDp());
                         out.putBoolean("islandiphonefocusblack", IslandIphoneGestures.focusBlack());
                         out.putBoolean("spicylyrics", LockLyrics.sSpicyLyricsEnabled);
