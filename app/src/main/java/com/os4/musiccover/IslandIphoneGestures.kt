@@ -768,31 +768,32 @@ object IslandIphoneGestures {
     /**
      * HyperOS's own templates (focus notifications such as InstallerX's) pack the title against
      * the top and the buttons against the bottom, so at the camera there is no room to move text
-     * inside the card. The card grows instead: its content moves below the lens, and a bottom row
-     * of buttons gets a gap that follows the rounder corner.
+     * inside the card. The card grows instead: its content moves just below the lens, and the
+     * same inset is added at the bottom and both sides so all four edges keep one gap.
      */
     private fun growCard(owner: View, content: android.view.ViewGroup, layout: TopLayout?) {
         var down = 0f
-        var pad = 0f
         if (layout != null) {
-            val base = (askedHeight[owner] ?: content.height).toFloat()
             val lensLeft = layout.lens.left - (owner.width - content.width) / 2f
             val lensRight = lensLeft + layout.lens.width()
             val lensBottom = layout.lens.bottom - layout.pillTop.toFloat()
             val texts = ArrayList<android.widget.TextView>()
             collectText(content, texts, 0, 8)
+            // The font's ascent already leaves air above the glyphs: no extra gap, the title sits
+            // right under the lens.
             down = texts.filter { text ->
                 val left = viewLeft(text, content)
                 left < lensRight && left + text.width > lensLeft
-            }.maxOfOrNull { IslandGesturePolicy.cameraPadding(lensBottom, textBox(it, content).top, layout.gap) } ?: 0f
-            pad = bottomButtonPad(content, content, base, layout.radius, 0, 0f)
+            }.maxOfOrNull { IslandGesturePolicy.cameraPadding(lensBottom, textBox(it, content).top, 0f) } ?: 0f
         }
         val old = lowered[content] ?: 0f
         if (old != down) {
             content.translationY = content.translationY - old + down
+            val side = Math.round(down) - Math.round(old)
+            content.setPadding(content.paddingLeft + side, content.paddingTop, content.paddingRight + side, content.paddingBottom)
             if (down == 0f) lowered.remove(content) else lowered[content] = down
         }
-        val extra = Math.round(down + pad)
+        val extra = Math.round(2 * down)
         if ((grown[owner] ?: 0) == extra) return
         if (extra == 0) grown.remove(owner) else grown[owner] = extra
         // Not from inside this layout pass: re-run HyperOS's sizing with what the island asked.
@@ -802,23 +803,6 @@ object IslandIphoneGestures {
         }.onFailure { Xp.w("Island card grow failed: $it") } }
     }
 
-    /** Gap to add under a bottom row of buttons so each one's ends sit as round as the card's corner. */
-    private fun bottomButtonPad(v: View, content: View, base: Float, radius: Float, top: Int, best: Float): Float {
-        var result = best
-        if (v !== content && v.isClickable && v.width < content.width * 0.95f) {
-            val bottom = top + v.height
-            if (top + v.height / 2f > base * 0.6f)
-                result = maxOf(result, radius - v.height / 2f - (base - bottom))
-            return result
-        }
-        val group = v as? android.view.ViewGroup ?: return result
-        for (i in 0 until group.childCount) {
-            val child = group.getChildAt(i)
-            if (child.visibility != View.VISIBLE || child.width <= 0) continue
-            result = bottomButtonPad(child, content, base, radius, top + child.top, result)
-        }
-        return result
-    }
 
     private fun viewLeft(view: View, content: View): Float {
         var x = 0f
