@@ -75,6 +75,8 @@ internal class HyperRearModel(private val context: Context, private val scope: C
 
     private val hook get() = if (state.containsKey("hookActive")) state.getBoolean("hookActive") else null
     private val scopeState get() = state.getString("scopeState")
+    /** HyperRear stayed out of the rear launcher on purpose: "crashed" or "unknownBuild"; null otherwise. */
+    private val hookProblem get() = state.getString("hookProblem")?.takeIf { hook != true }
     private val step get() = HyperImmersiveSetup.step(state.getBoolean("installed"), scopeState, hook,
         true, manualScope, now < verifyUntil)
 
@@ -89,6 +91,8 @@ internal class HyperRearModel(private val context: Context, private val scope: C
         !supported -> R.string.hyperrear_unsupported to RED
         release.installedVersion == null || state.isEmpty -> null
         hook == true -> R.string.hyperrear_hook_ok to GREEN
+        hookProblem == "crashed" -> R.string.hyperrear_hook_crashed to RED
+        hookProblem != null -> R.string.hyperrear_hook_unknown_build to RED
         scopeState != null && scopeState != "ready" -> R.string.hyperrear_hook_scope to AMBER
         else -> R.string.hyperrear_hook_waiting to RED
     }
@@ -114,6 +118,11 @@ internal class HyperRearModel(private val context: Context, private val scope: C
     val cardSetup: CardSetup get() {
         if (silent) return CardSetup(false, run = ::openAutostart, label = R.string.extension_allow_autostart,
             hint = R.string.extension_autostart_hint, message = setupMessage)
+        // Setting up again cannot help here; a report can (the reason is the hook line above).
+        if (hookProblem != null && release.installedVersion != null) return CardSetup(false,
+            run = { context.startActivity(android.content.Intent(context, com.os4.musiccover.SendLogsActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) },
+            label = R.string.extension_report)
         val current = step
         val ready = when {
             release.installedVersion == null || current == Step.CHECKING -> null

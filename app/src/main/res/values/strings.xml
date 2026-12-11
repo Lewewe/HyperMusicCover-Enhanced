@@ -543,6 +543,8 @@
     <string name="hyperrear_hook_ok">✓ Hooked into the rear screen app</string>
     <string name="hyperrear_hook_scope">The rear screen app is not in the LSPosed scope yet</string>
     <string name="hyperrear_hook_waiting">The rear screen app has not loaded HyperRear yet</string>
+    <string name="hyperrear_hook_crashed">The rear screen app kept crashing with HyperRear, so Xiaomi\'s own card is back. Send a report to help fix it.</string>
+    <string name="hyperrear_hook_unknown_build">This version of the rear screen app isn\'t supported yet, so Xiaomi\'s own card shows. Send a report so it can be added.</string>
     <string name="hyperrear_root_ok">✓ HMC-E has root access</string>
     <string name="hyperrear_root_missing">No root: HyperRear works fine without it, restart the rear screen app yourself after setup</string>
     <string name="hyperrear_setup_permissions_summary">Enable HyperRear in LSPosed with the rear screen (Subscreen Center) in its scope, then come back and restart.</string>
@@ -591,6 +593,7 @@
     <string name="extension_needs_scope">%1$s is installed but not in the LSPosed scope yet</string>
     <string name="extension_status_ready">Ready</string>
     <string name="extension_set_up">Set up</string>
+    <string name="extension_report">Report</string>
     <string name="extension_settings">Settings</string>
     <string name="mini_demo_hyperos">Switch between capsules</string>
     <string name="mini_demo_hyperos_summary">Tap the smaller capsule to switch between music and notifications.</string>

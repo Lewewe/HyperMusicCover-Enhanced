@@ -542,6 +542,8 @@
     <string name="hyperrear_hook_ok">✓ Đã nạp hook vào ứng dụng màn hình sau</string>
     <string name="hyperrear_hook_scope">Ứng dụng màn hình sau chưa nằm trong phạm vi áp dụng của LSPosed.</string>
     <string name="hyperrear_hook_waiting">Ứng dụng màn hình sau chưa nạp HyperRear.</string>
+    <string name="hyperrear_hook_crashed">Ứng dụng màn hình sau liên tục bị lỗi khi chạy HyperRear nên thẻ gốc của Xiaomi đã quay lại. Gửi báo cáo để được sửa.</string>
+    <string name="hyperrear_hook_unknown_build">Phiên bản ứng dụng màn hình sau này chưa được hỗ trợ nên đang hiện thẻ gốc của Xiaomi. Gửi báo cáo để được bổ sung.</string>
     <string name="hyperrear_root_ok">✓ HMC-E đã có quyền root</string>
     <string name="hyperrear_root_missing">HyperRear vẫn chạy khi chưa có quyền root. Sau khi thiết lập, hãy tự khởi động lại ứng dụng màn hình sau.</string>
     <string name="hyperrear_setup_permissions_summary">Bật HyperRear trong LSPosed, chọn ứng dụng màn hình sau (Subscreen Center) trong phạm vi áp dụng, rồi quay lại và khởi động lại.</string>
@@ -590,6 +592,7 @@
     <string name="extension_needs_scope">Đã cài %1$s nhưng chưa thêm vào phạm vi áp dụng của LSPosed.</string>
     <string name="extension_status_ready">Sẵn sàng</string>
     <string name="extension_set_up">Thiết lập</string>
+    <string name="extension_report">Báo cáo</string>
     <string name="extension_settings">Cài đặt</string>
     <string name="mini_demo_hyperos">Chuyển giữa các viên nang</string>
     <string name="mini_demo_hyperos_summary">Chạm vào viên nang nhỏ hơn để chuyển giữa nhạc và thông báo.</string>

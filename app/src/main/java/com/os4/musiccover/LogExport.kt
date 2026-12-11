@@ -39,7 +39,7 @@ object LogExport {
         done
         echo "== packages"
         for p in com.yzc26623.HyperMusicCoverEnhanced top.yzc26623.HMCEnhanced com.yzc26623.HyperImmersive com.yzc26623.HyperCanvas com.yzc26623.HyperRear \
-          com.android.systemui miui.systemui.plugin com.miui.miwallpaper com.miui.aod; do
+          com.android.systemui miui.systemui.plugin com.miui.miwallpaper com.miui.aod com.xiaomi.subscreencenter; do
           echo "${'$'}p ${'$'}(dumpsys package ${'$'}p 2>/dev/null | grep -m1 versionName)"
         done
         echo "== settings"
@@ -68,7 +68,7 @@ object LogExport {
         for f in ${'$'}(ls -t /data/system/dropbox/*app_crash* /data/system/dropbox/*app_anr* 2>/dev/null | head -n 40); do
           case "${'$'}f" in *.gz) t="zcat";; *) t="cat";; esac
           ${'$'}t "${'$'}f" 2>/dev/null | head -n 5 | grep -q -e yzc26623 -e com.android.systemui -e miui.systemui.plugin \
-            -e com.miui.miwallpaper -e com.miui.aod || continue
+            -e com.miui.miwallpaper -e com.miui.aod -e com.xiaomi.subscreencenter || continue
           echo "-- ${'$'}{f##*/}"
           ${'$'}t "${'$'}f" 2>/dev/null | head -n 150
         done
