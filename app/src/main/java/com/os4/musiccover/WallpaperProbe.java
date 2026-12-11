@@ -2436,6 +2436,11 @@ public class WallpaperProbe {
             // 8.2.9-flip, off its bytecode: ImageEngineImpl.b0(Z) posts X(Z), the "#preRender"
             // method, and X hands the boolean to postRender as the teardown-defer flag.
             {"b0", Boolean.FALSE},
+            // 7.2.2/7.2.3 (REDMI K90 report #21, 17 Pro), off its bytecode: ImageEngineImpl.V(Z)
+            // guards on the surface-ready flag and posts N(Z) onto the GL handler; N runs the
+            // "#preRender" step and hands the boolean to "#postRender" as the teardown-defer
+            // flag. Last and never on the multi-display build, where V(Z) is surface work.
+            {"V", Boolean.FALSE},
     };
 
     /**
@@ -2583,6 +2588,8 @@ public class WallpaperProbe {
         reloadEngine(eng, false);
     }
 
+    private static volatile boolean sUFailLogged;
+
     /**
      * keepAlive asks for the frame with T(true). Read off OS4.0.0.35: the boolean is what
      * ImageEngineImpl.L() hands its post-render step, and false runs finishRendering() on the
@@ -2595,7 +2602,11 @@ public class WallpaperProbe {
         try {
             Xp.callMethod(eng, "u");
         } catch (Throwable t) {
-            Xp.w(TAG + "reload: u() failed: " + t);
+            // Harmless where the pending flag below resolved (7.2.x has no u()); once is enough.
+            if (!sUFailLogged) {
+                sUFailLogged = true;
+                Xp.w(TAG + "reload: u() failed: " + t);
+            }
         }
         // Resolved, never assumed. On the multi-display build this flag is called `w`, and the
         // name `b` that it has on 7.0.7 belongs there to an int holding `which` - so writing `b`
@@ -2641,7 +2652,7 @@ public class WallpaperProbe {
      * Z's boolean is a different question entirely (whether preRender re-reads the texture), and
      * the T(Z,I) entry is a shape nobody has met yet, so neither of those is ever given ours.
      */
-    private static final boolean[] FRAME_REQ_DEFERS_TEARDOWN = {true, true, false, false, true};
+    private static final boolean[] FRAME_REQ_DEFERS_TEARDOWN = {true, true, false, false, true, true};
 
     /** Tries the known frame requests, the one that answered last time first. */
     private static boolean frameRequest(Object eng, boolean keepAlive) {
@@ -2659,6 +2670,7 @@ public class WallpaperProbe {
 
     private static boolean callFrameRequest(Object eng, int entry, boolean keepAlive) {
         Object[] req = FRAME_REQUESTS[entry];
+        if ("V".equals(req[0]) && EngineNames.multiDisplay) return false;
         Object[] args = new Object[req.length - 1];
         System.arraycopy(req, 1, args, 0, args.length);
         // The argument is the OEM's, not ours, everywhere its meaning has not been read out of
