@@ -43,7 +43,7 @@ Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover)
 | (・ω・) **Kaomoji companion** | If you need a companion for instrumental music, this is a great choice—it’ll bounce to the beat and follow you around, even with the big cover art. |
 | 📊 **Audio-reactive visualizer** *(beta)* | Inspired by iOS Dynamic Island, the Visualizer lets you see the true beat of the music, with options to customize where it appears and its colors to enhance the experience |
 | 📱 **iPhone-ify** *(A/B)* | Make the Xiaomi HyperIsland look as much like iOS Dynamic Island as possible — display it around the camera to optimize screen real estate |
-| 🎛️ **Player styling** | Artwork shape, backgrounds, materials, colors and scrolling titles |
+| 🎛️ **Player styling** | Artwork shape, backgrounds, materials, colors and scrolling titles, plus a ColorOS 17 style for the lock screen card and the expanded island |
 | 🔔 **Notifications & AOD** | Plays well with the notification stack, HyperOS and ColorOS-style capsules, and the always-on display |
 | 📲 **Foldables** | Supports the Xiaomi MIX Flip series, featuring an improved outer display for an enhanced experience |
 | 📟 **Tablets** | Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen |
@@ -61,7 +61,7 @@ They offer you experiences that the original module would struggle to provide—
 | | |
 | --- | --- |
 | <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** | Spotify Canvas on your lock screen |
-| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(alpha)* | A Stand By-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally |
+| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(alpha)* | A Stand By-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media card |
 | <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(beta)* | Xiaomi 17 Pro and 18 Pro series rear screen: A major redesign of the rear-screen music player, delivering the best features developers could hope for, with lyrics and a visualizer powered by HMC-E |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(coming soon)* | An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way |
 

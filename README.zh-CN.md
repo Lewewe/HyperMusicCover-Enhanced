@@ -43,7 +43,7 @@
 | (・ω・) **颜文字伙伴** | 听纯音乐时的好伙伴：它会跟着节拍跳动，一直陪着你，开着大封面也在 |
 | 📊 **音频可视化** *(Beta)* | 灵感来自 iOS 灵动岛，让你看到音乐真正的节拍，显示位置和颜色都能自定义 |
 | 📱 **iPhone-ify** *(A/B)* | 让小米超级岛尽量接近 iOS 灵动岛，围绕摄像头显示，更好地利用屏幕空间 |
-| 🎛️ **播放器外观** | 封面形状、背景、材质、配色和歌名滚动 |
+| 🎛️ **播放器外观** | 封面形状、背景、材质、配色和歌名滚动，锁屏卡片和展开的岛还有 ColorOS 17 样式可选 |
 | 🔔 **通知与 AOD** | 和通知堆叠、HyperOS 与 ColorOS 风格胶囊、息屏显示都能配合 |
 | 📲 **折叠屏** | 支持小米 MIX Flip 系列，外屏体验也一并改进 |
 | 📟 **平板支持** | 横屏时歌词与大封面并排，锁屏胶囊适配横竖屏，让大屏空间得到充分利用 |
@@ -61,7 +61,7 @@
 | | |
 | --- | --- |
 | <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** | Spotify 锁屏动态背景 |
-| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Alpha)* | StandBy 风格的待机界面：手机横放充电时，可以看到正在播放的音乐和小组件 |
+| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Alpha)* | StandBy 风格的待机界面：手机横放充电时，可以看到正在播放的音乐和小组件。平板上从锁屏媒体卡片打开 |
 | <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(Beta)* | 小米 17 Pro 系列与 18 Pro 系列背屏：全面重新设计背屏音乐播放器，由 HMC-E 提供歌词和频谱 |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(即将推出)* | OriginOS 风格锁屏，在 HyperOS 上流畅、一致地体验 OriginOS |
 
