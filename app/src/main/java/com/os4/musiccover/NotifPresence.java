@@ -64,7 +64,7 @@ final class NotifPresence {
     }
 
     /**
-     * What the faces should be told. While the cover (or an immersive page) holds the lock screen,
+     * What the faces should be told. While the cover (or Canvas) holds the lock screen,
      * always yes: the cover's small clock is built on each face's notification layout, and with
      * the stack folded the rows read as unseen, the face fell back to its full layout and the
      * cover shrank that instead.

@@ -44,8 +44,7 @@ final class ClockPageSize {
     /** Whether the page on screen wants the face's native clock rather than the cover's. */
     private static boolean pageWantsNative() {
         return (LockLyrics.compactWithoutLyricsOnEntry() || LockLyrics.companionPage()
-                || CanvasHostBridge.nativeClockScene())
-                && !ImmersiveHost.holdsClock();
+                || CanvasHostBridge.nativeClockScene());
     }
 
     /**
@@ -61,7 +60,7 @@ final class ClockPageSize {
         boolean inline = !Main.sClockBesideDate || !CoverBackdrop.blurredCompactPlayer();
         Bitmap art = CoverCardLayer.currentArt();
         boolean coverVisible = Main.effectiveCoverStyle().mode == CoverCardStyle.CARD
-                && !LockLyrics.wantsCompactArtwork() && !ImmersiveHost.holdsClock()
+                && !LockLyrics.wantsCompactArtwork()
                 && art != null && !art.isRecycled();
         float aspect = coverVisible ? CoverCardStyle.aspect(art.getWidth(), art.getHeight()) : 1f;
         float scale = CoverCardStyle.clockScale(aspect);

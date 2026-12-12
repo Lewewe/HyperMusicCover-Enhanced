@@ -107,12 +107,10 @@ final class ClockCollapse {
         // than falling to the OEM's clock and playing the entry again on wake (the user, 2026-12-07).
         if (noAodTablet()) return true;
         // Canvas and its artwork backdrop retain the upper clock pose in full-screen AOD.
-        if (LockHold.heldBy(LockHold.Owner.CANVAS) && !Main.coverModeOn()
-                && !ImmersiveHost.holdsClock())
+        if (LockHold.heldBy(LockHold.Owner.CANVAS) && !Main.coverModeOn())
             return CanvasHostBridge.keepsClockInAod() && Main.fullAodOn();
-        // An immersive page as well as the cover: the full-screen doze keeps the page under the
-        // clock (ImmersiveHost), and only that doze - the plain one is the OEM's, page and clock
-        // alike.
+        // The cover: the full-screen doze keeps it under the clock, and only that doze - the
+        // plain one is the OEM's, cover and clock alike.
         return Main.sAodSmall && Main.fullAodOn();
     }
 

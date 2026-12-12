@@ -1157,12 +1157,6 @@ public class Main extends XposedModule {
                 } catch (Throwable t) {
                     Xp.w(TAG + "registerReceiver failed: " + t);
                 }
-                // An immersive page's slot, if a rebuilt keyguard came with a new window.
-                try {
-                    ImmersiveHost.onContainerAttached();
-                } catch (Throwable t) {
-                    Xp.log(TAG + "immersive slot not restored: " + t);
-                }
                 // The lyric bridge, from the same place and for the same reason: this is where
                 // the process first has a Context. It does nothing at all when no bridge is
                 // installed, and a second call is a no-op, so it rides along with the keyguard
@@ -1815,13 +1809,6 @@ public class Main extends XposedModule {
                         // it had gone. See chargeAnimUp.
                         sGestureOnCharge = chargeAnimUp();
                         if (sGestureOnCharge) cancelPendingTap("gesture began on the charging animation");
-                    }
-                    // A tap on the open immersive page's own target in its row is the
-                    // page's, and the row must not see it. See
-                    // ImmersiveHost.routeTouch.
-                    try {
-                        if (ImmersiveHost.routeTouch(ev)) return Boolean.TRUE;
-                    } catch (Throwable ignored) {
                     }
                     // The one case this hook does more than watch. Returning true without
                     // proceeding takes the gesture out of the dispatch entirely, which is the
@@ -2565,10 +2552,6 @@ public class Main extends XposedModule {
                         recolorClock();
                     } else if ("gdata".equals(op)) {
                         pokeGlassData(i.getIntExtra("idx", -1), i.getFloatExtra("v", 0f));
-                    } else if ("immersive".equals(op)) {
-                        // The immersive pages: --es id <scene> --es do state|open|close|rowtap.
-                        setResultData(LockHold.describe() + "\n"
-                                + ImmersiveHost.command(i.getStringExtra("id"), i.getStringExtra("do")));
                     } else if ("aodprobe".equals(op)) {
                         setResultData(aodProbe());
                     } else if ("entries".equals(op)) {
@@ -2955,10 +2938,8 @@ public class Main extends XposedModule {
                                 + " lyrics=" + LockLyrics.sEnabled
                                 + " tap=" + (LockLyrics.sTapHidden ? "hidden" : "shown"));
                     } else if ("wpart".equals(op)) {
-                        // The wallpaper has begun showing the new cover; see CoverCardLayer, and
-                        // ImmersiveHost, whose page closing onto the cover waits for this.
+                        // The wallpaper has begun showing the new cover; see CoverCardLayer.
                         CoverCardLayer.releaseHeld();
-                        ImmersiveHost.coverShown();
                     } else if ("cardstate".equals(op)) {
                         // The square card's playback scale, next to what the session says - for
                         // "the card stayed small", where the log is not there to read.
@@ -3795,14 +3776,6 @@ public class Main extends XposedModule {
                     CoverCardLayer.hideNow();
                 }
                 else CoverCardLayer.refresh();
-                // An immersive page's app stops drawing it while the phone is unlocked, and is
-                // asked again from the doze. Its own try: a failure there must not cost the rest.
-                try {
-                    if (Intent.ACTION_USER_PRESENT.equals(a)) ImmersiveHost.onUnlocked();
-                    else if (Intent.ACTION_SCREEN_OFF.equals(a)) ImmersiveHost.onScreenOff();
-                } catch (Throwable t) {
-                    Xp.w(TAG + "immersive lifecycle failed: " + t);
-                }
                 if (Intent.ACTION_SCREEN_OFF.equals(a)) CoverMorphLayer.cancel();
                 if (Intent.ACTION_SCREEN_ON.equals(a)) {
                     // The wake normally entered already, from the doAnimationToAod hook, before
@@ -7458,12 +7431,10 @@ public class Main extends XposedModule {
         applyMediaCard();
         // The response is the slider's, read when the transition starts and nowhere else, which
         // is what makes a change land on the next transition and never mid-flight. The cut-out
-        // goes with it; both are LockHold's, shared with the immersive pages.
+        // goes with it; both are LockHold's.
         if (!coverOnTapResting() && !compactClock)
             LockHold.take(LockHold.Owner.COVER, animate, "cover");
         CanvasHostBridge.sceneChanged();
-        // An immersive page closing in the same tap fades out onto this cover, not ahead of it.
-        ImmersiveHost.coverEntering();
         // The reading may predate this cover - the card can come up on art that was pushed
         // before the user ever locked the phone - and the OEM will not re-colour on its own.
         recolorClock();
@@ -7507,13 +7478,9 @@ public class Main extends XposedModule {
             recolorClock();
         }
         armTransitionTrace("leaving cover mode");
-        // The clock and the cut-out go back unless an immersive page still has the lock screen
+        // The clock and the cut-out go back unless Canvas still has the lock screen
         // (LockHold); with one, only the card is the cover's to hand back, and it goes now -
         // there is no exit for its thumbnail to ride.
-        // A page that yielded to the cover, still open, comes back - first, so it takes the lock
-        // screen while the cover still has it, and the clock and the cut-out never see a moment
-        // with no owner.
-        ImmersiveHost.coverLeft();
         LockHold.give(LockHold.Owner.COVER, animate);
         if (LockHold.clockHeld()) {
             sCardP = 0f;
@@ -7541,7 +7508,7 @@ public class Main extends XposedModule {
     /**
      * The mini player stays off screen until the cover exit has settled.
      *
-     * The cover's exit, not the clock's: an immersive page holds the same clock, and reading its
+     * The cover's exit, not the clock's: Canvas holds the same clock, and reading its
      * clock as a cover scene took the music out of its island and put its media card up over
      * the focus row the page was opened from (reported 2026-09-29).
      */
@@ -7932,7 +7899,7 @@ public class Main extends XposedModule {
 
     /** One frame of the card fade, from ClockCollapse's progress. */
     static void setCardProgressFrom(float p) {
-        // The clock can be held for an immersive page alone, and the card is not part of that
+        // The clock can be held for Canvas alone, and the card is not part of that
         // look. The cover's exit is let through: that is its card fading back.
         if (!sCoverMode && !LockHold.exitingFor(LockHold.Owner.COVER)) p = 0f;
         setCardProgress(p);
@@ -8663,7 +8630,7 @@ public class Main extends XposedModule {
      */
     static void setDepthHidden(final boolean hide, final int attempt) {
         // Whoever asks, the cut-out stays hidden while something has the lock screen: the video
-        // cover's late hand-back (CoverPush.dropVideoCover) cannot know an immersive page is up.
+        // cover's late hand-back (CoverPush.dropVideoCover) cannot know Canvas is up.
         // Nor while the Canvas is the backdrop: the subject would stand over the video.
         if (!hide && CanvasHostBridge.ownsVideoBackdrop()) {
             if (attempt == 0) Xp.log(TAG + "deducted_image_view kept hidden: Canvas backdrop");
@@ -11314,17 +11281,6 @@ public class Main extends XposedModule {
     }
 
     /**
-     * An immersive page went up behind the lock screen, or came down (ImmersiveHost). It takes
-     * the lock screen the way the cover does. Animated only where it can be seen; elsewhere the
-     * next wake brings the clock in, as it does for the cover.
-     */
-    static void onImmersive(boolean on) {
-        boolean visible = screenOn() && onKeyguardNow();
-        if (on) LockHold.take(LockHold.Owner.IMMERSIVE, visible, "immersive");
-        else LockHold.give(LockHold.Owner.IMMERSIVE, visible);
-    }
-
-    /**
      * The last owner gave the lock screen back: the cut-out may return. Except on a video
      * wallpaper with the cover view still up - that view is held over the window until the
      * window has the video again, and the cut-out comes back with it going
@@ -11332,14 +11288,6 @@ public class Main extends XposedModule {
      */
     static void handBackDepth() {
         if (!(sVideoWallpaper && sCover != null)) setDepthHidden(false);
-    }
-
-    /**
-     * Whether the shade window is showing the lock screen - lit or dozing - rather than the shade
-     * over an unlocked phone. Which doze may show a page is ImmersiveHost's to decide.
-     */
-    static boolean immersiveOnLockScreen() {
-        return keyguardShowing() && onKeyguardNow();
     }
 
     /**
@@ -11798,10 +11746,6 @@ public class Main extends XposedModule {
         // Nothing to toggle without music: the card is the switch, and this only chooses
         // whether the cover follows it.
         if (!sCardKnown || !sCardShowing) return;
-        // An immersive page is the picture here, not the cover: a tap on it is a tap on the
-        // page, and it put the cover and its card up over the map (user, 2026-09-29). The page
-        // is left by its island, as it was opened.
-        if (ImmersiveHost.holdsClock()) return;
         float top = sScreenH * 0.08f;
         // Measured live where possible. The sampled rectangle is a settled reading taken for
         // the app's preview and it lags: seen at 1360 while the card was actually at 1700,

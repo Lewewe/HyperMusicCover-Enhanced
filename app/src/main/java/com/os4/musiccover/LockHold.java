@@ -8,8 +8,7 @@ import java.util.EnumSet;
 /**
  * Who the lock screen is given up to, and the one place that gives it.
  *
- * Something drawn behind the whole lock screen - the album cover, an immersive page such as
- * a countdown - takes the same things from it: the OEM's big clock goes small and up out of the
+ * Something drawn behind the whole lock screen - the album cover, Canvas's player - takes the same things from it: the OEM's big clock goes small and up out of the
  * way (ClockCollapse), and the wallpaper's cut-out subject, which the keyguard draws above the
  * clock, goes. Those used to be cover mode's own calls, and every sleep, wake and screen-on path
  * asked "is cover mode on" before touching the clock; a second kind of backdrop had to be taught
@@ -33,9 +32,7 @@ final class LockHold {
         /** The album cover. Its entry fades the card on the clock's spring. */
         COVER(true),
         /** Canvas keeps the native-size clock at the top while its player stays expanded. */
-        CANVAS(false),
-        /** A full-screen immersive page: ImmersiveHost. */
-        IMMERSIVE(false);
+        CANVAS(false);
 
         /**
          * Taking the lock screen re-runs the clock's entry even when another owner already has
