@@ -72,8 +72,10 @@ android {
             // megabytes of generated icon code that this app uses a handful of. Without R8 the
             // APK is ~47MB; the module's own code is a rounding error either way.
             // proguard-rules.pro keeps the hook classes, which nothing on the classpath calls.
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // -PmcFast skips R8 for on-phone test builds: same key and package, a bigger APK.
+            val fast = findProperty("mcFast") == "true"
+            isMinifyEnabled = !fast
+            isShrinkResources = !fast
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
