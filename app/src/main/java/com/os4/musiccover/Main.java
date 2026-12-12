@@ -510,6 +510,32 @@ public class Main extends XposedModule {
         }
     }
     private static volatile SessionMetadata sWatchedMetadata;
+    /** The watched session's playback, as its callbacks hand it over: polled per frame by the waves. */
+    static final class SessionState {
+        final android.media.session.MediaSession.Token token;
+        final PlaybackState state;
+        final boolean remote;
+        SessionState(android.media.session.MediaSession.Token token, PlaybackState state, boolean remote) {
+            this.token = token;
+            this.state = state;
+            this.remote = remote;
+        }
+    }
+    private static volatile SessionState sWatchedState;
+
+    private static boolean remote(MediaController.PlaybackInfo info) {
+        return info != null && info.getPlaybackType() == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE;
+    }
+
+    private static SessionState readState(MediaController c) {
+        return new SessionState(c.getSessionToken(), c.getPlaybackState(), remote(c.getPlaybackInfo()));
+    }
+
+    /** [controller]'s playback without a binder call when it is the watched session; null otherwise. */
+    static SessionState watchedState(MediaController controller) {
+        SessionState cached = sWatchedState;
+        return controller != null && cached != null && controller.getSessionToken().equals(cached.token) ? cached : null;
+    }
     private static MediaController.Callback sMediaCb;
 
     /**
@@ -10875,7 +10901,10 @@ public class Main extends XposedModule {
         if (c == null) c = pickController(ctx);
         boolean same = c != null && sWatched != null
                 && c.getSessionToken().equals(sWatched.getSessionToken());
-        if (same) sWatchedMetadata = new SessionMetadata(c, c.getMetadata());
+        if (same) {
+            sWatchedMetadata = new SessionMetadata(c, c.getMetadata());
+            sWatchedState = readState(c);
+        }
         if (!same) {
             if (sWatched != null && sMediaCb != null) {
                 try {
@@ -10885,6 +10914,7 @@ public class Main extends XposedModule {
             }
             sWatched = c;
             sWatchedMetadata = null;
+            sWatchedState = null;
             sMediaCb = null;
             if (c != null) {
                 final MediaController watched = c;
@@ -10906,9 +10936,18 @@ public class Main extends XposedModule {
                     @Override
                     public void onPlaybackStateChanged(PlaybackState state) {
                         if (sWatched == null || !watched.getSessionToken().equals(sWatched.getSessionToken())) return;
+                        SessionState was = sWatchedState;
+                        sWatchedState = new SessionState(watched.getSessionToken(), state, was != null && was.remote);
                         LockLyrics.onPlaybackState(state);
                         updateCoverCardPlayback(state);
                         MiniPlayerRuntime.refresh();
+                    }
+
+                    @Override
+                    public void onAudioInfoChanged(MediaController.PlaybackInfo info) {
+                        if (sWatched == null || !watched.getSessionToken().equals(sWatched.getSessionToken())) return;
+                        SessionState was = sWatchedState;
+                        sWatchedState = new SessionState(watched.getSessionToken(), was != null ? was.state : null, remote(info));
                     }
 
                     @Override
@@ -10930,6 +10969,7 @@ public class Main extends XposedModule {
                 try {
                     c.registerCallback(sMediaCb, main());
                     sWatchedMetadata = new SessionMetadata(c, c.getMetadata());
+                    sWatchedState = readState(c);
                     Xp.log(TAG + "following " + c.getPackageName());
                 } catch (Throwable t) {
                     Xp.w(TAG + "registerCallback failed: " + t);

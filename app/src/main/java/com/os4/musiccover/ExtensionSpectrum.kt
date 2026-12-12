@@ -197,7 +197,7 @@ object ExtensionSpectrum {
     @Volatile private var artTitle: String? = null
 
     private fun sessionTitle(): String? = runCatching {
-        Main.miniPlayerSession()?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
+        Main.sessionMetadata(Main.miniPlayerSession())?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
     }.getOrNull()
 
     /**
@@ -206,7 +206,8 @@ object ExtensionSpectrum {
      */
     private fun artFromSession() {
         val c = runCatching { Main.miniPlayerSession() }.getOrNull() ?: return
-        val md = c.metadata ?: return
+        // Every 300ms: the callback's copy, not a binder call that unparcels the artwork each time.
+        val md = Main.sessionMetadata(c) ?: return
         val title = md.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: return
         if (title == artTitle) return
         val bmp = md.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)

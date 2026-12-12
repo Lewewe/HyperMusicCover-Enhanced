@@ -64,11 +64,18 @@ final class AudioSpectrumCapture {
         if (controller == stateController && now - stateCheckedAt < 200L) return;
         stateController = controller;
         stateCheckedAt = now;
-        try { liveState = controller.getPlaybackState(); }
-        catch (Throwable ignored) { liveState = null; }
+        // The watched session's callbacks already carry both: two binder calls fewer per poll.
+        Main.SessionState cached = Main.watchedState(controller);
         boolean remote;
-        try { remote = controller.getPlaybackInfo().getPlaybackType() == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE; }
-        catch (Throwable ignored) { remote = false; }
+        if (cached != null) {
+            liveState = cached.state;
+            remote = cached.remote;
+        } else {
+            try { liveState = controller.getPlaybackState(); }
+            catch (Throwable ignored) { liveState = null; }
+            try { remote = controller.getPlaybackInfo().getPlaybackType() == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE; }
+            catch (Throwable ignored) { remote = false; }
+        }
         // Spotify Connect keeps a local session that says playing while the audio plays on
         // another device: nothing plays on the phone. A track change has the same gap briefly,
         // and a slow start can run past it: the count starts again with each track.
