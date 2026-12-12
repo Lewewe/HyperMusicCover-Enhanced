@@ -103,4 +103,10 @@ if ($cfg.gif -and (Test-Path "$out.mp4")) {
   if ($LASTEXITCODE) { throw "ffmpeg failed for $out.gif" }
   Write-Host "wrote $out.gif"
 }
+# Optional animated WebP (config "webp": width in px): full colour, so glows and gradients stay smooth.
+if ($cfg.webp -and (Test-Path "$out.mp4")) {
+  & ffmpeg -v error -y -i "$out.mp4" -vf "fps=15,scale=$($cfg.webp):-1:flags=lanczos" -c:v libwebp -q:v 70 -compression_level 6 -loop 0 -an "$out.webp"
+  if ($LASTEXITCODE) { throw "ffmpeg failed for $out.webp" }
+  Write-Host "wrote $out.webp"
+}
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue

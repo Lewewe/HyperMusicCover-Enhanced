@@ -24,6 +24,6 @@
   ],
   "still": 5,
   "out": "out/poster-zh",
-  "gif": 960,
-  "loop": true
+  "loop": true,
+  "webp": 960
 }

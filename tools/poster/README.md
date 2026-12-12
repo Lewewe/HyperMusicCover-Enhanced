@@ -43,7 +43,8 @@ curl.exe -sSLo "tools\poster\fonts\GoogleSans[GRAD,opsz,wght].ttf" "https://raw.
 | `devices` | Left to right. `type` is `phone`, `outer` (MIX Flip outer screen) or `tablet`. `media` is a video or image (png/jpg/webp); the screen takes the media's aspect ratio, so use the raw screen recording or screenshot. |
 | `size` | Optional `[w, h]`. Default: 2560x1440 (16:9) when the screens side by side are wide (sum of media width/height over 1.5, e.g. phone + tablet), else 1500x2000 portrait. Wider than tall puts the title on one line and the bullets in a row. |
 | `theme` | Optional background: `dark` (default: near black, light text, screens stand out most), `light` (white) or `mist` (soft pink-to-blue tint). |
-| `gif` | Optional width in px (e.g. `960`). Also writes a GIF from the MP4, 15 fps; 960 wide keeps a 24 s clip near 8 MB for the repo README. |
+| `webp` | Optional width in px. Also writes an animated WebP from the MP4, 15 fps, full colour (no GIF banding); the GitHub README preview uses this. |
+| `gif` | Optional width in px (e.g. `960`). Also writes a GIF from the MP4, 15 fps; Smaller palette, so soft glows band; prefer `webp`. |
 | `loop` | Optional `true`. Cuts every clip to the shortest one and crossfades the end into the start, so the MP4 and GIF loop without a jump. Without it, shorter clips restart until the longest ends. |
 | `still` | Optional. Second of each video used for the PNG (default 3). |
 | `out` | Output path without extension. Relative paths in the config resolve against the config file. |
@@ -52,13 +53,13 @@ Without `loop`, videos shorter than the longest one restart until it ends.
 
 ## GitHub README preview
 
-`github/en.json` and `github/zh.json` make the looping GIFs at the top of `README.md` and `README.zh-CN.md`. The version line is the latest git tag, so after tagging a release run:
+`github/en.json` and `github/zh.json` make the looping animated WebPs at the top of `README.md` and `README.zh-CN.md`. The version line is the latest git tag, so after tagging a release run:
 
 ```powershell
 powershell -File tools\poster\github\update.ps1
 ```
 
-then commit `docs/images/previews/poster-{en,zh}.gif`. The three clips go in `tools/poster/github/src/` (`outer.mp4`, `main.mp4`, `tablet.mp4`); they and `github/out/` are not committed.
+then commit `docs/images/previews/poster-{en,zh}.webp`. The three clips go in `tools/poster/github/src/` (`outer.mp4`, `main.mp4`, `tablet.mp4`); they and `github/out/` are not committed.
 
 ## Layout
 
