@@ -471,6 +471,8 @@ object IslandIphoneGestures {
                 }.onFailure { Xp.w("Island expanded height failed: $it") }
                 val result = chain.proceed(args)
                 if (owner != null && content != null) {
+                    // A grown card's content may keep its size, so nothing else re-places it.
+                    if (content.javaClass.name != MEDIA_CARD) main.post { runCatching { placeText(owner, content) } }
                     watchContent(owner, content)
                     runCatching { blackenFocus(owner, content) }.onFailure { Xp.w("Island focus theme failed: $it") }
                 }
@@ -763,7 +765,7 @@ object IslandIphoneGestures {
 
     /** Extra height each non-music card at the camera takes, and how far its content moved down. */
     private val grown = WeakHashMap<View, Int>()
-    private val lowered = WeakHashMap<View, Float>()
+    private val lowered = WeakHashMap<View, Lowered>()
 
     /**
      * HyperOS's own templates (focus notifications such as InstallerX's) pack the title against
@@ -772,6 +774,8 @@ object IslandIphoneGestures {
      * same inset is added at the bottom and both sides so all four edges keep one gap.
      */
     private fun growCard(owner: View, content: android.view.ViewGroup, layout: TopLayout?) {
+        // A replaced content view still lays out once; it must not shrink the card of the new one.
+        if (!content.isAttachedToWindow) return
         var down = 0f
         if (layout != null) {
             val lensLeft = layout.lens.left - (owner.width - content.width) / 2f
@@ -800,17 +804,29 @@ object IslandIphoneGestures {
         main.post { runCatching {
             Xp.callMethod(owner, "updateExpandedSize", askedWidth[owner] ?: return@runCatching,
                 asked ?: return@runCatching, call(owner, "getCurrentIslandData") ?: return@runCatching)
+            // An open card's background only follows a new height through HyperOS's own change animation.
+            if (call(owner, "getState")?.javaClass?.simpleName == "Expanded")
+                call(owner, "getAnimatorDelegate")?.let { Xp.callMethod(it, "expandedChangedAnimation", owner) }
             main.post { runCatching { placeText(owner, content) } }
         }.onFailure { Xp.w("Island card grow failed: $it") } }
     }
 
+    /** What this module last set on a content view: its shift and the padding that resulted. */
+    private class Lowered(val down: Float, val ty: Float, val left: Int, val right: Int)
+
     private fun lower(content: android.view.ViewGroup, down: Float) {
-        val old = lowered[content] ?: 0f
-        if (old == down) return
-        content.translationY = content.translationY - old + down
-        val side = Math.round(down) - Math.round(old)
+        // HyperOS reuses the view and may reset its translation or padding: trust only what is
+        // still there.
+        val last = lowered[content]
+        val oldTy = if (last != null && content.translationY == last.ty) last.down else 0f
+        val oldSide = if (last != null && content.paddingLeft == last.left && content.paddingRight == last.right)
+            Math.round(last.down) else 0
+        if (oldTy == down && oldSide == Math.round(down)) return
+        content.translationY = content.translationY - oldTy + down
+        val side = Math.round(down) - oldSide
         content.setPadding(content.paddingLeft + side, content.paddingTop, content.paddingRight + side, content.paddingBottom)
-        if (down == 0f) lowered.remove(content) else lowered[content] = down
+        if (down == 0f) lowered.remove(content)
+        else lowered[content] = Lowered(down, content.translationY, content.paddingLeft, content.paddingRight)
     }
 
 
