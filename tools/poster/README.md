@@ -59,7 +59,7 @@ Without `loop`, videos shorter than the longest one restart until it ends.
 powershell -File tools\poster\github\update.ps1
 ```
 
-then commit `docs/images/previews/poster-{en,zh}.webp`. The three clips go in `tools/poster/github/src/` (`outer.mp4`, `main.mp4`, `tablet.mp4`); they and `github/out/` are not committed.
+then commit `docs/images/previews/poster-{en,zh,bi}.webp`. `bi.json` is the bilingual one used by the Xposed-Modules-Repo README; a `\n` inside `tagline` or a bullet starts a second line. The three clips go in `tools/poster/github/src/` (`outer.mp4`, `main.mp4`, `tablet.mp4`); they and `github/out/` are not committed.
 
 ## Layout
 
