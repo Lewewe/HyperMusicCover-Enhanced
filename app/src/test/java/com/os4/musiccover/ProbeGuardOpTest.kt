@@ -13,9 +13,6 @@ class ProbeGuardOpTest {
             assertFalse(ProbeGuard.allowedOp(sender, "minicfg"))
             assertFalse(ProbeGuard.allowedOp(sender, "hold"))
         }
-        assertTrue(ProbeGuard.allowedOp(AmapNavScene.PKG, "immersive"))
-        assertFalse(ProbeGuard.allowedOp(AmapNavScene.PKG, "extspectrum"))
-        assertFalse(ProbeGuard.allowedOp(AmapNavScene.PKG, "minicfg"))
     }
 
     @Test fun otherSendersAreNotLimitedHere() {

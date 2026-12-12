@@ -6,7 +6,7 @@ import android.view.ViewGroup;
 
 /**
  * One kind of full-screen immersive page behind the lock screen, opened from a focus
- * notification's island - 高德's navigation map is the first; a countdown, a ride, a delivery are
+ * notification's island - a countdown is the first; a ride or a delivery would be
  * the same shape. What they share lives in {@link ImmersiveHost}: where the page sits, when it may
  * be seen, the doze, and what the lock screen gives up for it (the clock goes small, the
  * wallpaper's cut-out goes). A scene only answers what is its own:
@@ -37,7 +37,7 @@ interface ImmersiveScene {
     }
 
     /**
-     * Whether the page could be shown: the app is in the state that has one (高德 navigating).
+     * Whether the page could be shown: the app is in the state that has one (a countdown running).
      * A scene that stops being ready is closed and let go by the host.
      */
     boolean ready();
@@ -82,9 +82,8 @@ interface ImmersiveScene {
 
     /**
      * The id name of a view in this scene's own row - the island it opened from, a row in the
-     * stack while the page is up - whose tap is the page's rather than the row's: 高德's turn
-     * arrow switches the map between the route and where you are, as the button beside ColorOS's
-     * card does. Null: the whole row is the row's. See ImmersiveHost.routeTouch.
+     * stack while the page is up - whose tap is the page's rather than the row's, as the button beside ColorOS's
+     * card is. Null: the whole row is the row's. See ImmersiveHost.routeTouch.
      */
     default String rowTapTarget() {
         return null;

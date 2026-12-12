@@ -829,7 +829,7 @@ final class CountdownScene implements ImmersiveScene {
      * (attachSurfaceToWallpaper).
      *
      * TRANSLUCENT, so its fade shows the wallpaper rather than the black an opaque SurfaceView is
-     * backed with; faded by its SurfaceControl's alpha, as LiveAlertScene fades the map.
+     * backed with; faded by its SurfaceControl's alpha.
      */
     static final class GroundSurface extends android.view.SurfaceView
             implements android.view.SurfaceHolder.Callback {

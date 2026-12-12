@@ -173,8 +173,8 @@ internal object LockIslands {
     private val released = HashSet<String>()
 
     /**
-     * The island tapped open that has an immersive page behind it (ImmersiveHost.sceneFor) - 高德's
-     * navigation, say - and that page's scene: the one released key that outlives the lock screen.
+     * The island tapped open that has an immersive page behind it (ImmersiveHost.sceneFor) - a
+     * countdown, say - and that page's scene: the one released key that outlives the lock screen.
      *
      * Opening it puts the page up behind the lock screen, the way tapping the music's island puts
      * the cover up, and like the cover it stays up across an unlock until it is pulled back into
@@ -235,7 +235,7 @@ internal object LockIslands {
     private const val SCENE_GONE_MS = 2000L
 
     /**
-     * The stack island opened over a page (高德's map, a countdown): the page goes and the lock
+     * The stack island opened over a page (a countdown): the page goes and the lock
      * screen is the plain one with the list on it, the page's notification a card in that list
      * like any other opened one - still let out ([released]), so it folds home with the rest.
      * It stayed as the page's before, and was left standing over the folded stack (the user,
@@ -680,7 +680,7 @@ internal object LockIslands {
             applyNotificationDefault = true
             endArrival("unlocked")
             // Unlocked: what a tap put back is an island again on the next lock screen - all but
-            // 高德's, which stays open with its map as the cover stays up.
+            // an immersive page's, which stays open as the cover stays up.
             clearReleased()
             if (!nativeStack) stackOut = false
             // Unlocking, the keyguard is "not locked" from the first frame of its fade-out,

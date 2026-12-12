@@ -1128,7 +1128,7 @@ object ModuleBridge {
     /**
      * The only scopes any restart touches: SystemUI, the wallpaper, the lock screen editor and the
      * SystemUI plugin. Never the system framework (system_server: killing it is a soft reboot),
-     * nor a player or 高德 the user enabled.
+     * nor a player the user enabled.
      */
     val RESTART_SCOPES = listOf("com.android.systemui", "com.miui.miwallpaper", "com.miui.aod", "miui.systemui.plugin")
 

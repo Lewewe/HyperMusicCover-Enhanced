@@ -9,7 +9,7 @@ import java.util.EnumSet;
  * Who the lock screen is given up to, and the one place that gives it.
  *
  * Something drawn behind the whole lock screen - the album cover, an immersive page such as
- * 高德's map - takes the same things from it: the OEM's big clock goes small and up out of the
+ * a countdown - takes the same things from it: the OEM's big clock goes small and up out of the
  * way (ClockCollapse), and the wallpaper's cut-out subject, which the keyguard draws above the
  * clock, goes. Those used to be cover mode's own calls, and every sleep, wake and screen-on path
  * asked "is cover mode on" before touching the clock; a second kind of backdrop had to be taught

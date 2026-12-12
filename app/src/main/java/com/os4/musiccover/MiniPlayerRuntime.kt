@@ -3928,7 +3928,7 @@ private class MiniPlayerController(
 
     /** The clock going into the cover or out of it: the row is put away or brought back by that, not by its islands. */
     private fun coverMoving(): Boolean = Main.coverSceneActive() && ClockCollapse.phase().let {
-        // The cover's clock only: 高德's map moves the same clock and puts nothing away.
+        // The cover's clock only: an immersive page moves the same clock and puts nothing away.
         it == ClockCollapse.Phase.ENTER || it == ClockCollapse.Phase.EXIT
     }
 
@@ -7615,7 +7615,7 @@ private class MiniPlayerController(
             it.getLocationOnScreen(xy)
             xy[1] + if (pinned?.get() === it) pinnedDy else 0f
         }
-        // A page up behind the lock screen (高德's map, a countdown) goes: the list opens on the
+        // A page up behind the lock screen (a countdown) goes: the list opens on the
         // plain lock screen, the page's notification one of its cards (the user, 2026-09-30).
         LockIslands.closeSceneForList()
         // Out as their cards already: in the list as they are, and home with the rest when it

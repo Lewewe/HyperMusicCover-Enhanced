@@ -29,7 +29,7 @@ import java.util.Set;
  * The flow, the way ColorOS 16's lock screen island does it and the way the music's island opens
  * the cover here:
  *
- *   ready    a scene says it has a page (高德 navigating). The host puts its slot into the lock
+ *   ready    a scene says it has a page (a countdown running). The host puts its slot into the lock
  *            screen window and, on the first lock screen shown, has the scene prepare its page
  *            there, hidden - so the tap that opens it finds it already drawn. The page is let go
  *            UNLOCKED_RELEASE_MS after an unlock and prepared again on the next lock screen: an
@@ -100,7 +100,6 @@ final class ImmersiveHost {
     private static final List<ImmersiveScene> SCENES = new ArrayList<>();
 
     static {
-        SCENES.add(AmapNavScene.INSTANCE);
         SCENES.add(CountdownScene.INSTANCE);
     }
 
@@ -724,11 +723,6 @@ final class ImmersiveHost {
         }
     };
 
-    /** SystemUI has started: scenes whose app may already be in the state ask it. */
-    static void onStart(Context ctx) {
-        AmapNavScene.INSTANCE.ask(ctx);
-    }
-
     // ---------------------------------------------------------------- the slot
 
     private static boolean anyReady() {
@@ -1335,12 +1329,6 @@ final class ImmersiveHost {
                 switch (w) {
                     case "open": open(scene); break;
                     case "close": close(scene); break;
-                    case "arm":
-                    case "disarm":
-                        if (scene instanceof LiveAlertScene) {
-                            ((LiveAlertScene) scene).setArmed("arm".equals(w));
-                        }
-                        break;
                     // What a tap on the row's target does, without the tap.
                     case "rowtap": scene.onRowTap(); break;
                     default: break;

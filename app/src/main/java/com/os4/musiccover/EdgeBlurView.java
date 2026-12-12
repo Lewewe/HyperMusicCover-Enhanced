@@ -35,7 +35,7 @@ import java.util.List;
  *
  * Over the blur, a black scrim above and below the band, as ColorOS lays its top_mask_view and
  * bottom_mask_view (plugin a6.e, seedling_immersive_overlay: 180dp, #80000000 to clear) over the
- * map. 高德's map is light by day and the clock's glass shows the map it is over: without the
+ * map. A light map shows through the clock's glass: without the
  * scrim the clock and the date were the colour of the map around them (2026-09-30).
  *
  * Under the PIN pad, one more region over the whole screen (setPad): the pad's own blur is a

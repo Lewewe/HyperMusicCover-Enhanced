@@ -14,7 +14,7 @@ import android.os.Process;
 /**
  * Who may drive the module's probe receivers.
  *
- * Those receivers live in other apps' processes - SystemUI, the wallpaper process, 高德 - and
+ * Those receivers live in other apps' processes - SystemUI and the wallpaper process - and
  * have to be exported: the app, the other hooked processes and adb all reach them from outside.
  * Exported with nothing in front of them, any app on the phone could do the same: read what is
  * playing out of `query`, wipe the user's lock wallpaper with `lockwp --ez clear true`, put a
@@ -127,7 +127,6 @@ final class ProbeGuard {
         if (ExtensionSpectrum.REAR_HOST.equals(sender) || ExtensionSpectrum.PKG.equals(sender)) {
             return "extspectrum".equals(op);
         }
-        if (AmapNavScene.PKG.equals(sender)) return "immersive".equals(op);
         return true;
     }
 

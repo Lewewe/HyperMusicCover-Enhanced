@@ -1093,13 +1093,6 @@ public class Main extends XposedModule {
             AppleLyrics.handle(param.getDefaultClassLoader());
             return;
         }
-        // 高德, for the navigation map on the lock screen: only watching whether its page is ready
-        // to draw one. See AmapImmerse and AmapNavScene.
-        if (AmapImmerse.PKG.equals(pkg)) {
-            installModuleUpdateReceiver();
-            AmapImmerse.handle(param.getDefaultClassLoader());
-            return;
-        }
         if (!"com.android.systemui".equals(pkg)) return;
         installModuleUpdateReceiver();
 
@@ -1823,8 +1816,8 @@ public class Main extends XposedModule {
                         sGestureOnCharge = chargeAnimUp();
                         if (sGestureOnCharge) cancelPendingTap("gesture began on the charging animation");
                     }
-                    // A tap on the open immersive page's own target in its row - 高德's turn
-                    // arrow - is the page's, and the row must not see it. See
+                    // A tap on the open immersive page's own target in its row is the
+                    // page's, and the row must not see it. See
                     // ImmersiveHost.routeTouch.
                     try {
                         if (ImmersiveHost.routeTouch(ev)) return Boolean.TRUE;
@@ -2572,18 +2565,10 @@ public class Main extends XposedModule {
                         recolorClock();
                     } else if ("gdata".equals(op)) {
                         pokeGlassData(i.getIntExtra("idx", -1), i.getFloatExtra("v", 0f));
-                    } else if ("immersive".equals(op) || "navmap".equals(op)) {
-                        // The immersive pages: --es id <scene> --es do state|open|close|arm|disarm.
-                        // navmap is 高德's old spelling (start / stop), kept for a 高德 process
-                        // still running the build that sent it.
-                        String what = i.getStringExtra("do");
-                        String id = i.getStringExtra("id");
-                        if ("navmap".equals(op)) {
-                            id = AmapNavScene.ID;
-                            if ("start".equals(what)) what = "arm";
-                            else if ("stop".equals(what)) what = "disarm";
-                        }
-                        setResultData(LockHold.describe() + "\n" + ImmersiveHost.command(id, what));
+                    } else if ("immersive".equals(op)) {
+                        // The immersive pages: --es id <scene> --es do state|open|close|rowtap.
+                        setResultData(LockHold.describe() + "\n"
+                                + ImmersiveHost.command(i.getStringExtra("id"), i.getStringExtra("do")));
                     } else if ("aodprobe".equals(op)) {
                         setResultData(aodProbe());
                     } else if ("entries".equals(op)) {
@@ -3724,14 +3709,12 @@ public class Main extends XposedModule {
                 if (!async && isOrderedBroadcast()) setResultCode(OP_ACK);
             }
         }
-        // The app, the wallpaper process (its hello and first-frame signals) and 高德 (its map).
+        // The app and the wallpaper process (its hello and first-frame signals).
         ProbeGuard.register(ctx, new IntentFilter(ACTION), TAG, Probe::new,
-                BuildConfig.APPLICATION_ID, "com.miui.miwallpaper", AmapNavScene.PKG,
+                BuildConfig.APPLICATION_ID, "com.miui.miwallpaper",
                 ExtensionSpectrum.PKG, ExtensionSpectrum.REAR_HOST);
         registerSecretCode(ctx);
         Xp.log(TAG + "receiver registered for " + ACTION);
-        // A SystemUI that starts mid-navigation missed 高德's init; there is a receiver now.
-        ImmersiveHost.onStart(ctx);
         // (registerSecretCode is defined below; see the comment there for why the dialled code
         // is answered from in here rather than by the app's own manifest receiver.)
         // Asks the wallpaper process what it can take, now that there is a receiver for the
