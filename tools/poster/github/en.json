@@ -1,0 +1,30 @@
+{
+  "tagline": "An LSPosed module for the HyperOS 4 lock screen",
+  "title": [
+    "One module,",
+    "every screen"
+  ],
+  "bullets": [
+    "Main screen: cover, lyrics and controls in one place",
+    "MIX Flip outer screen: the full music card, small",
+    "Tablet landscape: big cover beside scrolling lyrics"
+  ],
+  "devices": [
+    {
+      "type": "outer",
+      "media": "src/outer.mp4"
+    },
+    {
+      "type": "phone",
+      "media": "src/main.mp4"
+    },
+    {
+      "type": "tablet",
+      "media": "src/tablet.mp4"
+    }
+  ],
+  "still": 5,
+  "out": "out/poster-en",
+  "gif": 960,
+  "loop": true
+}

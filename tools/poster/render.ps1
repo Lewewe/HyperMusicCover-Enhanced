@@ -75,9 +75,20 @@ function Invoke-Ffmpeg([bool]$asVideo, [string]$dest) {
     $f += "[$last][m$i]overlay=$($s.x):$($s.y)[u$i]"
     $f += "[u$i][$($n + 2 + $i):v]overlay[t$i]"; $last = "t$i"
   }
+  $videos = $media | Where-Object video
+  $len = if ($cfg.loop) { ($videos | Measure-Object dur -Minimum).Minimum } else { ($videos | Measure-Object dur -Maximum).Maximum }
+  if ($asVideo -and $cfg.loop) {
+    # Seamless loop: cut every clip to the shortest one, then fade the last $x s into the first $x s.
+    # Plays from $x to the end and lands back on frame $x, so a looping player never cuts.
+    $x = 0.6; $t = [Math]::Round($len, 2)
+    $f += "[$last]trim=duration=$t,setpts=PTS-STARTPTS,split[la][lb]"
+    $f += "[la]trim=start=$x,setpts=PTS-STARTPTS[lc]"
+    $f += "[lb]trim=duration=$x,setpts=PTS-STARTPTS[ld]"
+    $f += "[lc][ld]xfade=transition=fade:duration=${x}:offset=$($t - 2 * $x)[lv]"; $last = 'lv'
+  }
   $f += "[$last]format=$(if ($asVideo) { 'yuv420p' } else { 'rgb24' })[v]"
   $o = if ($asVideo) {
-    @('-t', [string]($media | Measure-Object dur -Maximum).Maximum, '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',
+    @('-t', [string]$len, '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',
       '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an')
   } else { @('-frames:v', '1') }
   & ffmpeg -v error -y @in -filter_complex ($f -join ';') -map '[v]' @o $dest

@@ -45,6 +45,8 @@
   body.wide > .text { grid-column: 1; }
   body.wide .badge { margin-top: 96px; justify-self: start; }
   body.wide h1 { font-size: 136px; }
+  body.nobadge h1 { margin-top: 84px; }
+  body.wide.nobadge h1 { margin-top: 150px; }
   body.wide ul { font-size: 34px; }
   body.wide #devices { grid-column: 2; grid-row: 1 / 6; margin: 0; }
   body.wide footer { grid-row: 5; text-align: left; }
@@ -92,7 +94,7 @@ bt.textContent = cfg.badge || '';
 bt.style.backgroundImage = accentBg;
 $('badge').style.setProperty('--accent', accentBg);
 document.body.classList.add(cfg.theme || 'dark');
-if (!cfg.badge) $('badge').style.display = 'none';
+if (!cfg.badge) { $('badge').style.display = 'none'; document.body.classList.add('nobadge'); }
 (cfg.title || []).forEach((t, i, a) => {
   const s = el('span', i === a.length - 1 && a.length > 1 ? 'accent' : '', $('title'));
   s.textContent = t;

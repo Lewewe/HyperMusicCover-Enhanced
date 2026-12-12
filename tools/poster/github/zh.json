@@ -1,0 +1,29 @@
+{
+  "title": [
+    "一个模块",
+    "三种屏幕全照顾"
+  ],
+  "bullets": [
+    "主屏锁屏：封面、歌词、控制卡片一次到位",
+    "MIX Flip 外屏：小屏也有完整的音乐卡片",
+    "平板横屏：大封面 + 滚动歌词，布局自动适配"
+  ],
+  "devices": [
+    {
+      "type": "outer",
+      "media": "src/outer.mp4"
+    },
+    {
+      "type": "phone",
+      "media": "src/main.mp4"
+    },
+    {
+      "type": "tablet",
+      "media": "src/tablet.mp4"
+    }
+  ],
+  "still": 5,
+  "out": "out/poster-zh",
+  "gif": 960,
+  "loop": true
+}
