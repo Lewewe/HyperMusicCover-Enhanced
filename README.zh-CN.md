@@ -18,19 +18,7 @@
 
 基于 [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover) 的分支开发。
 
-<!-- www keeps GIF links from being expanded into video players by GitHub. -->
-<table>
-  <tr>
-    <td width="33%" align="center"><a href="https://www.github.com/user-attachments/assets/a595fdb1-d2a8-4577-b8fd-6eb45711801b"><img src="docs/images/previews/outer-screen.gif" width="280" height="320" alt="MIX Flip 外屏" /></a></td>
-    <td width="33%" align="center"><a href="https://www.github.com/user-attachments/assets/c54c8275-3e30-4203-89ef-ac75da1efc3e"><img src="docs/images/previews/tablet.gif" width="280" height="320" alt="平板" /></a></td>
-    <td width="33%" align="center"><a href="https://www.github.com/user-attachments/assets/61fa2b9f-2046-419b-a061-1031b7704415"><img src="docs/images/previews/main-screen.gif" width="280" height="320" alt="主屏幕" /></a></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>MIX Flip 外屏</strong></td>
-    <td align="center"><strong>平板</strong></td>
-    <td align="center"><strong>主屏幕</strong></td>
-  </tr>
-</table>
+<p align="center"><img src="docs/images/previews/poster-zh.gif" width="100%" alt="HyperMusicCover-Enhanced 在主屏、MIX Flip 外屏和平板上的效果" /></p>
 
 ## 功能
 

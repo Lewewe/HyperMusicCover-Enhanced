@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  /* Latin text in Google Sans (fonts/, OFL); Chinese falls through to Microsoft YaHei. */
+  @font-face { font-family: "Google Sans"; font-weight: 400 700;
+    src: url("fonts/GoogleSans%5BGRAD,opsz,wght%5D.ttf") format("truetype"); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { overflow: hidden; }
+  body {
+    font-family: "Google Sans", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    color: #15151a; background: #fff;
+    display: flex; flex-direction: column; padding: 96px 100px 64px;
+  }
+  body.frame { background: transparent; }
+  body.frame .text, body.frame .glow, body.mask .text, body.mask .glow { visibility: hidden; }
+  .glow { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(900px 700px at 105% -5%, rgba(255,138,122,.16), transparent 70%),
+                radial-gradient(800px 600px at -10% 75%, rgba(232,85,155,.08), transparent 70%); }
+  .brand { display: flex; align-items: center; gap: 30px; }
+  .brand img { width: 128px; height: 128px;
+    filter: drop-shadow(0 0 38px rgba(255,110,140,.55)) drop-shadow(0 12px 22px rgba(232,85,155,.28)); }
+  .brand b { display: block; font-size: 46px; font-weight: 700; letter-spacing: -.5px; }
+  .brand span { display: block; white-space: nowrap; margin-top: 6px; font-family: "Google Sans", "Microsoft YaHei Light", "Microsoft YaHei UI";
+    font-weight: 300; font-size: 29px; color: #8b8b93; }
+  .badge { position: relative; align-self: flex-start; margin-top: 74px; padding: 11px 29px; border-radius: 999px; font-size: 28px; font-weight: 700; letter-spacing: 2px; }
+  h1 { margin-top: 28px; font-size: 132px; font-weight: 700; line-height: 1.16; letter-spacing: -3px; }
+  h1 span { display: block; white-space: nowrap; width: max-content; }
+  .accent { -webkit-background-clip: text; background-clip: text; color: transparent; }
+  ul { list-style: none; margin-top: 40px; font-size: 38px; color: #3a3a42; }
+  li { display: flex; align-items: flex-start; gap: 22px; line-height: 1.4; margin-top: .45em; }
+  li i { flex: none; width: 15px; height: 15px; border-radius: 50%; margin-top: calc(.7em - 7.5px); }
+  #devices { flex: 1; position: relative; margin: 48px 0 0; }
+  .dev { position: absolute; border-style: solid; border-color: #0b0b0d; }
+  /* bg: no devices; frame (one device per render, for z-order): border, metal ring, shadow; mask: white screen shapes */
+  body.bg .dev, body.frame .dev.off { visibility: hidden; }
+  body.frame .dev { box-shadow: 0 0 0 var(--ring) #3a3a40, 0 0 0 calc(var(--ring) + 1px) rgba(0,0,0,.22),
+    0 40px 80px var(--ring) rgba(30,20,40,.26), 0 8px 20px rgba(30,20,40,.16); }
+  body.mask { background: #000; }
+  body.mask .dev { background: #fff; border-color: #000; }
+  /* Wide canvas: text in a left column, devices on the right */
+  body.wide { display: grid; grid-template-columns: 860px 1fr; grid-template-rows: auto auto auto 1fr auto;
+    column-gap: 80px; padding: 110px 110px 70px 130px; }
+  body.wide > .text { grid-column: 1; }
+  body.wide .badge { margin-top: 96px; justify-self: start; }
+  body.wide h1 { font-size: 136px; }
+  body.wide ul { font-size: 34px; }
+  body.wide #devices { grid-column: 2; grid-row: 1 / 6; margin: 0; }
+  body.wide footer { grid-row: 5; text-align: left; }
+  /* Outline only, so the pill works on any background: accent fill masked down to a 3px ring. */
+  .badge::before { content: ""; position: absolute; inset: 0; padding: 3px; border-radius: inherit; background: var(--accent);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; }
+  /* Themes (config "theme"): dark (default), light, mist (tinted, more contrast for white UI), dark. */
+  body.bg.mist { background: linear-gradient(155deg, #FCEFEF 0%, #F4EEF6 50%, #ECEFF7 100%); }
+  body.bg.dark { background: radial-gradient(1400px 1000px at 70% 55%, #23202A, #0E0D12 70%); color: #F4F4F6; }
+  body.dark .brand span { color: #9C9CA6; }
+  body.dark ul { color: #D4D4DA; }
+  body.dark footer { color: #6E6E78; }
+  body.dark.frame .dev { box-shadow: 0 0 0 var(--ring) #5A5A62, 0 0 0 calc(var(--ring) + 1px) rgba(255,255,255,.10),
+    0 40px 90px var(--ring) rgba(0,0,0,.55); }
+  footer { text-align: center; font-size: 26px; color: #a4a4ac; letter-spacing: 1px; margin-top: 36px; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="brand text">
+  <img src="../../docs/images/app-icon.png" alt="">
+  <div><b>HyperMusicCover-Enhanced</b><span id="tagline"></span></div>
+</div>
+<div class="badge text" id="badge"></div>
+<h1 class="text" id="title"></h1>
+<ul class="text" id="bullets"></ul>
+<div id="devices"></div>
+<footer class="text" id="footer"></footer>
+<script>
+// Config: base64(UTF-8 JSON) in the URL hash. See README.md.
+const cfg = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1)), c => c.charCodeAt(0))));
+const accent = cfg.accent || 'linear-gradient(100deg, #FF8A7A, #E8559B)';
+document.body.classList.add(cfg.layer || 'bg');
+const [W, H] = cfg.size || [1500, 2000];
+for (const e of [document.documentElement, document.body]) Object.assign(e.style, { width: W + 'px', height: H + 'px' });
+if (W > H) document.body.classList.add('wide');
+const $ = id => document.getElementById(id);
+const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
+
+const accentBg = accent.includes('gradient') ? accent : `linear-gradient(${accent},${accent})`;
+$('tagline').textContent = cfg.tagline || '全面增强 HyperOS 4 锁屏体验的 LSPosed 模块';
+// Outlined pill: accent border via a padding-box white fill over a border-box gradient, accent text.
+const bt = el('span', 'accent', $('badge'));
+bt.textContent = cfg.badge || '';
+bt.style.backgroundImage = accentBg;
+$('badge').style.setProperty('--accent', accentBg);
+document.body.classList.add(cfg.theme || 'dark');
+if (!cfg.badge) $('badge').style.display = 'none';
+(cfg.title || []).forEach((t, i, a) => {
+  const s = el('span', i === a.length - 1 && a.length > 1 ? 'accent' : '', $('title'));
+  s.textContent = t;
+  if (s.className) s.style.backgroundImage = accentBg;
+});
+(cfg.bullets || []).forEach(t => {
+  const li = el('li', '', $('bullets'));
+  el('i', '', li).style.background = accent;
+  li.append(t);
+});
+$('footer').textContent = cfg.footer || '';
+// Measure only after Google Sans has loaded, or the title fit and slots are computed with the fallback font.
+document.fonts.load('700 100px "Google Sans"').then(() => document.fonts.ready).then(() => {
+// Shrink the title until its longest line fits the column.
+const h1 = $('title'), fit = h1.clientWidth / Math.max(...[...h1.children].map(c => c.offsetWidth));
+if (fit < 1) h1.style.fontSize = parseFloat(getComputedStyle(h1).fontSize) * fit + 'px';
+
+// Real devices, in their own screen pixels (short side). r: screen corner radius (dumpsys display roundedCorners),
+// black: black border, ring: metal frame; black + ring = body edge from official body size minus screen size.
+// rel: height on the poster relative to a phone (layout choice, not physical).
+const TYPES = {
+  phone:  { short: 1220, r: 190, black: 21, ring: 20, rel: 1.00 },  // Xiaomi 17 Pro: 71.8 mm body, 67.3 mm screen @460 dpi
+  outer:  { short: 1208, r: 130, black: 54, ring: 12, rel: 0.58 },  // MIX Flip outer 4.01" @460 ppi, 74.02 mm body; r estimated
+  tablet: { short: 2120, r: 54, black: 93, ring: 12, rel: 0.72 },   // OnePlus Pad 2: 268.66x195.06 mm body, 12.1" @304 dpi
+};
+const area = $('devices').getBoundingClientRect();
+const devs = cfg.devices || [], R = Math.round;
+// Unit box per device: screen height = rel, plus the frame (black + ring) on each side. a = outer width / height.
+const units = devs.map((d, i) => {
+  const t = TYPES[d.type] || TYPES.phone, uh = t.rel, uw = t.rel * d.w / d.h;
+  const e = Math.min(uh, uw) * (t.black + t.ring) / t.short;
+  return { i, d, t, uh, uw, e, a: (uw + 2 * e) / (uh + 2 * e) };
+});
+// Each device gets an outer box {x, y, h} (top-left, height) in area pixels, then is drawn back to front.
+let boxes;
+const hero = units.find(u => u.d.type === 'tablet');
+const front = units.filter(u => u !== hero);
+if (hero && front.length >= 1 && front.length <= 2) {
+  // Cluster: tablet at the back, top right; the tallest other device in front of its left edge, the next one
+  // in front of its bottom right corner. Overlaps stay on the tablet's bezel and empty margins.
+  const [lead, side] = front.sort((p, q) => q.uh - p.uh);
+  const hh = 0.72, lh = 1, sh = 0.46;               // heights relative to the lead device
+  const ov = (hero.e / (hero.uh + 2 * hero.e)) * hh + 0.05 * hh * hero.a;  // lead covers bezel + 5% of the tablet
+  const span = lead.a * lh - ov + hero.a * hh + (side ? 0.06 : 0);
+  const k = Math.min(area.height / lh, area.width / span);
+  const x0 = (area.width - span * k) / 2, dy = (area.height - lh * k) / 2;
+  boxes = [{ u: hero, x: x0 + (lead.a * lh - ov) * k, y: dy, h: hh * k },
+           { u: lead, x: x0, y: dy, h: lh * k }];
+  if (side) boxes.splice(1, 0, { u: side, x: x0 + span * k - side.a * sh * k, y: dy + (lh - sh) * k, h: sh * k });
+} else {
+  // Row, bottom aligned.
+  const gap = 44, k = Math.min(area.height, (area.width - gap * (units.length - 1)) / units.reduce((s, u) => s + u.a, 0));
+  let x = (area.width - k * units.reduce((s, u) => s + u.a, 0) - gap * (units.length - 1)) / 2;
+  boxes = units.map(u => { const bx = { u, x, y: area.height - k, h: k }; x += u.a * k + gap; return bx; });
+}
+const slots = boxes.map((bx, z) => {
+  const { u } = bx, oh = bx.h, sh = R(oh * u.uh / (u.uh + 2 * u.e)), sw = R(sh * u.uw / u.uh);
+  const q = Math.min(sw, sh) / u.t.short, b = R(u.t.black * q), f = R(u.t.ring * q);
+  const left = R(area.left + bx.x) + f, top = R(area.top + bx.y) + f;
+  const box = el('div', 'dev' + (cfg.layer === 'frame' && cfg.only !== z ? ' off' : ''), $('devices'));
+  Object.assign(box.style, { left: left - area.left + 'px', top: top - area.top + 'px', width: sw + 2 * b + 'px',
+    height: sh + 2 * b + 'px', borderWidth: b + 'px', borderRadius: R(u.t.r * q) + b + 'px' });
+  box.style.setProperty('--ring', f + 'px');
+  return { i: u.i, x: left + b, y: top + b, w: sw, h: sh };
+});
+document.body.dataset.slots = JSON.stringify(slots);
+});
+</script>
+</body>
+</html>
