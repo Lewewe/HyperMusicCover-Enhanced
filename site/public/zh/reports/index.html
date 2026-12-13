@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>报告 · HyperMusicCover-Enhanced</title>
+<meta name="description" content="向 HMC-E 开发者发送报告，并查看已公开的报告">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/reports/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/zh/">首页</a> · <a href="/reports/" lang="en">English</a> · <strong>简体中文</strong></div>
+  <div class="hero">
+    <h1>报告</h1>
+    <p>遇到问题？在这里告诉我们，或者在应用里点「发送日志」，日志会自动附上。</p>
+  </div>
+</header>
+<main>
+  <div id="index">
+    <section>
+      <h2>发送报告</h2>
+      <form id="send" class="card form">
+        <label>你的名字 <span class="tag">（可选）</span><input name="name" maxlength="60"></label>
+        <label>设备<input name="device" maxlength="80" required placeholder="小米 17 Pro"></label>
+        <label>系统 <span class="tag">（可选）</span><input name="os" maxlength="80" placeholder="HyperOS 4.0.2 · Android 16"></label>
+        <label>HMC-E 版本<input name="version" maxlength="30" required placeholder="1.1.9"></label>
+        <label>遇到了什么问题？<textarea name="reason" rows="6" required></textarea></label>
+        <label>日志文件 <span class="tag">（可选，在应用里「导出日志」得到）</span><input name="log" type="file" accept=".txt,.log,text/plain"></label>
+        <label>照片或视频 <span class="tag">（可选，只有开发者能看到）</span><input name="media" type="file" accept="image/*,video/*" multiple></label>
+        <p class="tag">开发者看过后，你写的内容会显示在这个页面上。日志、照片和视频，以及你的时区都不会公开。</p>
+        <button class="btn primary" type="submit">发送</button>
+      </form>
+      <div id="sent"></div>
+    </section>
+    <section>
+      <h2>已公开的报告</h2>
+      <div id="reports" class="grid"><p>…</p></div>
+    </section>
+  </div>
+  <section id="detail" hidden>
+    <p><a href="#">← 全部报告</a></p>
+    <div id="detail-body" class="card"></div>
+  </section>
+</main>
+<footer>
+  <p><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">GitHub Issues</a> · <a href="https://t.me/HyperMusicCoverEnhanced">Telegram 群组</a></p>
+</footer>
+<script src="/reports.js" defer></script>
+</body>
+</html>

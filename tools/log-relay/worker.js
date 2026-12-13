@@ -8,14 +8,25 @@
 //
 // Each report's caption and log is also kept in KV (REPORTS) for 30 days, so pull.py can fetch
 // them: GET /reports lists, GET /reports/<key> reads, both with "Authorization: Bearer <READ_TOKEN>".
+//
+// The site's Reports page (hmce.yzc26623.top/reports/) posts the same form from a browser, and lists
+// the reports the maintainer published: POST /reports/<key>/publish (with the read token) copies a
+// summary to "public:<n>" (no log, no photos or videos, no time zone); GET /public lists them and
+// GET /public/<n> reads one. DELETE /public/<n> (with the read token) takes one down.
 
 const MAX_BYTES = 20 * 1024 * 1024; // a module log is a few MB at most
 const MAX_MEDIA = 48 * 1024 * 1024; // Telegram's bots upload up to 50 MB a file; the app caps the total at 45 MB
 const KEEP_SECONDS = 30 * 24 * 3600;
 
-export default {
-  async fetch(request, env) {
-    if (request.method === "GET" && new URL(request.url).pathname.startsWith("/reports")) return read(request, env);
+export default { fetch: async (request, env) => cors(await handle(request, env)) };
+
+async function handle(request, env) {
+  {
+    const path = new URL(request.url).pathname;
+    if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+    if (path.startsWith("/public")) return request.method === "DELETE" ? unpublish(request, env, path) : open(env, path);
+    if (request.method === "POST" && path.startsWith("/reports/") && path.endsWith("/publish")) return publish(request, env, path);
+    if (request.method === "GET" && path.startsWith("/reports")) return read(request, env);
     if (request.method !== "POST") return new Response("POST a log", { status: 405 });
     const version = request.headers.get("X-HMC-Version");
     if (!version) return new Response("not HMC-E", { status: 400 });
@@ -73,9 +84,10 @@ export default {
         await telegram(env, { reply_to_message_id: reply }, note, "media-refused.txt").catch(() => {});
       }
     }
-    return new Response(failed ? `sent, ${failed} media refused` : "sent");
-  },
-};
+    // The number lets the site's page say which report this is.
+    return new Response(failed ? `sent ${n}, ${failed} media refused` : `sent ${n}`);
+  }
+}
 
 const COUNTER = "meta:count";
 
@@ -97,7 +109,7 @@ async function reportKeys(env) {
   let cursor;
   do {
     const page = await env.REPORTS.list({ cursor });
-    keys.push(...page.keys.map((k) => k.name).filter((k) => !k.startsWith("meta:")));
+    keys.push(...page.keys.map((k) => k.name).filter((k) => !k.startsWith("meta:") && !k.startsWith("public:")));
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   return keys;
@@ -112,19 +124,90 @@ function telegram(env, fields, file, name) {
 }
 
 async function read(request, env) {
-  const got = new TextEncoder().encode(request.headers.get("Authorization") || "");
-  const want = new TextEncoder().encode(`Bearer ${env.READ_TOKEN}`);
-  if (!env.READ_TOKEN || got.length !== want.length || !crypto.subtle.timingSafeEqual(got, want)) {
-    return new Response("no", { status: 401 });
-  }
+  if (!allowed(request, env)) return new Response("no", { status: 401 });
   const key = decodeURIComponent(new URL(request.url).pathname.slice("/reports/".length));
+  if (key.startsWith("meta:")) return new Response("gone", { status: 404 });
   if (key) {
     const body = await env.REPORTS.get(key, "stream");
     return body ? new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } })
       : new Response("gone", { status: 404 });
   }
-  if (key.startsWith("meta:")) return new Response("gone", { status: 404 });
   return Response.json(await reportKeys(env));
+}
+
+function allowed(request, env) {
+  const got = new TextEncoder().encode(request.headers.get("Authorization") || "");
+  const want = new TextEncoder().encode(`Bearer ${env.READ_TOKEN}`);
+  return !!env.READ_TOKEN && got.length === want.length && crypto.subtle.timingSafeEqual(got, want);
+}
+
+// Only the site may read answers from a browser; the app sends no Origin, so CORS never touches it.
+function cors(res) {
+  const h = new Headers(res.headers);
+  h.set("Access-Control-Allow-Origin", "https://hmce.yzc26623.top");
+  h.set("Access-Control-Allow-Headers", "X-HMC-Version, X-HMC-Device");
+  h.set("Access-Control-Allow-Methods", "GET, POST");
+  return new Response(res.body, { status: res.status, headers: h });
+}
+
+const pad = (n) => String(n).padStart(6, "0");
+
+// What a published report shows: never the log, the photos and videos, or the sender's time zone.
+export function summary(text) {
+  const [head, ...rest] = text.split("\n\n");
+  const line = (k) => (head.match(new RegExp(`^${k}: ?(.*)$`, "m")) || [])[1]?.trim() || "";
+  const n = Number((head.match(/^#(\d+)$/m) || [])[1] || 0);
+  const body = rest.join("\n\n");
+  // The log repeats the full reason under "== reason"; the caption's copy is the fallback.
+  const reason = (body.match(/(?:^|\n)== reason\n([\s\S]*?)(?:\n\n== |$)/) || [])[1] ?? rest[0] ?? "";
+  const time = line("Time").replace("T", " ").slice(0, 16);
+  return {
+    n,
+    version: ((head.match(/^HMC-E (.*)$/m) || [])[1] || "").trim(),
+    device: line("Device"),
+    os: line("OS"),
+    time: /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(time) ? time : "",
+    from: line("From") || "Anonymous",
+    reason: reason.trim() === "(none)" ? "" : reason.trim(),
+  };
+}
+
+async function publish(request, env, path) {
+  if (!allowed(request, env)) return new Response("no", { status: 401 });
+  const key = decodeURIComponent(path.slice("/reports/".length, -"/publish".length));
+  const text = await env.REPORTS.get(key);
+  if (!text || key.startsWith("meta:") || key.startsWith("public:")) return new Response("gone", { status: 404 });
+  const s = summary(text);
+  if (!s.n) return new Response("report has no number", { status: 400 });
+  // The list reads only metadata (1 KB at most), so it carries a short title, not the reason.
+  const title = (s.reason.split("\n")[0] || "").slice(0, 120);
+  await env.REPORTS.put(`public:${pad(s.n)}`, JSON.stringify(s), {
+    metadata: { n: s.n, version: s.version.slice(0, 40), device: s.device.slice(0, 80), time: s.time, from: s.from.slice(0, 60), title },
+  });
+  return Response.json(s);
+}
+
+async function unpublish(request, env, path) {
+  if (!allowed(request, env)) return new Response("no", { status: 401 });
+  await env.REPORTS.delete(`public:${pad(Number(path.slice("/public/".length)))}`);
+  return new Response("removed");
+}
+
+async function open(env, path) {
+  const n = Number(path.slice("/public/".length));
+  const json = (body) => new Response(body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" } });
+  if (n) {
+    const body = await env.REPORTS.get(`public:${pad(n)}`);
+    return body ? json(body) : new Response("gone", { status: 404 });
+  }
+  const list = [];
+  let cursor;
+  do {
+    const page = await env.REPORTS.list({ prefix: "public:", cursor });
+    list.push(...page.keys.map((k) => k.metadata));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return json(JSON.stringify(list.reverse()));
 }
 
 // Telegram's description ("chat not found", "Unauthorized") says which secret is wrong; it never echoes the token.

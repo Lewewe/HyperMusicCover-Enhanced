@@ -1,6 +1,8 @@
 """Downloads reports the relay kept (last 30 days) that are not in OUT_DIR yet.
 
 usage: python pull.py [OUT_DIR]   (default: ./reports)
+       python pull.py publish N     shows report N on hmce.yzc26623.top/reports/ (no log, photos, videos or time zone)
+       python pull.py unpublish N   takes it down again
 The read token comes from HMCE_READ_TOKEN, or the file ~/.hmce-relay-token.
 """
 import json
@@ -13,14 +15,24 @@ import urllib.request
 BASE = "https://log.yzc26623.top/reports"
 
 
-def get(path, token):
-    req = urllib.request.Request(BASE + path, headers={"Authorization": f"Bearer {token}", "User-Agent": "hmce-pull"})
+def get(path, token, method="GET", base=BASE):
+    req = urllib.request.Request(base + path, method=method, headers={"Authorization": f"Bearer {token}", "User-Agent": "hmce-pull"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
 
 def main():
     token = os.environ.get("HMCE_READ_TOKEN") or (pathlib.Path.home() / ".hmce-relay-token").read_text().strip()
+    if len(sys.argv) == 3 and sys.argv[1] in ("publish", "unpublish"):
+        n = int(sys.argv[2])
+        if sys.argv[1] == "unpublish":
+            print(get(f"/{n}", token, "DELETE", BASE.replace("/reports", "/public")).decode())
+            return
+        key = next((k for k in json.loads(get("", token)) if k.startswith(f"hmce_{n}_")), None)
+        if not key:
+            sys.exit(f"report {n} is not on the relay (kept 30 days)")
+        print(get(f"/{urllib.parse.quote(key)}/publish", token, "POST").decode())
+        return
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "reports")
     out.mkdir(parents=True, exist_ok=True)
     keys = json.loads(get("", token))

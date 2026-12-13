@@ -66,3 +66,15 @@ a.card.link:hover { border-color: var(--accent); }
 .chart { width: 100%; height: auto; border-radius: 18px; }
 .wiki-nav { font-size: 14px; color: var(--muted); padding-top: 8px; text-align: center; }
 .wiki li { margin: 8px 0; }
+.form label { display: block; margin: 0 0 12px; font-weight: 600; }
+.form input:not([type=file]), .form textarea {
+  display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font: inherit; font-weight: 400;
+  color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+}
+.form input[type=file] { display: block; margin-top: 4px; font-weight: 400; }
+.form button { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
+.form button:disabled { opacity: .5; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 16px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.card .reason { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 16px; }
