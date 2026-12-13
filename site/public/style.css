@@ -78,3 +78,9 @@ a.card.link:hover { border-color: var(--accent); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .card .reason { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 16px; }
+.report-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-right: 8px;
+  padding: 6px 12px; border-radius: 999px; min-height: 32px; box-sizing: border-box;
+  background: var(--accent-soft); color: var(--accent); font-weight: 600; text-decoration: none; vertical-align: middle;
+}
+.report-btn:hover { background: var(--accent); color: var(--on-accent); }
