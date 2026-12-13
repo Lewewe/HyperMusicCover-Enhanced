@@ -17,7 +17,7 @@
     <img src="/images/app-icon.png" alt="" width="96" height="96">
     <h1>HyperMusicCover-Enhanced</h1>
     <p><strong>HyperMusicCover-Enhanced 在 HyperOS 4 锁屏、息屏和迷你播放器上能做的一切</strong></p>
-    <p class="note">基于 <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> 的分支开发。下面的每个选项都在应用里，支持中英文。</p>
+    <p class="note">基于 <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> 的分支开发。下面的每个选项都在应用里，支持 English、简体中文和 Tiếng Việt。</p>
     <div class="actions">
       <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Releases</a>
       <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">GitHub 源代码</a>
@@ -87,6 +87,7 @@
       <li><strong>灵动岛：</strong> 让小米超级岛尽量接近 iOS 灵动岛，从摄像头处展开、覆盖状态栏，更好地利用屏幕空间。</li>
       <li><strong>iPhone 手势：</strong> 长按展开胶囊，轻点打开对应应用。</li>
       <li><strong>黑色卡片与同心圆角：</strong> 摄像头处的卡片使用黑色背景，圆角与屏幕边缘对齐，与 iPhone 一致。</li>
+      <li><strong>卡片随内容变大：</strong> 在摄像头处打开的非音乐卡片，比如 InstallerX 的安装提示，会自动长高——标题落在镜头下方，按钮避开圆角，四边间距保持一致。</li>
       <li><strong>锁屏灵动岛：</strong> 锁屏时前置摄像头周围出现黑色胶囊，里面有一把锁，人脸解锁成功后锁会打开。用 PIN 解锁时也会关闭。</li>
       <li><strong>锁屏充电岛：</strong> 锁屏时插上充电器显示系统自带的充电超级岛（包括快充功率），不再播放全屏充电动画。</li>
       <li><strong>电池填充不显示数字：</strong> 参考 iOS 27，电池图标保留电量填充但隐藏百分比，充电时闪电显示在电池内部。</li>
@@ -98,7 +99,7 @@
     <ul>
       <li><strong>胶囊：</strong> 下滑将通知收起为胶囊，上滑展开列表，左右滑动胶囊可在实时活动之间切换。</li>
       <li><strong>HyperOS 与 ColorOS 风格：</strong> 大胶囊旁带小胶囊，或一次一个、滑动切换，搭配磨砂玻璃或柔和玻璃。</li>
-      <li><strong>ColorOS 17 播放器</strong> <span class="tag">（下个版本）</span>：锁屏媒体卡片和展开的岛可选 ColorOS 17 样式，带发光的进度彗星、标题淡入淡出，角落显示来源应用图标。</li>
+      <li><strong>ColorOS 17 播放器：</strong> 锁屏媒体卡片和展开的岛可选的播放器样式，灵感来自 ColorOS 17：进度条上的彗星光晕、交叉淡入的标题、圆形播放按钮，角落还有来源应用图标。息屏时保持紧凑时钟，亮屏时按钮滑回。原来的默认样式现在叫 HyperOS。</li>
       <li><strong>自定义布局：</strong> 默认通知样式可选胶囊、堆叠或列表，胶囊和快捷按钮大小也能自己调。</li>
       <li><strong>指纹：</strong> 隐藏锁屏指纹图标，并选择播放器和通知是否避开指纹区域。</li>
       <li><strong>音乐先以胶囊出现：</strong> 启用锁屏胶囊时，开始播放先显示音乐胶囊，点击或上滑后再展开。</li>
@@ -130,7 +131,7 @@
   <section>
     <h2>⬆️ 更新、日志与设置</h2>
     <ul>
-      <li><strong>更新通知：</strong> HMC-E 会在后台检查新版本，点「更新」就能直接安装；有 Root 的话还会自动重启作用域。</li>
+      <li><strong>更新通知：</strong> HMC-E 会在后台检查新版本，点「更新」就能直接安装；有 Root 的话还会自动重启作用域。遇到 GitHub 速率限制时，扩展卡片会显示下次重试的时间。</li>
       <li><strong>发送日志：</strong> 写下遇到的问题，附上最多 45 MB 的照片或视频，连同设备信息和设置一起发给开发者（密钥、密码和位置信息都会隐藏），每份报告都有编号。上传进度会以圆环显示在灵动岛里。</li>
       <li><strong>首次启动引导：</strong> 风格参考 HyperOS 4 自带的开机引导，背景是缓缓流动的网格渐变：欢迎、Root 权限、LSPosed、设置完成。</li>
       <li><strong>隐藏图标：</strong> 隐藏后可在拨号盘输入 *#*#46236426233#*#*，或从 LSPosed 打开。</li>
