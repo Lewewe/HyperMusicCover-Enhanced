@@ -17,6 +17,8 @@ import com.os4.musiccover.ui.util.iconColor
 import kotlinx.coroutines.delay
 import android.content.Intent
 import android.os.Build
+import android.widget.Toast
+import com.os4.musiccover.ui.screen.extensions.hasRoot
 import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -185,8 +187,15 @@ fun HomePageView(
     // The row is a whole card wide and sits right under the status card, where a scroll starts;
     // a restart blanks the screen and stops whatever the scoped apps were doing, so it asks.
     var confirmRestart by remember { mutableStateOf(false) }
+    // Installed scopes the module is not in: the wallpaper one missing left the full-screen cover
+    // with nothing to draw it, and nothing told the user (report 22).
+    var missingScopes by remember { mutableStateOf(emptyList<String>()) }
+    var scopeDialog by remember { mutableStateOf(false) }
     LaunchedEffect(current, resumeKey, service) {
-        if (current) stale = withContext(Dispatchers.IO) { LsposedService.staleCount() }
+        if (current) {
+            stale = withContext(Dispatchers.IO) { LsposedService.staleCount() }
+            missingScopes = withContext(Dispatchers.IO) { LsposedService.missingScopes(context) } ?: emptyList()
+        }
     }
 
     PageScaffold(
@@ -198,6 +207,21 @@ fun HomePageView(
         if (BuildConfig.LEGACY) item { MigrationCard() }
         if (update.update != null) {
             item { UpdateCard(update, moduleVersion) }
+        }
+        if (missingScopes.isNotEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier
+                        .padding(top = 12.dp)
+                        .padding(horizontal = 12.dp)
+                ) {
+                    ArrowPreference(
+                        title = stringResource(R.string.home_scope_missing_title),
+                        summary = stringResource(R.string.home_scope_missing_summary),
+                        onClick = { scopeDialog = true },
+                    )
+                }
+            }
         }
 
         item {
@@ -448,6 +472,82 @@ fun HomePageView(
                     scope.launch {
                         withContext(Dispatchers.IO) { ModuleBridge.restartScope(context) }
                         stale = 0
+                    }
+                },
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+            )
+        }
+    }
+
+    MissingScopesDialog(
+        show = scopeDialog,
+        missing = missingScopes,
+        onDismiss = { scopeDialog = false },
+        onChecked = { missingScopes = it },
+    )
+}
+
+/**
+ * Names the missing scopes and asks LSPosed for them. LSPosed answers in its own notification, so
+ * the dialog re-reads the scope every second; once it is complete the button restarts the scopes.
+ */
+@Composable
+private fun MissingScopesDialog(
+    show: Boolean,
+    missing: List<String>,
+    onDismiss: () -> Unit,
+    onChecked: (List<String>) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // What was asked stays listed: the card's own list empties as the grant lands.
+    var asked by remember { mutableStateOf(missing) }
+    var granted by remember { mutableStateOf(false) }
+    LaunchedEffect(show) {
+        if (!show) return@LaunchedEffect
+        asked = missing
+        granted = false
+        while (!granted) {
+            delay(1000)
+            val left = withContext(Dispatchers.IO) { LsposedService.missingScopes(context) } ?: continue
+            onChecked(left)
+            granted = left.isEmpty()
+        }
+    }
+    val pm = context.packageManager
+    val names = asked.joinToString("\n") { pkg ->
+        val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        "• $label ($pkg)"
+    }
+    WindowDialog(
+        show = show,
+        title = stringResource(R.string.scope_dialog_title),
+        summary = if (granted) stringResource(R.string.scope_dialog_granted)
+        else stringResource(R.string.scope_dialog_missing, names),
+        onDismissRequest = onDismiss,
+    ) {
+        val dismiss = LocalDismissState.current
+        Row(horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.update_cancel),
+                onClick = { dismiss?.invoke() },
+            )
+            Spacer(Modifier.width(20.dp))
+            TextButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(if (granted) R.string.scope_restart else R.string.scope_request),
+                onClick = {
+                    if (!granted) {
+                        // The answer is read back by the loop above, approved or not.
+                        LsposedService.requestScopes(asked) {}
+                    } else scope.launch {
+                        if (!hasRoot()) {
+                            Toast.makeText(context, R.string.scope_no_root, Toast.LENGTH_LONG).show()
+                            return@launch
+                        }
+                        withContext(Dispatchers.IO) { ModuleBridge.restartScope(context) }
+                        dismiss?.invoke()
                     }
                 },
                 colors = ButtonDefaults.textButtonColorsPrimary(),

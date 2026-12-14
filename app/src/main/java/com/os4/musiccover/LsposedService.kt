@@ -81,11 +81,30 @@ object LsposedService {
     /** Whether the system framework is in the module's scope; null without the service. Binder call. */
     fun systemScoped(): Boolean? = bound.value?.let { s -> runCatching { SYSTEM in s.scope }.getOrNull() }
 
+    /**
+     * The module's own scopes ([ModuleBridge.RESTART_SCOPES]) that are installed but not in its
+     * LSPosed scope; null without the service. Binder call. A missing wallpaper scope left the
+     * full-screen cover with nothing to draw it (report 22).
+     */
+    fun missingScopes(context: Context): List<String>? {
+        val have = bound.value?.let { s -> runCatching { s.scope }.getOrNull() } ?: return null
+        val pm = context.packageManager
+        return ModuleBridge.RESTART_SCOPES.filter { pkg ->
+            pkg !in have && runCatching { pm.getApplicationInfo(pkg, 0) }.isSuccess
+        }
+    }
+
+    /** The module's LSPosed scope as it stands, for the log report; null without the service. */
+    fun scopeList(): List<String>? = bound.value?.let { s -> runCatching { s.scope }.getOrNull() }
+
     /** Asks LSPosed for the system scope; [done] gets whether it was approved, on a binder thread. */
-    fun requestSystemScope(done: (Boolean) -> Unit) {
+    fun requestSystemScope(done: (Boolean) -> Unit) = requestScopes(listOf(SYSTEM), done)
+
+    /** Asks LSPosed for [scopes]; [done] gets whether it was approved, on a binder thread. */
+    fun requestScopes(scopes: List<String>, done: (Boolean) -> Unit) {
         val s = bound.value ?: return done(false)
         runCatching {
-            s.requestScope(listOf(SYSTEM), object : XposedService.OnScopeEventListener {
+            s.requestScope(scopes, object : XposedService.OnScopeEventListener {
                 override fun onScopeRequestApproved(scope: List<String>) = done(true)
                 override fun onScopeRequestFailed(message: String) = done(false)
             })

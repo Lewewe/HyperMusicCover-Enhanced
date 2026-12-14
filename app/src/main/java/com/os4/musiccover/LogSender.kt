@@ -60,6 +60,8 @@ object LogSender {
                 NotificationManager.IMPORTANCE_HIGH))
             if (!nm.areNotificationsEnabled()) Toast.makeText(app, R.string.logs_sending, Toast.LENGTH_SHORT).show()
             progress(app, nm, app.getString(R.string.logs_collecting), 0)
+            // The home screen shortcut sends without MainActivity: bind here, read after the collect.
+            LsposedService.init(app)
             val log = LogExport.collectAsync()
             if (log == null) {
                 nm.cancel(PROGRESS_ID)
@@ -67,8 +69,17 @@ object LogSender {
                 return@launch
             }
             // Also in the file: the relay's caption cuts a long reason short.
+            // The LSPosed scope as it stands: a process left out of it logs nothing at all, which
+            // is only readable as "not scoped" when the report says so (report 22).
+            val scopes = withContext(Dispatchers.IO) {
+                val have = LsposedService.scopeList()
+                if (have == null) "(LSPosed service not connected)"
+                else have.joinToString("\n") +
+                    "\nmissing: " + (LsposedService.missingScopes(app)?.joinToString(" ").orEmpty().ifEmpty { "none" })
+            }
             val bytes = ("== from\n${name.ifEmpty { "(anonymous)" }}\n\n" +
-                "== reason\n${reason.ifEmpty { "(none)" }}\n\n").toByteArray() + log
+                "== reason\n${reason.ifEmpty { "(none)" }}\n\n" +
+                "== scopes\n$scopes\n\n").toByteArray() + log
             val sending = app.getString(R.string.logs_sending)
             var last = 0L
             val ok = LogExport.send(app, bytes, reason, name, media) { percent ->

@@ -24,6 +24,11 @@
         <package android:name="com.yzc26623.HyperMusicCoverEnhanced" />
         <package android:name="top.yzc26623.HMCEnhanced" />
         <package android:name="org.lsposed.manager" />
+        <!-- The module's own scopes: the home page's missing-scope card only names ones installed. -->
+        <package android:name="com.android.systemui" />
+        <package android:name="com.miui.miwallpaper" />
+        <package android:name="com.miui.aod" />
+        <package android:name="miui.systemui.plugin" />
         <package android:name="com.yzc26623.HyperCanvas" />
         <package android:name="com.yzc26623.HyperImmersive" />
         <package android:name="com.yzc26623.HyperRear" />

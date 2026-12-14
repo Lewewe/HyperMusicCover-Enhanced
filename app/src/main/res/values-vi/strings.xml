@@ -287,6 +287,14 @@
     <string name="restart_confirm_summary">Khởi động lại ngay?</string>
     <string name="home_stale_title">Đã cập nhật mô-đun</string>
     <string name="home_stale_summary">Có %1$d tiến trình vẫn đang chạy phiên bản cũ. Chạm để khởi động lại các tiến trình đó.</string>
+    <string name="home_scope_missing_title">Thiếu phạm vi</string>
+    <string name="home_scope_missing_summary">Một số ứng dụng HMC-E cần chưa nằm trong phạm vi LSPosed. Chạm để sửa.</string>
+    <string name="scope_dialog_title">Thiếu phạm vi</string>
+    <string name="scope_dialog_missing">HMC-E chưa nằm trong phạm vi của:\n%1$s\n\nChạm Yêu cầu phạm vi, rồi cho phép trong thông báo của LSPosed.</string>
+    <string name="scope_dialog_granted">Đã cấp đủ phạm vi. Khởi động lại để HMC-E được nạp.</string>
+    <string name="scope_request">Yêu cầu phạm vi</string>
+    <string name="scope_restart">Khởi động lại phạm vi</string>
+    <string name="scope_no_root">Thiếu quyền root</string>
     <string name="extras_lyric_effects">Hiệu ứng lời bài hát</string>
     <string name="extras_lyric_providers">Nguồn lời bài hát</string>
     <string name="extras_online_translation">Dịch trực tuyến</string>
