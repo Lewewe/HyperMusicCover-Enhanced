@@ -290,10 +290,10 @@
     <string name="home_scope_missing_title">Scopes missing</string>
     <string name="home_scope_missing_summary">Some apps HMC-E needs are not in its LSPosed scope. Tap to fix.</string>
     <string name="scope_dialog_title">Missing scopes</string>
-    <string name="scope_dialog_missing">HMC-E is not in the scope of:\n%1$s\n\nTap Request scopes, then approve it in the LSPosed notification.</string>
+    <string name="scope_dialog_missing">Green ticks are scoped. Tap Request for the red ones, then approve it in the LSPosed notification.</string>
     <string name="scope_dialog_granted">All scopes are granted. Restart them so HMC-E loads.</string>
-    <string name="scope_request">Request scopes</string>
-    <string name="scope_restart">Restart scopes</string>
+    <string name="scope_request">Request</string>
+    <string name="scope_restart">Restart</string>
     <string name="scope_no_root">Missing root access</string>
     <string name="extras_lyric_effects">Lyric Effects</string>
     <string name="extras_lyric_providers">Lyric Providers</string>

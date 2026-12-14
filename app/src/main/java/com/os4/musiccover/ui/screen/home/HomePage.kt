@@ -41,6 +41,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
@@ -209,19 +213,7 @@ fun HomePageView(
             item { UpdateCard(update, moduleVersion) }
         }
         if (missingScopes.isNotEmpty()) {
-            item {
-                Card(
-                    modifier = Modifier
-                        .padding(top = 12.dp)
-                        .padding(horizontal = 12.dp)
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.home_scope_missing_title),
-                        summary = stringResource(R.string.home_scope_missing_summary),
-                        onClick = { scopeDialog = true },
-                    )
-                }
-            }
+            item { ScopeCard { scopeDialog = true } }
         }
 
         item {
@@ -481,52 +473,68 @@ fun HomePageView(
 
     MissingScopesDialog(
         show = scopeDialog,
-        missing = missingScopes,
         onDismiss = { scopeDialog = false },
         onChecked = { missingScopes = it },
     )
 }
 
+/** The update card's shape in a warning colour, there only while a scope is missing. */
+@Composable
+private fun ScopeCard(onClick: () -> Unit) {
+    val dynamicColor = MiuixTheme.isDynamicColor
+    val color = when {
+        dynamicColor -> MiuixTheme.colorScheme.errorContainer
+        isInDarkTheme() -> Color(0xFF3D2E14)
+        else -> Color(0xFFFDF0D5)
+    }
+    val tint = if (dynamicColor) MiuixTheme.colorScheme.error.copy(alpha = 0.8f) else Color(0xFFF0A030)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp)) {
+        HomeActionCard(stringResource(R.string.home_scope_missing_title), color, tint,
+            Icons.Rounded.WarningAmber, 0f, onClick = onClick) {
+            MiuixText(stringResource(R.string.home_scope_missing_summary), fontSize = 15.sp,
+                modifier = Modifier.padding(end = 68.dp))
+        }
+    }
+}
+
 /**
- * Names the missing scopes and asks LSPosed for them. LSPosed answers in its own notification, so
- * the dialog re-reads the scope every second; once it is complete the button restarts the scopes.
+ * Every installed scope with a tick or a cross, and a request for the crossed ones. LSPosed answers
+ * in its own notification, so the dialog re-reads the scope every second; once nothing is crossed
+ * the button restarts the scopes.
  */
 @Composable
 private fun MissingScopesDialog(
     show: Boolean,
-    missing: List<String>,
     onDismiss: () -> Unit,
     onChecked: (List<String>) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // What was asked stays listed: the card's own list empties as the grant lands.
-    var asked by remember { mutableStateOf(missing) }
-    var granted by remember { mutableStateOf(false) }
-    LaunchedEffect(show) {
-        if (!show) return@LaunchedEffect
-        asked = missing
-        granted = false
-        while (!granted) {
-            delay(1000)
-            val left = withContext(Dispatchers.IO) { LsposedService.missingScopes(context) } ?: continue
-            onChecked(left)
-            granted = left.isEmpty()
-        }
-    }
     val pm = context.packageManager
-    val names = asked.joinToString("\n") { pkg ->
-        val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
-        "• $label ($pkg)"
+    val installed = remember {
+        ModuleBridge.RESTART_SCOPES.filter { runCatching { pm.getApplicationInfo(it, 0) }.isSuccess }
+    }
+    var have by remember { mutableStateOf<List<String>?>(null) }
+    val missing = have?.let { h -> installed.filter { it !in h } }
+    val granted = missing?.isEmpty() == true
+    LaunchedEffect(show) {
+        while (show) {
+            val now = withContext(Dispatchers.IO) { LsposedService.scopeList() }
+            have = now
+            now?.let { h -> onChecked(installed.filter { it !in h }) }
+            delay(1000)
+        }
     }
     WindowDialog(
         show = show,
         title = stringResource(R.string.scope_dialog_title),
-        summary = if (granted) stringResource(R.string.scope_dialog_granted)
-        else stringResource(R.string.scope_dialog_missing, names),
+        summary = stringResource(if (granted) R.string.scope_dialog_granted else R.string.scope_dialog_missing),
         onDismissRequest = onDismiss,
     ) {
         val dismiss = LocalDismissState.current
+        Column(Modifier.padding(bottom = 16.dp)) {
+            installed.forEach { pkg -> ScopeRow(pkg, have?.contains(pkg) == true) }
+        }
         Row(horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(
                 modifier = Modifier.weight(1f),
@@ -540,7 +548,7 @@ private fun MissingScopesDialog(
                 onClick = {
                     if (!granted) {
                         // The answer is read back by the loop above, approved or not.
-                        LsposedService.requestScopes(asked) {}
+                        missing?.takeIf { it.isNotEmpty() }?.let { LsposedService.requestScopes(it) {} }
                     } else scope.launch {
                         if (!hasRoot()) {
                             Toast.makeText(context, R.string.scope_no_root, Toast.LENGTH_LONG).show()
@@ -553,6 +561,32 @@ private fun MissingScopesDialog(
                 colors = ButtonDefaults.textButtonColorsPrimary(),
             )
         }
+    }
+}
+
+@Composable
+private fun ScopeRow(pkg: String, scoped: Boolean) {
+    val context = LocalContext.current
+    val pm = context.packageManager
+    val label = remember(pkg) { runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg) }
+    val icon = remember(pkg) { runCatching { pm.getApplicationIcon(pkg) }.getOrNull() }
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        AndroidView(modifier = Modifier.size(36.dp),
+            factory = { android.widget.ImageView(it).apply {
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            } },
+            update = { it.setImageDrawable(icon) })
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            MiuixText(label, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            MiuixText(pkg, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        }
+        Icon(
+            if (scoped) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+            tint = if (scoped) Color(0xFF36D167) else Color(0xFFDC3545),
+        )
     }
 }
 

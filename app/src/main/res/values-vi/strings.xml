@@ -290,10 +290,10 @@
     <string name="home_scope_missing_title">Thiếu phạm vi</string>
     <string name="home_scope_missing_summary">Một số ứng dụng HMC-E cần chưa nằm trong phạm vi LSPosed. Chạm để sửa.</string>
     <string name="scope_dialog_title">Thiếu phạm vi</string>
-    <string name="scope_dialog_missing">HMC-E chưa nằm trong phạm vi của:\n%1$s\n\nChạm Yêu cầu phạm vi, rồi cho phép trong thông báo của LSPosed.</string>
+    <string name="scope_dialog_missing">Dấu tick xanh là đã có phạm vi. Chạm Yêu cầu cho các mục đỏ, rồi cho phép trong thông báo của LSPosed.</string>
     <string name="scope_dialog_granted">Đã cấp đủ phạm vi. Khởi động lại để HMC-E được nạp.</string>
-    <string name="scope_request">Yêu cầu phạm vi</string>
-    <string name="scope_restart">Khởi động lại phạm vi</string>
+    <string name="scope_request">Yêu cầu</string>
+    <string name="scope_restart">Khởi động lại</string>
     <string name="scope_no_root">Thiếu quyền root</string>
     <string name="extras_lyric_effects">Hiệu ứng lời bài hát</string>
     <string name="extras_lyric_providers">Nguồn lời bài hát</string>
