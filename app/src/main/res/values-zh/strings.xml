@@ -34,6 +34,12 @@
     <string name="tab_settings">设置</string>
     <string name="tab_about">关于</string>
     <string name="settings_interface">界面</string>
+    <string name="settings_updates">更新</string>
+    <string name="update_channel">更新渠道</string>
+    <string name="update_channel_stable">稳定版</string>
+    <string name="update_channel_nightly">Nightly</string>
+    <string name="update_channel_stable_summary">只接收正式版，发布前都经过测试</string>
+    <string name="update_channel_nightly_summary">GitHub CI 构建的测试版，最先用上最新修复，可能会有 bug</string>
     <string name="settings_theme">主题</string>
     <string name="settings_theme_summary">主题模式、导航栏样式与背景模糊</string>
     <string name="settings_language">语言</string>

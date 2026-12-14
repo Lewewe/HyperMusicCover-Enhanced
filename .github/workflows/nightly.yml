@@ -1,0 +1,102 @@
+name: Nightly
+
+# A test build for the app's Nightly update channel. Run by hand only (Actions → Nightly → Run
+# workflow): pushing to main never builds one.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  nightly:
+    if: github.repository == 'Lewewe/HyperMusicCover-Enhanced'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # A build signed with any other key would not install over a release, and the app refuses
+      # it anyway, so there is no unsigned fallback: the run fails instead.
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::SIGNING_KEYSTORE_BASE64 is not set."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Build
+        id: build
+        env:
+          SIGNING_STORE_FILE: ${{ runner.temp }}/release.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Numbered after the stable release it follows: v1.1.9 + 7 commits is 1.1.9-nightly.7,
+          # versionCode 10109000 + 7. It installs over that release, and the app compares nightlies
+          # by this code (UpdateApi NIGHTLY_TAG).
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude '*nightly*' HEAD)
+          base="${last#v}"
+          since=$(git rev-list --count "$last..HEAD")
+          if [ "$since" -eq 0 ]; then echo "::error::Nothing new since $last."; exit 1; fi
+          if [ "$since" -gt 998 ]; then since=998; fi
+          triple="${base%%-*}"
+          rev=0; [ "$triple" != "$base" ] && rev="${base#*-}"
+          IFS=. read -r major minor patch <<< "$triple"
+          code=$(( (major * 10000 + minor * 100 + patch) * 1000 + rev + since ))
+          tag="v${base}-nightly.${since}"
+          ./gradlew --no-daemon :app:assembleRelease \
+            "-PmcVersionName=${base}" "-PmcVersionSuffix=-nightly.${since}" "-PmcVersionCode=${code}"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/HMCEnhanced-${tag}.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the pre-release
+        env:
+          TAG: ${{ steps.build.outputs.tag }}
+          LAST: ${{ steps.build.outputs.last }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Nightly build of \`main\` at ${GITHUB_SHA}, after ${LAST}. A test build: it may have bugs."
+            echo
+            echo "### Changes since ${LAST}"
+            echo
+            git log --no-merges --pretty='- %s (%h)' "${LAST}..${GITHUB_SHA}"
+          } > notes.md
+          gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TAG" dist/* --prerelease --title "Nightly ${TAG#v}" \
+            --notes-file notes.md --target "$GITHUB_SHA"
+
+      # Only the newest few nightlies stay; stable releases are never touched.
+      - name: Prune old nightlies
+        run: |
+          set -euo pipefail
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | contains("-nightly."))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \
+          | while read -r old; do
+              [ -n "$old" ] && gh release delete "$old" --cleanup-tag --yes
+            done

@@ -33,9 +33,10 @@ object UpdateCheck {
         return at != 0L && SystemClock.elapsedRealtime() - at in 0 until MIN_INTERVAL_MS
     }
 
-    fun store(info: UpdateInfo?) {
+    /** [stale]: forget when it was asked too, so the next refresh asks again (the channel changed). */
+    fun store(info: UpdateInfo?, stale: Boolean = false) {
         result = info
-        checkedAt = SystemClock.elapsedRealtime()
+        checkedAt = if (stale) 0L else SystemClock.elapsedRealtime()
     }
 
     /**
@@ -47,6 +48,6 @@ object UpdateCheck {
     suspend fun refresh(context: Context) {
         if (!UpdateApi.enabled(context)) return
         if (isFresh()) return
-        store(UpdateApi.latest())
+        store(UpdateApi.latest(context))
     }
 }

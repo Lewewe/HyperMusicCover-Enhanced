@@ -59,7 +59,7 @@ class UpdateJob : JobService() {
     /** [force]: after a crash, show it again even if this version was already announced. */
     private suspend fun check(force: Boolean) {
         if (!UpdateApi.enabled(this)) return
-        val info = UpdateApi.latest() ?: return
+        val info = UpdateApi.latest(this) ?: return
         UpdateCheck.store(info)
         val prefs = getSharedPreferences(PREFS, 0)
         if (!force && prefs.getInt(KEY_NOTIFIED, 0) == info.versionCode) return

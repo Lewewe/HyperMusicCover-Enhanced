@@ -34,6 +34,12 @@
     <string name="tab_settings">Cài đặt</string>
     <string name="tab_about">Giới thiệu</string>
     <string name="settings_interface">Giao diện</string>
+    <string name="settings_updates">Cập nhật</string>
+    <string name="update_channel">Kênh cập nhật</string>
+    <string name="update_channel_stable">Ổn định</string>
+    <string name="update_channel_nightly">Nightly</string>
+    <string name="update_channel_stable_summary">Chỉ nhận bản phát hành, đã được thử trước khi ra mắt</string>
+    <string name="update_channel_nightly_summary">Bản thử từ GitHub CI, có bản sửa mới nhất trước tiên. Có thể còn lỗi</string>
     <string name="settings_theme">Chủ đề</string>
     <string name="settings_theme_summary">Chế độ giao diện, kiểu thanh điều hướng và độ mờ nền</string>
     <string name="settings_language">Ngôn ngữ</string>

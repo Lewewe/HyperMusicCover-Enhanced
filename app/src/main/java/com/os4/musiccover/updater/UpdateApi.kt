@@ -38,6 +38,23 @@ private val RELEASES_LIST = BuildConfig.UPDATE_API_URL
  */
 private val STABLE_TAG = Regex("^v(\\d{1,3})\\.(\\d{1,2})\\.(\\d{1,2})(?:-[A-Za-z]*(\\d{1,3}))?$")
 
+/**
+ * A CI build: `v1.2.3-nightly.7` or `v1.2.3-1-nightly.7`, the stable release it follows and how
+ * many commits after it. Published as a pre-release, offered only on the Nightly channel.
+ */
+private val NIGHTLY_TAG = Regex("^v(\\d{1,3})\\.(\\d{1,2})\\.(\\d{1,2})(?:-(\\d{1,3}))?-nightly\\.(\\d{1,3})$")
+
+/** Which builds the updater offers: Stable releases, or Stable plus the CI's nightlies. */
+object UpdateChannel {
+    private const val PREFS = "update_channel"
+    private const val KEY = "nightly"
+    fun nightly(context: Context): Boolean = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)
+    fun setNightly(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY, on).apply()
+        UpdateCheck.store(null, stale = true)
+    }
+}
+
 /** A small update's number in a version name; nightly and dev suffixes are not one, and count as 0. */
 private val REVISION = Regex("^\\d+\\.\\d+\\.\\d+-[A-Za-z]*(\\d{1,3})$")
 
@@ -233,13 +250,14 @@ object UpdateApi {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /** The newest stable release, or null when there is nothing newer or nothing was answered. */
-    suspend fun latest(): UpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun latest(context: Context): UpdateInfo? = withContext(Dispatchers.IO) {
         try {
+            val nightly = UpdateChannel.nightly(context)
             val connection = HttpCall(RELEASES_LIST, 15_000).open("application/vnd.github+json")
             try {
                 if (connection.responseCode !in 200..299) return@withContext null
                 val text = connection.inputStream.bufferedReader().use { it.readText() }
-                toUpdateInfo(parseReleases(text))
+                toUpdateInfo(parseReleases(text), nightly)
             } finally {
                 connection.disconnect()
             }
@@ -273,14 +291,18 @@ object UpdateApi {
      * must ship an Enhanced APK. A "new version available" notice whose button cannot
      * work is worse than silence.
      */
-    private fun toUpdateInfo(releases: List<GithubRelease>): UpdateInfo? {
-        // Newest first, stable only, newer than the running build. `parseRelease` drops
-        // pre-releases and tags that are not a dotted triple or one with a small update's number on
-        // top; `isNewer` drops everything at or
-        // below the build we are running.
+    internal fun toUpdateInfo(releases: List<GithubRelease>, nightly: Boolean): UpdateInfo? {
+        // Newest first, newer than the running build. `parseRelease` drops pre-releases (except
+        // nightlies on that channel) and tags of any other shape; `isNewer` drops everything at or
+        // below the build we are running. A nightly's name says nothing comparable, so only its
+        // code counts; the code check also keeps Stable from offering a build below an installed
+        // nightly, which Android would refuse to install anyway.
         val newer = releases
-            .mapNotNull(::parseRelease)
-            .filter { isNewer(it.versionName, it.versionCode) }
+            .mapNotNull { parseRelease(it, nightly) }
+            .filter {
+                it.versionCode > BuildConfig.VERSION_CODE &&
+                    (it.nightly || isNewer(it.versionName, it.versionCode))
+            }
         val latest = newer.firstOrNull() ?: return null
         val apkUrl = latest.apkUrl ?: return null
         return UpdateInfo(
@@ -299,9 +321,22 @@ object UpdateApi {
         val notes: String,
         val apkUrl: String?,
         val releaseUrl: String,
+        val nightly: Boolean = false,
     )
 
-    private fun parseRelease(release: GithubRelease): Release? {
+    private fun parseRelease(release: GithubRelease, nightly: Boolean): Release? {
+        if (nightly) NIGHTLY_TAG.matchEntire(release.tagName)?.let { m ->
+            val (major, minor, patch, revision, since) = m.destructured
+            return Release(
+                versionName = release.tagName.removePrefix("v"),
+                versionCode = (major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()) * 1000 +
+                    (revision.toIntOrNull() ?: 0) + since.toInt(),
+                notes = release.body.trim(),
+                apkUrl = releaseApk(release)?.url,
+                releaseUrl = release.htmlUrl,
+                nightly = true,
+            )
+        }
         if (release.prerelease) return null
         val match = STABLE_TAG.matchEntire(release.tagName) ?: return null
         val (major, minor, patch, revision) = match.destructured

@@ -30,6 +30,7 @@ import com.os4.musiccover.LsposedService
 import com.os4.musiccover.R
 import com.os4.musiccover.SettingsBackup
 import com.os4.musiccover.ThemeActivity
+import com.os4.musiccover.updater.UpdateChannel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,6 +113,30 @@ fun SettingsPageView(
     ) {
         item {
             Column {
+                SmallTitle(text = stringResource(R.string.settings_updates))
+                Card(
+                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
+                ) {
+                    val channelNames = listOf(
+                        stringResource(R.string.update_channel_stable),
+                        stringResource(R.string.update_channel_nightly),
+                    )
+                    var nightly by remember { mutableStateOf(UpdateChannel.nightly(context)) }
+                    WindowDropdownPreference(
+                        title = stringResource(R.string.update_channel),
+                        summary = stringResource(
+                            if (nightly) R.string.update_channel_nightly_summary
+                            else R.string.update_channel_stable_summary
+                        ),
+                        items = channelNames,
+                        selectedIndex = if (nightly) 1 else 0,
+                        onSelectedIndexChange = {
+                            nightly = it == 1
+                            UpdateChannel.setNightly(context, nightly)
+                        },
+                    )
+                }
+
                 SmallTitle(text = stringResource(R.string.settings_interface))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)

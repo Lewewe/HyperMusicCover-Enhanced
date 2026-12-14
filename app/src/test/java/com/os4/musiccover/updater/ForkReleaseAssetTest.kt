@@ -52,6 +52,20 @@ class ForkReleaseAssetTest {
         assertEquals("b", legacyApk(small)?.url)
     }
 
+    @Test fun nightliesAreOfferedOnlyOnTheNightlyChannel() {
+        val tag = "v${com.os4.musiccover.BuildConfig.VERSION_NAME}-nightly.3"
+        val nightly = GithubRelease(tag, true, "- fix (abc1234)", "",
+            listOf(GithubAsset("HMCEnhanced-$tag.apk", "n")))
+        assertNull(UpdateApi.toUpdateInfo(listOf(nightly), nightly = false))
+        val info = UpdateApi.toUpdateInfo(listOf(nightly), nightly = true)
+        assertEquals("n", info?.apkUrl)
+        assertEquals(com.os4.musiccover.BuildConfig.VERSION_CODE + 3, info?.versionCode)
+        // The build it would replace is not offered again.
+        val same = GithubRelease("v${com.os4.musiccover.BuildConfig.VERSION_NAME}-nightly.0", true, "", "",
+            listOf(GithubAsset("HMCEnhanced-v0.apk", "s")))
+        assertNull(UpdateApi.toUpdateInfo(listOf(same), nightly = true))
+    }
+
     @Test fun matchingTagTakesPrecedenceOverFallbackAssets() {
         val selected = legacyApk(release(
             "HyperMusicCover-Enhanced-v0.0.9.apk", "HyperMusicCover-Enhanced-v0.1.0.apk",
