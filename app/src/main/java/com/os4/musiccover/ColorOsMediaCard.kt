@@ -265,6 +265,48 @@ internal object ColorOsMediaCard {
             }
         }
 
+        private var sleepAnim: ValueAnimator? = null
+
+        /**
+         * Entering the AOD, HyperOS hides the seek row and shrinks the card in one frame. Undo that for a moment:
+         * shrink the card from [fromHeight] and fade the seek row out, the reverse of [wake], then hide it.
+         */
+        fun sleep(fromHeight: Int) {
+            val bg = field("mediaBg") as? View ?: return
+            val params = bg.layoutParams ?: return
+            val toHeight = params.height
+            val delta = fromHeight - toHeight
+            if (toHeight <= 0 || delta <= 0) return
+            val seekRow = listOf(field("elapsedTimeView"), field("totalTimeView")).filterIsInstance<View>()
+            val hidden = seekRow + listOfNotNull(field("seekBar") as? View)
+            hidden.forEach { it.visibility = View.VISIBLE }
+            reveal?.cancel(); sleepAnim?.cancel()
+            sleepAnim = ValueAnimator.ofFloat(1f, 0f).apply {
+                duration = 300
+                interpolator = TEXT_SWITCH
+                addUpdateListener {
+                    val f = it.animatedValue as Float
+                    params.height = toHeight + (delta * f).roundToInt(); bg.layoutParams = params
+                    seekRow.forEach { v -> v.alpha = f }
+                    progress?.reveal = f
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    private var cancelled = false
+                    override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        seekRow.forEach { it.alpha = 1f }
+                        progress?.reveal = 1f
+                        // Cancelled by a wake: HyperOS has already laid the card out for the lock screen.
+                        if (!cancelled) hidden.forEach { it.visibility = View.GONE }
+                    }
+                })
+                start()
+            }
+        }
+
+        /** A wake during [sleep]: stop before HyperOS lays the lock-screen card out. */
+        fun cancelSleep() { sleepAnim?.cancel(); sleepAnim = null }
+
         /** Called before every draw: the overlay follows the invisible native bar. */
         fun sync() {
             if (texts.isEmpty()) return
@@ -288,6 +330,7 @@ internal object ColorOsMediaCard {
 
         fun restore() {
             reveal?.let { it.cancel(); it.end() }; reveal = null
+            cancelSleep()
             sourceIcon?.let { sourceHost?.overlay?.remove(it) }
             sourceIcon = null; sourcePackage = null; sourceHost = null
             texts.forEach { (text, state) ->

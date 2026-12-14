@@ -174,17 +174,21 @@ object MediaCardRuntime {
                 switch?.forEach { safely("text switch") { it.play() } }
                 result
             }
-            // Leaving the AOD: slide the ColorOS button row and fade the seek row in instead of popping them.
+            // Entering and leaving the AOD: animate the ColorOS seek row and card instead of popping them.
             if (scope == "notification") Xp.hookAll(clazz, "onFullAodStateChanged") { chain ->
                 val owner = chain.thisObject
+                val entering = chain.args.firstOrNull() == true
+                if (!entering) states[owner]?.forEach { it.decor.cancelSleep() }
                 val holder = owner?.let { o -> runCatching { Xp.getObjectField(o, "holder") }.getOrNull() }
                 val seek = holder?.let { runCatching { Xp.getObjectField(it, "seekBar") as? View }.getOrNull() }
-                // The AOD card as laid out (it can differ from the fullAod dimen), so the row starts where it was.
+                // The card as laid out (the AOD one can differ from the fullAod dimen), so the motion starts where it was.
                 val fromHeight = holder?.let { runCatching { (Xp.getObjectField(it, "mediaBg") as? View)?.height }.getOrNull() } ?: 0
                 val wasHidden = seek != null && seek.visibility != View.VISIBLE
                 val result = chain.proceed()
-                if (wasHidden && fromHeight > 0 && chain.args.firstOrNull() == false && colorOs() && !applying)
-                    safely("aod wake") { states[owner]?.forEach { it.decor.wake(fromHeight) } }
+                if (seek != null && fromHeight > 0 && colorOs() && !applying) {
+                    if (entering && !wasHidden) safely("aod sleep") { states[owner]?.forEach { it.decor.sleep(fromHeight) } }
+                    if (!entering && wasHidden) safely("aod wake") { states[owner]?.forEach { it.decor.wake(fromHeight) } }
+                }
                 result
             }
             Xp.hookAll(clazz, "detach") { chain ->
