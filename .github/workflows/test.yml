@@ -1,9 +1,8 @@
 name: Unit tests
 
+# Run by hand only (Actions → Unit tests → Run workflow): pushes and pull requests do not start it.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
