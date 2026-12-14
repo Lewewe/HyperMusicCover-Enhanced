@@ -9,10 +9,18 @@
 // Each report's caption and log is also kept in KV (REPORTS) for 30 days, so pull.py can fetch
 // them: GET /reports lists, GET /reports/<key> reads, both with "Authorization: Bearer <READ_TOKEN>".
 //
-// The site's Reports page (hmce.yzc26623.top/reports/) posts the same form from a browser, and lists
-// the reports the maintainer published: POST /reports/<key>/publish (with the read token) copies a
-// summary to "public:<n>" (no log, no photos or videos, no time zone); GET /public lists them and
-// GET /public/<n> reads one. DELETE /public/<n> (with the read token) takes one down.
+// Every report sent as a form (reason, name, ...) is public at once, like an issue: a summary goes to
+// "public:<n>" (no log, no photos or videos, no time zone). The site's Reports page
+// (hmce.yzc26623.top/reports/) posts the same form from a browser and reads them back:
+//   GET /public                          the list
+//   GET /public/<n>                      one report, with its state and comments
+//   POST /public/<n>/comments            {name, text}; with the read token it is marked as the developer's
+//   POST /public/<n>/state               {state: open|confirmed|closed}, read token only
+//   DELETE /public/<n>/comments/<i>      read token only
+//   DELETE /public/<n>                   takes a report down, read token only
+//   POST /reports/<key>/publish          read token; publishes an older report that was kept back
+// shortcut: comments are one KV array (read-then-write), two comments in the same second can drop one;
+// fine for a few reports a day, move to a Durable Object or D1 if the page gets busy.
 
 const MAX_BYTES = 20 * 1024 * 1024; // a module log is a few MB at most
 const MAX_MEDIA = 48 * 1024 * 1024; // Telegram's bots upload up to 50 MB a file; the app caps the total at 45 MB
@@ -24,7 +32,7 @@ async function handle(request, env) {
   {
     const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
-    if (path.startsWith("/public")) return request.method === "DELETE" ? unpublish(request, env, path) : open(env, path);
+    if (path.startsWith("/public")) return pub(request, env, path);
     if (request.method === "POST" && path.startsWith("/reports/") && path.endsWith("/publish")) return publish(request, env, path);
     if (request.method === "GET" && path.startsWith("/reports")) return read(request, env);
     if (request.method !== "POST") return new Response("POST a log", { status: 405 });
@@ -68,6 +76,8 @@ async function handle(request, env) {
     // (daily write limit, outage) must not stop the report reaching Telegram.
     await env.REPORTS.put(name, await new Blob([caption, "\n\n", log]).arrayBuffer(), { expirationTtl: KEEP_SECONDS })
       .catch(() => {});
+    // Old text/plain reports have no reason section, so their log never goes public.
+    if (reason !== null && n) await save(env, summary(`${caption}\n\n${await log.slice(0, 64 * 1024).text()}`)).catch(() => {});
     const first = await telegram(env, { caption: caption.slice(0, 1000) }, log, name);
     if (!first.ok) return refused(first);
     // The log is already delivered, so a refused photo or video still answers 200: a 502 here made
@@ -109,7 +119,7 @@ async function reportKeys(env) {
   let cursor;
   do {
     const page = await env.REPORTS.list({ cursor });
-    keys.push(...page.keys.map((k) => k.name).filter((k) => !k.startsWith("meta:") && !k.startsWith("public:")));
+    keys.push(...page.keys.map((k) => k.name).filter((k) => !k.startsWith("meta:") && !k.startsWith("public:") && !k.startsWith("comments:")));
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   return keys;
@@ -145,8 +155,8 @@ function allowed(request, env) {
 function cors(res) {
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "https://hmce.yzc26623.top");
-  h.set("Access-Control-Allow-Headers", "X-HMC-Version, X-HMC-Device");
-  h.set("Access-Control-Allow-Methods", "GET, POST");
+  h.set("Access-Control-Allow-Headers", "X-HMC-Version, X-HMC-Device, Content-Type, Authorization");
+  h.set("Access-Control-Allow-Methods", "GET, POST, DELETE");
   return new Response(res.body, { status: res.status, headers: h });
 }
 
@@ -176,38 +186,78 @@ async function publish(request, env, path) {
   if (!allowed(request, env)) return new Response("no", { status: 401 });
   const key = decodeURIComponent(path.slice("/reports/".length, -"/publish".length));
   const text = await env.REPORTS.get(key);
-  if (!text || key.startsWith("meta:") || key.startsWith("public:")) return new Response("gone", { status: 404 });
+  if (!text || key.startsWith("meta:") || key.startsWith("public:") || key.startsWith("comments:")) return new Response("gone", { status: 404 });
   const s = summary(text);
   if (!s.n) return new Response("report has no number", { status: 400 });
-  // The list reads only metadata (1 KB at most), so it carries a short title, not the reason.
+  const old = await env.REPORTS.get(`public:${pad(s.n)}`, "json");
+  return Response.json(await save(env, { ...s, state: old?.state || "open" }));
+}
+
+const STATES = ["open", "confirmed", "closed"];
+
+// The list reads only metadata (1 KB at most), so it carries a short title, not the reason.
+async function save(env, s) {
+  s.state ||= "open";
   const title = (s.reason.split("\n")[0] || "").slice(0, 120);
   await env.REPORTS.put(`public:${pad(s.n)}`, JSON.stringify(s), {
-    metadata: { n: s.n, version: s.version.slice(0, 40), device: s.device.slice(0, 80), time: s.time, from: s.from.slice(0, 60), title },
+    metadata: { n: s.n, version: s.version.slice(0, 40), device: s.device.slice(0, 80), time: s.time, from: s.from.slice(0, 60), title, state: s.state },
   });
-  return Response.json(s);
+  return s;
 }
 
-async function unpublish(request, env, path) {
-  if (!allowed(request, env)) return new Response("no", { status: 401 });
-  await env.REPORTS.delete(`public:${pad(Number(path.slice("/public/".length)))}`);
-  return new Response("removed");
-}
-
-async function open(env, path) {
-  const n = Number(path.slice("/public/".length));
-  const json = (body) => new Response(body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" } });
-  if (n) {
-    const body = await env.REPORTS.get(`public:${pad(n)}`);
-    return body ? json(body) : new Response("gone", { status: 404 });
+async function pub(request, env, path) {
+  const [, , num = "", what, index] = path.split("/");
+  const n = Number(num), m = request.method;
+  const json = (body, cache = "no-store") => new Response(typeof body === "string" ? body : JSON.stringify(body),
+    { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": cache } });
+  const no = () => new Response("no", { status: 401 });
+  if (!num && m === "GET") {
+    const list = [];
+    let cursor;
+    do {
+      const page = await env.REPORTS.list({ prefix: "public:", cursor });
+      list.push(...page.keys.map((k) => k.metadata));
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+    return json(list.reverse(), "public, max-age=30");
   }
-  const list = [];
-  let cursor;
-  do {
-    const page = await env.REPORTS.list({ prefix: "public:", cursor });
-    list.push(...page.keys.map((k) => k.metadata));
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-  return json(JSON.stringify(list.reverse()));
+  if (!n) return new Response("gone", { status: 404 });
+  const key = `public:${pad(n)}`, ckey = `comments:${pad(n)}`;
+  if (m === "DELETE" && !what) {
+    if (!allowed(request, env)) return no();
+    await Promise.all([env.REPORTS.delete(key), env.REPORTS.delete(ckey)]);
+    return new Response("removed");
+  }
+  const s = await env.REPORTS.get(key, "json");
+  if (!s) return new Response("gone", { status: 404 });
+  const comments = (await env.REPORTS.get(ckey, "json")) || [];
+  if (m === "GET" && !what) return json({ ...s, state: s.state || "open", comments });
+  if (m === "POST" && what === "state") {
+    if (!allowed(request, env)) return no();
+    const state = (await request.json().catch(() => ({}))).state;
+    if (!STATES.includes(state)) return new Response("bad state", { status: 400 });
+    return json(await save(env, { ...s, state }));
+  }
+  if (m === "POST" && what === "comments") {
+    const body = await request.json().catch(() => ({}));
+    const text = String(body.text || "").trim().slice(0, 2000);
+    if (!text) return new Response("empty", { status: 400 });
+    if (comments.length >= 300) return new Response("too many comments", { status: 429 });
+    const dev = allowed(request, env);
+    // Server time in UTC, so a comment never carries the writer's time zone either.
+    comments.push({ name: dev ? "" : String(body.name || "").trim().slice(0, 60), text, dev, time: new Date().toISOString().slice(0, 16).replace("T", " ") });
+    await env.REPORTS.put(ckey, JSON.stringify(comments));
+    return json(comments);
+  }
+  if (m === "DELETE" && what === "comments") {
+    if (!allowed(request, env)) return no();
+    const i = Number(index);
+    if (!Number.isInteger(i) || !comments[i]) return new Response("gone", { status: 404 });
+    comments.splice(i, 1);
+    await env.REPORTS.put(ckey, JSON.stringify(comments));
+    return json(comments);
+  }
+  return new Response("no such thing", { status: 405 });
 }
 
 // Telegram's description ("chat not found", "Unauthorized") says which secret is wrong; it never echoes the token.

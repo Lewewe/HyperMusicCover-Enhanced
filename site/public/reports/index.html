@@ -20,28 +20,16 @@
 <main>
   <div id="index">
     <section>
-      <h2>Send a report</h2>
-      <form id="send" class="card form">
-        <label>Your name <span class="tag">(optional)</span><input name="name" maxlength="60"></label>
-        <label>Device<input name="device" maxlength="80" required placeholder="Xiaomi 17 Pro"></label>
-        <label>System <span class="tag">(optional)</span><input name="os" maxlength="80" placeholder="HyperOS 4.0.2 · Android 16"></label>
-        <label>HMC-E version<input name="version" maxlength="30" required placeholder="1.1.9"></label>
-        <label>What went wrong?<textarea name="reason" rows="6" required></textarea></label>
-        <label>Log file <span class="tag">(optional, from Export logs in the app)</span><input name="log" type="file" accept=".txt,.log,text/plain"></label>
-        <label>Photos or videos <span class="tag">(optional, only the developer sees them)</span><input name="media" type="file" accept="image/*,video/*" multiple></label>
-        <p class="tag">What you write shows up on this page once the developer has read it. The log, the photos and videos, and your time zone never do.</p>
-        <button class="btn primary" type="submit">Send</button>
-      </form>
-      <div id="sent"></div>
+      <p class="actions"><a class="btn primary" href="/reports/new/">Send a report</a></p>
     </section>
     <section>
-      <h2>Published reports</h2>
+      <h2>All reports</h2>
       <div id="reports" class="grid"><p>…</p></div>
     </section>
   </div>
   <section id="detail" hidden>
     <p><a href="#">← All reports</a></p>
-    <div id="detail-body" class="card"></div>
+    <div id="detail-body"></div>
   </section>
 </main>
 <footer>
