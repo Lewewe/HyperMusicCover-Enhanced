@@ -21,6 +21,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -57,6 +58,13 @@ internal object ColorOsMediaCard {
     private const val TRACK = 0x26FFFFFF // coui_color_label_quaternary_dark
     // Media card fill over the row blur: plugin common/util/c.b("#BF000000", "#1A000000"), angle -180.
     private val SCRIM = intArrayOf(0xBF000000.toInt(), 0x1A000000)
+    private val ISLAND_SCRIM = IntArray(17) { index ->
+        val t = index / 16f
+        val coverage = 1f - t * t * (3f - 2f * t)
+        Color.argb((Color.alpha(SCRIM[0]) * coverage).roundToInt(), 0, 0, 0)
+    }
+    // The nearly transparent tail crosses the seek row, then disappears above the controls.
+    private val ISLAND_SCRIM_STOPS = FloatArray(ISLAND_SCRIM.size) { it * .63f / ISLAND_SCRIM.lastIndex }
     private val BOLD = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     private val TEXT_SWITCH = PathInterpolator(0.3f, 0f, 0.1f, 1f)
     private const val TEXT_SWITCH_MS = 300L
@@ -131,6 +139,12 @@ internal object ColorOsMediaCard {
         private val texts = WeakHashMap<TextView, TextState>()
         private var bg: View? = null
         private var bgForeground: Drawable? = null
+        private var surfaceForeground: Drawable? = null
+        private var light: IslandMediaLight? = null
+        private var surfaceStyle = -1
+        private var artColor = Color.WHITE
+        private val lightPosition = IntArray(2)
+        private var playGlass: ShortcutDisc? = null
         private var play: View? = null
         private var playBackground: Drawable? = null
         private var seek: SeekBar? = null
@@ -196,7 +210,7 @@ internal object ColorOsMediaCard {
             }
         }
 
-        fun apply(album: ImageView, playing: Boolean, artwork: android.graphics.drawable.Icon?, packageName: String?) {
+        fun apply(album: ImageView, playing: Boolean, artwork: android.graphics.drawable.Icon?, packageName: String?, islandGlass: Boolean) {
             val density = album.resources.displayMetrics.density
             restyle(density)
             val host = field("player") as? View
@@ -211,13 +225,21 @@ internal object ColorOsMediaCard {
             }
             syncSourceIcon(density)
 
-            ((field("mediaBg") ?: field("mediaBgView")) as? View)?.let { view ->
-                if (bg == null) { bg = view; bgForeground = view.foreground }
-                if (view.foreground !is ScrimDrawable) view.foreground = ScrimDrawable(view, SCRIM)
-            }
+            applySurface(islandGlass)
             (actions.getOrNull(2) as? View)?.let { button ->
-                if (play == null) { play = button; playBackground = button.background }
-                if (button.background !is PlayCircle) button.background = PlayCircle()
+                if (play == null) {
+                    play = button
+                    playBackground = button.background
+                    if (!button.isAttachedToWindow) {
+                        // The cover's attach callback can run before its action siblings.
+                        // View.post delivers this once the action joins the window.
+                        button.post {
+                            if (play === button && button.isAttachedToWindow) installPlayGlass(button)
+                        }
+                    }
+                }
+                if (button.isAttachedToWindow) installPlayGlass(button)
+                if (playGlass == null && button.background !is PlayCircle) button.background = PlayCircle()
             }
             (field("seekBar") as? SeekBar)?.let { bar ->
                 if (seek == null) { seek = bar; seekAlpha = bar.alpha; seekBackground = bar.background }
@@ -231,11 +253,114 @@ internal object ColorOsMediaCard {
                 if (art != null && art !== accentFrom) {
                     accentFrom = art
                     val image = if (art is android.graphics.drawable.Icon) runCatching { art.loadDrawable(album.context) }.getOrNull() else art as Drawable
-                    if (image != null) drawn.accent = accent(image)
+                    if (image != null) applyAccent(drawn, accent(image))
                 }
                 drawn.playing = playing
                 drawn.sync()
             }
+        }
+
+        private fun applyAccent(drawn: ColorOsProgress, color: Int) {
+            artColor = color
+            drawn.accent = color
+            light?.tint(color)
+        }
+
+        private fun applySurface(islandGlass: Boolean) {
+            val view = (field("mediaBg") ?: field("mediaBgView")) as? View ?: return
+            val style = when {
+                islandGlass -> 1
+                else -> 0
+            }
+            if (bg !== view || surfaceStyle != style) {
+                releaseSurface()
+                surfaceStyle = style
+                bg = view
+                bgForeground = view.foreground
+                val wave = IslandMediaLight(radius(view), view.resources.displayMetrics.density).also { it.tint(artColor) }
+                light = wave
+                val shade = when {
+                    islandGlass -> ScrimDrawable(view, ISLAND_SCRIM).apply {
+                        setColors(ISLAND_SCRIM, ISLAND_SCRIM_STOPS)
+                    }
+                    else -> ScrimDrawable(view, SCRIM)
+                }
+                surfaceForeground = LayerDrawable(arrayOf(shade, wave))
+            }
+            if (view.foreground !== surfaceForeground) view.foreground = surfaceForeground
+        }
+
+        fun artworkLight() {
+            val target = bg ?: return
+            val cover = field("albumImageView") as? View ?: return
+            if (!target.isShown || !Main.screenOnCached() || MiniPlayerScene.aodActive) return
+            target.getLocationOnScreen(lightPosition)
+            val left = lightPosition[0]
+            val top = lightPosition[1]
+            cover.getLocationOnScreen(lightPosition)
+            light?.tint(artColor)
+            light?.burst(lightPosition[0] - left + cover.width / 2f, lightPosition[1] - top + cover.height / 2f)
+        }
+
+        fun touchLight(x: Float, y: Float): Boolean {
+            val target = bg ?: return false
+            val wave = light ?: return false
+            if (!target.isShown || MiniPlayerScene.aodActive) return false
+            target.getLocationOnScreen(lightPosition)
+            wave.follow(x - lightPosition[0], y - lightPosition[1])
+            return true
+        }
+
+        fun releaseTouchLight() { light?.releaseTouch() }
+
+        fun stopLight() { light?.dispose() }
+
+        private fun releaseSurface() {
+            light?.dispose()
+            light = null
+            bg?.let { if (it.foreground === surfaceForeground) it.foreground = bgForeground }
+            bg = null
+            bgForeground = null
+            surfaceForeground = null
+        }
+
+        private fun installPlayGlass(button: View) {
+            if (playGlass != null) return
+            val parent = button.parent as? android.view.ViewGroup ?: return
+            val original = button.layoutParams ?: return
+            if (button.id == View.NO_ID) return
+            val layout = MediaFlowOverlayLayout.createConstraintFill(original, button.id) ?: return
+            val disc = ShortcutDisc(button.context)
+            parent.addView(disc, parent.indexOfChild(button), layout)
+            playGlass = disc
+            button.background = null
+            refreshPlayGlass()
+            syncPlayGlass()
+        }
+
+        fun refreshPlayGlass() {
+            val button = play ?: return
+            val disc = playGlass ?: return
+            disc.dress(0) { element ->
+                runCatching { ShadeMediaGlass.apply(element) }.onFailure { failure ->
+                    Xp.w("Media Play/Pause glass unavailable: ${failure.cause ?: failure}")
+                    button.background = PlayCircle()
+                    disc.visibility = View.INVISIBLE
+                }.onSuccess {
+                    button.background = null
+                    disc.visibility = View.VISIBLE
+                }
+            }
+        }
+
+        private fun syncPlayGlass() {
+            val button = play ?: return
+            val disc = playGlass ?: return
+            val size = minOf(button.width, button.height)
+            if (size > 0) disc.setShape(size, size)
+            if (disc.translationX != button.translationX) disc.translationX = button.translationX
+            if (disc.translationY != button.translationY) disc.translationY = button.translationY
+            if (disc.alpha != button.alpha) disc.alpha = button.alpha
         }
 
         private var reveal: ValueAnimator? = null
@@ -314,6 +439,7 @@ internal object ColorOsMediaCard {
                 val density = it.resources.displayMetrics.density
                 restyle(density); syncSourceIcon(density)
             }
+            syncPlayGlass()
             progress?.sync()
         }
 
@@ -343,7 +469,9 @@ internal object ColorOsMediaCard {
             outputIconSize?.let { size -> (field("seamlessIcon") as? ImageView)?.let { icon ->
                 icon.layoutParams?.let { params -> params.width = size.first; params.height = size.second; icon.layoutParams = params }
             } }; outputIconSize = null
-            bg?.foreground = bgForeground; bg = null
+            releaseSurface()
+            playGlass?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+            playGlass = null
             play?.background = playBackground; play = null
             seek?.let { it.alpha = seekAlpha; it.background = seekBackground }; seek = null; seekBackground = null
             (field("mediaBg") as? View)?.let { bg ->

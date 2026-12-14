@@ -23,6 +23,7 @@ import android.graphics.drawable.TransitionDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.animation.LinearInterpolator
@@ -54,8 +55,14 @@ object MediaCardRuntime {
     private val progress = WeakHashMap<Any, FlipProgress>()
     /** The outer card's tap-to-enlarge artwork, one per row holder. */
     private val covers = WeakHashMap<Any, FlipCover>()
+    private val islandShader = WeakHashMap<Any, Array<Any?>>()
+    private val glassBackgrounds = java.util.Collections.newSetFromMap(WeakHashMap<View, Boolean>())
     private var applying = false
     private var hasOverrides = false
+    private const val ISLAND_WINDOW = "miui.systemui.dynamicisland.window.DynamicIslandWindowView"
+    private val islandWindowHooks = WeakHashMap<Class<*>, Boolean>()
+    private val islandWindowMotion = WeakHashMap<View, IslandMediaLightTouch>()
+    private var foldingCards: List<CardState> = emptyList()
     private var sleeping = false
     private var renderer: MediaCardBackgroundRenderer? = null
     private var flowApi: NativeMusicBgApi? = null
@@ -148,6 +155,15 @@ object MediaCardRuntime {
         if (name == "hideSource" && colorOs()) true else setting(scope, name) != 0
 
     @JvmStatic fun install(loader: ClassLoader) {
+        // PlayerIslandConstraintLayout also calls start directly on visibility changes.
+        safely("island background start") {
+            val musicBg = Xp.findClass("com.mi.widget.view.MusicBgView", loader)
+            Xp.hookAll(musicBg, "start") { chain ->
+                val view = chain.thisObject as? View
+                if (view != null && Looper.myLooper() == Looper.getMainLooper() &&
+                    glassBackgrounds.contains(view) && colorOs()) null else chain.proceed()
+            }
+        }
         for ((name, scope) in listOf(NOTIFICATION to "notification", ISLAND to "island")) {
             val clazz = runCatching { Xp.findClass(name, loader) }.getOrNull() ?: continue
             // onFullAodStateChanged puts mediaBg back to the native height on wake; re-apply in the same call,
@@ -155,9 +171,13 @@ object MediaCardRuntime {
             for (method in listOf("attach", "bindMediaData", "setAlbumImage", "setMusicBgShader", "updateForegroundColors", "setSeamless", "onFullAodStateChanged")) {
                 if (clazz.declaredMethods.none { it.name == method }) continue
                 Xp.hookAll(clazz, method) { chain ->
+                    val owner = chain.thisObject
+                    if (scope == "island" && method == "setMusicBgShader" && colorOs() && owner != null) {
+                        islandShader[owner] = chain.args.toTypedArray()
+                        return@hookAll null
+                    }
                     val result = chain.proceed()
                     if (!applying) {
-                        val owner = chain.thisObject
                         if (owner != null) safely("$scope.$method") {
                             bind(owner, scope, if (method == "bindMediaData") chain.args.firstOrNull() else null)
                             if (method in listOf("bindMediaData", "setAlbumImage", "setSeamless", "updateForegroundColors")) MediaOutputVisualizer.onMediaChanged()
@@ -192,7 +212,10 @@ object MediaCardRuntime {
                 result
             }
             Xp.hookAll(clazz, "detach") { chain ->
-                chain.thisObject?.let { owner -> states.remove(owner)?.forEach { it.restore() } }
+                chain.thisObject?.let { owner ->
+                    islandShader.remove(owner)
+                    states.remove(owner)?.forEach { it.restore() }
+                }
                 chain.proceed()
             }
         }
@@ -457,6 +480,37 @@ object MediaCardRuntime {
         @JvmField val action3 = field(row, "mAction3")
     }
 
+    private fun watchIslandTouch(card: View, decor: ColorOsMediaCard.Decor, seek: SeekBar?) {
+        var ancestor = card.parent
+        while (ancestor is View && ancestor.javaClass.name != ISLAND_WINDOW) ancestor = ancestor.parent
+        val window = ancestor as? View ?: return
+        IslandGlassWindow.track(window)
+        val type = window.javaClass
+        if (!islandWindowHooks.containsKey(type)) {
+            Xp.hookAll(type, "dispatchTouchEvent") { chain ->
+                val event = chain.args.firstOrNull() as? MotionEvent
+                val target = chain.thisObject as? View
+                val tracker = if (target != null && colorOs()) islandWindowMotion[target] else null
+                val route = if (event != null) tracker?.observe(event) else null
+                when (route) {
+                    IslandMediaLightTouch.Route.HANDLED -> true
+                    IslandMediaLightTouch.Route.CANCEL_NATIVE -> {
+                        withIslandTouchCancel(requireNotNull(tracker), requireNotNull(event)) { chain.proceed(arrayOf(it)) }
+                        true
+                    }
+                    else -> chain.proceed()
+                }
+            }
+            islandWindowHooks[type] = true
+        }
+        islandWindowMotion.getOrPut(window) { IslandMediaLightTouch() }.track(card, decor, seek)
+    }
+
+    private inline fun withIslandTouchCancel(tracker: IslandMediaLightTouch, event: MotionEvent, dispatch: (MotionEvent) -> Unit) {
+        val cancel = tracker.nativeCancel(event)
+        try { dispatch(cancel) } finally { main.post { cancel.recycle() } }
+    }
+
     private fun bind(owner: Any, scope: String, data: Any?) {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post { bind(owner, scope, data) }; return }
         val holders = listOfNotNull(field(owner, "holder"), if (scope == "island") field(owner, "dummyHolder") else null).distinct()
@@ -465,13 +519,18 @@ object MediaCardRuntime {
         for (holder in holders) {
             val album = field(holder, "albumImageView") as? ImageView ?: continue
             val state = collection.firstOrNull { it.album === album } ?: CardState(owner, holder, scope, album).also { collection.add(it) }
+            val changed = data != null && state.updateBoundTrack(data)
             state.media = media
             state.apply()
+            if (changed && colorOs() && !sleeping && visible(state.background)) state.decor.artworkLight()
         }
     }
 
     private fun refresh() {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post { refresh() }; return }
+        if (!colorOs()) islandWindowMotion.values.forEach { it.reset() }
+        IslandGlassWindow.refresh()
+        IslandShadeMaterial.refresh()
         applying = true
         try {
             // Reload native constraints before applying hidden-element overrides.
@@ -494,6 +553,13 @@ object MediaCardRuntime {
                 state.requestToken = ""
                 state.apply()
             } }
+            if (!colorOs()) {
+                val deferred = islandShader.toMap()
+                islandShader.clear()
+                deferred.forEach { (owner, args) ->
+                    safely("restore island shader") { Xp.callMethod(owner, "setMusicBgShader", *args) }
+                }
+            }
         } finally { applying = false }
     }
 
@@ -576,6 +642,15 @@ object MediaCardRuntime {
         val originalContext = owner.let { field(it, "context") as? Context }
         val originalRotation = album.rotation
         var media: Any? = null
+        private var boundTrack: Triple<String?, String?, String?>? = null
+
+        fun updateBoundTrack(data: Any): Boolean {
+            val next = Triple(field(data, "song")?.toString(), field(data, "artist")?.toString(),
+                field(data, "packageName")?.toString())
+            val previous = boundTrack
+            boundTrack = next
+            return previous != null && previous != next
+        }
         var requestToken = ""
         var request = 0L
         var overlay: View? = null
@@ -596,8 +671,15 @@ object MediaCardRuntime {
         private fun islandGlass(on: Boolean) {
             val bg = background ?: return
             if (on) {
-                // A new song can put the shader back; dress the card again whenever the glass is gone.
-                if (glass == null || bg.background !== glass) {
+                val shadeGlass = runCatching { IslandShadeMaterial.track(bg) }.getOrDefault(false)
+                if (shadeGlass && glass != null) {
+                    MiniPlayerRuntime.clearMaterial(bg)
+                    bg.background = glassBackground
+                    glass = null
+                    glassBackground = null
+                }
+                // Preserve the native material as fallback on unsupported plugin versions.
+                if (!shadeGlass && (glass == null || bg.background !== glass)) {
                     if (glass == null || bg.background != null) glassBackground = bg.background
                     MiniPlayerRuntime.material(bg, bg.javaClass.classLoader ?: return, pill = false)
                     glass = bg.background
@@ -606,11 +688,15 @@ object MediaCardRuntime {
                 (bg as? ViewGroup)?.let { g -> for (i in 0 until g.childCount) g.getChildAt(i).let { child ->
                     if (child.alpha != 0f) { shaderAlpha.putIfAbsent(child, child.alpha); child.alpha = 0f }
                 } }
-            } else if (glass != null) {
-                glass = null
-                shaderAlpha.forEach { (child, alpha) -> child.alpha = alpha }; shaderAlpha.clear()
-                MiniPlayerRuntime.clearMaterial(bg)
-                bg.background = glassBackground; glassBackground = null
+            } else {
+                shaderAlpha.forEach { (child, alpha) -> child.alpha = alpha }
+                shaderAlpha.clear()
+                if (glass != null) {
+                    MiniPlayerRuntime.clearMaterial(bg)
+                    bg.background = glassBackground
+                    glassBackground = null
+                    glass = null
+                }
             }
         }
         private val textColors = WeakHashMap<TextView, ColorStateList>()
@@ -632,7 +718,11 @@ object MediaCardRuntime {
         }
         private val attachListener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) { apply() }
-            override fun onViewDetachedFromWindow(v: View) { stopMotion() }
+            override fun onViewDetachedFromWindow(v: View) {
+                stopMotion()
+                decor.stopLight()
+                if (scope == "island") background?.let { card -> islandWindowMotion.values.forEach { it.cancel(card) } }
+            }
         }
         private val nativeClip = android.graphics.Rect()
         private val overlayClip = android.graphics.Rect()
@@ -682,7 +772,10 @@ object MediaCardRuntime {
             motion()
             if (scope == "island") safely("island glass") { islandGlass(colorOs()) }
             if (colorOs()) decor.apply(album, playing(), field(media, "artwork") as? Icon,
-                field(media, "packageName") as? String) else decor.restore()
+                field(media, "packageName") as? String, scope == "island") else decor.restore()
+            if (scope == "island" && colorOs()) background?.takeIf { it.isAttachedToWindow }?.let {
+                safely("island touch light") { watchIslandTouch(it, decor, field(holder, "seekBar") as? SeekBar) }
+            }
         }
 
         fun applyElements() {
@@ -773,6 +866,25 @@ object MediaCardRuntime {
 
         private fun applyBackground() {
             val bg = background ?: return
+            if (scope == "island" && colorOs()) {
+                if (overlay != null || requestToken.isNotEmpty()) { removeOverlay(); restoreColors() }
+                if (bg.alpha != originalAlpha) bg.alpha = originalAlpha
+                // pause() animates shader parameters but keeps its frame callback alive.
+                if (bg.javaClass.name == "com.mi.widget.view.MusicBgView" && bg !in glassBackgrounds) {
+                    safely("stop hidden island shader") {
+                        Xp.callMethod(bg, "stop")
+                        glassBackgrounds.add(bg)
+                    }
+                }
+                return
+            }
+            if (scope == "island" && glassBackgrounds.remove(bg) && !islandShader.containsKey(owner.get())) {
+                // A style switch without a new bind has no deferred setMusicBgShader to replay.
+                safely("restart island shader") {
+                    Xp.callMethod(bg, "start")
+                    Xp.callMethod(bg, if (playing() && bg.isShown) "resume" else "pause")
+                }
+            }
             val style = setting(scope, "background")
             val flow = setting(scope, "flow")
             val pausedRestore = style == 0 && flow in 1..3 && on(scope, "pauseRestore") && !playing()
@@ -1055,6 +1167,8 @@ object MediaCardRuntime {
 
         fun restore() {
             (field(holder, "seamlessIcon") as? ImageView)?.let { MediaOutputVisualizer.detach(it) }
+            background?.let { glassBackgrounds.remove(it) }
+            if (scope == "island") islandGlass(false)
             islandTheme.restore()
             disposed = true
             scrollingText.forEach { it.restore() }
