@@ -5,6 +5,7 @@ package com.os4.musiccover;
 import android.opengl.EGL14;
 import android.opengl.EGLContext;
 import android.opengl.GLES20;
+import android.opengl.GLES30;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -253,6 +254,12 @@ final class WallpaperGlow {
             GLES20.glUniform4fv(uColour, REGIONS, sColours, 0);
         }
 
+        // MiWallpaper draws from VAOs and leaves one bound. Under it a client-side pointer is
+        // refused and the quad came out of stale vertices: a diagonal cut through the glow.
+        one[0] = 0;
+        GLES20.glGetIntegerv(GLES30.GL_VERTEX_ARRAY_BINDING, one, 0);
+        int oldVao = one[0];
+        if (oldVao != 0) GLES30.glBindVertexArray(0);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
         GLES20.glEnableVertexAttribArray(ATTR);
         QUAD.position(0);
@@ -266,6 +273,7 @@ final class WallpaperGlow {
         GLES20.glBlendFuncSeparate(sBlend[0], sBlend[1], sBlend[2], sBlend[3]);
         if (!blend) GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, oldBuffer);
+        if (oldVao != 0) GLES30.glBindVertexArray(oldVao);
         GLES20.glUseProgram(oldProgram);
     }
 
