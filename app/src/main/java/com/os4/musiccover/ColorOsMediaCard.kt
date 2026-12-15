@@ -276,6 +276,9 @@ internal object ColorOsMediaCard {
             val target = bg ?: return
             val cover = field("albumImageView") as? View ?: return
             if (!target.isShown || !Main.screenOnCached() || MiniPlayerScene.aodActive) return
+            // As on ColorOS 17: the light starts from the card's own cover. With the big cover on
+            // the lock screen the thumbnail is hidden, and there is no track-change light.
+            if (!cover.isShown || cover.alpha < .5f) return
             target.getLocationOnScreen(lightPosition)
             val left = lightPosition[0]
             val top = lightPosition[1]
