@@ -338,7 +338,8 @@ internal class MediaCardBackgroundRenderer(
         val result = createBitmap(width, height)
         val canvas = Canvas(result)
         canvas.drawColor(colors.backgroundStart)
-        val coverWidth = min(width, (height * 1.25f).roundToInt())
+        // Square, as the cover itself is: wider, its top and bottom were cut off (issue #34).
+        val coverWidth = min(width, height)
         val coverLeft = width - coverWidth
         val cover = artwork.centerCrop(coverWidth, height)
         canvas.drawBitmap(cover, coverLeft.toFloat(), 0f, null)

@@ -926,9 +926,13 @@ object MediaCardRuntime {
                     } ?: return@execute
                     if (style > 0) {
                         val engine = renderer ?: MediaCardBackgroundRenderer(loader).also { renderer = it }
+                        // One scale for both sides: capped apart, the card's shape was lost and the
+                        // FIT_XY overlay stretched the cover back out (issue #34).
+                        val scale = minOf(1f, 640f / w, 400f / h)
                         val result = engine.renderDrawable(ctx, drawable, packageName, style,
                             snapshot.getValue("$scope.blur"), snapshot.getValue("$scope.invert") != 0,
-                            snapshot.getValue("$scope.tone"), minOf(w, 640), minOf(h, 400)) ?: return@execute
+                            snapshot.getValue("$scope.tone"), maxOf(1, (w * scale).toInt()),
+                            maxOf(1, (h * scale).toInt())) ?: return@execute
                         bitmap = result.bitmap
                         val owned = result.bitmap
                         main.post {
