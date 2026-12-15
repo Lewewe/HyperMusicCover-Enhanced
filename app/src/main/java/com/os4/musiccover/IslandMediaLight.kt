@@ -108,24 +108,21 @@ internal class IslandMediaLight(private val corner: Float, private val density: 
         clip.rewind()
         clip.addRoundRect(shape,corner,corner,Path.Direction.CW)
         rimRadius = minOf(corner, shape.width() * .5f, shape.height() * .5f)
-        rimDepth = minOf(15f * density, rimRadius * .8f, shape.height() * .12f)
+        // Plugin MultiLightDrawable inner shadow: fadeOut 24px band (8dp at 3x).
+        rimDepth = minOf(8f * density, rimRadius * .8f, shape.height() * .12f)
         tintRim()
     }
     private fun tintRim() {
         if (rimDepth <= 0f) return
-        // Same inward falloff along the straight base and both corner arcs.
-        // Peak inside the card, leaving the original glass lip visible.
+        // ColorOS fade-out profile: smoothstep to the edge, mixed 0.36 toward its 6th power,
+        // brightest on the lip. Peak opacity measured on the OnePlus card (~0.35).
         val rgb = color and 0x00ffffff
-        // Sample one continuous profile only on resize/tint. Zero slope at
-        // the crest and both ends avoids a bright line on the glass lip.
         fun smooth(x: Float) = x * x * (3f - 2f * x)
-        val stops = FloatArray(65) { it / 64f }
+        val stops = FloatArray(33) { it / 32f }
         val colors = IntArray(stops.size) { i ->
-            val t = stops[i]
-            val opacity = if (t <= .875f) {
-                val u = t / .875f
-                124f * smooth(u * u * u)
-            } else 124f - 96f * smooth((t - .875f) * 8f)
+            val s = smooth(stops[i])
+            val s6 = s * s * s * s * s * s
+            val opacity = 90f * (s + (s6 - s) * .36f)
             rgb or ((opacity + .5f).toInt() shl 24)
         }
         val y = shape.bottom
