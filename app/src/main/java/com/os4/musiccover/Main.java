@@ -11655,7 +11655,13 @@ public class Main extends XposedModule {
      * It is a view and not a setting: the app's switch and the state file are left alone, and
      * with the switch off the tap does nothing at all. See LockLyrics.toggleByTap.
      */
-    private static void onTwoFingerTap() { onTwoFingerTap(true); }
+    private static void onTwoFingerTap() {
+        // As the lyrics button does: from the player alone the lyrics take the page. Left chosen,
+        // the lyrics came up with the player's card, no lyrics button and no thumbnail.
+        boolean fromPlayer = LockLyrics.playerChosen();
+        if (fromPlayer) LockLyrics.setPlayerChosen(false);
+        onTwoFingerTap(!fromPlayer);
+    }
 
     private static void onTwoFingerTap(boolean morph) {
         if (LockLyrics.foldedArtwork()) return;
