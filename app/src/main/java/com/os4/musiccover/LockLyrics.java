@@ -663,10 +663,16 @@ final class LockLyrics {
     }
 
     static boolean hasBpmCompanion() {
-        return sBpmEnabled && Main.bpmPlayerAllowed(sController) && !sKey.isEmpty() && sLines.isEmpty();
+        return sBpmEnabled && Main.bpmPlayerAllowed(sController) && !sKey.isEmpty() && sLines.isEmpty()
+                && !hiddenLyrics();
     }
     static boolean bpmSearchingLyrics() {
-        return sBpmEnabled && Main.bpmPlayerAllowed(sController) && !sKey.isEmpty() && sLines.isEmpty() && sLoading;
+        return hasBpmCompanion() && sLoading;
+    }
+    /** Hidden by the user, the rows are dropped but the song has them: not a song without lyrics. */
+    private static boolean hiddenLyrics() {
+        Cached hit = CACHE.get(sKey);
+        return hit != null && !hit.lines.isEmpty();
     }
     static boolean bpmEstimating() { return BpmEstimator.estimating(); }
     static float bpmPulse() { return BpmEstimator.pulse(); }
