@@ -61,9 +61,6 @@ internal object ColorOsMediaCard {
     // Expanded island: plugin CardGradientOverlayView, card_background_gradient_middle/bottom_color
     // (#FF000000 -> #05000000) as one linear ramp over the whole card height.
     private val ISLAND_SCRIM = intArrayOf(0xFF000000.toInt(), 0x05000000)
-    // ColorOS mixes #B3262626 into its card blur; a gray fill that strong flattens the HyperOS
-    // glass, so only its darkening is kept: 35% black matches the OnePlus card's lower half.
-    private const val ISLAND_MATERIAL = 0x59000000
     private val BOLD = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     private val TEXT_SWITCH = PathInterpolator(0.3f, 0f, 0.1f, 1f)
     private const val TEXT_SWITCH_MS = 300L
@@ -270,9 +267,7 @@ internal object ColorOsMediaCard {
                     islandGlass -> ScrimDrawable(view, ISLAND_SCRIM)
                     else -> ScrimDrawable(view, SCRIM)
                 }
-                surfaceForeground = if (islandGlass) {
-                    LayerDrawable(arrayOf(ScrimDrawable(view, intArrayOf(ISLAND_MATERIAL, ISLAND_MATERIAL)), shade, wave))
-                } else LayerDrawable(arrayOf(shade, wave))
+                surfaceForeground = LayerDrawable(arrayOf(shade, wave))
             }
             if (view.foreground !== surfaceForeground) view.foreground = surfaceForeground
         }

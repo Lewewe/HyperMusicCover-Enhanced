@@ -111,16 +111,12 @@ internal class IslandMediaLight(private val corner: Float, private val density: 
      * 1159px-wide card, scaled to ours):
      *  - outline near line: album color, 2..22px in from the edge, alpha 0.3, centred on the
      *    bottom edge, full within 0.2 and gone at 0.5 of (width + height) along the outline;
-     *  - outline far line: 2..6px, alpha 0.25, centred on the top edge, full within 0.25, gone at 0.4;
-     *  - inner shadow: 80px band along the top edge, alpha 0.2.
      * Band profiles rise to the edge as mix(s, s^6, para). Approximated with gradients here.
      */
-    private var topShadow: Shader? = null
-    private var topLine: Shader? = null
     private var bottomLine: Shader? = null
     private var cornerLines: Array<Shader?> = arrayOfNulls(2)
+    private var sideLines: Array<Shader?> = arrayOfNulls(2)
     private var nearDepth = 0f
-    private var shadowDepth = 0f
     private var sideReach = 0f
     private fun tintRim() {
         if (rimDepth <= 0f) return
@@ -150,8 +146,6 @@ internal class IslandMediaLight(private val corner: Float, private val density: 
             return LinearGradient(cx - reach, 0f, cx + reach, 0f, alphas, xs, clamp)
         }
         nearDepth = 22f * scale
-        shadowDepth = 80f * scale
-        val farDepth = 6f * scale
         val nearColors = band(.3f, .6f, nearDepth, 2f * scale)
         val bottomFade = along(.2f, .5f)
         bottomLine = ComposeShader(LinearGradient(0f, shape.bottom - nearDepth, 0f, shape.bottom,
@@ -166,23 +160,25 @@ internal class IslandMediaLight(private val corner: Float, private val density: 
             ComposeShader(RadialGradient(x, shape.bottom - r, r, nearColors, arcStops, clamp),
                 upFade, PorterDuff.Mode.DST_IN) as Shader
         }.toTypedArray()
-        topLine = ComposeShader(LinearGradient(0f, shape.top + farDepth, 0f, shape.top,
-            band(.25f, .6f, farDepth, 2f * scale), stops, clamp), along(.25f, .4f), PorterDuff.Mode.DST_IN)
-        topShadow = LinearGradient(0f, shape.top + shadowDepth, 0f, shape.top,
-            band(.2f, .3f, shadowDepth, 0f), stops, clamp)
+        // Above the arcs the line runs straight up the sides; the radial gradient would clamp there.
+        sideLines = arrayOf(shape.left + nearDepth to shape.left, shape.right - nearDepth to shape.right).map { (from, to) ->
+            ComposeShader(LinearGradient(from, 0f, to, 0f, nearColors, stops, clamp), upFade, PorterDuff.Mode.DST_IN) as Shader
+        }.toTypedArray()
     }
     private fun drawRim(canvas: Canvas) {
         val r = rimRadius
-        rimPaint.shader = topShadow
-        canvas.drawRect(shape.left, shape.top, shape.right, shape.top + shadowDepth, rimPaint)
-        rimPaint.shader = topLine
-        canvas.drawRect(shape.left, shape.top, shape.right, shape.top + nearDepth, rimPaint)
         rimPaint.shader = bottomLine
         canvas.drawRect(shape.left + r, shape.bottom - nearDepth, shape.right - r, shape.bottom, rimPaint)
         rimPaint.shader = cornerLines[0]
-        canvas.drawRect(shape.left, shape.bottom - sideReach, shape.left + r, shape.bottom, rimPaint)
+        canvas.drawRect(shape.left, shape.bottom - r, shape.left + r, shape.bottom, rimPaint)
         rimPaint.shader = cornerLines[1]
-        canvas.drawRect(shape.right - r, shape.bottom - sideReach, shape.right, shape.bottom, rimPaint)
+        canvas.drawRect(shape.right - r, shape.bottom - r, shape.right, shape.bottom, rimPaint)
+        if (sideReach > r) {
+            rimPaint.shader = sideLines[0]
+            canvas.drawRect(shape.left, shape.bottom - sideReach, shape.left + nearDepth, shape.bottom - r, rimPaint)
+            rimPaint.shader = sideLines[1]
+            canvas.drawRect(shape.right - nearDepth, shape.bottom - sideReach, shape.right, shape.bottom - r, rimPaint)
+        }
     }
     override fun draw(canvas: Canvas) {
         if (shape.isEmpty) return
