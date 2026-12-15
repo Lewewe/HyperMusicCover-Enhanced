@@ -23,7 +23,9 @@ import android.view.animation.PathInterpolator
 import java.lang.ref.WeakReference
 
 /** Time-limited highlights drawn on top of the glass and below the media controls. */
-internal class IslandMediaLight(private val corner: Float, private val density: Float) : Drawable() {
+internal class IslandMediaLight(private val corner: Float, private val density: Float,
+                                 /** The edge line's alpha against the card's preset (0.3). */
+                                 private val rimAlpha: Float = .3f) : Drawable() {
     private val clip = Path()
     private val shape = RectF()
     private val matrix = Matrix()
@@ -146,7 +148,7 @@ internal class IslandMediaLight(private val corner: Float, private val density: 
             return LinearGradient(cx - reach, 0f, cx + reach, 0f, alphas, xs, clamp)
         }
         nearDepth = 22f * scale
-        val nearColors = band(.3f, .6f, nearDepth, 2f * scale)
+        val nearColors = band(rimAlpha, .6f, nearDepth, 2f * scale)
         val bottomFade = along(.2f, .5f)
         bottomLine = ComposeShader(LinearGradient(0f, shape.bottom - nearDepth, 0f, shape.bottom,
             nearColors, stops, clamp), bottomFade, PorterDuff.Mode.DST_IN)

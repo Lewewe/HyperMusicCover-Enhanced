@@ -945,7 +945,8 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
             if (edgeLight != null) { edgeLight = null; edgeLightFrom = null; invalidate() }
             return
         }
-        val light = edgeLight ?: IslandMediaLight(Float.MAX_VALUE, density).also {
+        // Brighter than the card's 0.3: on the small capsule over the wallpaper it hardly showed.
+        val light = edgeLight ?: IslandMediaLight(Float.MAX_VALUE, density, rimAlpha = .75f).also {
             edgeLight = it
             it.callback = this
             if (width > 0) it.setBounds(0, 0, width, height)
