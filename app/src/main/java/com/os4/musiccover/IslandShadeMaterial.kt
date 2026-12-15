@@ -15,7 +15,6 @@ internal object IslandShadeMaterial {
     private const val BASE = "miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView"
     private val apis = WeakHashMap<Class<*>, Api>()
     private val surfaces = WeakHashMap<View, Target>()
-    private val masked = WeakHashMap<Any, Underlay>()
     private val compactWaves = WeakHashMap<View, WeakReference<CompactWave>>()
 
     // The compact music meter can keep drawing underneath the expanded player.
@@ -120,7 +119,6 @@ internal object IslandShadeMaterial {
     }
 
     private data class Target(val owner: WeakReference<View>, val api: Api, val promoted: Boolean)
-    private data class Underlay(val drawable: Drawable, val stockAlpha: Int)
 
     fun track(background: View): Boolean {
         var root: View? = background
@@ -141,8 +139,6 @@ internal object IslandShadeMaterial {
                         }
                         result
                     }
-                    runCatching { suppressExpandedUnderlay(type, resolved) }
-                        .onFailure { Xp.w("Expanded media underlay hook unavailable: $it") }
                     resolved
                 }
                 val surface = (api.real.invoke(owner) ?: api.fake.invoke(owner)) as? View ?: return false
@@ -152,32 +148,6 @@ internal object IslandShadeMaterial {
             root = owner.parent as? View
         }
         return false
-    }
-
-    private fun suppressExpandedUnderlay(type: Class<*>, api: Api) {
-        val updater = requireNotNull(type.classLoader)
-            .loadClass("miui.systemui.dynamicisland.anim.ui.animator.IslandPropertyUpdater")
-        val owner = updater.getDeclaredField("view").apply { isAccessible = true }
-        val background = updater.getDeclaredField("bionicsExpandedBackground").apply { isAccessible = true }
-        Xp.hookAll(updater, "updateContainer") { chain ->
-            val result = chain.proceed()
-            val animator = chain.thisObject ?: return@hookAll result
-            val stock = background.get(animator) as? Drawable
-            val old = masked[animator]
-            val host = owner.get(animator) as? View
-            val active = stock != null && host != null && MediaCardRuntime.colorOs()
-                && surfaces.containsKey(api.real.invoke(host)) && api.artwork(host)
-            if (old != null && (!active || old.drawable !== stock)) {
-                if (old.drawable.alpha == 0) old.drawable.alpha = old.stockAlpha
-                masked.remove(animator)
-            }
-            // Only the plugin's Bionics backing drawable. Compact pill and geometry are OEM-owned.
-            if (active && stock != null && stock.alpha > 0) {
-                masked[animator] = Underlay(stock, stock.alpha)
-                stock.alpha = 0
-            }
-            result
-        }
     }
 
     private fun apply(owner: View, surface: View, api: Api, promoted: Boolean) {
@@ -202,8 +172,6 @@ internal object IslandShadeMaterial {
     fun refresh() {
         if (!MediaCardRuntime.colorOs()) {
             compactWaves.values.toList().forEach { it.get()?.dispose() }
-            masked.values.forEach { if (it.drawable.alpha == 0) it.drawable.alpha = it.stockAlpha }
-            masked.clear()
         }
         surfaces.toMap().forEach { (surface, target) ->
             val owner = target.owner.get()
