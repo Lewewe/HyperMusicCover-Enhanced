@@ -1130,6 +1130,9 @@ object ModuleBridge {
      * SystemUI plugin. Never the system framework (system_server: killing it is a soft reboot),
      * nor a player the user enabled.
      */
+    /** After a module update, how long to leave LSPosed before restarting the scopes (UpdateReceiver). */
+    const val UPDATE_RESTART_DELAY_MS = 20_000L
+
     val RESTART_SCOPES = listOf("com.android.systemui", "com.miui.miwallpaper", "com.miui.aod", "miui.systemui.plugin")
 
     /** The fixed scopes ([RESTART_SCOPES]), so a fresh enable takes everywhere. */

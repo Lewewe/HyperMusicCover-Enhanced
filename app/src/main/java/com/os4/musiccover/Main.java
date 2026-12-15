@@ -1056,8 +1056,11 @@ public class Main extends XposedModule {
                 @Override
                 public void onReceive(Context c, Intent i) {
                     Xp.log(TAG + "module updated, restarting " + Application.getProcessName());
+                    // Not before LSPosed has re-read the APK: see UpdateReceiver. A little after
+                    // its own restart, so the root path goes first where there is root.
                     new Handler(Looper.getMainLooper()).postDelayed(
-                            () -> android.os.Process.killProcess(android.os.Process.myPid()), 1500);
+                            () -> android.os.Process.killProcess(android.os.Process.myPid()),
+                            ModuleBridge.UPDATE_RESTART_DELAY_MS + 2000L);
                 }
             }, filter, Context.RECEIVER_EXPORTED);
             sModuleUpdateRegistered = true;
