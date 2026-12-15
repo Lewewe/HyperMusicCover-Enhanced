@@ -21,6 +21,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -57,6 +58,9 @@ internal object ColorOsMediaCard {
     private const val TRACK = 0x26FFFFFF // coui_color_label_quaternary_dark
     // Media card fill over the row blur: plugin common/util/c.b("#BF000000", "#1A000000"), angle -180.
     private val SCRIM = intArrayOf(0xBF000000.toInt(), 0x1A000000)
+    // Expanded island: plugin CardGradientOverlayView, card_background_gradient_middle/bottom_color
+    // (#FF000000 -> #05000000) as one linear ramp over the whole card height.
+    private val ISLAND_SCRIM = intArrayOf(0xFF000000.toInt(), 0x05000000)
     private val BOLD = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     private val TEXT_SWITCH = PathInterpolator(0.3f, 0f, 0.1f, 1f)
     private const val TEXT_SWITCH_MS = 300L
@@ -131,6 +135,11 @@ internal object ColorOsMediaCard {
         private val texts = WeakHashMap<TextView, TextState>()
         private var bg: View? = null
         private var bgForeground: Drawable? = null
+        private var surfaceForeground: Drawable? = null
+        private var light: IslandMediaLight? = null
+        private var surfaceStyle = -1
+        private var artColor = Color.WHITE
+        private val lightPosition = IntArray(2)
         private var play: View? = null
         private var playBackground: Drawable? = null
         private var seek: SeekBar? = null
@@ -196,7 +205,7 @@ internal object ColorOsMediaCard {
             }
         }
 
-        fun apply(album: ImageView, playing: Boolean, artwork: android.graphics.drawable.Icon?, packageName: String?) {
+        fun apply(album: ImageView, playing: Boolean, artwork: android.graphics.drawable.Icon?, packageName: String?, islandGlass: Boolean) {
             val density = album.resources.displayMetrics.density
             restyle(density)
             val host = field("player") as? View
@@ -211,10 +220,7 @@ internal object ColorOsMediaCard {
             }
             syncSourceIcon(density)
 
-            ((field("mediaBg") ?: field("mediaBgView")) as? View)?.let { view ->
-                if (bg == null) { bg = view; bgForeground = view.foreground }
-                if (view.foreground !is ScrimDrawable) view.foreground = ScrimDrawable(view, SCRIM)
-            }
+            applySurface(islandGlass)
             (actions.getOrNull(2) as? View)?.let { button ->
                 if (play == null) { play = button; playBackground = button.background }
                 if (button.background !is PlayCircle) button.background = PlayCircle()
@@ -231,11 +237,73 @@ internal object ColorOsMediaCard {
                 if (art != null && art !== accentFrom) {
                     accentFrom = art
                     val image = if (art is android.graphics.drawable.Icon) runCatching { art.loadDrawable(album.context) }.getOrNull() else art as Drawable
-                    if (image != null) drawn.accent = accent(image)
+                    if (image != null) applyAccent(drawn, accent(image))
                 }
                 drawn.playing = playing
                 drawn.sync()
             }
+        }
+
+        private fun applyAccent(drawn: ColorOsProgress, color: Int) {
+            artColor = color
+            drawn.accent = color
+            light?.tint(color)
+        }
+
+        private fun applySurface(islandGlass: Boolean) {
+            val view = (field("mediaBg") ?: field("mediaBgView")) as? View ?: return
+            val style = when {
+                islandGlass -> 1
+                else -> 0
+            }
+            if (bg !== view || surfaceStyle != style) {
+                releaseSurface()
+                surfaceStyle = style
+                bg = view
+                bgForeground = view.foreground
+                val wave = IslandMediaLight(radius(view), view.resources.displayMetrics.density).also { it.tint(artColor) }
+                light = wave
+                val shade = when {
+                    islandGlass -> ScrimDrawable(view, ISLAND_SCRIM)
+                    else -> ScrimDrawable(view, SCRIM)
+                }
+                surfaceForeground = LayerDrawable(arrayOf(shade, wave))
+            }
+            if (view.foreground !== surfaceForeground) view.foreground = surfaceForeground
+        }
+
+        fun artworkLight() {
+            val target = bg ?: return
+            val cover = field("albumImageView") as? View ?: return
+            if (!target.isShown || !Main.screenOnCached() || MiniPlayerScene.aodActive) return
+            target.getLocationOnScreen(lightPosition)
+            val left = lightPosition[0]
+            val top = lightPosition[1]
+            cover.getLocationOnScreen(lightPosition)
+            light?.tint(artColor)
+            light?.burst(lightPosition[0] - left + cover.width / 2f, lightPosition[1] - top + cover.height / 2f)
+        }
+
+        fun touchLight(x: Float, y: Float): Boolean {
+            val target = bg ?: return false
+            val wave = light ?: return false
+            if (!target.isShown || MiniPlayerScene.aodActive) return false
+            target.getLocationOnScreen(lightPosition)
+            wave.follow(x - lightPosition[0], y - lightPosition[1])
+            return true
+        }
+
+        fun releaseTouchLight() { light?.releaseTouch() }
+
+        fun stopLight() { light?.dispose() }
+
+        private fun releaseSurface() {
+            light?.dispose()
+            light = null
+            bg?.let { if (it.foreground === surfaceForeground) it.foreground = bgForeground }
+            bg = null
+            bgForeground = null
+            surfaceForeground = null
         }
 
         private var reveal: ValueAnimator? = null
@@ -343,7 +411,7 @@ internal object ColorOsMediaCard {
             outputIconSize?.let { size -> (field("seamlessIcon") as? ImageView)?.let { icon ->
                 icon.layoutParams?.let { params -> params.width = size.first; params.height = size.second; icon.layoutParams = params }
             } }; outputIconSize = null
-            bg?.foreground = bgForeground; bg = null
+            releaseSurface()
             play?.background = playBackground; play = null
             seek?.let { it.alpha = seekAlpha; it.background = seekBackground }; seek = null; seekBackground = null
             (field("mediaBg") as? View)?.let { bg ->
@@ -422,7 +490,7 @@ internal object ColorOsMediaCard {
     }
 
     private class PlayCircle : GradientDrawable() {
-        init { shape = OVAL; setColor(TRACK) }
+        init { shape = OVAL; setColor(0x29FFFFFF) } // plugin drawable button_oval_shape (dark)
     }
 
     /**
