@@ -388,13 +388,6 @@ object MiniPlayerRuntime {
     /** The card's material as it was last dressed: its background, then every call in order. */
     @Volatile private var cardRecipe: List<Recorded>? = null
     @Volatile private var cardBackground: android.graphics.drawable.Drawable.ConstantState? = null
-    /**
-     * The recipe as the card was last dressed out of dark mode. ColorOS 17's capsule and its
-     * shortcut discs are one glass, light or dark: the ColorOS pill wears this one always.
-     */
-    @Volatile private var dayRecipe: List<Recorded>? = null
-    @Volatile private var dayBackground: android.graphics.drawable.Drawable.ConstantState? = null
-    private var dayLoaded = false
     private var recording: ArrayList<Recorded>? = null
     private var recordTarget: View? = null
     private var recordDepth = 0
@@ -466,16 +459,6 @@ object MiniPlayerRuntime {
                             cardBackground = bg?.background?.constantState
                             runCatching { keepRecipe(target.context, recorded, bg?.background) }
                                 .onFailure { Xp.log("MCMini: recipe not kept: $it") }
-                            val night = target.resources.configuration.uiMode and
-                                android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
-                                android.content.res.Configuration.UI_MODE_NIGHT_YES
-                            if (!night) {
-                                dayRecipe = recorded
-                                dayBackground = bg?.background?.constantState
-                                dayLoaded = true
-                                runCatching { keepRecipe(target.context, recorded, bg?.background, DAY_RECIPE_KEY) }
-                                    .onFailure { Xp.log("MCMini: day recipe not kept: $it") }
-                            }
                             if (cardEffect != cls.simpleName) Xp.log("MCMini: card material -> ${cls.simpleName}")
                             cardEffect = cls.simpleName
                             materialGeneration++
@@ -574,11 +557,14 @@ object MiniPlayerRuntime {
      * the plain values - and read back the first time a pill is dressed without one.
      */
     private const val RECIPE_KEY = "card_recipe_v1"
-    private const val DAY_RECIPE_KEY = "card_recipe_day_v1"
+
+    /** The lock screen card's MiGlass values out of dark mode (Xiaomi 17 Pro, HyperOS 2). */
+    private val COLOROS_GLASS = floatArrayOf(0f, 2f, .3f, .4f, .15f, 1.4f, .08f, .2f, .6f, 1f, .03f,
+        1f, 1f, 1f, .15f, .15f, .4f, 1.2f, 1f, 72f, 3.8f, 80f, 1000f, 1f, .8f, -.4f, .6f, -.8f,
+        1.3f, .6f, .8f, 1.15f, 3f, 2.4f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
     private var recipeLoaded = false
 
-    private fun keepRecipe(context: Context, list: List<Recorded>, bg: android.graphics.drawable.Drawable?,
-                           key: String = RECIPE_KEY) {
+    private fun keepRecipe(context: Context, list: List<Recorded>, bg: android.graphics.drawable.Drawable?) {
         val calls = org.json.JSONArray()
         for (r in list) {
             val args = org.json.JSONArray()
@@ -618,37 +604,15 @@ object MiniPlayerRuntime {
         }
         val text = kept.toString()
         val p = prefs(context)
-        if (p.getString(key, null) != text) p.edit().putString(key, text).apply()
+        if (p.getString(RECIPE_KEY, null) != text) p.edit().putString(RECIPE_KEY, text).apply()
     }
 
     /** The recipe kept from an earlier dressing, when none has been recorded since SystemUI started. */
     private fun loadRecipe(context: Context, classLoader: ClassLoader) {
         if (recipeLoaded || cardRecipe != null) return
         recipeLoaded = true
-        readRecipe(context, classLoader, RECIPE_KEY)?.let { (list, bg) ->
-            cardRecipe = list
-            cardBackground = bg
-            cardEffect = "kept"
-            Xp.log("MCMini: card recipe read back from preferences (${list.size} calls)")
-        }
-    }
-
-    /** The day recipe for the ColorOS pill: recorded since SystemUI started, else kept. */
-    private fun dayRecipe(context: Context, classLoader: ClassLoader): List<Recorded>? {
-        if (!dayLoaded) {
-            dayLoaded = true
-            readRecipe(context, classLoader, DAY_RECIPE_KEY)?.let { (list, bg) ->
-                dayRecipe = list
-                dayBackground = bg
-            }
-        }
-        return dayRecipe
-    }
-
-    private fun readRecipe(context: Context, classLoader: ClassLoader, key: String):
-            Pair<List<Recorded>, android.graphics.drawable.Drawable.ConstantState?>? {
-        return runCatching {
-            val text = prefs(context).getString(key, null) ?: return null
+        runCatching {
+            val text = prefs(context).getString(RECIPE_KEY, null) ?: return
             val kept = JSONObject(text)
             val calls = kept.getJSONArray("calls")
             val list = ArrayList<Recorded>()
@@ -685,8 +649,8 @@ object MiniPlayerRuntime {
                 }
                 list.add(Recorded(method, args, c.getInt("v")))
             }
-            val background = kept.optJSONObject("bg")?.let { bg ->
-                when (bg.getString("t")) {
+            kept.optJSONObject("bg")?.let { bg ->
+                cardBackground = when (bg.getString("t")) {
                     "gradient" -> GradientDrawable().apply {
                         setColor(bg.getInt("color"))
                         cornerRadius = bg.getDouble("radius").toFloat()
@@ -695,8 +659,10 @@ object MiniPlayerRuntime {
                     else -> null
                 }
             }
-            list to background
-        }.onFailure { Xp.log("MCMini: kept recipe $key unusable: $it") }.getOrNull()
+            cardRecipe = list
+            cardEffect = "kept"
+            Xp.log("MCMini: card recipe read back from preferences (${list.size} calls)")
+        }.onFailure { Xp.log("MCMini: kept recipe unusable: $it") }
     }
 
     // ---- the full-screen AOD's dim, as the card takes it
@@ -2160,15 +2126,18 @@ object MiniPlayerRuntime {
                 }
             } }
             if (cardRecipe == null) loadRecipe(ctx, classLoader)
-            // ColorOS's capsule and discs: one glass whatever the dark mode, once a day recipe is known.
-            val day = if (pill && colorOsStyle()) dayRecipe(ctx, classLoader) else null
-            val recipe = day ?: cardRecipe ?: error("the card has not been dressed yet")
+            val recipe = cardRecipe ?: error("the card has not been dressed yet")
             (view as? ImageView)?.setImageDrawable(null)
-            view.background = (if (day != null) dayBackground else cardBackground)?.newDrawable(res)?.mutate()
+            view.background = cardBackground?.newDrawable(res)?.mutate()
+            val lightGlass = pill && colorOsStyle()
             run {
                 recipe.forEach { call ->
                     val args = call.args.copyOf()
                     args[call.viewAt] = view
+                    // ColorOS 17's capsule and discs are one light glass in either mode: the
+                    // card's dark glass is swapped for its light one, taken from the 17 Pro.
+                    if (lightGlass && call.method.name == "setMiGlassCompat")
+                        args.indices.firstOrNull { args[it] is FloatArray }?.let { args[it] = COLOROS_GLASS.copyOf() }
                     call.method.invoke(null, *args)
                 }
             }
