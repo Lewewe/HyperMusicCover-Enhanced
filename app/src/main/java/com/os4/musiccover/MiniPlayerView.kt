@@ -931,6 +931,47 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
         super.dispatchDraw(canvas)
     }
 
+    /** ColorOS 17's capsule edge light, over the glass and under the content; null without one. */
+    private var edgeLight: IslandMediaLight? = null
+    private var edgeLightFrom: Bitmap? = null
+
+    /**
+     * ColorOS 17 lights its capsule's bottom edge as it lights the media card's: with the
+     * cover's colour for music ([art]), with the wallpaper's for any other island (null).
+     * Off ([on] false) on the HyperOS pill.
+     */
+    fun setEdgeLight(on: Boolean, art: Bitmap?) {
+        if (!on) {
+            if (edgeLight != null) { edgeLight = null; edgeLightFrom = null; invalidate() }
+            return
+        }
+        val light = edgeLight ?: IslandMediaLight(Float.MAX_VALUE, density).also {
+            edgeLight = it
+            it.callback = this
+            if (width > 0) it.setBounds(0, 0, width, height)
+            edgeLightFrom = null
+            it.tint(lockWallpaperColor(context))
+        }
+        if (art === edgeLightFrom) return
+        edgeLightFrom = art
+        light.tint(if (art != null) ColorOsMediaCard.accent(android.graphics.drawable.BitmapDrawable(resources, art))
+            else lockWallpaperColor(context))
+        invalidate()
+    }
+
+    override fun verifyDrawable(who: android.graphics.drawable.Drawable): Boolean =
+        who === edgeLight || super.verifyDrawable(who)
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        val light = edgeLight
+        // The rim is drawn for a capsule: through a morph's changing corner it is left out.
+        if (child === content && light != null && (!morphing || layoutOnly)) {
+            if (light.bounds.width() != width || light.bounds.height() != height) light.setBounds(0, 0, width, height)
+            light.draw(canvas)
+        }
+        return super.drawChild(canvas, child, drawingTime)
+    }
+
     fun setContentAlpha(alpha: Float) {
         val a = alpha.coerceIn(0f, 1f)
         contentAlpha = a
@@ -1167,6 +1208,18 @@ private const val ART_INSET_DP = 4f
 /** Room round a focus button's picture, and between two of them. */
 private const val FACE_PAD_DP = 4
 private const val FACE_GAP_DP = 2
+
+/**
+ * The lock wallpaper's colour, lifted halfway to white as ColorOS's capsule light shows it.
+ * shortcut: the wallpaper's main colour, not the part behind the capsule, read once per capsule
+ * view; sample the region if a wallpaper with mixed colours shows it wrong.
+ */
+private fun lockWallpaperColor(context: Context): Int = runCatching {
+    val wm = android.app.WallpaperManager.getInstance(context)
+    val c = (wm.getWallpaperColors(android.app.WallpaperManager.FLAG_LOCK)
+        ?: wm.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM))!!.primaryColor.toArgb()
+    Color.rgb((Color.red(c) + 255) / 2, (Color.green(c) + 255) / 2, (Color.blue(c) + 255) / 2)
+}.getOrDefault(Color.WHITE)
 
 private class MiniPlayerPathDrawable(pathData: String, color: Int) : Drawable() {
     private val path = PathParser.createPathFromPathData(pathData)

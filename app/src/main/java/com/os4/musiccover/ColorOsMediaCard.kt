@@ -745,7 +745,7 @@ internal object ColorOsMediaCard {
     }.getOrDefault(24 * view.resources.displayMetrics.density)
 
     /** The artwork colour ColorOS tints its progress with; white when the cover has none. */
-    private fun accent(drawable: Drawable): Int = runCatching {
+    internal fun accent(drawable: Drawable): Int = runCatching {
         // Artwork is often a HARDWARE bitmap, which a software Canvas can't draw; copy it first.
         val source = (drawable as? BitmapDrawable)?.bitmap
         val bitmap = if (source != null) {
