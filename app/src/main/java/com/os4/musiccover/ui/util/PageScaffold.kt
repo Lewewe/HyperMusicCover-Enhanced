@@ -3,6 +3,18 @@
 // Modifications Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.util
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -244,6 +256,22 @@ fun PageBackButton(onBack: () -> Unit) {
     }
 }
 
-/** A list item that fades in and out with the list's own item animation when a tab swaps it. */
-fun LazyListScope.tabItem(key: Any, content: @Composable () -> Unit) =
-    item(key) { Box(Modifier.animateItem()) { content() } }
+/**
+ * Tab content that slides sideways, fades and blurs into the next tab's, the way it moves
+ * towards the tab that was picked.
+ */
+@Composable
+fun TabContent(selected: Int, content: @Composable ColumnScope.(tab: Int) -> Unit) {
+    AnimatedContent(
+        targetState = selected,
+        transitionSpec = {
+            val dir = if (targetState > initialState) 1 else -1
+            (slideInHorizontally { dir * it / 4 } + fadeIn()) togetherWith
+                (slideOutHorizontally { -dir * it / 4 } + fadeOut()) using SizeTransform(clip = false)
+        },
+        label = "tabContent",
+    ) { tab ->
+        val blur by transition.animateDp(label = "tabBlur") { if (it == EnterExitState.Visible) 0.dp else 12.dp }
+        Column(Modifier.blur(blur, BlurredEdgeTreatment.Unbounded)) { content(tab) }
+    }
+}

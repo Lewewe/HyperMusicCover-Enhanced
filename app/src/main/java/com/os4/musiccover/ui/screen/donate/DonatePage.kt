@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
-import com.os4.musiccover.ui.util.tabItem
+import com.os4.musiccover.ui.util.TabContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -88,7 +88,6 @@ fun DonatePageContent(
             stringResource(R.string.donate_open_afdian)),
     )
     var selected by remember { mutableIntStateOf(0) }
-    val channel = channels[selected]
 
     // null while nothing has been saved; true/false is the outcome of the last attempt, and it is
     // the button's own label that reports it. A Toast is not a channel this app has - they are
@@ -143,7 +142,8 @@ fun DonatePageContent(
             )
         }
 
-        tabItem("channel-$selected") {
+        item { TabContent(selected) { tab ->
+            val channel = channels[tab]
             Card(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
@@ -188,7 +188,7 @@ fun DonatePageContent(
                     )
                 }
             }
-        }
+        } }
 
         item { Spacer(Modifier.height(12.dp)) }
     }
