@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
+import com.os4.musiccover.ui.util.tabItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -142,7 +143,7 @@ fun DonatePageContent(
             )
         }
 
-        item {
+        tabItem("channel-$selected") {
             Card(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)

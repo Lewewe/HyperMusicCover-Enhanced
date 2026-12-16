@@ -243,3 +243,7 @@ fun PageBackButton(onBack: () -> Unit) {
         )
     }
 }
+
+/** A list item that fades in and out with the list's own item animation when a tab swaps it. */
+fun LazyListScope.tabItem(key: Any, content: @Composable () -> Unit) =
+    item(key) { Box(Modifier.animateItem()) { content() } }

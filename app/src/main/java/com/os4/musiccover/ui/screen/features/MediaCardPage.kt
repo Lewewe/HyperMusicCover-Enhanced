@@ -49,6 +49,7 @@ import com.os4.musiccover.MediaCardConfig
 import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
+import com.os4.musiccover.ui.util.tabItem
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -78,8 +79,8 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
         }) {
         item { Text(stringResource(R.string.media_style_note), modifier = Modifier.padding(16.dp)) }
         if (selectedTab == 0) {
-            item { SmallTitle(stringResource(R.string.media_super_island_wave)) }
-            item {
+            tabItem("t$selectedTab-1") { SmallTitle(stringResource(R.string.media_super_island_wave)) }
+            tabItem("t$selectedTab-2") {
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     BetaSwitch(title = stringResource(R.string.media_audio_wave), summary = stringResource(R.string.media_audio_wave_summary), values.getValue("island.visualizer") != 0, module.alive) { push("island.visualizer", if (it) 1 else 0) }
                     if (values.getValue("island.visualizer") != 0) {
@@ -100,8 +101,8 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                 }
             }
         } else {
-            item { SmallTitle(stringResource(R.string.media_scroll_text)) }
-            item {
+            tabItem("t$selectedTab-3") { SmallTitle(stringResource(R.string.media_scroll_text)) }
+            tabItem("t$selectedTab-4") {
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     MediaSwitch("notification", "scrollText", R.string.media_scope_notification,
                         values, module.alive, push, R.string.media_scroll_text_summary)
@@ -111,8 +112,8 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
             }
             val colorOs = values.getValue("notification.style") == MediaCardConfig.STYLE_COLOROS
             for (scope in MediaCardConfig.scopes) {
-                item { SmallTitle(stringResource(if (scope == "notification") R.string.media_scope_notification else R.string.media_scope_island)) }
-                item {
+                tabItem("$scope-5") { SmallTitle(stringResource(if (scope == "notification") R.string.media_scope_notification else R.string.media_scope_island)) }
+                tabItem("$scope-6") {
                     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         if (scope == "notification") MediaChoice(scope, "style", R.string.media_player_style,
                             listOf(R.string.media_player_style_hyperos, R.string.media_player_style_coloros), values, module.alive, push)
@@ -123,7 +124,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                     }
                 }
                 // The ColorOS card has its own background: the HyperOS background options don't apply to it.
-                if (!colorOs) item {
+                if (!colorOs) tabItem("$scope-7") {
                     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
                         MediaChoice(scope, "background", R.string.media_background_style,
                             listOf(R.string.media_style_native, R.string.media_background_mosaic, R.string.media_background_blur,
