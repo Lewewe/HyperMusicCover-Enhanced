@@ -436,7 +436,7 @@
     <string name="media_background_animate">Hiệu ứng chuyển nền</string>
     <string name="media_background_amount">Mức làm mờ nền</string>
     <string name="media_background_invert">Đảo màu khi ảnh bìa sáng</string>
-    <string name="media_style_note">Thay đổi áp dụng ngay. Ảnh bìa lớn, lời bài hát và cử chỉ thông báo vẫn hoạt động như trước.</string>
+    <string name="media_style_note">Thay đổi áp dụng ngay, không ảnh hưởng ảnh bìa, lời bài hát và cử chỉ.</string>
     <string name="credits_juren_media">Tùy chỉnh trình phát được chuyển từ HyperLyrics-Enhanced, gồm bộ kết xuất nền, hiệu ứng chuyển động dịu và lấy màu từ ảnh bìa.</string>
     <string name="media_super_island_wave">Sóng nhạc</string>
     <string name="media_audio_wave">Sóng chuyển động theo âm thanh</string>

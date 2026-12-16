@@ -77,7 +77,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                 selectedIndex = selectedTab, onSelect = { selectedTab = it },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
         }) {
-        item { Text(stringResource(R.string.media_style_note), modifier = Modifier.padding(16.dp)) }
+        item { Text(stringResource(R.string.media_style_note), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
         item { TabContent(selectedTab) { tab ->
         if (tab == 0) {
             run { SmallTitle(stringResource(R.string.media_super_island_wave)) }

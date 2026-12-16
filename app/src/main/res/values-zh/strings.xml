@@ -444,7 +444,7 @@
     <string name="media_background_animate">背景切换动画</string>
     <string name="media_background_amount">背景模糊强度</string>
     <string name="media_background_invert">亮色封面自动反色</string>
-    <string name="media_style_note">设置立即生效，大封面、歌词和通知手势都和以前一样。</string>
+    <string name="media_style_note">立即生效，不影响大封面、歌词和手势。</string>
     <string name="credits_juren_media">媒体播放器自定义参考 HyperLyrics-Enhanced，包含背景渲染、柔光流动与封面取色。</string>
     <string name="media_super_island_wave">音频波形</string>
     <string name="media_audio_wave">实时音频波形</string>

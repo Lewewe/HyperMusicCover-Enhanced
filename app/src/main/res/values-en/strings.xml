@@ -436,7 +436,7 @@
     <string name="media_background_animate">Animate background changes</string>
     <string name="media_background_amount">Background blur strength</string>
     <string name="media_background_invert">Invert colors for bright covers</string>
-    <string name="media_style_note">Changes show up straight away. The big cover art, lyrics and notification gestures work as before.</string>
+    <string name="media_style_note">Changes apply straight away and leave cover art, lyrics and gestures alone.</string>
     <string name="credits_juren_media">Media player customization adapted from HyperLyrics-Enhanced: background renderers, soft flow and artwork color extraction.</string>
     <string name="media_super_island_wave">Audio visualizer</string>
     <string name="media_audio_wave">Audio-reactive visualizer</string>
