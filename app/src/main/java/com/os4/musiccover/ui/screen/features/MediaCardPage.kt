@@ -36,7 +36,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
-import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,7 +71,8 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
     val push: (String, Int) -> Unit = { key, value -> pushAll(listOf(key to value)) }
     PageScaffold(title = stringResource(R.string.media_customization_title), isBlurEnabled = isBlurEnabled, onBack = onBack,
         pinned = {
-            GlassTabRow(backdrop = null, tabs = listOf(stringResource(R.string.media_visualization_tab), stringResource(R.string.media_appearance_tab)),
+            // surfaceAlpha 0: no sampling, the row sits inside the content it would sample.
+            GlassSegmentedTabRow(backdrop = rememberLayerBackdrop(), surfaceAlpha = 0f, tabs = listOf(stringResource(R.string.media_visualization_tab), stringResource(R.string.media_appearance_tab)),
                 selectedIndex = selectedTab, onSelect = { selectedTab = it },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
         }) {

@@ -41,7 +41,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -127,7 +128,8 @@ fun DonatePageContent(
         }
 
         item {
-            GlassTabRow(backdrop = null,
+            // surfaceAlpha 0: no sampling, the row sits inside the content it would sample.
+            GlassSegmentedTabRow(backdrop = rememberLayerBackdrop(), surfaceAlpha = 0f,
                 tabs = channels.map { it.name },
                 selectedIndex = selected,
                 onSelect = {
