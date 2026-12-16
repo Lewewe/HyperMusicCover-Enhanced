@@ -7,7 +7,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.os4.musiccover.ui.screen.settings.SendLogsDialog
+import androidx.compose.ui.graphics.Color
 import com.os4.musiccover.ui.theme.AppTheme
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 
 /** The "Send logs" item on the home screen icon's menu: the Settings popup over a clear window. */
@@ -21,6 +23,9 @@ class SendLogsActivity : ComponentActivity() {
         val theme = try { ColorSchemeMode.valueOf(AppSettings.load(this).themeMode) } catch (_: Exception) {
             ColorSchemeMode.System
         }
-        setContent { AppTheme(themeMode = theme) { SendLogsDialog(onDismiss = { finish() }) } }
+        // The glass dialog is drawn by a Scaffold's popup host; this window has no page, so a clear one.
+        setContent { AppTheme(themeMode = theme) {
+            Scaffold(containerColor = Color.Transparent) { SendLogsDialog(onDismiss = { finish() }) }
+        } }
     }
 }

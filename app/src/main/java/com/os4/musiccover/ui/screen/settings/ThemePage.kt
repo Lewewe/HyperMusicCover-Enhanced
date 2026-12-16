@@ -3,6 +3,7 @@
 package com.os4.musiccover.ui.screen.settings
 
 import androidx.compose.animation.AnimatedVisibility
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,7 @@ import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 
 /**
@@ -81,7 +82,7 @@ fun ThemePageView(
                     val currentIndex =
                         modesEnum.indexOf(currentMode).takeIf { it >= 0 } ?: 0
 
-                    WindowDropdownPreference(
+                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                         title = stringResource(R.string.theme_mode),
                         summary = modes[currentIndex],
                         items = modes,

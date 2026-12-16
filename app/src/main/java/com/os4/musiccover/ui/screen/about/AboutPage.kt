@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.sp
 import com.os4.musiccover.BuildConfig
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.component.effect.BgEffectBackground
-import com.os4.musiccover.ui.util.BlurredBar
 import com.os4.musiccover.ui.util.ColorBlendToken
 import com.os4.musiccover.ui.util.isInDarkTheme
 import com.os4.musiccover.ui.util.openTelegramGroup
@@ -76,7 +75,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurDefaults
@@ -156,24 +155,18 @@ fun AboutPageContent(
     Scaffold(
         popupHost = { },
         topBar = {
-            val barColor = if (blurActive) {
-                Color.Transparent
-            } else {
-                if (collapsed) colorScheme.surface else Color.Transparent
-            }
-            val titleColor = colorScheme.onSurface.copy(
-                alpha = ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f),
+            // Small title only, fading in as the logo scrolls away; the band shows once it has.
+            GlassTopAppBar(
+                title = stringResource(R.string.about),
+                expandable = false,
+                backdrop = if (blurActive) backdrop else null,
+                progressiveBlur = blurActive,
+                scrollBehavior = topAppBarScrollBehavior,
+                titleAlpha = { ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f) },
+                backgroundAlpha = { if (collapsed) 1f else 0f },
+                defaultWindowInsetsPadding = false,
+                contentModifier = Modifier.padding(start = extraStartPadding),
             )
-            BlurredBar(backdrop, blurActive) {
-                SmallTopAppBar(
-                    title = stringResource(R.string.about),
-                    scrollBehavior = topAppBarScrollBehavior,
-                    color = barColor,
-                    titleColor = titleColor,
-                    defaultWindowInsetsPadding = false,
-                    modifier = Modifier.padding(start = extraStartPadding),
-                )
-            }
         },
         contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->

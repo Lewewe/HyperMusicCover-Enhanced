@@ -6,6 +6,9 @@
 package com.os4.musiccover.ui.screen.features
 
 import org.json.JSONObject
+import com.os4.musiccover.ui.component.GlassTextButton
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import com.os4.musiccover.MiniPlayerConfig
 import android.content.Intent
 import android.widget.Toast
@@ -68,10 +71,10 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
@@ -420,7 +423,7 @@ internal fun TweaksPageView(
                         stringResource(R.string.fp_sink_never),
                     )
                     val avoidIndex = module.fpAvoid.coerceIn(0, avoidModes.lastIndex)
-                    WindowDropdownPreference(
+                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                         title = stringResource(R.string.fp_sink),
                         summary = stringResource(R.string.fp_sink_summary),
                         items = avoidModes,
@@ -637,7 +640,7 @@ private fun CoverGroup(
     val scope = rememberCoroutineScope()
     var changingBackdrop by remember { mutableStateOf(false) }
     Column {
-        WindowDropdownPreference(
+        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
             title = stringResource(R.string.cover_style),
             items = listOf(stringResource(R.string.cover_style_full),
                 stringResource(R.string.cover_style_card)),
@@ -755,7 +758,7 @@ private fun CoverGroup(
             },
         )
         if (module.glowDrift) {
-            WindowDropdownPreference(
+            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                 title = stringResource(R.string.cover_glow_style),
                 items = listOf(stringResource(R.string.cover_glow_style_gradient),
                     stringResource(R.string.cover_glow_style_mesh)),
@@ -907,7 +910,7 @@ private fun LyricSourceStatus(module: ModuleBridge.State) {
             countdown--
         }
     }
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = showNotice,
         title = title,
         summary = stringResource(summary),
@@ -923,7 +926,7 @@ private fun LyricSourceStatus(module: ModuleBridge.State) {
         },
     ) {
         val dismiss = LocalDismissState.current
-        TextButton(
+        GlassTextButton(
             modifier = Modifier.fillMaxWidth(),
             text = if (countdown > 0) {
                 stringResource(R.string.lyrics_provider_got_it_wait, countdown)
@@ -960,7 +963,7 @@ private fun LyricDisplayControls(
             stringResource(R.string.lyrics_align_center),
             stringResource(R.string.lyrics_align_right),
         )
-        WindowDropdownPreference(
+        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
             title = stringResource(R.string.lyrics_align),
             items = alignModes,
             selectedIndex = module.lyricsAlign.coerceIn(0, alignModes.lastIndex),
@@ -1041,7 +1044,7 @@ private fun OnlineTranslationControls(
             stringResource(R.string.lyrics_online_mode_off),
             stringResource(R.string.lyrics_online_mode_dual),
         )
-        WindowDropdownPreference(
+        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
             title = stringResource(R.string.lyrics_online_mode),
             summary = stringResource(R.string.lyrics_online_mode_summary),
             items = modes,
@@ -1065,7 +1068,7 @@ private fun OnlineTranslationControls(
                 TranslationProvider.DEEPL_FREE,
                 TranslationProvider.DEEPL_PRO,
             )
-            WindowDropdownPreference(
+            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                 title = stringResource(R.string.lyrics_online_backend),
                 summary = stringResource(R.string.lyrics_online_provider_summary),
                 items = listOf(
@@ -1139,7 +1142,7 @@ private fun TranslationCredentialsDialog(
         (sourceCode.equals("auto", ignoreCase = true) || languagePattern.matches(sourceCode)) &&
         languagePattern.matches(targetCode)
     var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = open,
         title = stringResource(R.string.lyrics_online_credentials),
         summary = stringResource(when (provider) {
@@ -1154,14 +1157,14 @@ private fun TranslationCredentialsDialog(
         val dismiss = LocalDismissState.current
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             if (custom) {
-                TextField(
+                GlassTextField(
                     value = endpoint, onValueChange = { endpoint = it }, singleLine = true,
                     label = stringResource(R.string.lyrics_online_endpoint_hint),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 )
             }
-            TextField(
+            GlassTextField(
                 value = apiKey, onValueChange = { apiKey = it }, singleLine = true,
                 label = stringResource(if (custom) R.string.lyrics_online_api_key_hint
                     else R.string.lyrics_online_api_key_required),
@@ -1169,12 +1172,12 @@ private fun TranslationCredentialsDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             )
-            TextField(
+            GlassTextField(
                 value = source, onValueChange = { source = it }, singleLine = true,
                 label = stringResource(R.string.lyrics_online_source_hint),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             )
-            TextField(
+            GlassTextField(
                 value = target, onValueChange = { target = it }, singleLine = true,
                 label = stringResource(R.string.lyrics_online_target_hint),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -1184,7 +1187,7 @@ private fun TranslationCredentialsDialog(
                 MiuixText(text = stringResource(R.string.lyrics_online_invalid_config),
                     color = MiuixTheme.colorScheme.error, fontSize = 13.sp)
             }
-            TextButton(
+            GlassTextButton(
                 text = stringResource(R.string.lyrics_online_save), enabled = valid,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 onClick = {
@@ -1194,7 +1197,7 @@ private fun TranslationCredentialsDialog(
                     dismiss?.invoke()
                 },
             )
-            TextButton(text = stringResource(R.string.lyrics_online_cancel),
+            GlassTextButton(text = stringResource(R.string.lyrics_online_cancel),
                 modifier = Modifier.fillMaxWidth(), onClick = { dismiss?.invoke() })
         }
     }
@@ -1256,7 +1259,7 @@ private fun LyricSearchControls(
         SmallTitle(text = stringResource(R.string.lyrics_search_section))
         Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             LyricSourceStatus(module)
-            WindowDropdownPreference(
+            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                 title = stringResource(R.string.lyrics_search_mode),
                 summary = stringResource(if (module.lyricsSearchMode == 1)
                     R.string.lyrics_search_extended_summary else R.string.lyrics_search_original_summary),
@@ -1365,7 +1368,7 @@ private fun LyricEffectsControls(
                 stringResource(R.string.lyrics_alive_dramatic),
                 stringResource(R.string.lyrics_alive_eye_candy),
             )
-            WindowDropdownPreference(
+            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                 title = stringResource(R.string.lyrics_alive),
                 summary = stringResource(
                     when (module.lyricsAliveFx.coerceIn(0, 3)) {
@@ -1464,7 +1467,7 @@ private fun BpmPlayerSelectionDialog(
     val context = LocalContext.current
     var selected by remember(module.bpmPlayers) { mutableStateOf(module.bpmPlayers) }
     var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = open,
         title = stringResource(R.string.lyrics_bpm_players),
         summary = stringResource(R.string.lyrics_bpm_players_summary),
@@ -1491,7 +1494,7 @@ private fun BpmPlayerSelectionDialog(
                 )
             }
         }
-        TextButton(
+        GlassTextButton(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             text = stringResource(R.string.lyrics_bpm_players_done),
             onClick = { dismiss?.invoke() ?: onDismiss() },
@@ -1548,7 +1551,7 @@ private fun SpicyLyricsKeyDialog(
 ) {
     var key by remember(initialKey) { mutableStateOf(initialKey) }
     var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = open,
         title = stringResource(R.string.extras_spicy_lyrics_key),
         summary = stringResource(R.string.extras_spicy_lyrics_key_summary),
@@ -1557,7 +1560,7 @@ private fun SpicyLyricsKeyDialog(
     ) {
         val dismiss = LocalDismissState.current
         Column(Modifier.fillMaxWidth()) {
-            TextField(
+            GlassTextField(
                 value = key,
                 onValueChange = { key = it },
                 singleLine = true,
@@ -1566,7 +1569,7 @@ private fun SpicyLyricsKeyDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             )
-            TextButton(
+            GlassTextButton(
                 text = stringResource(R.string.lyrics_online_save),
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -1574,7 +1577,7 @@ private fun SpicyLyricsKeyDialog(
                     dismiss?.invoke()
                 },
             )
-            TextButton(
+            GlassTextButton(
                 text = stringResource(R.string.lyrics_online_cancel),
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { dismiss?.invoke() },
@@ -1716,7 +1719,7 @@ internal fun ValueSlider(
         ?.takeIf { it.isFinite() && (decimal || it == it.toInt().toFloat()) }
         ?.let { it / displayScale }
         ?.takeIf { it in valueRange }
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = editing,
         title = title,
         summary = stringResource(
@@ -1730,7 +1733,7 @@ internal fun ValueSlider(
         val dismiss = LocalDismissState.current
         val gap = 10.dp
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
-            TextField(
+            GlassTextField(
                 value = input,
                 onValueChange = {
                     input = it
@@ -1741,7 +1744,7 @@ internal fun ValueSlider(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextButton(
+            GlassTextButton(
                 text = stringResource(R.string.slider_use_default),
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -1750,12 +1753,12 @@ internal fun ValueSlider(
                 },
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                TextButton(
+                GlassTextButton(
                     text = stringResource(R.string.lyrics_online_cancel),
                     modifier = Modifier.weight(1f),
                     onClick = { dismiss?.invoke() ?: run { editing = false } },
                 )
-                TextButton(
+                GlassTextButton(
                     text = stringResource(R.string.lyrics_online_save),
                     enabled = valid != null,
                     modifier = Modifier.weight(1f),

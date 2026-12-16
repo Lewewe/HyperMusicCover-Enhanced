@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -90,13 +89,13 @@ import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.highlight.BloomStroke
-import top.yukonga.miuix.kmp.blur.highlight.Highlight
-import top.yukonga.miuix.kmp.blur.highlight.LightPosition
-import top.yukonga.miuix.kmp.blur.highlight.LightSource
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.sensor.rememberDeviceTilt
+import top.yukonga.miuix.kmp.material.EdgeLightSource
+import top.yukonga.miuix.kmp.material.EdgePeak
+import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.edgeStroke
+import top.yukonga.miuix.kmp.material.sensor.rememberDeviceTilt
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.Platform
@@ -112,27 +111,17 @@ import top.yukonga.miuix.kmp.basic.Text as LazyText
 
 private val LocalIosTabScale = staticCompositionLocalOf { { 1f } }
 
-private val iosIndicatorSpecular: Highlight = Highlight(
+// The old BloomStroke highlight, carried over to miuix-material's EdgeStroke one field for one.
+private val iosIndicatorSpecular: EdgeStroke = EdgeStroke(
     width = 1.dp,
-    alpha = 1f,
-    style = BloomStroke(
-        color = Color.White.copy(alpha = 0.12f),
-        innerBlurRadius = 2.0.dp,
-        primaryLight = LightSource(
-            position = LightPosition(0.5f, -0.3f, -0.05f),
-            color = Color.White,
-            intensity = 1f,
-        ),
-        secondaryLight = LightSource(
-            position = LightPosition(0.5f, 0.8f, -0.5f),
-            color = Color.White,
-            intensity = 0.4f,
-        ),
-        dualPeak = true,
-    ),
+    bevel = 2.0.dp,
+    color = Color.White.copy(alpha = 0.12f),
+    primary = EdgeLightSource(0.5f, -0.3f, -0.05f, Color.White, intensity = 1f),
+    secondary = EdgeLightSource(0.5f, 0.8f, -0.5f, Color.White, intensity = 0.4f),
+    peak = EdgePeak.Dual,
 )
 
-// Mirrors HighlightStyle.kt's LIGHT_REF — keep in sync.
+// Mirrors the old HighlightStyle.kt's LIGHT_REF — keep in sync.
 private const val LIGHT_REF_X = 0.5f
 private const val LIGHT_REF_Y = 0.7f
 private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1, ≈ 6° tilt
@@ -140,13 +129,12 @@ private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1, ≈ 6° tilt
 /** Tracks gravity for a `dualPeak` highlight's primary light, with an extra UV-clockwise offset on top. */
 @Composable
 private fun rememberGravityRotatedHighlight(
-    base: Highlight,
+    base: EdgeStroke,
     extraDegrees: Float = 0f,
-): Highlight {
-    val baseStyle = base.style as BloomStroke
+): EdgeStroke {
     val tilt by rememberDeviceTilt()
-    val rotatedPrimary = remember(tilt, baseStyle.primaryLight, extraDegrees) {
-        val basePrimary = baseStyle.primaryLight
+    val rotatedPrimary = remember(tilt, base.primary, extraDegrees) {
+        val basePrimary = base.primary
         val gx = tilt.gravityX
         val gy = tilt.gravityY
         val gMagSq = gx * gx + gy * gy
@@ -161,17 +149,9 @@ private fun rememberGravityRotatedHighlight(
         val s = sin(rad).toFloat()
         val lx = c * lx0 - s * ly0
         val ly = s * lx0 + c * ly0
-        basePrimary.copy(
-            position = LightPosition(
-                x = LIGHT_REF_X + lx,
-                y = LIGHT_REF_Y + ly,
-                z = basePrimary.position.z,
-            ),
-        )
+        basePrimary.copy(x = LIGHT_REF_X + lx, y = LIGHT_REF_Y + ly)
     }
-    return remember(base, rotatedPrimary) {
-        base.copy(style = baseStyle.copy(primaryLight = rotatedPrimary))
-    }
+    return remember(base, rotatedPrimary) { base.copy(primary = rotatedPrimary) }
 }
 
 @Composable
@@ -435,7 +415,6 @@ internal fun IosLiquidGlassNavigationBar(
                                             refractionAmount = 24.dp.toPx(),
                                         )
                                     },
-                                    highlight = { baseHighlight.copy(alpha = 0.75f) },
                                     layerBlock = {
                                         val length = (if (vertical) size.height else size.width).coerceAtLeast(1f)
                                         val s = lerp(1f, 1f + 16.dp.toPx() / length, dampedDrag.pressProgress)
@@ -443,7 +422,7 @@ internal fun IosLiquidGlassNavigationBar(
                                         scaleY = s
                                     },
                                     onDrawSurface = { drawRect(containerColor) },
-                                )
+                                ).edgeStroke(pillShape, baseHighlight, alpha = 0.75f)
                             } else {
                                 Modifier
                                     .background(containerColor, pillShape)
@@ -512,7 +491,6 @@ internal fun IosLiquidGlassNavigationBar(
                                         chromaticAberration = 0.5f,
                                     )
                                 },
-                                highlight = { pillHighlight.copy(alpha = dampedDrag.pressProgress) },
                                 layerBlock = {
                                     // Stretched along the bar and squeezed across it as it moves.
                                     val v = dampedDrag.velocity / 10f
@@ -530,6 +508,8 @@ internal fun IosLiquidGlassNavigationBar(
                                     drawRect(Color.Black.copy(alpha = 0.03f * progress))
                                 },
                             )
+                            // shortcut: the stroke does not take layerBlock's drag stretch, only noticeable mid-swipe.
+                            .edgeStroke(pillShape, stroke = { pillHighlight }, alpha = { dampedDrag.pressProgress })
                             .innerShadow(shape = pillShape) {
                                 InnerShadow(
                                     radius = 8.dp * dampedDrag.pressProgress,

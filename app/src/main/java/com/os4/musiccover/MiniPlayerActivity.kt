@@ -3,6 +3,7 @@
 package com.os4.musiccover
 
 import android.content.Context
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,7 +30,7 @@ import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 
 class MiniPlayerActivity : ComponentActivity() {
@@ -104,7 +105,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                         checked = config.optBoolean(MiniPlayerConfig.ENABLED), enabled = alive,
                         onCheckedChange = { push(MiniPlayerConfig.ENABLED, it) })
                     // ColorOS first: it is the default, and the order is the stored value.
-                    WindowDropdownPreference(title = stringResource(R.string.mini_style),
+                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = stringResource(R.string.mini_style),
                         summary = stringResource(R.string.mini_style_summary),
                         items = listOf(stringResource(R.string.mini_style_coloros),
                             stringResource(R.string.mini_style_hyperos)),

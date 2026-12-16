@@ -4,6 +4,7 @@
 package com.os4.musiccover.ui.screen.features
 
 import androidx.compose.foundation.layout.Column
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,13 +30,17 @@ import com.os4.musiccover.ui.util.PageScaffold
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.IconButton
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
 private const val DICT_ABSENT = 0
@@ -65,9 +70,14 @@ internal fun DictionariesPageView(isBlurEnabled: Boolean, refreshKey: Int, onBac
         isBlurEnabled = isBlurEnabled,
         onBack = onBack,
         actions = {
-            IconButton(onClick = { showAdd = true }, enabled = module.alive
-                    && (module.onDeviceTransliterationState == DICT_ABSENT
-                    || module.localChineseState == DICT_ABSENT)) {
+            val canAdd = module.alive && (module.onDeviceTransliterationState == DICT_ABSENT
+                    || module.localChineseState == DICT_ABSENT)
+            // GlassIconButton has no enabled flag: the same guard, dimming and semantics by hand.
+            GlassIconButton(
+                onClick = { if (canAdd) showAdd = true },
+                modifier = Modifier.alpha(if (canAdd) 1f else .4f)
+                    .semantics { if (!canAdd) disabled() },
+            ) {
                 Icon(Icons.Rounded.Add, stringResource(R.string.lyrics_dictionary_add),
                     tint = MiuixTheme.colorScheme.onBackground)
             }
@@ -138,7 +148,7 @@ internal fun DictionariesPageView(isBlurEnabled: Boolean, refreshKey: Int, onBac
 
     if (showAdd) {
         var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-        WindowDialog(
+        GlassDialog(backdrop = LocalPopupBackdrop.current,
             show = open,
             title = stringResource(R.string.lyrics_dictionary_add),
             onDismissRequest = { open = false },

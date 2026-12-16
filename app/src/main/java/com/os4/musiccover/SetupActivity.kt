@@ -21,12 +21,12 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.vector.ImageVector
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.Lock
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 import androidx.activity.SystemBarStyle
 import android.graphics.Color as AColor
 import androidx.compose.animation.core.Animatable
@@ -102,6 +102,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -263,7 +264,7 @@ private fun StepsHost(step: Int, onBack: () -> Unit, onNext: () -> Unit) {
                 .clickable(onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(MiuixIcons.ChevronBackward, stringResource(R.string.setup_back), tint = Ink,
+            Icon(MiuixIcons.Symbol.ChevronBackward.toImageVector(), stringResource(R.string.setup_back), tint = Ink,
                 modifier = Modifier.size(26.dp))
         }
         Wipe(step, Modifier.fillMaxWidth()) { s ->
@@ -364,8 +365,8 @@ private fun OptionCard(
             if (summary != null) Text(summary, fontSize = 15.sp, color = Color(0x73000000),
                 modifier = Modifier.padding(top = 2.dp))
         }
-        if (selected) Icon(MiuixIcons.Ok, null, tint = PBlue, modifier = Modifier.size(24.dp))
-        else if (failed) Icon(MiuixIcons.Close, null, tint = Color(0xFFE94634), modifier = Modifier.size(24.dp))
+        if (selected) Icon(MiuixIcons.Symbol.Ok.toImageVector(), null, tint = PBlue, modifier = Modifier.size(24.dp))
+        else if (failed) Icon(MiuixIcons.Symbol.Close1.toImageVector(), null, tint = Color(0xFFE94634), modifier = Modifier.size(24.dp))
     }
 }
 
@@ -379,7 +380,7 @@ private fun RootCards() {
     suspend fun check() { busy = true; granted = hasRoot(60); busy = false }
     LaunchedEffect(Unit) { check() }
     OptionCard(
-        icon = MiuixIcons.Lock,
+        icon = MiuixIcons.Symbol.Lock.toImageVector(),
         title = stringResource(if (granted == true) R.string.setup_root_ok else R.string.setup_root_grant),
         summary = stringResource(when {
             busy -> R.string.setup_checking
@@ -416,13 +417,13 @@ private fun LsposedCards(onHooked: (Boolean) -> Unit) {
     LaunchedEffect(Unit) { alive = ModuleBridge.queryAlive(context).alive; busy = false }
     LaunchedEffect(alive) { onHooked(alive == true) }
     run {
-        OptionCard(MiuixIcons.Settings, stringResource(R.string.setup_lsposed_open),
+        OptionCard(MiuixIcons.Symbol.Settings.toImageVector(), stringResource(R.string.setup_lsposed_open),
             stringResource(R.string.setup_lsposed_summary)) {
             scope.launch { HyperCanvasBridge.openLsposed(context, context.packageName) }
         }
         // The scope only takes once its apps start again, so the check restarts them all first.
         OptionCard(
-            icon = MiuixIcons.Refresh,
+            icon = MiuixIcons.Symbol.Refresh.toImageVector(),
             title = stringResource(when (alive) {
                 true -> R.string.setup_lsposed_ok
                 false -> R.string.setup_lsposed_missing

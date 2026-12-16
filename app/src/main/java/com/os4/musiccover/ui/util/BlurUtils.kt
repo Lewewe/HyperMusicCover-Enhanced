@@ -8,7 +8,6 @@
 package com.os4.musiccover.ui.util
 
 import android.os.Build
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -17,10 +16,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -29,46 +27,28 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
-import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
- * 顶栏渐进模糊（Progressive Blur）统一参数。
- *
- * 所有页面的顶栏模糊都从这里读取，修改后重新编译即可全局生效。
+ * What glass dialogs and dropdowns sample. They are drawn by the window's root Scaffold, so this is
+ * that Scaffold's backdrop: MainActivity's over the pager, or a sub-activity page's own. Null with blur off.
  */
-object TopBarBlurConfig {
-    /** 模糊半径（dp），模糊最强处的强度 */
-    const val BlurRadius: Float = 15f
+val LocalPopupBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
-    /** 渐变曲线指数：1 = 线性；>1 让模糊更快衰减到清晰端（示例为 2.2） */
-    const val GradientCurve: Float = 10f
-
-    /** 顶栏 surface 背景混合透明度（0~1），越大栏越实 */
-    const val SurfaceAlpha: Float = 0.3f
-
-    /**
-     * 滚动渐显距离（dp）：内容下滑该距离内，模糊从透明渐显到完整。
-     * 0 = 顶栏常驻完整模糊（推荐，各页面顶部即可见模糊）。
-     */
-    val ScrollFadeDistance: Dp = 0.dp
-}
+/** True under a Scaffold that already hosts popups, so a page inside it leaves its own host empty. */
+val LocalHasPopupHost = staticCompositionLocalOf { false }
 
 @Composable
 fun rememberBlurBackdrop(): LayerBackdrop? {
     if (!isRuntimeShaderSupported() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     val surfaceColor = MiuixTheme.colorScheme.surface
-    return rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = surfaceColor)
 }
 
 @Composable
@@ -78,48 +58,6 @@ fun isInDarkTheme(): Boolean {
     // Calculate relative luminance to determine if surface is dark
     val luminance = 0.2126f * surface.red + 0.7152f * surface.green + 0.0722f * surface.blue
     return luminance < 0.5f
-}
-
-@Composable
-fun BlurredBar(
-    backdrop: LayerBackdrop?,
-    blurEnabled: Boolean,
-    scrollBehavior: ScrollBehavior? = null,
-    /** Overrides the bar's opacity (0..1), read per frame: a page with a top glow keeps it unveiled at rest. */
-    fadeIn: (() -> Float)? = null,
-    content: @Composable () -> Unit,
-) {
-    val blurActive = blurEnabled && backdrop != null
-    val scrollFadePx = with(LocalDensity.current) { TopBarBlurConfig.ScrollFadeDistance.toPx() }
-    Box {
-        if (blurActive) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        alpha = if (fadeIn != null) fadeIn() else if (scrollFadePx > 0f) {
-                            scrollBehavior?.state
-                                ?.let { (-it.contentOffset / scrollFadePx).coerceIn(0f, 1f) }
-                                ?: 1f
-                        } else {
-                            1f
-                        }
-                    }
-                    .progressiveTextureBlur(
-                        backdrop = backdrop,
-                        shape = RectangleShape,
-                        gradient = ProgressiveBlur.Top.copy(curve = TopBarBlurConfig.GradientCurve),
-                        blurRadius = TopBarBlurConfig.BlurRadius,
-                        colors = BlurDefaults.blurColors(
-                            blendColors = listOf(
-                                BlendColorEntry(color = MiuixTheme.colorScheme.surface.copy(TopBarBlurConfig.SurfaceAlpha)),
-                            ),
-                        ),
-                    ),
-            )
-        }
-        content()
-    }
 }
 
 /**

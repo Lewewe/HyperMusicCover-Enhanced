@@ -4,6 +4,7 @@
 package com.os4.musiccover.ui.screen.settings
 
 import android.app.Activity
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -39,9 +40,9 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 @Composable
 fun SettingsPageView(
@@ -122,7 +123,7 @@ fun SettingsPageView(
                         stringResource(R.string.update_channel_nightly),
                     )
                     var nightly by remember { mutableStateOf(UpdateChannel.nightly(context)) }
-                    WindowDropdownPreference(
+                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                         title = stringResource(R.string.update_channel),
                         summary = stringResource(
                             if (nightly) R.string.update_channel_nightly_summary
@@ -190,7 +191,7 @@ fun SettingsPageView(
                         languageValues.indexOf(savedLanguage).takeIf { it >= 0 } ?: 0
                     var langExpanded by remember { mutableStateOf(false) }
 
-                    WindowDropdownPreference(
+                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                         title = stringResource(R.string.settings_language),
                         summary = languageNames[langCurrentIndex],
                         items = languageNames,
@@ -216,7 +217,7 @@ fun SettingsPageView(
                     )
                     val levelValues = listOf(LogLevel.NORMAL, LogLevel.VERBOSE)
                     var level by remember { mutableStateOf(LsposedService.logLevel(context)) }
-                    WindowDropdownPreference(
+                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                         title = stringResource(R.string.log_level),
                         summary = stringResource(R.string.log_level_summary),
                         items = levelNames,
@@ -244,7 +245,7 @@ fun SettingsPageView(
                     )
                     if (showLogs) {
                     var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-                    WindowDialog(
+                    GlassDialog(backdrop = LocalPopupBackdrop.current,
                         show = open,
                         title = stringResource(R.string.export_logs),
                         onDismissRequest = { open = false },

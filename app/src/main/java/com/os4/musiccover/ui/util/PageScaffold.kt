@@ -4,6 +4,7 @@
 package com.os4.musiccover.ui.util
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -36,19 +38,22 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.R
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.scale
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import androidx.compose.foundation.layout.size
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -61,7 +66,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * exists to make impossible rather than merely unlikely.
  *
  * What it fixes, in order: the backdrop and whether the bar is transparent, the Scaffold and its
- * window insets, the `BlurredBar`/`TopAppBar` pair, the single `layerBackdrop` over the content,
+ * window insets, the `GlassTopAppBar`, the single `layerBackdrop` over the content,
  * and the list with `overscrollEffect = null` (which miuix's damped overscroll requires - see
  * [pageScrollModifiers]) and the top inset in the right place.
  *
@@ -90,40 +95,45 @@ fun PageScaffold(
      * with no large title: for a page whose own header already names it.
      */
     topGlow: Color? = null,
+    /** Drawn over the whole page, top bar included: where a glass menu opened from the bar goes. */
+    overlay: @Composable BoxScope.(backdrop: Backdrop?) -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
     val backdrop = rememberBlurBackdrop()
     val blurActive = isBlurEnabled && backdrop != null
-    val barColor = if (blurActive || topGlow != null) Color.Transparent else MiuixTheme.colorScheme.surface
 
+    // In MainActivity the root Scaffold hosts popups over the whole window (KernelSU's way); a
+    // sub-activity's page is the root, so it hosts them itself and they sample its backdrop.
+    val isRoot = !LocalHasPopupHost.current
+    CompositionLocalProvider(
+        LocalHasPopupHost provides true,
+        LocalPopupBackdrop provides if (isRoot) backdrop.takeIf { blurActive } else LocalPopupBackdrop.current,
+    ) {
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
-        popupHost = { },
+        popupHost = { if (isRoot) MiuixPopupHost() },
         topBar = {
             // Over a top glow the bar's dark blend read as a black band at rest: it comes in as the
             // list scrolls under it instead.
             val barFadePx = with(LocalDensity.current) { 96.dp.toPx() }
-            BlurredBar(backdrop, blurActive, scrollBehavior, fadeIn = topGlow?.let { {
-                if (listState.firstVisibleItemIndex > 0) 1f
-                else (listState.firstVisibleItemScrollOffset / barFadePx).coerceIn(0f, 1f)
-            } }) {
-                if (topGlow != null) SmallTopAppBar(
-                    title = "",
-                    modifier = Modifier.tabletColumn(),
-                    color = barColor,
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = { if (onBack != null) PageBackButton(onBack) },
-                    actions = { actions() },
-                ) else TopAppBar(
-                    title = title,
-                    modifier = Modifier.tabletColumn(),
-                    color = barColor,
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = { if (onBack != null) PageBackButton(onBack) },
-                    actions = { actions() },
-                )
-            }
+            // HyperOS 4's bar: it draws its own progressive blur from the backdrop and puts the
+            // buttons on glass pills, so no separate blur layer goes under it.
+            GlassTopAppBar(
+                title = if (topGlow != null) "" else title,
+                contentModifier = Modifier.tabletColumn(),
+                expandable = topGlow == null,
+                backdrop = if (blurActive) backdrop else null,
+                progressiveBlur = blurActive,
+                scrollBehavior = scrollBehavior,
+                backgroundAlpha = if (topGlow == null) ({ 1f }) else ({
+                    if (listState.firstVisibleItemIndex > 0) 1f
+                    else (listState.firstVisibleItemScrollOffset / barFadePx).coerceIn(0f, 1f)
+                }),
+                navigationIcon = { if (onBack != null) PageBackButton(onBack) },
+                actions = { actions() },
+            )
         },
         contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal),
@@ -178,6 +188,9 @@ fun PageScaffold(
             }
         }
     }
+    overlay(backdrop.takeIf { blurActive })
+    }
+    }
 }
 
 @Composable
@@ -217,15 +230,16 @@ fun Modifier.tabletColumn(): Modifier =
  */
 @Composable
 fun PageBackButton(onBack: () -> Unit) {
-    IconButton(onClick = onBack) {
+    GlassIconButton(onClick = onBack) {
         val layoutDirection = LocalLayoutDirection.current
+        // The glass bar's chevron, at the size miuix's own glass back button uses.
         Icon(
-            modifier = Modifier.graphicsLayer {
+            modifier = Modifier.size(28.dp).graphicsLayer {
                 if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
             },
-            imageVector = MiuixIcons.Back,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
             contentDescription = stringResource(R.string.rules_cancel),
-            tint = MiuixTheme.colorScheme.onBackground,
+            tint = MiuixTheme.colorScheme.onSurface,
         )
     }
 }

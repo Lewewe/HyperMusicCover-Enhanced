@@ -4,6 +4,8 @@
 package com.os4.musiccover.ui.screen.about
 
 import android.content.Context
+import com.os4.musiccover.ui.component.GlassTextButton
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,7 +52,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 private const val POLL_MS = 200L
 
@@ -299,7 +301,7 @@ fun UpdateDialogs(controller: UpdateController) {
 internal fun UpdateStatusDialog(status: String?, onDismiss: () -> Unit) {
     if (status == null) return
     var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = open,
         title = stringResource(R.string.update_status_title),
         onDismissRequest = { open = false },
@@ -317,7 +319,7 @@ internal fun UpdateStatusDialog(status: String?, onDismiss: () -> Unit) {
                 fontSize = 14.sp,
                 color = colorScheme.onSurface,
             )
-            TextButton(
+            GlassTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.update_close),
                 onClick = { dismiss?.invoke() },
@@ -329,13 +331,13 @@ internal fun UpdateStatusDialog(status: String?, onDismiss: () -> Unit) {
 /**
  * "Already on the latest version", opened from the version number when nothing newer is offered.
  *
- * Kept in the same [WindowDialog] shape as the changelog - a title, a version summary, a body,
+ * Kept in the same [GlassDialog] shape as the changelog - a title, a version summary, a body,
  * and a close button - rather than routed through [UpdateStatusDialog], because that one is for
  * things that went wrong and this one is not an error. HyperNavBar's UpdateDialog is the model.
  */
 @Composable
 private fun UpdateLatestDialog(show: Boolean, onDismiss: () -> Unit) {
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = show,
         title = stringResource(R.string.update_status_title),
         summary = stringResource(R.string.update_current_version, BuildConfig.VERSION_NAME),
@@ -349,7 +351,7 @@ private fun UpdateLatestDialog(show: Boolean, onDismiss: () -> Unit) {
                 fontSize = 14.sp,
                 color = colorScheme.onSurface,
             )
-            TextButton(
+            GlassTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.update_close),
                 onClick = { dismiss?.invoke() },
@@ -361,13 +363,13 @@ private fun UpdateLatestDialog(show: Boolean, onDismiss: () -> Unit) {
 /**
  * The download itself, as a dialog rather than an inline bar.
  *
- * Copied from KernelSU's Miuix dialogs: the standard [WindowDialog] with its own title and a
+ * Copied from KernelSU's Miuix dialogs: the standard dialog ([GlassDialog] now) with its own title and a
  * `Column(Modifier.fillMaxWidth())` body - no custom title alignment, no custom corner radius.
  * Dismissing it (tap outside or back) cancels the download rather than just hiding the dialog.
  */
 @Composable
 private fun UpdateProgressDialog(show: Boolean, progress: Float?, onCancel: () -> Unit) {
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = show,
         title = stringResource(R.string.update_downloading),
         onDismissRequest = onCancel,
@@ -415,13 +417,13 @@ internal fun ChangelogDialog(
     /** Null: nothing to install, the dialog only closes. */
     onConfirm: (() -> Unit)?,
 ) {
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = show,
         title = stringResource(R.string.update_notes_title),
         summary = version,
         onDismissRequest = onDismiss,
     ) {
-        // The documented way out of a WindowDialog from inside its own content; the buttons do
+        // The documented way out of a GlassDialog from inside its own content; the buttons do
         // not need the callback threaded in to reach it.
         val dismiss = LocalDismissState.current
         Column {
@@ -444,18 +446,18 @@ internal fun ChangelogDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.padding(top = 12.dp),
             ) {
-                TextButton(
+                GlassTextButton(
                     modifier = Modifier.weight(1f),
                     text = stringResource(R.string.update_cancel),
                     onClick = { dismiss?.invoke() },
                 )
                 if (onConfirm != null) {
                     Spacer(Modifier.width(20.dp))
-                    TextButton(
+                    GlassTextButton(
                         modifier = Modifier.weight(1f),
                         text = stringResource(R.string.update_confirm),
                         onClick = onConfirm,
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        primary = true,
                     )
                 }
             }
@@ -467,7 +469,7 @@ internal fun ChangelogDialog(
 @Composable
 private fun UpdateLinksDialog(show: Boolean, onDismiss: () -> Unit) {
     val uriHandler = LocalUriHandler.current
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = show,
         title = stringResource(R.string.get_update),
         onDismissRequest = onDismiss,
@@ -490,7 +492,7 @@ private fun UpdateLinksDialog(show: Boolean, onDismiss: () -> Unit) {
                     },
                 )
             }
-            TextButton(
+            GlassTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.update_cancel),
                 onClick = { dismiss?.invoke() },

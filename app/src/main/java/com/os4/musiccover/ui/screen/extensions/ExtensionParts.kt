@@ -3,6 +3,8 @@
 package com.os4.musiccover.ui.screen.extensions
 
 import com.os4.musiccover.ui.util.iconColor
+import com.os4.musiccover.ui.component.GlassTextButton
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import android.content.Context
 import android.content.res.Resources
 import android.widget.Toast
@@ -50,7 +52,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.input.pointer.pointerInput
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -79,11 +81,12 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Download
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 /** What every extension's page and card share: its name, its stage and where its releases are. */
 internal class ExtensionInfo(val name: String, val stage: String, val release: ExtensionRelease,
@@ -382,7 +385,7 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
                             if (run == null) quiet else colors.primary, run)
                     }
                     ready -> CardAction(CardButtonContent(stringResource(R.string.extension_settings),
-                        MiuixIcons.Settings, colors.onSurface), quiet, onOpen)
+                        MiuixIcons.Symbol.Settings.toImageVector(), colors.onSurface), quiet, onOpen)
                     else -> null
                 }
                 CardButton(action, animateButton)
@@ -534,7 +537,7 @@ private fun downloadAction(release: ReleaseState, releasesPage: String?, onDownl
         { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
             android.net.Uri.parse(releasesPage))) } }
     }
-    return CardAction(CardButtonContent(label, MiuixIcons.Download.takeIf { action }, fg),
+    return CardAction(CardButtonContent(label, MiuixIcons.Symbol.Download.toImageVector().takeIf { action }, fg),
         if (action) primary else primary.copy(alpha = .16f), run)
 }
 
@@ -551,7 +554,7 @@ private fun Chip(text: String, color: Color, filled: Boolean = false, dim: Boole
             .background(if (filled) color else color.copy(alpha = .16f))
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 9.dp)) {
-        if (icon) Icon(MiuixIcons.Download, contentDescription = null, tint = fg, modifier = Modifier.size(12.dp))
+        if (icon) Icon(MiuixIcons.Symbol.Download.toImageVector(), contentDescription = null, tint = fg, modifier = Modifier.size(12.dp))
         Text(text, color = fg, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
@@ -644,15 +647,15 @@ internal fun ExtensionManageGroup(info: ExtensionInfo, release: ReleaseState, un
             enabled = !removing && !release.fetching,
             onClick = { asking = true })
     }
-    WindowDialog(show = asking, title = stringResource(R.string.extension_uninstall_confirm_title, info.name),
+    GlassDialog(backdrop = LocalPopupBackdrop.current, show = asking, title = stringResource(R.string.extension_uninstall_confirm_title, info.name),
         summary = stringResource(uninstallSummary), onDismissRequest = { asking = false }) {
         val dismiss = LocalDismissState.current
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(top = 12.dp)) {
-            TextButton(modifier = Modifier.weight(1f), text = stringResource(R.string.update_cancel),
+            GlassTextButton(modifier = Modifier.weight(1f), text = stringResource(R.string.update_cancel),
                 onClick = { dismiss?.invoke() })
             Spacer(Modifier.width(20.dp))
-            TextButton(modifier = Modifier.weight(1f), text = stringResource(R.string.extension_uninstall_confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+            GlassTextButton(modifier = Modifier.weight(1f), text = stringResource(R.string.extension_uninstall_confirm),
+                primary = true,
                 onClick = {
                     dismiss?.invoke()
                     if (!removing) {

@@ -8,6 +8,8 @@
 package com.os4.musiccover.ui.screen.home
 
 import android.annotation.SuppressLint
+import com.os4.musiccover.ui.component.GlassTextButton
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +54,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,12 +78,10 @@ import com.os4.musiccover.DonateActivity
 import com.os4.musiccover.LsposedService
 import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
-import com.os4.musiccover.ui.component.DropdownItem
 import com.os4.musiccover.ui.screen.about.UpdateController
 import com.os4.musiccover.ui.screen.about.UpdateNotesDialog
 import com.os4.musiccover.ui.screen.about.UpdateStatusDialog
 import com.os4.musiccover.ui.screen.about.rememberUpdateController
-import com.os4.musiccover.ui.component.MenuPopupDefaults
 import com.os4.musiccover.ui.util.PageScaffold
 import com.os4.musiccover.ui.util.isInDarkTheme
 import kotlinx.coroutines.Dispatchers
@@ -92,19 +93,26 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem as MiuixDropdownItem
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Update
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
 @SuppressLint("LocalContext")
@@ -202,11 +210,13 @@ fun HomePageView(
         }
     }
 
+    val restartMenu = rememberRestartMenuState()
     PageScaffold(
         title = title,
         isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding,
-        actions = { RestartMenu() },
+        actions = { RestartButton(restartMenu) },
+        overlay = { backdrop -> RestartMenu(restartMenu, backdrop) },
     ) {
         if (BuildConfig.LEGACY) item { MigrationCard() }
         if (update.update != null) {
@@ -442,7 +452,7 @@ fun HomePageView(
 
     UpdateStatusDialog(update.status) { update.states.status = null }
 
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = confirmRestart,
         title = stringResource(R.string.restart_scope),
         summary = stringResource(R.string.restart_confirm_summary),
@@ -450,13 +460,13 @@ fun HomePageView(
     ) {
         val dismiss = LocalDismissState.current
         Row(horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(
+            GlassTextButton(
                 modifier = Modifier.weight(1f),
                 text = stringResource(R.string.update_cancel),
                 onClick = { dismiss?.invoke() },
             )
             Spacer(Modifier.width(20.dp))
-            TextButton(
+            GlassTextButton(
                 modifier = Modifier.weight(1f),
                 text = stringResource(R.string.restart_menu),
                 onClick = {
@@ -466,7 +476,7 @@ fun HomePageView(
                         stale = 0
                     }
                 },
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                primary = true,
             )
         }
     }
@@ -525,7 +535,7 @@ private fun MissingScopesDialog(
             delay(1000)
         }
     }
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = show,
         title = stringResource(R.string.scope_dialog_title),
         summary = stringResource(if (granted) R.string.scope_dialog_granted else R.string.scope_dialog_missing),
@@ -536,13 +546,13 @@ private fun MissingScopesDialog(
             installed.forEach { pkg -> ScopeRow(pkg, have?.contains(pkg) == true) }
         }
         Row(horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(
+            GlassTextButton(
                 modifier = Modifier.weight(1f),
                 text = stringResource(R.string.update_cancel),
                 onClick = { dismiss?.invoke() },
             )
             Spacer(Modifier.width(20.dp))
-            TextButton(
+            GlassTextButton(
                 modifier = Modifier.weight(1f),
                 text = stringResource(if (granted) R.string.scope_restart else R.string.scope_request),
                 onClick = {
@@ -558,7 +568,7 @@ private fun MissingScopesDialog(
                         dismiss?.invoke()
                     }
                 },
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                primary = true,
             )
         }
     }
@@ -670,7 +680,7 @@ private fun UpdateCard(update: UpdateController, oldVersion: String) {
     val iconTint = if (dynamicColor) MiuixTheme.colorScheme.primary.copy(alpha = 0.8f) else Color(0xFF3D8BEA)
     val progress by animateFloatAsState(if (update.installing) update.progress ?: 0f else 0f)
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp)) {
-        HomeActionCard(stringResource(R.string.update_card_title), cardColor, iconTint, MiuixIcons.Update,
+        HomeActionCard(stringResource(R.string.update_card_title), cardColor, iconTint, MiuixIcons.Symbol.Update.toImageVector(),
             progress, onClick = { update.directUpdate(context) },
             corner = { ChangelogPill(Modifier.align(Alignment.TopEnd).padding(10.dp).clearAndSetSemantics {}) }) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -748,57 +758,68 @@ internal object SystemVersion {
  * tried turning it off and on again" of an Xposed module, which is why they sit in the top bar
  * the way KernelSU puts its reboot menu there.
  *
- * The popup anchors to its parent, hence the Box around the button, and it is drawn by the
- * root Scaffold, so it covers the window rather than being clipped to this page.
+ * The button sits in the bar and the menu over the whole page: miuix's glass menu grows out of
+ * its anchor, and drawn inside the bar it would be cut off at the bar's edge.
  */
+@Stable
+private class RestartMenuState(val anchor: GlassPopupAnchor) {
+    var show by mutableStateOf(false)
+}
+
 @Composable
-private fun RestartMenu() {
+private fun rememberRestartMenuState(): RestartMenuState {
+    val anchor = rememberGlassPopupAnchor()
+    return remember(anchor) { RestartMenuState(anchor) }
+}
+
+@Composable
+private fun RestartButton(menu: RestartMenuState) {
+    GlassIconButton(
+        onClick = { menu.show = true },
+        modifier = Modifier.glassPopupAnchor(
+            anchor = menu.anchor,
+            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+            floating = true,
+        ),
+    ) { RestartIcon(Modifier.glassPopupAnchorContent(menu.anchor)) }
+}
+
+// Refresh, not RestartAlt: RestartAlt is drawn as two subpaths that stop short of each other at
+// the bottom centre, and at 24dp that gap reads as a piece missing out of the icon rather than as
+// part of the glyph. Refresh is one closed path.
+@Composable
+private fun RestartIcon(modifier: Modifier = Modifier) {
+    Icon(
+        imageVector = Icons.Rounded.Refresh,
+        contentDescription = stringResource(R.string.restart_menu),
+        tint = MiuixTheme.colorScheme.onBackground,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun BoxScope.RestartMenu(menu: RestartMenuState, backdrop: Backdrop?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var showMenu by remember { mutableStateOf(false) }
-
     val entries = listOf(
         stringResource(R.string.restart_scope) to { ModuleBridge.restartScope(context) },
         stringResource(R.string.restart_systemui) to ModuleBridge::restartSystemUi,
         stringResource(R.string.restart_wallpaper) to ModuleBridge::restartWallpaper,
     )
-
-    Box {
-        // holdDownState keeps the button looking pressed while its menu is open, which is
-        // the one thing tying the two together now that the popup is drawn by the root.
-        IconButton(onClick = { showMenu = true }, holdDownState = showMenu) {
-            // Refresh, not RestartAlt: RestartAlt is drawn as two subpaths that stop short of
-            // each other at the bottom centre, and at 24dp that gap reads as a piece missing
-            // out of the icon rather than as part of the glyph. Refresh is one closed path.
-            Icon(
-                imageVector = Icons.Rounded.Refresh,
-                contentDescription = stringResource(R.string.restart_menu),
-                tint = MiuixTheme.colorScheme.onBackground,
-            )
-        }
-        OverlayListPopup(
-            show = showMenu,
-            popupPositionProvider = MenuPopupDefaults.MenuPositionProvider,
-            alignment = PopupPositionProvider.Align.TopEnd,
-            onDismissRequest = { showMenu = false },
-        ) {
-            ListPopupColumn {
-                entries.forEachIndexed { index, entry ->
-                    DropdownItem(
-                        text = entry.first,
-                        optionSize = entries.size,
-                        index = index,
-                        onSelectedIndexChange = {
-                            showMenu = false
-                            // No result is reported. A Toast is not a channel this app has - they
-                            // are dropped whenever notifications are off, which is this app's
-                            // default - and the restart is its own feedback: the screen blinks and
-                            // the lock screen comes back.
-                            scope.launch { withContext(Dispatchers.IO) { entry.second() } }
-                        },
-                    )
-                }
-            }
-        }
-    }
+    GlassIconDropdownMenu(
+        show = menu.show,
+        onDismissRequest = { menu.show = false },
+        anchor = menu.anchor,
+        anchorContent = { RestartIcon() },
+        entries = listOf(DropdownEntry(entries.map { (label, run) ->
+            MiuixDropdownItem(text = label, onClick = {
+                menu.show = false
+                // No result is reported. A Toast is not a channel this app has - they are dropped
+                // whenever notifications are off, which is this app's default - and the restart
+                // is its own feedback: the screen blinks and the lock screen comes back.
+                scope.launch { withContext(Dispatchers.IO) { run() } }
+            })
+        })),
+        backdrop = backdrop,
+    )
 }

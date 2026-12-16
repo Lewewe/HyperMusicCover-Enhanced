@@ -3,6 +3,7 @@
 package com.os4.musiccover.ui.screen.extensions
 
 import android.os.Bundle
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -15,7 +16,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 
 /**
  * An extension's settings drawn from the `schema` its provider returns, so a new or changed
@@ -82,7 +83,7 @@ private fun SchemaItem(item: Bundle, state: Bundle, available: Boolean, onAction
             neverWarning = item.getString("warning").orEmpty(), onChange = { set(it) })
         "choice" -> {
             val choices = item.getStringArrayList("choices").orEmpty()
-            if (choices.isNotEmpty()) WindowDropdownPreference(title = title, summary = summary, items = choices,
+            if (choices.isNotEmpty()) GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = title, summary = summary, items = choices,
                 selectedIndex = state.getInt(key).coerceIn(0, choices.lastIndex), enabled = enabled,
                 onSelectedIndexChange = { set(it) })
         }

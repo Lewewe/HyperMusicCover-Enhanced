@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -127,10 +127,10 @@ fun DonatePageContent(
         }
 
         item {
-            TabRow(
+            GlassTabRow(backdrop = null,
                 tabs = channels.map { it.name },
-                selectedTabIndex = selected,
-                onTabSelected = {
+                selectedIndex = selected,
+                onSelect = {
                     selected = it
                     saveResult = null
                 },

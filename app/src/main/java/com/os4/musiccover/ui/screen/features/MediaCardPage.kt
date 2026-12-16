@@ -3,6 +3,8 @@
 package com.os4.musiccover.ui.screen.features
 
 import androidx.compose.foundation.border
+import com.os4.musiccover.ui.component.GlassTextButton
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -15,7 +17,7 @@ import top.yukonga.miuix.kmp.basic.HsvColorPicker
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
@@ -34,7 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
-import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.glass.GlassTabRow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,7 +52,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 
 @Composable
 internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: () -> Unit) {
@@ -68,8 +70,8 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
     val push: (String, Int) -> Unit = { key, value -> pushAll(listOf(key to value)) }
     PageScaffold(title = stringResource(R.string.media_customization_title), isBlurEnabled = isBlurEnabled, onBack = onBack,
         pinned = {
-            TabRow(tabs = listOf(stringResource(R.string.media_visualization_tab), stringResource(R.string.media_appearance_tab)),
-                selectedTabIndex = selectedTab, onTabSelected = { selectedTab = it },
+            GlassTabRow(backdrop = null, tabs = listOf(stringResource(R.string.media_visualization_tab), stringResource(R.string.media_appearance_tab)),
+                selectedIndex = selectedTab, onSelect = { selectedTab = it },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
         }) {
         item { Text(stringResource(R.string.media_style_note), modifier = Modifier.padding(16.dp)) }
@@ -126,7 +128,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                                 R.string.media_background_radial, R.string.media_background_linear, R.string.media_background_soft), values, module.alive, push)
                         val style = values.getValue("$scope.background")
                         if (style == 0) {
-                            if (scope == "island") WindowDropdownPreference(title = stringResource(R.string.media_theme),
+                            if (scope == "island") GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = stringResource(R.string.media_theme),
                                 items = listOf(stringResource(R.string.media_theme_default), stringResource(R.string.media_theme_oled)),
                                 // At the camera the card is always OLED black; the saved choice returns with the switch off.
                                 selectedIndex = if (module.islandIphoneTop || values.getValue("island.theme") == MediaCardConfig.ISLAND_THEME_OLED) 1 else 0,
@@ -163,7 +165,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
 
 @Composable
 private fun MediaChoice(scope: String, name: String, title: Int, options: List<Int>, values: Map<String, Int>, enabled: Boolean, push: (String, Int) -> Unit) {
-    WindowDropdownPreference(title = stringResource(title), items = options.map { stringResource(it) },
+    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = stringResource(title), items = options.map { stringResource(it) },
         selectedIndex = values.getValue("$scope.$name"), enabled = enabled,
         onSelectedIndexChange = { push("$scope.$name", it) })
 }
@@ -204,7 +206,7 @@ private fun WaveColorChoice(values: Map<String, Int>, enabled: Boolean, push: (L
     var picking by remember { mutableStateOf(false) }
     val mode = values.getValue("island.waveColor")
     val custom = values.getValue("island.waveCustom")
-    WindowDropdownPreference(title = stringResource(R.string.media_wave_color),
+    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = stringResource(R.string.media_wave_color),
         items = listOf(R.string.media_wave_color_default, R.string.media_wave_color_white,
             R.string.media_wave_color_dark, R.string.media_wave_color_custom).map { stringResource(it) },
         selectedIndex = mode, enabled = enabled,
@@ -224,20 +226,20 @@ private fun WaveColorChoice(values: Map<String, Int>, enabled: Boolean, push: (L
     if (picking) {
         var color by remember { mutableStateOf(Color(custom)) }
         var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-        WindowDialog(show = open, title = stringResource(R.string.media_wave_color_pick),
+        GlassDialog(backdrop = LocalPopupBackdrop.current, show = open, title = stringResource(R.string.media_wave_color_pick),
             onDismissRequest = { open = false }, onDismissFinished = { picking = false }) {
             val dismiss = LocalDismissState.current
             Column(Modifier.fillMaxWidth()) {
                 HsvColorPicker(color = color, onColorChanged = { color = it })
-                TextButton(text = stringResource(R.string.media_wave_color_save),
+                GlassTextButton(text = stringResource(R.string.media_wave_color_save),
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                     onClick = {
                         push(listOf("island.waveCustom" to color.toArgb(),
                             "island.waveColor" to MediaCardConfig.WAVE_CUSTOM))
                         dismiss?.invoke()
                     })
-                TextButton(text = stringResource(R.string.media_wave_color_cancel),
+                GlassTextButton(text = stringResource(R.string.media_wave_color_cancel),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { dismiss?.invoke() })
             }
         }

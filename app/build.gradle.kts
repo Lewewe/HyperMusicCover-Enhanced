@@ -35,7 +35,10 @@ require(!localUpdates || updateApiUrl.matches(Regex("http://127\\.0\\.0\\.1:[0-9
 
 android {
     namespace = "com.os4.musiccover"
-    compileSdk = 37
+    compileSdk {
+        // miuix 0.9.5 and Compose 1.13 are built against 37.2.
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // The fork has its own installation and LSPosed identity. Enable this package's scope
@@ -183,10 +186,11 @@ dependencies {
 
     implementation(libs.miuix.core)
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.shader)
+    implementation(libs.miuix.material)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
+    implementation(libs.miuix.glass)
     implementation(libs.miuix.squircle)
     implementation(libs.material.icons.extended)
 

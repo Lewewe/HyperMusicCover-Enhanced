@@ -75,7 +75,10 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import com.os4.musiccover.ui.component.GlassTextButton
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 
 /**
  * Send logs: any photos or videos, what went wrong, and Send. Send waits for a reason or
@@ -98,7 +101,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
     }
     val tooBig = size > LogExport.MAX_MEDIA
     var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = open,
         title = stringResource(R.string.logs_send),
         summary = stringResource(R.string.logs_send_popup_summary),
@@ -114,7 +117,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
                 }
             }
             preview?.let { Preview(it, onClose = { preview = null }) }
-            TextButton(text = stringResource(R.string.logs_media_add), modifier = Modifier.fillMaxWidth(),
+            GlassTextButton(text = stringResource(R.string.logs_media_add), modifier = Modifier.fillMaxWidth(),
                 enabled = media.size < MAX_PICKS,
                 onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) })
             if (media.isNotEmpty()) {
@@ -127,7 +130,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
                         color = MiuixTheme.colorScheme.error)
                 }
             }
-            TextField(
+            GlassTextField(
                 value = reason,
                 onValueChange = { reason = it },
                 label = stringResource(R.string.logs_reason_hint),
@@ -137,24 +140,24 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
             Tick(stringResource(R.string.logs_no_reason), noReason) { noReason = it }
-            TextField(
+            GlassTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = stringResource(R.string.logs_name_hint),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
-            TextButton(
+            GlassTextButton(
                 text = stringResource(R.string.logs_send_action),
                 enabled = (reason.isNotBlank() || noReason) && !tooBig,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                primary = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 onClick = {
                     LogSender.start(context, if (noReason) "" else reason.trim(), name.trim(), media)
                     dismiss?.invoke()
                 },
             )
-            TextButton(text = stringResource(android.R.string.cancel), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            GlassTextButton(text = stringResource(android.R.string.cancel), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 onClick = { dismiss?.invoke() })
         }
     }
@@ -174,12 +177,12 @@ fun SendingDialog() {
     if (now != null && now != last) last = now
     var hidden by remember { mutableStateOf(false) }
     LaunchedEffect(now == null) { if (now == null) hidden = false }
-    WindowDialog(
+    GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = now != null && !hidden,
         title = stringResource(R.string.logs_sending),
         onDismissRequest = { hidden = true },
     ) {
-        val (title, percent) = last ?: return@WindowDialog
+        val (title, percent) = last ?: return@GlassDialog
         Column(Modifier.fillMaxWidth()) {
         Text(text = title, fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.padding(bottom = 10.dp))
@@ -189,7 +192,7 @@ fun SendingDialog() {
             Text(text = stringResource(R.string.update_percent, percent), fontSize = 14.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         }
-        TextButton(text = stringResource(R.string.logs_send_background), modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        GlassTextButton(text = stringResource(R.string.logs_send_background), modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             onClick = { hidden = true })
         }
     }

@@ -23,14 +23,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -46,14 +45,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.ui.component.PagerNavigationSpringSpec
 import com.os4.musiccover.ui.component.liquid.IosLiquidGlassNavigationBar
@@ -65,12 +63,10 @@ import com.os4.musiccover.ui.screen.features.FeaturesPageView
 import com.os4.musiccover.ui.screen.home.HomePageView
 import com.os4.musiccover.ui.screen.settings.SettingsPageView
 import com.os4.musiccover.ui.theme.AppTheme
-import com.os4.musiccover.ui.util.isInDarkTheme
+import com.os4.musiccover.ui.util.LocalHasPopupHost
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
-import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
@@ -80,21 +76,27 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.highlight.Highlight
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.GridView
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.GridView
 import com.os4.musiccover.ui.screen.extensions.ExtensionsPageView
 import com.os4.musiccover.ui.screen.extensions.HyperCanvasModel
 import com.os4.musiccover.ui.screen.extensions.HyperImmersiveModel
 import com.os4.musiccover.ui.screen.extensions.HyperRearModel
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.VerticalSplit
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.symbol.VerticalSplit
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -310,8 +312,12 @@ private fun MainScreen(
         stringResource(R.string.tab_about),
         stringResource(R.string.tab_experiments),
     ).take(pageCount)
-    val icons = listOf(MiuixIcons.Home, MiuixIcons.Tune, MiuixIcons.GridView, MiuixIcons.Settings,
-        MiuixIcons.Info, MiuixIcons.VerticalSplit).take(pageCount)
+    // Remembered: a symbol is turned into a vector path by toImageVector, not looked up.
+    val icons = remember {
+        listOf(MiuixIcons.Symbol.HomeScreen, MiuixIcons.Symbol.Tune, MiuixIcons.Symbol.GridView,
+            MiuixIcons.Symbol.Settings, MiuixIcons.Symbol.Info, MiuixIcons.Symbol.VerticalSplit)
+            .map { it.toImageVector() }
+    }.take(pageCount)
 
     /**
      * One flag per page rather than one counter shared by all pages.
@@ -339,10 +345,7 @@ private fun MainScreen(
     }
 
     val surfaceColor = MiuixTheme.colorScheme.surface
-    val backdrop = rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    val backdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
     val navBarMode = if (!isFloatingNavbar) 0 else if (!isLiquidGlass) 1 else 2
 
     fun goToPage(index: Int) {
@@ -411,6 +414,10 @@ private fun MainScreen(
     // Both rails sit over the pages rather than beside them, so a page's own background (About's)
     // can run under them; every other page keeps clear of the rail with this much at its start.
     val railPad = if (!useRail) 0.dp else if (floatingRail) 100.dp else 81.dp
+    CompositionLocalProvider(
+        LocalHasPopupHost provides true,
+        LocalPopupBackdrop provides if (isBlurEnabled) backdrop else null,
+    ) {
     Row(Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.weight(1f),
@@ -494,6 +501,7 @@ private fun MainScreen(
         }
     }
     }
+    }
     // miuix's NavigationRail scrolls its items from the top; this one centres them.
     if (useRail && !floatingRail) Row(Modifier.fillMaxHeight()) {
         Column(
@@ -522,8 +530,16 @@ private fun MainScreen(
             Modifier
                 // The rail's items fill the width they are given.
                 .width(80.dp)
-                .shadow(1.dp, pill)
-                .background(MiuixTheme.colorScheme.surfaceContainer, pill)
+                // The bottom glass bar's material on a vertical pill. miuix's GlassNavigationRail
+                // is a 250dp sidebar that folds into a button, a different layout from this one.
+                .glassPanel(
+                    backdrop = if (isBlurEnabled) backdrop else null,
+                    shape = GlassShape(36.dp),
+                    material = GlassNavigationBarDefaults.material(),
+                    stroke = GlassNavigationBarDefaults.stroke(),
+                    shadow = GlassShadows.Float,
+                    fallback = Modifier.background(MiuixTheme.colorScheme.surfaceContainer, pill),
+                )
                 .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { railItems() }
@@ -556,62 +572,25 @@ private fun BottomNavigationBar(
         }
 
         1 -> {
-            val floatingBarColor =
-                if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surfaceContainer
-            val floatingBarShape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius)
-            // miuix sizes each item 48dp with 12dp between and 12dp inside the pill: six items need
-            // 372dp, the whole width of a 376dp phone (MIX Flip). Narrow the items until the pill
-            // keeps 16dp from each edge; the cut is only their transparent padding.
-            val screenDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-            val itemDp = ((screenDp - 32.dp - 24.dp - 12.dp * (items.size - 1)) / items.size)
-                .coerceIn(36.dp, 48.dp)
-            val itemModifier = Modifier.layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                val w = itemDp.roundToPx().coerceAtMost(placeable.width)
-                layout(w, placeable.height) { placeable.place((w - placeable.width) / 2, 0) }
+            // HyperOS 4's floating bar. With blur off it gets no backdrop and draws its own fill.
+            val glassItems = remember(items, icons) {
+                List(items.size) { i -> GlassNavigationItem(icon = icons[i], label = items[i]) }
             }
-            val isDark = isInDarkTheme()
-            val floatingHighlight = remember(isDark) {
-                if (isDark) Highlight.GlassStrokeMiddleDark else Highlight.GlassStrokeMiddleLight
-            }
-            // As high as the liquid glass bar: 8dp over the system bar. miuix puts its own
-            // transparent inset under the 52dp pill, which sat it ~15dp higher on the MIX Flip,
-            // so the bar claims only the pill plus that gap and its inset runs off the bottom.
-            val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            Box(Modifier.layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                val h = (52.dp + 8.dp + systemBottom).roundToPx().coerceAtMost(placeable.height)
-                layout(placeable.width, h) { placeable.place(0, 0) }
-            }) {
-            FloatingNavigationBar(
-                modifier = if (blurActive && backdrop != null) {
-                    Modifier.textureBlur(
-                        backdrop = backdrop,
-                        shape = floatingBarShape,
-                        blurRadius = 25f,
-                        colors = BlurDefaults.blurColors(
-                            blendColors = listOf(
-                                BlendColorEntry(color = MiuixTheme.colorScheme.surfaceContainer.copy(0.4f)),
-                            ),
-                        ),
-                        highlight = floatingHighlight,
-                    )
-                } else {
-                    Modifier
-                },
-                color = floatingBarColor,
+            // The bar splits its width evenly and its captions are sized in dp. On a ~376dp phone
+            // (MIX Flip) six items leave "Extensions" too little room and it wraps, so a narrow
+            // screen draws the whole bar at 90%: same layout, the captions fit on one line.
+            val density = LocalDensity.current
+            val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 400
+            CompositionLocalProvider(
+                LocalDensity provides if (narrow) Density(density.density * .9f, density.fontScale) else density,
             ) {
-                items.forEachIndexed { index, label ->
-                    FloatingNavigationBarItem(
-                        selected = selectedIndex == index,
-                        onClick = { onItemSelected(index) },
-                        icon = icons[index],
-                        label = label,
-                        modifier = itemModifier,
-                        enabled = true
-                    )
-                }
-            }
+                GlassNavigationBar(
+                    items = glassItems,
+                    selectedIndex = selectedIndex,
+                    onSelect = onItemSelected,
+                    backdrop = if (blurActive) backdrop else null,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = if (narrow) 8.dp else 16.dp),
+                )
             }
         }
 
