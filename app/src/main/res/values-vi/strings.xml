@@ -372,6 +372,10 @@
     <string name="lyrics_search_extended_summary">Tìm thêm nguồn và cải thiện cách đọc định dạng lời. Bạn có thể chọn nguồn bên dưới.</string>
     <string name="lyrics_display_section">Hiển thị</string>
     <string name="lyrics_behavior_section">Hành vi</string>
+    <string name="lyrics_tab_sources">Nguồn</string>
+    <string name="flip_tab_folded">Khi gập</string>
+    <string name="flip_tab_open">Khi mở</string>
+    <string name="tweaks_tab_iphone">Kiểu iPhone</string>
     <string name="mini_pill_only_notifications">Chỉ mở thông báo từ viên nang</string>
     <string name="mini_pill_only_notifications_summary">Danh sách chỉ mở khi vuốt lên trên viên nang. Cử chỉ vuốt thông báo mặc định của HyperOS sẽ tắt, nên vuốt lên ở chỗ khác sẽ mở khóa.</string>
     <string name="mini_notification_compact">Viên nang thông báo thu gọn</string>

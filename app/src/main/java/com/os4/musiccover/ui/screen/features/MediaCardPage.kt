@@ -36,8 +36,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
-import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +48,7 @@ import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
 import com.os4.musiccover.ui.util.TabContent
+import com.os4.musiccover.ui.util.PageTabRow
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -72,10 +71,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
     val push: (String, Int) -> Unit = { key, value -> pushAll(listOf(key to value)) }
     PageScaffold(title = stringResource(R.string.media_customization_title), isBlurEnabled = isBlurEnabled, onBack = onBack,
         pinned = {
-            // surfaceAlpha 0: no sampling, the row sits inside the content it would sample.
-            GlassSegmentedTabRow(backdrop = rememberLayerBackdrop(), surfaceAlpha = 0f, tabs = listOf(stringResource(R.string.media_visualization_tab), stringResource(R.string.media_appearance_tab)),
-                selectedIndex = selectedTab, onSelect = { selectedTab = it },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+            PageTabRow(listOf(stringResource(R.string.media_visualization_tab), stringResource(R.string.media_appearance_tab)), selectedTab) { selectedTab = it }
         }) {
         item { Text(stringResource(R.string.media_style_note), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
         item { TabContent(selectedTab) { tab ->

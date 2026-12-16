@@ -347,6 +347,10 @@
     <string name="lyrics_search_extended_summary">Uses extended source search and enhanced parsing, with provider settings below.</string>
     <string name="lyrics_display_section">Display</string>
     <string name="lyrics_behavior_section">Behavior</string>
+    <string name="lyrics_tab_sources">Sources</string>
+    <string name="flip_tab_folded">Folded</string>
+    <string name="flip_tab_open">Open</string>
+    <string name="tweaks_tab_iphone">iPhone-ify</string>
     <string name="mini_pill_only_notifications">Open notifications from the capsule only</string>
     <string name="mini_pill_only_notifications_summary">The notification list opens only when you swipe up on the capsule. HyperOS\'s own swipe on the notifications is off, so swiping up anywhere else unlocks.</string>
     <string name="mini_notification_compact">Compact notification capsule</string>

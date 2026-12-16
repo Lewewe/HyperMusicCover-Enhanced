@@ -57,6 +57,8 @@ import com.os4.musiccover.R
 import com.os4.musiccover.TweaksActivity
 import com.os4.musiccover.MiniPlayerActivity
 import com.os4.musiccover.ui.util.PageScaffold
+import com.os4.musiccover.ui.util.PageTabRow
+import com.os4.musiccover.ui.util.TabContent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -248,13 +250,18 @@ internal fun TweaksPageView(
     var sinkRestartPending by rememberSaveable { mutableStateOf(false) }
     var sinkRestarting by remember { mutableStateOf(false) }
     var sinkRestartFailed by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     PageScaffold(
         title = stringResource(R.string.features_tweaks_title),
         isBlurEnabled = isBlurEnabled,
         onBack = onBack,
+        pinned = {
+            PageTabRow(listOf(stringResource(R.string.tweaks_lock_screen), stringResource(R.string.tweaks_tab_iphone)), tab) { tab = it }
+        },
     ) {
         item {
-            Column {
+            TabContent(tab) { t ->
+                if (t == 0) {
                 SmallTitle(text = stringResource(R.string.tweaks_lock_screen))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
@@ -303,6 +310,8 @@ internal fun TweaksPageView(
                     }
                 }
                 FlipAllAppsCard(module.alive, refreshKey)
+                }
+                if (t == 1) {
                 SmallTitle(text = stringResource(R.string.experiments_iphone))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
@@ -385,6 +394,8 @@ internal fun TweaksPageView(
                         },
                     )
                 }
+                }
+                if (t == 0) {
                 SmallTitle(text = stringResource(R.string.fingerprint_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     // These controls apply independently of cover mode. No onCardRestyled(): the
@@ -470,6 +481,7 @@ internal fun TweaksPageView(
                             )
                         }
                     }
+                }
                 }
             }
         }
@@ -593,15 +605,20 @@ internal fun ExtrasPageView(
             module = ModuleBridge.query(context)
         }
     }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     PageScaffold(
         title = stringResource(R.string.extras_section),
         isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding,
         onBack = onBack,
+        pinned = {
+            PageTabRow(listOf(stringResource(R.string.lyrics_tab_sources), stringResource(R.string.lyrics_display_section)), tab) { tab = it }
+        },
     ) {
         item {
-            Column {
-                LyricSearchControls(module.alive, module) { module = it }
+            TabContent(tab) { t ->
+                if (t == 0) LyricSearchControls(module.alive, module) { module = it }
+                if (t == 1) {
                 SmallTitle(text = stringResource(R.string.lyrics_display_section))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
@@ -617,7 +634,9 @@ internal fun ExtrasPageView(
                     module = module,
                     onChange = { module = it },
                 )
-                OnlineTranslationControls(module.alive, module) { module = it }
+                }
+                if (t == 0) OnlineTranslationControls(module.alive, module) { module = it }
+                if (t == 1) {
                 LyricBehaviorControls(module.alive, module) { module = it }
                 MiuixText(
                     text = stringResource(R.string.lyrics_two_finger_tap),
@@ -625,6 +644,7 @@ internal fun ExtrasPageView(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 28.dp).padding(bottom = 16.dp),
                 )
+                }
             }
         }
     }

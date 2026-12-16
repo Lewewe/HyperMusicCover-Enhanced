@@ -62,6 +62,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.scale
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -274,4 +276,13 @@ fun TabContent(selected: Int, content: @Composable ColumnScope.(tab: Int) -> Uni
         val blur by transition.animateDp(label = "tabBlur") { if (it == EnterExitState.Visible) 0.dp else 12.dp }
         Column(Modifier.blur(blur, BlurredEdgeTreatment.Unbounded)) { content(tab) }
     }
+}
+
+/** The segmented tab row a page pins under its title. */
+@Composable
+fun PageTabRow(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    // surfaceAlpha 0: no sampling, the row sits over the content it would sample.
+    GlassSegmentedTabRow(backdrop = rememberLayerBackdrop(), surfaceAlpha = 0f, tabs = tabs,
+        selectedIndex = selected, onSelect = onSelect,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
 }

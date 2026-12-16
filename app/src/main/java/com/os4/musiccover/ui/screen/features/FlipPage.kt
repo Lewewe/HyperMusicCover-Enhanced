@@ -33,6 +33,10 @@ import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.screen.extensions.StandbyTimeRow
 import com.os4.musiccover.ui.util.PageScaffold
+import com.os4.musiccover.ui.util.PageTabRow
+import com.os4.musiccover.ui.util.TabContent
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -73,13 +77,18 @@ internal fun FlipPageView(
             module = ModuleBridge.queryAlive(context)
         }
     }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     PageScaffold(
         title = stringResource(R.string.flip_title),
         isBlurEnabled = isBlurEnabled,
         onBack = onBack,
+        pinned = {
+            PageTabRow(listOf(stringResource(R.string.flip_tab_folded), stringResource(R.string.flip_tab_open)), tab) { tab = it }
+        },
     ) {
         item {
-            Column {
+            TabContent(tab) { t ->
+                if (t == 0) {
                 SmallTitle(text = stringResource(R.string.flip_inner_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
@@ -93,6 +102,8 @@ internal fun FlipPageView(
                         },
                     )
                 }
+                }
+                if (t == 0) {
                 SmallTitle(text = stringResource(R.string.flip_outer_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
@@ -150,6 +161,8 @@ internal fun FlipPageView(
                         },
                     )
                 }
+                }
+                if (t == 1) {
                 SmallTitle(text = stringResource(R.string.flip_rear_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
@@ -250,6 +263,7 @@ internal fun FlipPageView(
                             },
                         )
                     }
+                }
                 }
             }
         }
