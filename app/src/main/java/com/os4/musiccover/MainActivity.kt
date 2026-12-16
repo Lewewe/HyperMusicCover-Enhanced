@@ -18,6 +18,13 @@ import androidx.compose.animation.core.animate
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -538,12 +545,38 @@ private fun MainScreen(
                     material = GlassNavigationBarDefaults.material(),
                     stroke = GlassNavigationBarDefaults.stroke(),
                     shadow = GlassShadows.Float,
+                    // As the bottom glass bar: shading lights the body up, a grey slab in dark mode.
+                    shading = false,
                     fallback = Modifier.background(MiuixTheme.colorScheme.surfaceContainer, pill),
                 )
                 .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) { railItems() }
+        ) {
+            items.forEachIndexed { index, label ->
+                GlassRailItem(selectedIndex == index, { goToPage(index) }, icons[index], label)
+            }
+        }
     }
+    }
+}
+
+/** A floating rail destination drawn like the glass bottom bar's: one capsule marks the current one. */
+@Composable
+private fun GlassRailItem(selected: Boolean, onClick: () -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+    val color = MiuixTheme.colorScheme.onSurface
+    Column(
+        Modifier
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (selected) GlassNavigationBarDefaults.indicatorColor() else Color.Transparent)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        top.yukonga.miuix.kmp.basic.Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(26.dp))
+        top.yukonga.miuix.kmp.basic.Text(label, color = color, fontSize = 12.sp, maxLines = 1)
     }
 }
 
