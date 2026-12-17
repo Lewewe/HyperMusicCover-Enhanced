@@ -55,16 +55,16 @@ jobs:
           set -euo pipefail
           # Numbered after the stable release it follows: v1.1.9 + 7 commits is 1.1.9-nightly.7,
           # versionCode 10109000 + 7. It installs over that release, and the app compares nightlies
-          # by this code (UpdateApi NIGHTLY_TAG).
-          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude '*nightly*' HEAD)
+          # by this code (UpdateApi NIGHTLY_TAG). Counted from the plain vX.Y.Z tag, never a small
+          # update like v1.1.9-1: counting from that would start again near 1 and give the next
+          # nightly a lower code than the one already installed, which Android refuses.
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude 'v*-*' HEAD)
           base="${last#v}"
           since=$(git rev-list --count "$last..HEAD")
           if [ "$since" -eq 0 ]; then echo "::error::Nothing new since $last."; exit 1; fi
           if [ "$since" -gt 998 ]; then since=998; fi
-          triple="${base%%-*}"
-          rev=0; [ "$triple" != "$base" ] && rev="${base#*-}"
-          IFS=. read -r major minor patch <<< "$triple"
-          code=$(( (major * 10000 + minor * 100 + patch) * 1000 + rev + since ))
+          IFS=. read -r major minor patch <<< "$base"
+          code=$(( (major * 10000 + minor * 100 + patch) * 1000 + since ))
           tag="v${base}-nightly.${since}"
           ./gradlew --no-daemon :app:assembleRelease \
             "-PmcVersionName=${base}" "-PmcVersionSuffix=-nightly.${since}" "-PmcVersionCode=${code}"
