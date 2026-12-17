@@ -562,6 +562,8 @@ object MiniPlayerRuntime {
     private val COLOROS_GLASS = floatArrayOf(0f, 2f, .3f, .4f, .15f, 1.4f, .08f, .2f, .6f, 1f, .03f,
         1f, 1f, 1f, .15f, .15f, .4f, 1.2f, 1f, 72f, 3.8f, 80f, 1000f, 1f, .8f, -.4f, .6f, -.8f,
         1.3f, .6f, .8f, 1.15f, 3f, 2.4f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
+    /** The lock screen card's blend colours out of dark mode, for the ColorOS capsule. */
+    @Volatile private var colorOsBlend: IntArray? = null
     private var recipeLoaded = false
 
     private fun keepRecipe(context: Context, list: List<Recorded>, bg: android.graphics.drawable.Drawable?) {
@@ -2130,6 +2132,15 @@ object MiniPlayerRuntime {
             (view as? ImageView)?.setImageDrawable(null)
             view.background = cardBackground?.newDrawable(res)?.mutate()
             val lightGlass = pill && colorOsStyle()
+            // The blend's colours too: kept from the shade in dark mode they stayed grey (MIX Flip).
+            val dayBlend = if (lightGlass) colorOsBlend ?: run {
+                val cfg = android.content.res.Configuration(res.configuration)
+                cfg.uiMode = cfg.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv() or
+                    android.content.res.Configuration.UI_MODE_NIGHT_NO
+                val day = ctx.createConfigurationContext(cfg)
+                IntArray(3) { day.getColor(id("color", "media_notification_element_blend_keyguard_color_${it + 1}")) }
+                    .also { colorOsBlend = it }
+            } else null
             run {
                 recipe.forEach { call ->
                     val args = call.args.copyOf()
@@ -2138,6 +2149,12 @@ object MiniPlayerRuntime {
                     // card's dark glass is swapped for its light one, taken from the 17 Pro.
                     if (lightGlass && call.method.name == "setMiGlassCompat")
                         args.indices.firstOrNull { args[it] is FloatArray }?.let { args[it] = COLOROS_GLASS.copyOf() }
+                    if (dayBlend != null && call.method.name == "applyElementViewBlend")
+                        args.indices.firstOrNull { args[it] is IntArray }?.let { i ->
+                            val blend = (args[i] as IntArray).copyOf()
+                            if (blend.size == 6) for (j in 0 until 3) blend[2 * j] = dayBlend[j]
+                            args[i] = blend
+                        }
                     call.method.invoke(null, *args)
                 }
             }
