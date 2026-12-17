@@ -159,6 +159,13 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                     }
                 }
             }
+            // The island at the camera is HyperOS's own small music island: its cover is a rounded square.
+            run { SmallTitle(stringResource(R.string.media_scope_camera_island)) }
+            run {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    MediaSwitch("island", "roundCover", R.string.media_round_cover, values, module.alive, push, R.string.media_round_cover_summary)
+                }
+            }
         }
         } }
     }

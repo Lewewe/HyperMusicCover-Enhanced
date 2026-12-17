@@ -751,4 +751,7 @@
     <string name="migrate_copying">正在备份并迁移你的设置…</string>
     <string name="migrate_opening">正在打开新版应用…</string>
     <string name="migrate_failed">迁移已暂停，点按重试。</string>
+    <string name="media_scope_camera_island">摄像头处的岛</string>
+    <string name="media_round_cover">圆形封面</string>
+    <string name="media_round_cover_summary">摄像头周围音乐超级岛里的专辑封面显示为圆形，不再是圆角方形</string>
 </resources>

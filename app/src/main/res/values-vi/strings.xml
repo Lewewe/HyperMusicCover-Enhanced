@@ -743,4 +743,7 @@
     <string name="migrate_copying">Đang sao lưu và chuyển cài đặt…</string>
     <string name="migrate_opening">Đang mở ứng dụng mới…</string>
     <string name="migrate_failed">Đã tạm dừng chuyển dữ liệu. Chạm để thử lại.</string>
+    <string name="media_scope_camera_island">Đảo ở camera</string>
+    <string name="media_round_cover">Ảnh bìa tròn</string>
+    <string name="media_round_cover_summary">Ảnh bìa trong đảo nhạc quanh camera hiện thành hình tròn thay vì hình vuông bo góc</string>
 </resources>

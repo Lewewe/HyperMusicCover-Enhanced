@@ -86,6 +86,7 @@ object MediaCardRuntime {
         IslandAudioVisualizer.configure(on("island", "visualizer"), on("island", "hideWaveDevice"))
         MediaOutputVisualizer.configure(outputWavesOn())
         AudioWaveSync.configure(on("island", "btSync"), setting("island", "btOffset"))
+        IslandRoundCover.configure(on("island", "roundCover"))
         applyWaveStyle()
         IslandIphoneGestures.styleChanged()
         revision++
@@ -101,6 +102,7 @@ object MediaCardRuntime {
             IslandAudioVisualizer.configure(on("island", "visualizer"), on("island", "hideWaveDevice"))
             MediaOutputVisualizer.configure(outputWavesOn())
             AudioWaveSync.configure(on("island", "btSync"), setting("island", "btOffset"))
+            IslandRoundCover.configure(on("island", "roundCover"))
             main.post { states.values.toList().flatten().forEach { safely("output wave") { it.applyElements() } } }
             return
         }
@@ -134,7 +136,7 @@ object MediaCardRuntime {
     /** The visualizer's own settings: none of them is a card appearance override. */
     private fun waveKey(key: String): Boolean = key.endsWith(".visualizer") || key.endsWith("outputWave") ||
         key.endsWith("lockOutputWave") || key.endsWith("hideWaveDevice") || key.endsWith(".btSync") ||
-        key.endsWith(".btOffset") || key.endsWith(".waveColor") || key.endsWith(".waveCustom")
+        key.endsWith(".btOffset") || key.endsWith(".waveColor") || key.endsWith(".waveCustom") || key.endsWith(".roundCover")
 
     private fun applyWaveStyle() {
         AudioWaveDrawable.style(setting("island", "waveColor"), setting("island", "waveCustom"))

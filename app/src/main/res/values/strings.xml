@@ -744,4 +744,7 @@
     <string name="migrate_copying">Backing up and carrying your settings over…</string>
     <string name="migrate_opening">Opening the new app…</string>
     <string name="migrate_failed">Migration paused. Tap to try again.</string>
+    <string name="media_scope_camera_island">Island at the camera</string>
+    <string name="media_round_cover">Round cover</string>
+    <string name="media_round_cover_summary">The album cover in the music island around the camera is shown as a circle instead of a rounded square</string>
 </resources>

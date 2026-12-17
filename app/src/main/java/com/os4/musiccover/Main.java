@@ -1141,6 +1141,7 @@ public class Main extends XposedModule {
         TabletHiButton.install(cl);
         FlipRings.INSTANCE.install(cl);
         IslandAudioVisualizer.install(cl);
+        IslandRoundCover.install(cl);
         IslandIphoneGestures.install(cl);
         PaletteThrottle.INSTANCE.install(cl);
         // Draw lasting lock screen status beside the date, clear of the pill.
