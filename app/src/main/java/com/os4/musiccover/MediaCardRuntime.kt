@@ -661,6 +661,14 @@ object MediaCardRuntime {
         var rotation: ObjectAnimator? = null
         var disposed = false
         var imageVisibility: Int? = null
+        var imageWidth: Int? = null
+
+        fun restoreImage() {
+            imageWidth?.let { w -> albumView.layoutParams?.let { it.width = w; albumView.layoutParams = it } }
+            imageWidth = null
+            imageVisibility?.let { albumView.visibility = it }
+            imageVisibility = null
+        }
         private var roundApplied = false
         private var outputWaveTracked = false
         private var activeColors: Pair<Int, Int>? = null
@@ -831,10 +839,18 @@ object MediaCardRuntime {
             }
             if (cover == 3) {
                 if (imageVisibility == null) imageVisibility = albumView.visibility
-                if (albumView.visibility != View.GONE) albumView.visibility = View.GONE
+                if (scope == "island") {
+                    // The island's ConstraintLayout hangs the title off the cover's frame: GONE
+                    // collapses it to its anchor and the title rose into the buttons (issue 35).
+                    // A 1px invisible frame keeps the row and lets the title move left.
+                    albumView.layoutParams?.let { lp ->
+                        if (imageWidth == null) imageWidth = lp.width
+                        if (lp.width != 1) { lp.width = 1; albumView.layoutParams = lp }
+                    }
+                    if (albumView.visibility != View.INVISIBLE) albumView.visibility = View.INVISIBLE
+                } else if (albumView.visibility != View.GONE) albumView.visibility = View.GONE
             } else if (imageVisibility != null) {
-                albumView.visibility = imageVisibility!!
-                imageVisibility = null
+                restoreImage()
             }
             for ((fieldName, hide) in listOf("appIcon" to on(scope, "hideSource"), "seamless" to (on(scope, "hideDevice") && !outputWaveSelected(scope)))) {
                 val view = field(holder, fieldName) as? View ?: continue
@@ -1180,7 +1196,7 @@ object MediaCardRuntime {
             scrollingText.forEach { it.restore() }
             stopRotation(); removeOverlay(); restoreColors(); decor.restore()
             hidden.forEach { (view, visibility) -> view.visibility = visibility }; hidden.clear()
-            imageVisibility?.let { albumView.visibility = it }; imageVisibility = null
+            restoreImage()
             album.outlineProvider = originalOutline; album.clipToOutline = originalClip
             albumView.outlineProvider = originalParentOutline; albumView.clipToOutline = originalParentClip
             originalContext?.let { ctx -> owner.get()?.let { runCatching { Xp.setObjectField(it, "context", ctx) } } }
