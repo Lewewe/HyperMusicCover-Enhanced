@@ -330,6 +330,10 @@ object MiniPlayerRuntime {
         return !high
     }
 
+    /** For the app's Fingerprint settings: an in-display sensor, enrolled or not. */
+    @JvmStatic fun hasFingerprintSensor(context: Context): Boolean =
+        runCatching { readFingerprintArea(context, false) != null }.getOrDefault(false)
+
     private fun readFingerprintArea(context: Context, requireEnrolled: Boolean = true): android.graphics.Rect? {
         val props = Class.forName(listOf("android", "os", "SystemProperties").joinToString("."))
         val fod = props.getMethod("getBoolean", String::class.java, Boolean::class.javaPrimitiveType)

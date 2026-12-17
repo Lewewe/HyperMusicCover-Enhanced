@@ -3448,6 +3448,7 @@ public class Main extends XposedModule {
                         out.putString("mediastyle", MediaCardRuntime.configJson());
                         out.putString("minicfg", MiniPlayerRuntime.configJson(c));
                         out.putBoolean("notificationcompactavailable", MiniPlayerRuntime.notificationCompactingAvailable(c));
+                        out.putBoolean("fod", MiniPlayerRuntime.hasFingerprintSensor(c));
                         float[] shortcuts = MiniPlayerRuntime.shortcutGeometry();
                         if (shortcuts != null) out.putFloatArray("minishortcuts", shortcuts);
                         out.putBoolean("auto", sAuto);

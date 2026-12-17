@@ -267,6 +267,8 @@ object ModuleBridge {
         val mediaCardConfig: String = MediaCardConfig.normalized(null),
         val miniConfig: String = MiniPlayerConfig.defaultJson(),
         val notificationCompactingAvailable: Boolean = false,
+        /** SystemUI found an in-display fingerprint sensor (none, or on the power key: false). */
+        val fingerprintSensor: Boolean = false,
         /** The lock screen's torch and camera, in px; see MiniPlayerRuntime.shortcutGeometry. */
         val miniShortcuts: FloatArray? = null,
         val geometry: Geometry = Geometry(),
@@ -1095,6 +1097,7 @@ object ModuleBridge {
             mediaCardConfig = MediaCardConfig.normalized(b.getString("mediastyle")),
             miniConfig = MiniPlayerConfig.normalizedJson(b.getString("minicfg")),
             notificationCompactingAvailable = b.getBoolean("notificationcompactavailable", false),
+            fingerprintSensor = b.getBoolean("fod", false),
             miniShortcuts = b.getFloatArray("minishortcuts")?.takeIf { it.size == 9 },
             geometry = Geometry(
                 screenW = b.getInt("sw", 0),

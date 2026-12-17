@@ -397,13 +397,15 @@ internal fun TweaksPageView(
                 }
                 if (t == 0) {
                 SmallTitle(text = stringResource(R.string.fingerprint_section))
+                // No in-display print (none, or on the power key): nothing here has anything to act on.
+                val fpEnabled = module.alive && module.fingerprintSensor
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     // These controls apply independently of cover mode. No onCardRestyled(): the
                     // preview draws no fingerprint.
                     SwitchPreference(
                         title = stringResource(R.string.hide_fingerprint),
                         checked = module.hideFingerprint,
-                        enabled = module.alive,
+                        enabled = fpEnabled,
                         onCheckedChange = {
                             module = module.copy(hideFingerprint = it)
                             ModuleBridge.setHideFingerprint(context, it)
@@ -413,7 +415,7 @@ internal fun TweaksPageView(
                         title = stringResource(R.string.fod_after_face),
                         summary = stringResource(R.string.fod_after_face_summary),
                         checked = module.fodAfterFace,
-                        enabled = module.alive,
+                        enabled = fpEnabled,
                         onCheckedChange = {
                             module = module.copy(fodAfterFace = it)
                             ModuleBridge.setFodAfterFace(context, it)
@@ -439,7 +441,7 @@ internal fun TweaksPageView(
                         summary = stringResource(R.string.fp_sink_summary),
                         items = avoidModes,
                         selectedIndex = avoidIndex,
-                        enabled = module.alive,
+                        enabled = fpEnabled,
                         onSelectedIndexChange = {
                             if (it != avoidIndex) {
                                 module = module.copy(fpAvoid = it)
