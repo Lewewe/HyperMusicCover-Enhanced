@@ -827,6 +827,9 @@ object MiniPlayerRuntime {
         val blend = recipe.firstOrNull { it.method.name == "applyElementViewBlend" }
             ?.args?.firstOrNull { it is IntArray } as? IntArray ?: return null
         if (blend.size != 6) return null
+        // The ColorOS capsule eases from its own light look, or the AOD's way out ended on the dark one.
+        val light = colorOsStyle()
+        val day = colorOsBlend.takeIf { light }
         val c = aodController?.get() ?: return null
         val list = Xp.getObjectField(c, "mFocusNotifiColorList") as? IntArray ?: return null
         if (list.size != 6) return null
@@ -835,9 +838,9 @@ object MiniPlayerRuntime {
         val colours = blend.copyOf()
         for (j in 0 until 3) {
             val aod = list[2 * j + if (into) 1 else 0]
-            colours[2 * j] = evaluator.evaluate(depth, blend[2 * j], aod) as Int
+            colours[2 * j] = evaluator.evaluate(depth, day?.get(j) ?: blend[2 * j], aod) as Int
         }
-        val cardGlass = recipe.lastOrNull { it.method.name == "setMiGlassCompat" }
+        val cardGlass = if (light) COLOROS_GLASS else recipe.lastOrNull { it.method.name == "setMiGlassCompat" }
             ?.args?.firstOrNull { it is FloatArray } as? FloatArray
         val aodGlass = Xp.getObjectField(c, "mGlassParamsFullAod") as? FloatArray
         val glass = if (cardGlass != null && aodGlass != null && cardGlass.size == aodGlass.size)
