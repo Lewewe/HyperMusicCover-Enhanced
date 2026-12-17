@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -210,6 +211,8 @@ fun HomePageView(
         }
     }
 
+    // Read again on each resume: the channel is switched in Settings, on another page.
+    val nightly = remember(resumeKey, current) { com.os4.musiccover.updater.UpdateChannel.nightly(context) }
     val restartMenu = rememberRestartMenuState()
     PageScaffold(
         title = title,
@@ -218,6 +221,8 @@ fun HomePageView(
         actions = { RestartButton(restartMenu) },
         overlay = { backdrop -> RestartMenu(restartMenu, backdrop) },
     ) {
+        // Above everything: on the Nightly channel the next update may be a test build.
+        if (nightly) item { NightlyCard() }
         if (BuildConfig.LEGACY) item { MigrationCard() }
         if (update.update != null) {
             item { UpdateCard(update, moduleVersion) }
@@ -486,6 +491,32 @@ fun HomePageView(
         onDismiss = { scopeDialog = false },
         onChecked = { missingScopes = it },
     )
+}
+
+/** The Nightly channel is on: a purple card, GitHub's colour for a pre-release's builds; it opens the releases. */
+@Composable
+private fun NightlyCard() {
+    val context = LocalContext.current
+    val dark = isInDarkTheme()
+    val color = when {
+        MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.tertiaryContainer
+        dark -> Color(0xFF3B2A66)
+        else -> Color(0xFFE9DDFF)
+    }
+    val tint = if (dark) Color(0xFFA371F7) else Color(0xFF8250DF)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp)) {
+        HomeActionCard(stringResource(R.string.update_channel_nightly), color, tint, Icons.Rounded.Science, 0f,
+            onClick = {
+                runCatching {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://github.com/Lewewe/HyperMusicCover-Enhanced/releases"))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }) {
+            MiuixText(stringResource(R.string.update_channel_nightly_summary), fontSize = 15.sp,
+                modifier = Modifier.padding(end = 68.dp))
+        }
+    }
 }
 
 /** The update card's shape in a warning colour, there only while a scope is missing. */
