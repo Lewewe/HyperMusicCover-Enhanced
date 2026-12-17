@@ -66,6 +66,32 @@ class ForkReleaseAssetTest {
         assertNull(UpdateApi.toUpdateInfo(listOf(same), nightly = true))
     }
 
+    @Test fun aStableReleaseNewerThanTheNightlyWinsWhateverTheOrder() {
+        val tag = "v${com.os4.musiccover.BuildConfig.VERSION_NAME}-nightly.3"
+        val nightly = GithubRelease(tag, true, "", "", listOf(GithubAsset("HMCEnhanced-$tag.apk", "n")))
+        val stable = GithubRelease("v99.0.0", false, "", "", listOf(GithubAsset("HMCEnhanced-v99.0.0.apk", "s")))
+        assertEquals("s", UpdateApi.toUpdateInfo(listOf(nightly, stable), nightly = true)?.apkUrl)
+    }
+
+    @Test fun theArtifactZipIsUnpackedAndAnApkIsLeftAlone() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        fun zip(name: String, vararg entries: Pair<String, String>) = java.io.File(dir, name).also { f ->
+            java.util.zip.ZipOutputStream(f.outputStream()).use { z ->
+                entries.forEach { (n, body) -> z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(body.toByteArray()) }
+            }
+        }
+        val apk = zip("inner.apk", "AndroidManifest.xml" to "m")
+        val artifact = zip("HMCEnhanced-v1.apk", "HMCEnhanced-v1.apk" to "")
+        java.util.zip.ZipOutputStream(artifact.outputStream()).use { z ->
+            z.putNextEntry(java.util.zip.ZipEntry("HMCEnhanced-v1.apk")); z.write(apk.readBytes())
+        }
+        val out = UpdateInstaller.unwrapArtifact(artifact)
+        assertEquals(artifact, out)
+        assertArrayEquals(apk.readBytes(), out.readBytes())
+        assertArrayEquals(apk.readBytes(), UpdateInstaller.unwrapArtifact(apk).readBytes())
+        dir.deleteRecursively()
+    }
+
     @Test fun matchingTagTakesPrecedenceOverFallbackAssets() {
         val selected = legacyApk(release(
             "HyperMusicCover-Enhanced-v0.0.9.apk", "HyperMusicCover-Enhanced-v0.1.0.apk",

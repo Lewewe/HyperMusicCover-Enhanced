@@ -10,14 +10,12 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   nightly:
     if: github.repository == 'Lewewe/HyperMusicCover-Enhanced'
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,33 +68,14 @@ jobs:
             "-PmcVersionName=${base}" "-PmcVersionSuffix=-nightly.${since}" "-PmcVersionCode=${code}"
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/HMCEnhanced-${tag}.apk"
-          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "last=$last" >> "$GITHUB_OUTPUT"
 
-      - name: Publish the pre-release
-        env:
-          TAG: ${{ steps.build.outputs.tag }}
-          LAST: ${{ steps.build.outputs.last }}
-        run: |
-          set -euo pipefail
-          {
-            echo "Nightly build of \`main\` at ${GITHUB_SHA}, after ${LAST}. A test build: it may have bugs."
-            echo
-            echo "### Changes since ${LAST}"
-            echo
-            git log --no-merges --pretty='- %s (%h)' "${LAST}..${GITHUB_SHA}"
-          } > notes.md
-          gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$TAG" dist/* --prerelease --title "Nightly ${TAG#v}" \
-            --notes-file notes.md --target "$GITHUB_SHA"
-
-      # Only the newest few nightlies stay; stable releases are never touched.
-      - name: Prune old nightlies
-        run: |
-          set -euo pipefail
-          gh release list --limit 100 --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | contains("-nightly."))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \
-          | while read -r old; do
-              [ -n "$old" ] && gh release delete "$old" --cleanup-tag --yes
-            done
+      # An Actions artifact, not a release: the app finds the newest successful run through the
+      # GitHub API and downloads this through nightly.link, which needs no sign-in. GitHub keeps it
+      # for 90 days and zips it; the app takes the APK back out.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HMCEnhanced-${{ steps.build.outputs.tag }}
+          path: dist/HMCEnhanced-${{ steps.build.outputs.tag }}.apk
+          if-no-files-found: error
+          retention-days: 90

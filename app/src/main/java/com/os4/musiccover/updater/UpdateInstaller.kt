@@ -130,7 +130,7 @@ object UpdateInstaller {
                 val cached = File(File(app.cacheDir, DOWNLOAD_DIR), fileName)
                 val file = if (reuseCached && cached.isFile && UpdateApi.isOurs(app, cached, expectedPackage)) {
                     cached
-                } else download(app, apkUrl, fileName)
+                } else unwrapArtifact(download(app, apkUrl, fileName))
                 if (!UpdateApi.isOurs(app, file, expectedPackage)) {
                     file.delete()
                     InstallOutcome.NotOurs
@@ -245,6 +245,27 @@ object UpdateInstaller {
             }
         }
         throw lastFailure ?: IOException("no download source could be reached")
+    }
+
+    /**
+     * A nightly comes from nightly.link as the Actions artifact, a zip with the APK inside; the APK
+     * replaces it under the same name. An APK is a zip too, told apart by its manifest entry.
+     */
+    internal fun unwrapArtifact(file: File): File {
+        val inner = try {
+            java.util.zip.ZipFile(file).use { zip ->
+                if (zip.getEntry("AndroidManifest.xml") != null) return file
+                val entry = zip.entries().asSequence().firstOrNull { it.name.endsWith(".apk") } ?: return file
+                File(file.parentFile, file.name + ".part").also { out ->
+                    zip.getInputStream(entry).use { input -> out.outputStream().use { input.copyTo(it) } }
+                }
+            }
+        } catch (_: java.util.zip.ZipException) {
+            return file
+        }
+        file.delete()
+        if (!inner.renameTo(file)) throw IOException("could not unpack ${file.name}")
+        return file
     }
 
     /**

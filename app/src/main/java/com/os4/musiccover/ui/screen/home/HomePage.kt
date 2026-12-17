@@ -493,7 +493,7 @@ fun HomePageView(
     )
 }
 
-/** The Nightly channel is on: a purple card, GitHub's colour for a pre-release's builds; it opens the releases. */
+/** The Nightly channel is on: a purple card, GitHub's colour for a pre-release's builds; it opens the nightlies on nightly.link. */
 @Composable
 private fun NightlyCard() {
     val context = LocalContext.current
@@ -509,7 +509,7 @@ private fun NightlyCard() {
             onClick = {
                 runCatching {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/Lewewe/HyperMusicCover-Enhanced/releases"))
+                        android.net.Uri.parse(com.os4.musiccover.updater.UpdateApi.NIGHTLY_PAGE))
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
             }) {

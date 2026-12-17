@@ -257,7 +257,8 @@ object UpdateApi {
             try {
                 if (connection.responseCode !in 200..299) return@withContext null
                 val text = connection.inputStream.bufferedReader().use { it.readText() }
-                toUpdateInfo(parseReleases(text), nightly)
+                val nightlyBuild = if (nightly) runCatching { nightlyRelease(context) }.getOrNull() else null
+                toUpdateInfo(listOfNotNull(nightlyBuild) + parseReleases(text), nightly)
             } finally {
                 connection.disconnect()
             }
@@ -282,6 +283,51 @@ object UpdateApi {
      */
     internal fun newApkCall(url: String): HttpCall = HttpCall(url, 6_000)
 
+    /** The workflow's page on nightly.link: the newest nightly, downloadable without signing in. */
+    const val NIGHTLY_PAGE = "https://nightly.link/$REPO/workflows/nightly/main"
+
+    /**
+     * The newest successful Nightly run's artifact, dressed as a release so [toUpdateInfo] treats
+     * it like one. Nightlies are Actions artifacts, not releases: GitHub only serves an artifact to
+     * a signed-in user, so the APK comes through nightly.link, zipped (see UpdateInstaller).
+     */
+    private suspend fun nightlyRelease(context: Context): GithubRelease? {
+        if (BuildConfig.LEGACY) return null
+        val api = RELEASES_LIST.removeSuffix("/releases")
+        fun json(c: HttpURLConnection) =
+            if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().use { it.readText() }) else null
+        val run = GithubRateLimit.request(context,
+            "$api/actions/workflows/nightly.yml/runs?status=success&branch=main&per_page=1", ::json)
+            ?.optJSONArray("workflow_runs")?.optJSONObject(0) ?: return null
+        val id = run.getLong("id")
+        val artifacts = GithubRateLimit.request(context, "$api/actions/runs/$id/artifacts", ::json)
+            ?.optJSONArray("artifacts") ?: return null
+        val name = (0 until artifacts.length()).map { artifacts.getJSONObject(it) }
+            .firstOrNull { !it.optBoolean("expired") && it.str("name").startsWith("HMCEnhanced-v") }
+            ?.str("name") ?: return null
+        val tag = name.removePrefix("HMCEnhanced-")
+        if (NIGHTLY_TAG.matchEntire(tag) == null) return null
+        // The changes since the stable release it follows, the notes a release used to carry.
+        val base = tag.substringBefore("-nightly.")
+        val commits = runCatching {
+            GithubRateLimit.request(context, "$api/compare/$base...${run.str("head_sha")}", ::json)
+                ?.optJSONArray("commits")
+        }.getOrNull()
+        val notes = buildString {
+            append("Nightly build of `main`, after ").append(base).append(". A test build: it may have bugs.")
+            if (commits != null && commits.length() > 0) {
+                append("\n\n### Changes since ").append(base).append("\n")
+                for (i in commits.length() - 1 downTo 0) {
+                    val c = commits.getJSONObject(i)
+                    append("\n- ").append(c.getJSONObject("commit").str("message").substringBefore('\n'))
+                        .append(" (").append(c.str("sha").take(7)).append(")")
+                }
+            }
+        }
+        return GithubRelease(tag, true, notes, run.str("html_url"),
+            listOf(GithubAsset("$name.apk", "https://nightly.link/$REPO/actions/runs/$id/$name.zip")))
+    }
+
     /**
      * The release worth offering, or null.
      *
@@ -303,6 +349,8 @@ object UpdateApi {
                 it.versionCode > BuildConfig.VERSION_CODE &&
                     (it.nightly || isNewer(it.versionName, it.versionCode))
             }
+            // By code, not by list order: a stable release can be newer than the last nightly.
+            .sortedByDescending { it.versionCode }
         val latest = newer.firstOrNull() ?: return null
         val apkUrl = latest.apkUrl ?: return null
         return UpdateInfo(
@@ -420,8 +468,9 @@ object UpdateApi {
      * networks where that works.
      */
     fun apkCandidates(browserUrl: String): List<String> =
-        if (browserUrl.startsWith("http://127.0.0.1:") && RELEASES_LIST.startsWith("http://127.0.0.1:"))
-            listOf(browserUrl) else listOf(browserUrl, PROXY_PREFIX + browserUrl)
+        // The proxy only fronts github.com: nightly.link and the local test server go direct.
+        if (!browserUrl.startsWith("https://github.com/")) listOf(browserUrl)
+        else listOf(browserUrl, PROXY_PREFIX + browserUrl)
 
     /**
      * [apkCandidates], but starting from whichever one worked last time.
