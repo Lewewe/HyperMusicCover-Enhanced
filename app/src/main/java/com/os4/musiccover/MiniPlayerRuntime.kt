@@ -1697,6 +1697,9 @@ object MiniPlayerRuntime {
      * lift on a phone whose sensor sits clear of the row; `none` as if there were no sensor;
      * `phone` back to the phone's own. Not saved.
      */
+    /** Every row laid out again on the next frame. */
+    @JvmStatic fun relayoutAll() = live().forEach { it.relayout() }
+
     @JvmStatic fun fingerprintProbe(rect: String?): String {
         val note = when (rect?.trim()) {
             null, "" -> ""
@@ -13113,7 +13116,7 @@ private class MiniPlayerController(
         val config = this.config
         val requestedWidth = dp(config.getDouble(MiniPlayerConfig.WIDTH).toFloat())
         val height = (discDiameter() * rowStyleScale()).roundToInt()
-        val centerY = rowCentreY(l, r, height)
+        val centerY = clearOfFingerprint(rowCentreY(l, r, height), height)
         // A tablet: as wide as the media card, like every notification there (the maintainer's
         // call), whatever the style's width; centred, as the card is.
         val card = Main.cardWidth()
@@ -13188,6 +13191,27 @@ private class MiniPlayerController(
                 android.view.WindowInsets.Type.systemBars())?.bottom
         }.getOrNull() ?: 0
         return (host.height - inset - dp(12f) - height / 2f).coerceAtLeast(height / 2f)
+    }
+
+    /** How far the capsule is lifted off the sensor now, and as last laid out. */
+    private var fingerprintLift = 0f
+    private var fingerprintLiftShown = 0f
+
+    /**
+     * ColorOS 17's capsule over an in-display print (OplusKeyguardBottomAreaColorHelper): its
+     * bottom 16dp above the sensor while the print is what unlocks, down again once the lock
+     * screen opens without it. A sensor above the capsule leaves it where it is; the torch and
+     * camera never move. Only the full-size capsule: at 80% it already sits below the print.
+     */
+    private fun clearOfFingerprint(centerY: Float, height: Int): Float {
+        fingerprintLift = 0f
+        if (!MiniPlayerConfig.fullSizeButtons(config) || MiniPlayerScene.canDismissLockScreen) return centerY
+        val fod = fingerprintInHost() ?: return centerY
+        if (fod.bottom <= centerY - height / 2f) return centerY
+        val lifted = fod.top - dp(COLOROS_FINGERPRINT_GAP_DP) - height / 2f
+        if (lifted >= centerY) return centerY
+        fingerprintLift = centerY - lifted
+        return lifted
     }
 
     /** The sensor in the host's coordinates, or null. */
@@ -13314,6 +13338,13 @@ private class MiniPlayerController(
         val x = groupLeft - view.left
         val y = centerY - height / 2f - view.top
         view.setBaseTranslation(x, y)
+        // Lifted or let down: from where it was, on the pill's own spring.
+        val liftStep = fingerprintLift - fingerprintLiftShown
+        fingerprintLiftShown = fingerprintLift
+        if (liftStep != 0f && view.isShown) {
+            view.setNudge(view.nudgeX, view.nudgeY + liftStep)
+            view.springNudgeBack(0f, 0f)
+        }
         rowTarget(groupLeft, pillWidth.toFloat())
         placeHints()
         if (view.layoutParams.width != pillWidth || view.layoutParams.height != height) {
@@ -13370,8 +13401,6 @@ private class MiniPlayerController(
 /** The small island's nudge home: MiniPlayerView's OFFSET_RESPONSE, CoverMorphMotion's damping. */
 private const val SMALL_NUDGE_RESPONSE = 0.32f
 private const val SMALL_NUDGE_DAMPING = 0.8f
-
-/** Between the row of islands and the fingerprint sensor it is lifted above (#66). */
 
 /** How long the pill waits, down, for a scene its morph has just landed into. */
 private const val SCENE_WAIT_MS = 1000L
@@ -13547,6 +13576,9 @@ private const val COLOROS_SHORTCUT = 0.8f
 
 /** Room between ColorOS's capsule and its torch and camera, for the brackets, on top of the gap. */
 private const val COLOROS_BRACKET_ROOM_DP = 10f
+
+/** ColorOS 17's interval_between_capsule_and_fingerprint. */
+private const val COLOROS_FINGERPRINT_GAP_DP = 16f
 /** The capsule's lift over which its brackets go, how much they shrink and blur by then. */
 private const val BRACKET_LIFT_DP = 40f
 private const val BRACKET_LIFT_SHRINK = 0.7f

@@ -19,6 +19,9 @@ internal object MiniPlayerScene {
     @Volatile var aodActive = false
         private set
     @Volatile private var fullScreenAod = false
+    /** The lock screen opens without a finger (face, trusted device): ColorOS's capsule comes down. */
+    @Volatile var canDismissLockScreen = false
+        private set
 
     /**
      * The doze is the full-screen AOD, the one that keeps the row (holdButtonsThroughDoze).
@@ -53,6 +56,19 @@ internal object MiniPlayerScene {
         hook("com.android.systemui.statusbar.policy.KeyguardStateControllerImpl", "notifyKeyguardState") {
             if (it.firstOrNull() == true) setKeyguardGoingAway(false)
         }
+        runCatching {
+            val cls = Xp.findClass("com.android.systemui.statusbar.policy.KeyguardStateControllerImpl", cl)
+            val field = cls.getDeclaredField("mCanDismissLockScreen").apply { isAccessible = true }
+            Xp.hookAll(cls, "update") { chain ->
+                val result = chain.proceed()
+                val can = field.getBoolean(chain.thisObject)
+                if (can != canDismissLockScreen) {
+                    canDismissLockScreen = can
+                    MiniPlayerRuntime.relayoutAll()
+                }
+                result
+            }
+        }.onFailure { Xp.w("MCMini: scene hook canDismissLockScreen unavailable: $it") }
         hook("com.android.systemui.statusbar.StatusBarStateControllerImpl", "setIsDozing") {
             setAodActive(it.firstOrNull() == true)
         }
