@@ -2785,7 +2785,9 @@ public class WallpaperProbe {
      */
     private static volatile boolean sSharedSuspended;
     /** Whether the lock screen is up, as the engines are told by show/hideKeyguardWallpaper. */
-    private static volatile boolean sKeyguardUp = true;
+    // Starts false: a restart of this process on the desktop gets no hide call, so a true here
+    // put a waiting shared-video cover on the desktop. lockScreenUp() asks the keyguard instead.
+    private static volatile boolean sKeyguardUp;
     /**
      * The two base classes. A subclass constructor runs its super's, so hooking these catches
      * every video engine; the instance's class name is what tells lock from desktop.
