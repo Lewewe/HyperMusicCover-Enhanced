@@ -1177,6 +1177,7 @@ public class Main extends XposedModule {
         }
 
         MiniPlayerRuntime.hookTabletStackEnd(cl);
+        LockWidgets.install(sContainerCls, cl);
         try {
             Xp.hookAll(sContainerCls, "onAttachedToWindow", chain -> {
                 Object result = chain.proceed();
@@ -1184,6 +1185,7 @@ public class Main extends XposedModule {
                 sContainer = (View) chain.getThisObject();
                 captureScreenSize(sContainer);
                 MiniPlayerRuntime.onKeyguardAttached(sContainer);
+                LockWidgets.attach(sContainer);
                 // The clock container attach is the first reliably-fired event after both
                 // modules' onPackageLoaded, so arming the HyperLight counter-hook here - not
                 // from setGlassColor, which this build never calls on the all_in_one clock -
@@ -1759,7 +1761,10 @@ public class Main extends XposedModule {
                         } catch (Throwable ignored) {
                         }
                     }
-                    return chain.proceed();
+                    // The bound comes out through the collector: the widget row's room comes off it.
+                    Object[] args = chain.getArgs().toArray();
+                    if (args.length > 0) args[0] = LockWidgets.wrapStackCollector(args[0]);
+                    return chain.proceed(args);
                 });
                 sAvoidCombine = combine;
                 Xp.log(TAG + "fingerprint avoidance hooked on " + combine.getName()
@@ -2251,6 +2256,9 @@ public class Main extends XposedModule {
                 + "\nislandroundends=" + (IslandRoundEnds.wanted() ? 1 : 0)
                 + "\nislandlength=" + IslandLength.extraDp()
                 + "\nclockfulldepth=" + (ClockFullDepth.wanted() ? 1 : 0)
+                + "\nlockwidgets=" + (LockWidgets.enabled() ? 1 : 0)
+                + "\nlockwidgetstop=" + (LockWidgets.top() ? 1 : 0)
+                + "\nlockwidgetspec=" + LockWidgets.spec()
                     + "\nproviderqq=" + (LockLyrics.sProviderQq ? 1 : 0)
                     + "\nprovidernetease=" + (LockLyrics.sProviderNetease ? 1 : 0)
                     + "\nproviderkuwo=" + (LockLyrics.sProviderKuwo ? 1 : 0)
@@ -2436,6 +2444,9 @@ public class Main extends XposedModule {
         else if ("islandroundends".equals(k)) IslandRoundEnds.configure("1".equals(v));
                         else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
             else if ("clockfulldepth".equals(k)) ClockFullDepth.configure("1".equals(v));
+            else if ("lockwidgets".equals(k)) LockWidgets.configure("1".equals(v), LockWidgets.top(), LockWidgets.spec());
+            else if ("lockwidgetstop".equals(k)) LockWidgets.configure(LockWidgets.enabled(), "1".equals(v), LockWidgets.spec());
+            else if ("lockwidgetspec".equals(k)) LockWidgets.configure(LockWidgets.enabled(), LockWidgets.top(), v);
                         else if ("providerqq".equals(k)) LockLyrics.sProviderQq = "1".equals(v);
                         else if ("providernetease".equals(k)) LockLyrics.sProviderNetease = "1".equals(v);
                         else if ("providerkuwo".equals(k)) LockLyrics.sProviderKuwo = "1".equals(v);
@@ -2904,6 +2915,10 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("islandiphonefocusblack".equals(op)) {
                         IslandIphoneGestures.configureFocusBlack(i.getBooleanExtra("on", true));
+                        saveStateSoon();
+                    } else if ("lockwidgets".equals(op)) {
+                        LockWidgets.configure(i.getBooleanExtra("on", false), i.getBooleanExtra("top", true),
+                                i.getStringExtra("spec"));
                         saveStateSoon();
                     } else if ("clockfulldepth".equals(op)) {
                         ClockFullDepth.configure(i.getBooleanExtra("on", false));
@@ -3576,6 +3591,9 @@ public class Main extends XposedModule {
         out.putBoolean("islandroundends", IslandRoundEnds.wanted());
                         out.putInt("islandlength", IslandLength.extraDp());
         out.putBoolean("clockfulldepth", ClockFullDepth.wanted());
+        out.putBoolean("lockwidgets", LockWidgets.enabled());
+        out.putBoolean("lockwidgetstop", LockWidgets.top());
+        out.putString("lockwidgetspec", LockWidgets.spec());
                         out.putBoolean("providerqq", LockLyrics.sProviderQq);
                         out.putBoolean("providernetease", LockLyrics.sProviderNetease);
                         out.putBoolean("providerkuwo", LockLyrics.sProviderKuwo);
@@ -8572,6 +8590,11 @@ public class Main extends XposedModule {
      * combine with the same real inputs. The settings observer puts the true value back on the
      * next change of the setting. Builds without that flow (seven, up to OS4.0.1) are left alone.
      */
+    /** The stack's bound combined again, for the lock screen widgets' room. */
+    static void recombineStackBound() {
+        nudgeAvoidCombine();
+    }
+
     private static void nudgeAvoidCombine() {
         Class<?> combine = sAvoidCombine;
         if (combine == null) return;

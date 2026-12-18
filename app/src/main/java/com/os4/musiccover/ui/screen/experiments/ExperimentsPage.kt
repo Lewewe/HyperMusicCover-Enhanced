@@ -45,16 +45,13 @@ object ExperimentsUnlock {
 @Composable
 internal fun ExperimentsPageView(isBlurEnabled: Boolean, isCurrent: Boolean,
     resumeKey: Int, extraBottomPadding: Dp) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var module by remember { mutableStateOf(com.os4.musiccover.ModuleBridge.State()) }
+    LaunchedEffect(resumeKey) { module = com.os4.musiccover.ModuleBridge.queryAlive(context) }
     PageScaffold(title = stringResource(R.string.tab_experiments),
         isBlurEnabled = isBlurEnabled, extraBottomPadding = extraBottomPadding) {
         item {
-            SmallTitle(text = stringResource(R.string.experiments_upcoming))
-            Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                BasicComponent(
-                    title = stringResource(R.string.experiments_upcoming_none),
-                    summary = stringResource(R.string.experiments_upcoming_summary),
-                )
-            }
+            LockWidgetsSection(module) { module = it }
         }
     }
 }

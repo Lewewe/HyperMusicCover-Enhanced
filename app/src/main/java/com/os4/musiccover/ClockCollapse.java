@@ -306,6 +306,17 @@ final class ClockCollapse {
         return bottom;
     }
 
+    /** The top of the clock as drawn - its date, or the ink where the date is not above it - or NaN. */
+    static float clockTopDrawn() {
+        View g = firstTarget();
+        RectF box = Main.glyphBox(true);
+        if (g == null || box == null || box.height() <= 0f) return Float.NaN;
+        float top = drawnY(g, box.centerX(), box.top);
+        View date = Main.visibleDate();
+        if (date != null && date.isShown()) top = Math.min(top, drawnY(date, date.getWidth() / 2f, 0f));
+        return top;
+    }
+
     /**
      * contentBottomOnScreen(), as it is drawn, taken into v's own unzoomed frame: v's screen
      * origin plus the drawn distance over the scale v is drawn at. Subtract v's screen origin and

@@ -753,4 +753,18 @@
     <string name="media_scope_camera_island">Đảo ở camera</string>
     <string name="media_round_cover">Ảnh bìa tròn</string>
     <string name="media_round_cover_summary">Ảnh bìa trong đảo nhạc quanh camera hiện thành hình tròn thay vì hình vuông bo góc</string>
+    <string name="lock_widgets_title">Tiện ích màn hình khóa</string>
+    <string name="lock_widgets_summary">Lấy cảm hứng từ iOS, tiện ích pin, báo thức và thời tiết nằm ngay trên màn hình khóa để xem nhanh. Giống iOS 27, chúng tự nhường chỗ khi mở ảnh bìa toàn màn hình và quay lại khi đóng</string>
+    <string name="lock_widgets_position">Vị trí</string>
+    <string name="lock_widgets_position_top">Dưới đồng hồ</string>
+    <string name="lock_widgets_position_bottom">Trên các nút</string>
+    <string name="lock_widgets_position_note">Đặt dưới đồng hồ thì tiện ích vẫn hiện ở trang lời bài hát. Đặt trên các nút thì thông báo và trình phát nhạc được nâng lên để nhường chỗ</string>
+    <string name="lock_widgets_none">Chạm để thêm tiện ích</string>
+    <string name="lock_widgets_edit_title">Tiện ích</string>
+    <string name="lock_widgets_in_use">Đang dùng (%1$d/%2$d)</string>
+    <string name="lock_widgets_add">Thêm</string>
+    <string name="lock_widgets_remove">Gỡ</string>
+    <string name="lock_widget_battery">Pin</string>
+    <string name="lock_widget_alarm">Báo thức</string>
+    <string name="lock_widget_weather">Thời tiết</string>
 </resources>

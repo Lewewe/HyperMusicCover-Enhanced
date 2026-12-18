@@ -205,6 +205,9 @@ object ModuleBridge {
         val islandRoundEnds: Boolean = false,
         val islandLength: Int = 0,
     val clockFullDepth: Boolean = false,
+        val lockWidgets: Boolean = false,
+        val lockWidgetsTop: Boolean = true,
+        val lockWidgetSpec: String = LockWidgetSpec.DEFAULT,
         val providerQq: Boolean = true,
         val providerNetease: Boolean = true,
         val providerKuwo: Boolean = true,
@@ -687,6 +690,9 @@ object ModuleBridge {
     fun setIslandIphoneFocusBlack(context: Context, on: Boolean) =
         send(context, "islandiphonefocusblack") { putExtra("on", on) }
 
+    fun setLockWidgets(context: Context, on: Boolean, top: Boolean, spec: String) =
+        send(context, "lockwidgets") { putExtra("on", on); putExtra("top", top); putExtra("spec", spec) }
+
     fun setClockFullDepth(context: Context, on: Boolean) =
         send(context, "clockfulldepth") { putExtra("on", on) }
 
@@ -1082,6 +1088,9 @@ object ModuleBridge {
             islandRoundEnds = b.getBoolean("islandroundends", false),
             islandLength = IslandGesturePolicy.extraLength(b.getInt("islandlength", 0)),
             clockFullDepth = b.getBoolean("clockfulldepth", false),
+            lockWidgets = b.getBoolean("lockwidgets", false),
+            lockWidgetsTop = b.getBoolean("lockwidgetstop", true),
+            lockWidgetSpec = b.getString("lockwidgetspec") ?: LockWidgetSpec.DEFAULT,
             providerQq = b.getBoolean("providerqq", true),
             providerNetease = b.getBoolean("providernetease", true),
             providerKuwo = b.getBoolean("providerkuwo", true),

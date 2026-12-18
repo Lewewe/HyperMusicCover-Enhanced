@@ -1,0 +1,590 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
+// The data readers follow HyperChanger's lock screen widgets (btm_m, AGPL-3.0-or-later,
+// https://github.com/ColdP/HyperChanger): SystemUI's own DataUtils for the weather.
+// Portions Copyright 2026 btm_m
+package com.os4.musiccover
+
+import android.app.AlarmManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.os.BatteryManager
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import java.lang.ref.WeakReference
+import java.util.Calendar
+
+/** One widget in the row: what it shows, and 1x2 (wide) or 1x1. */
+data class LockWidgetSlot(val id: String, val wide: Boolean) {
+    val units get() = if (wide) 2 else 1
+}
+
+/** The row as the app stores it: "battery:2,alarm:1". Shared by the app and SystemUI. */
+object LockWidgetSpec {
+    const val BATTERY = "battery"
+    const val ALARM = "alarm"
+    const val WEATHER = "weather"
+    val IDS = listOf(BATTERY, ALARM, WEATHER)
+    /** Four 1x1 places, like iOS: a 1x2 takes two. */
+    const val MAX_UNITS = 4
+    const val DEFAULT = "battery:1,alarm:1,weather:2"
+
+    /** Unknown ids, repeats and anything past four units are dropped. */
+    fun parse(s: String?): List<LockWidgetSlot> {
+        val out = ArrayList<LockWidgetSlot>()
+        var units = 0
+        for (part in s.orEmpty().split(',')) {
+            val bits = part.trim().split(':')
+            val id = bits[0]
+            if (id !in IDS || out.any { it.id == id }) continue
+            val slot = LockWidgetSlot(id, bits.getOrNull(1) == "2")
+            if (units + slot.units > MAX_UNITS) continue
+            units += slot.units
+            out += slot
+        }
+        return out
+    }
+
+    fun encode(slots: List<LockWidgetSlot>): String =
+        slots.joinToString(",") { "${it.id}:${it.units}" }
+
+    fun units(slots: List<LockWidgetSlot>) = slots.sumOf { it.units }
+}
+
+/** What the cells show. Filled in SystemUI from the system; the app's preview fills its own. */
+class LockWidgetData {
+    var batteryLevel = -1
+    var charging = false
+    /** The next alarm's time, or 0 for none. */
+    var alarmAt = 0L
+    var temperature: Int? = null
+    var condition = ""
+    var high: Int? = null
+    var low: Int? = null
+    var weatherIcon: Drawable? = null
+}
+
+/**
+ * One widget, drawn by hand so SystemUI needs none of the app's resources, and the app's preview
+ * hosts the same view. Monochrome white on a light glass, the iOS lock screen look.
+ */
+class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val data: LockWidgetData,
+                     scale: Float = 1f) : View(context) {
+    /** dp, times the preview's scale. */
+    private val d = resources.displayMetrics.density * scale
+    private val sp = resources.displayMetrics.scaledDensity * scale
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(0x38, 255, 255, 255) }
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 4.5f * d
+    }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val icon = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val box = RectF()
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val h = (LockWidgets.CELL_DP * d).toInt()
+        val w = if (slot.wide) (2 * LockWidgets.CELL_DP * d + LockWidgets.GAP_DP * d).toInt() else h
+        setMeasuredDimension(w, h)
+    }
+
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        box.set(0f, 0f, w, h)
+        val r = if (slot.wide) 22f * d else h / 2f
+        c.drawRoundRect(box, r, r, fill)
+        when (slot.id) {
+            LockWidgetSpec.BATTERY -> battery(c, w, h)
+            LockWidgetSpec.ALARM -> alarm(c, w, h)
+            LockWidgetSpec.WEATHER -> weather(c, w, h)
+        }
+    }
+
+    private fun battery(c: Canvas, w: Float, h: Float) {
+        val level = data.batteryLevel
+        val cx = if (slot.wide) h / 2f else w / 2f
+        val radius = h / 2f - 9f * d
+        box.set(cx - radius, h / 2f - radius, cx + radius, h / 2f + radius)
+        ring.color = Color.argb(0x4D, 255, 255, 255)
+        c.drawOval(box, ring)
+        ring.color = Color.WHITE
+        if (level > 0) c.drawArc(box, -90f, 360f * level / 100f, false, ring)
+        if (data.charging) {
+            drawPath(c, BOLT, cx, h / 2f, if (slot.wide) 18f else 16f, if (slot.wide) 0f else -radius * 0.42f)
+            if (!slot.wide) label(c, if (level < 0) "--" else "$level", cx, h / 2f + radius * 0.5f, 13f, true)
+        } else if (!slot.wide) {
+            label(c, if (level < 0) "--" else "$level", cx, h / 2f, 17f, true)
+        }
+        if (slot.wide) {
+            val x = h - 4f * d
+            label(c, if (level < 0) "--" else "$level%", x, h / 2f - 3f * d, 22f, true, left = true)
+            label(c, if (data.charging) SystemUiLanguage.text("充电中", "Charging")
+                else SystemUiLanguage.text("电池", "Battery"), x, h / 2f + 17f * d, 13f, false, left = true)
+        }
+    }
+
+    private fun alarm(c: Canvas, w: Float, h: Float) {
+        val time = if (data.alarmAt > 0) clock(data.alarmAt) else "--"
+        if (!slot.wide) {
+            drawPath(c, ALARM_ICON, w / 2f, h / 2f - 9f * d, 20f)
+            label(c, time, w / 2f, h / 2f + 15f * d, 14f, true)
+            return
+        }
+        drawPath(c, ALARM_ICON, h / 2f, h / 2f, 26f)
+        val x = h - 4f * d
+        label(c, time, x, h / 2f - 3f * d, 22f, true, left = true)
+        val sub = if (data.alarmAt > 0) day(data.alarmAt) else SystemUiLanguage.text("无闹钟", "No alarm")
+        label(c, sub, x, h / 2f + 17f * d, 13f, false, left = true)
+    }
+
+    private fun weather(c: Canvas, w: Float, h: Float) {
+        val temp = data.temperature?.let { "$it°" } ?: "--°"
+        val iconSize = if (slot.wide) 30f else 22f
+        val ix = if (slot.wide) h / 2f else w / 2f
+        val iy = if (slot.wide) h / 2f else h / 2f - 9f * d
+        val drawable = data.weatherIcon
+        if (drawable != null) {
+            val half = iconSize * d / 2f
+            drawable.setBounds((ix - half).toInt(), (iy - half).toInt(), (ix + half).toInt(), (iy + half).toInt())
+            drawable.setTint(Color.WHITE)
+            drawable.draw(c)
+        } else {
+            drawPath(c, SUN, ix, iy, iconSize)
+        }
+        if (!slot.wide) {
+            label(c, temp, w / 2f, h / 2f + 16f * d, 16f, true)
+            return
+        }
+        val x = h - 4f * d
+        label(c, temp, x, h / 2f - 3f * d, 22f, true, left = true)
+        val hl = if (data.high != null && data.low != null) "H:${data.high}° L:${data.low}°" else data.condition
+        label(c, hl, x, h / 2f + 17f * d, 13f, false, left = true)
+    }
+
+    private fun label(c: Canvas, s: String, x: Float, baselineMid: Float, sp: Float, bold: Boolean,
+                      left: Boolean = false) {
+        text.textSize = sp * this.sp
+        text.alpha = if (bold) 255 else 190
+        text.isFakeBoldText = bold
+        text.textAlign = if (left) Paint.Align.LEFT else Paint.Align.CENTER
+        val fm = text.fontMetrics
+        val room = width - x - 10f * d
+        var shown = s
+        if (left) while (shown.length > 1 && text.measureText(shown) > room) shown = shown.dropLast(1)
+        c.drawText(shown, x, baselineMid - (fm.ascent + fm.descent) / 2f, text)
+    }
+
+    /** A 24-unit Material path, centred at (cx, cy + dy) and sized dp. */
+    private fun drawPath(c: Canvas, path: Path, cx: Float, cy: Float, sizeDp: Float, dy: Float = 0f) {
+        val s = sizeDp * d / 24f
+        c.save()
+        c.translate(cx - 12f * s, cy + dy - 12f * s)
+        c.scale(s, s)
+        c.drawPath(path, icon)
+        c.restore()
+    }
+
+    private fun clock(at: Long): String {
+        val cal = Calendar.getInstance().apply { timeInMillis = at }
+        val h24 = android.text.format.DateFormat.is24HourFormat(context)
+        val hour = cal.get(Calendar.HOUR_OF_DAY).let { if (h24) it else (it + 11) % 12 + 1 }
+        return "%d:%02d".format(hour, cal.get(Calendar.MINUTE))
+    }
+
+    private fun day(at: Long): String {
+        val pattern = if (android.text.format.DateFormat.is24HourFormat(context)) "EEE" else "EEE a"
+        return android.text.format.DateFormat.format(pattern, at).toString()
+    }
+
+    companion object {
+        private fun p(data: String): Path = androidx.core.graphics.PathParser.createPathFromPathData(data)
+        private val BOLT by lazy { p("M7,2v11h3v9l7,-12h-4l4,-8z") }
+        private val ALARM_ICON by lazy { p("M22,5.72l-4.6,-3.86 -1.29,1.53 4.6,3.86L22,5.72zM7.88,3.39L6.6,1.86 2,5.71l1.29,1.53 4.59,-3.85zM12.5,8L11,8v6l4.75,2.85 0.75,-1.23 -4,-2.37L12.5,8zM12,4c-4.97,0 -9,4.03 -9,9s4.02,9 9,9c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,20c-3.87,0 -7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z") }
+        private val SUN by lazy { p("M6.76,4.84l-1.8,-1.79 -1.41,1.41 1.79,1.79 1.42,-1.41zM4,10.5L1,10.5v2h3v-2zM13,0.55h-2L11,3.5h2L13,0.55zM20.45,4.46l-1.41,-1.41 -1.79,1.79 1.41,1.41 1.79,-1.79zM17.24,18.16l1.79,1.8 1.41,-1.41 -1.8,-1.79 -1.4,1.4zM20,10.5v2h3v-2h-3zM12,5.5c-3.31,0 -6,2.69 -6,6s2.69,6 6,6 6,-2.69 6,-6 -2.69,-6 -6,-6zM11,22.45h2L13,19.5h-2v2.95zM3.55,18.54l1.41,1.41 1.79,-1.8 -1.41,-1.41 -1.79,1.8z") }
+    }
+}
+
+/** The row as a view: the cells side by side, centred. */
+class LockWidgetRow(context: Context, slots: List<LockWidgetSlot>, data: LockWidgetData,
+                    scale: Float = 1f) : LinearLayout(context) {
+    init {
+        orientation = HORIZONTAL
+        val gap = (LockWidgets.GAP_DP * resources.displayMetrics.density * scale).toInt()
+        slots.forEachIndexed { i, s ->
+            addView(LockWidgetCell(context, s, data, scale), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+                .apply { if (i > 0) marginStart = gap })
+        }
+    }
+}
+
+/**
+ * iOS-style lock screen widgets: one row under the clock (top) or over the shortcut buttons
+ * (bottom). Both places keep the notifications clear of it - under the clock the stack starts
+ * below the row, at the bottom the stack (and the media card in it) ends above it.
+ *
+ * Shown on the lock screen with the capsule or the media card. A full-screen or square cover
+ * fades it out and gives the room back; the lyrics page keeps it only at the top, under the
+ * small clock. Never in the AOD.
+ */
+object LockWidgets {
+    const val CELL_DP = 68f
+    const val GAP_DP = 12f
+    /** Between the row and what it sits against. */
+    private const val EDGE_DP = 14f
+
+    @Volatile private var enabled = false
+    @Volatile private var top = true
+    @Volatile private var slots: List<LockWidgetSlot> = LockWidgetSpec.parse(LockWidgetSpec.DEFAULT)
+
+    private val data = LockWidgetData()
+    private var row: WeakReference<LockWidgetRow>? = null
+    private var host: WeakReference<ViewGroup>? = null
+    private var shown = false
+    /** What the clock container last answered before we added the row's room. */
+    @Volatile private var rawClockBottom = -1
+    /** The room the row holds, as last pushed: under the clock, and over the buttons. */
+    @Volatile private var reserveTop = 0
+    @Volatile private var reserveBottom = 0
+    /** Where the notifications start with the row under the clock, in the root's pixels. */
+    @Volatile private var notifTop = 0
+    /** How far the clock container is lifted to anchor the clock at the top. */
+    private var clockShift = 0f
+    private var shiftAnim: android.animation.ValueAnimator? = null
+    private var boundsVm: Any? = null
+    private var boundsArg = 0f
+    private var weatherAt = 0L
+
+    @JvmStatic fun enabled() = enabled
+    @JvmStatic fun top() = top
+    @JvmStatic fun spec(): String = LockWidgetSpec.encode(slots)
+
+    @JvmStatic fun configure(on: Boolean, atTop: Boolean, spec: String?) {
+        enabled = on
+        top = atTop
+        slots = LockWidgetSpec.parse(spec)
+        Main.main().post { rebuild() }
+    }
+
+    /** The room under the clock the notifications and lyrics have to leave free. */
+    @JvmStatic fun reserveTopPx(): Int = reserveTop
+
+    // ------------------------------------------------------------------ hooks
+
+    /** The container's clock bottom is where SystemUI starts the notifications: the row's room is added. */
+    @JvmStatic fun install(containerCls: Class<*>, cl: ClassLoader) {
+        runCatching {
+            Xp.hookAll(containerCls, "getClockBottom") { chain ->
+                val r = chain.proceed()
+                if (r is Int) {
+                    rawClockBottom = r
+                    // The notifications start under the row, wherever the anchored clock put it.
+                    if (reserveTop > 0 && notifTop > 0) return@hookAll notifTop
+                }
+                r
+            }
+        }.onFailure { Xp.w("LockWidgets: no clock bottom: $it") }
+        runCatching {
+            Xp.hookAll(Xp.findClass("com.android.systemui.keyguard.ui.viewmodel.KeyguardRootViewModel", cl),
+                "onNotificationContainerBoundsChanged") { chain ->
+                boundsVm = chain.thisObject
+                (chain.args.getOrNull(0) as? Number)?.let { boundsArg = it.toFloat() }
+                chain.proceed()
+            }
+        }.onFailure { Xp.w("LockWidgets: no notification bounds: $it") }
+    }
+
+    /**
+     * The stack's bound (nsslLockYPosition) comes out as a Triple(_, bottom, _) through this
+     * collector: at the bottom, the row's room is taken off it.
+     */
+    @JvmStatic fun wrapStackCollector(collector: Any?): Any? {
+        if (collector == null) return null
+        val iface = collector.javaClass.interfaces.firstOrNull { it.name == "kotlinx.coroutines.flow.FlowCollector" }
+            ?: return collector
+        return java.lang.reflect.Proxy.newProxyInstance(iface.classLoader, arrayOf(iface)) { _, m, a ->
+            val args = a ?: emptyArray()
+            if (m.name == "emit" && args.size == 2 && reserveBottom > 0) {
+                runCatching {
+                    val t = args[0]!!
+                    val second = Xp.callMethod(t, "getSecond") as Int
+                    args[0] = t.javaClass.getConstructor(Any::class.java, Any::class.java, Any::class.java)
+                        .newInstance(Xp.callMethod(t, "getFirst"), second - reserveBottom, Xp.callMethod(t, "getThird"))
+                }.onFailure { Xp.w("LockWidgets: stack bound: $it") }
+            }
+            m.invoke(collector, *args)
+        }
+    }
+
+    @JvmStatic fun attach(clockContainer: View) {
+        val root = clockContainer.rootView as? ViewGroup ?: return
+        val id = root.resources.getIdentifier("keyguard_root_view", "id", "com.android.systemui")
+        val parent = (if (id != 0) root.findViewById<View>(id) as? ViewGroup else null) ?: root
+        if (host?.get() === parent) return
+        host = WeakReference(parent)
+        listen(parent.context.applicationContext)
+        parent.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (host?.get() !== parent) {
+                    parent.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+                runCatching { frame(parent) }.onFailure { Xp.w("LockWidgets: frame: $it") }
+                return true
+            }
+        })
+        rebuild()
+        Xp.log("LockWidgets: attached to $parent")
+    }
+
+    private fun rebuild() {
+        val parent = host?.get() ?: return
+        row?.get()?.let { parent.removeView(it) }
+        row = null
+        if (!enabled || slots.isEmpty()) {
+            setReserve(0, 0)
+            shiftClock(0f, animate = true)
+            return
+        }
+        val r = LockWidgetRow(parent.context, slots, data).apply {
+            // keyguard_root_view is a ConstraintLayout: ConstraintSet.clone throws on a child without one.
+            id = View.generateViewId()
+            alpha = 0f
+            visibility = View.INVISIBLE
+            elevation = 1f
+        }
+        parent.addView(r, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        row = WeakReference(r)
+        shown = false
+        refreshWeather(parent.context, force = true)
+    }
+
+    /** Where the row goes this frame, and whether it is wanted at all. */
+    private fun frame(parent: ViewGroup) {
+        val r = row?.get() ?: return
+        val dens = parent.resources.displayMetrics.density
+        val rowH = r.measuredHeight.takeIf { it > 0 } ?: (CELL_DP * dens).toInt()
+        val coverOn = Main.coverModeOn()
+        val modeShow = if (!coverOn) true else LockLyrics.wantsAttached() && top
+        val want = modeShow && !MiniPlayerScene.aodActive && Main.keyguardLocked()
+        val room = rowH + (2 * EDGE_DP * dens).toInt()
+        setReserve(if (want && top) room else 0, if (want && !top) room else 0)
+        if (want != shown) {
+            shown = want
+            r.animate().cancel()
+            if (want) {
+                Xp.log("LockWidgets: show top=$top under=${ClockCollapse.contentBottomFor(r)} drawn=" +
+                    "${ClockCollapse.contentBottomDrawn()} raw=$rawClockBottom glyph=${Main.glyphBox(true)}" +
+                    " parentTop=${parentTop(parent)} buttons=${buttonsTop(parent)}")
+                r.visibility = View.VISIBLE
+                r.translationZ = 0f
+                r.animate().alpha(1f).setDuration(320).start()
+            } else {
+                r.animate().alpha(0f).setDuration(220).withEndAction { if (!shown) r.visibility = View.INVISIBLE }.start()
+            }
+        }
+        anchorClock(want)
+        if (r.visibility != View.VISIBLE) return
+        r.x = (parent.width - r.width) / 2f
+        val y = if (top) {
+            val clock = ClockCollapse.contentBottomFor(r).takeIf { !it.isNaN() }
+                ?: (ClockCollapse.contentBottomDrawn() - parentTop(parent)).takeIf { !it.isNaN() }
+            (clock ?: rawClockBottom.takeIf { it > 0 }?.toFloat() ?: (parent.height * 0.3f)) + EDGE_DP * dens
+        } else {
+            buttonsTop(parent) - EDGE_DP * dens - rowH
+        }
+        if (kotlin.math.abs(r.y - y) >= 0.5f) r.y = y
+        val notif = (y + rowH + EDGE_DP * dens).toInt()
+        if (top && kotlin.math.abs(notif - notifTop) > 2) {
+            notifTop = notif
+            pushNotificationTop()
+        }
+    }
+
+    /**
+     * Under the clock, the clock is anchored at the top - on the date line the cover uses - and
+     * the row hangs under it, so a clock the user resizes or moves keeps the same gap. Only while
+     * the OEM has the clock (ClockCollapse OFF): the cover's own pose is measured through this lift.
+     * Back to the OEM's place with the row off or at the bottom.
+     */
+    private fun anchorClock(want: Boolean) {
+        if (!(enabled && top && slots.isNotEmpty())) {
+            shiftClock(0f, animate = true)
+            return
+        }
+        // Kept through the AOD (no jump on every wake), measured again only on the lit lock screen.
+        if (MiniPlayerScene.aodActive || ClockCollapse.phase() != ClockCollapse.Phase.OFF
+            || shiftAnim?.isRunning == true) return
+        val roots = Main.clockRoots()
+        if (roots.isEmpty()) return
+        // A rebuilt keyguard brings fresh containers at 0: put the lift back on them first.
+        for (v in roots) if (v.translationY != clockShift) v.translationY = clockShift
+        val drawn = ClockCollapse.clockTopDrawn()
+        if (drawn.isNaN()) return
+        val native = drawn - clockShift
+        val target = ClockCollapse.coverDateY(Main.visibleDate())
+        val shift = (target - native).coerceAtMost(0f)
+        if (kotlin.math.abs(shift - clockShift) >= 1f) shiftClock(shift, animate = want && clockShift == 0f)
+    }
+
+    /** Both clock layers - the clock and its depth copy in front of the subject - move together. */
+    private fun shiftClock(to: Float, animate: Boolean) {
+        if (to == clockShift && shiftAnim?.isRunning != true) return
+        val roots = Main.clockRoots()
+        shiftAnim?.cancel()
+        val from = clockShift
+        clockShift = to
+        if (!animate || roots.isEmpty()) {
+            for (v in roots) v.translationY = to
+            return
+        }
+        shiftAnim = android.animation.ValueAnimator.ofFloat(from, to).apply {
+            duration = 380
+            interpolator = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
+            addUpdateListener { a -> for (v in roots) v.translationY = a.animatedValue as Float }
+            start()
+        }
+    }
+
+    private fun pushNotificationTop() {
+        boundsVm?.let { vm ->
+            runCatching { Xp.callMethod(vm, "onNotificationContainerBoundsChanged", boundsArg, true) }
+                .onFailure { Xp.w("LockWidgets: notification bounds: $it") }
+        }
+    }
+
+    private fun parentTop(v: View): Float = IntArray(2).also(v::getLocationOnScreen)[1].toFloat()
+
+    private var buttons: List<WeakReference<View>> = emptyList()
+
+    /** The shortcut buttons' top in the host, where the capsule and its island sit too. */
+    private fun buttonsTop(parent: ViewGroup): Float {
+        if (buttons.none { it.get()?.isAttachedToWindow == true }) {
+            val root = parent.rootView
+            buttons = listOf("shortcut_view_left_layout", "shortcut_view_right_layout").mapNotNull { n ->
+                val id = root.resources.getIdentifier(n, "id", "com.android.systemui")
+                if (id == 0) null else root.findViewById<View>(id)?.let { WeakReference(it) }
+            }
+        }
+        val at = parentTop(parent)
+        val top = buttons.mapNotNull { it.get()?.takeIf { v -> v.isShown && v.height > 0 } }
+            .minOfOrNull { parentTop(it) - at }
+        return top ?: (parent.height - 150f * parent.resources.displayMetrics.density)
+    }
+
+    private fun setReserve(topPx: Int, bottomPx: Int) {
+        if (topPx == reserveTop && bottomPx == reserveBottom) return
+        val topChanged = topPx != reserveTop
+        val bottomChanged = bottomPx != reserveBottom
+        reserveTop = topPx
+        reserveBottom = bottomPx
+        Xp.log("LockWidgets: room top=$topPx bottom=$bottomPx")
+        if (topChanged) pushNotificationTop()
+        if (bottomChanged) Main.recombineStackBound()
+    }
+
+    // ------------------------------------------------------------------ data
+
+    private var receiver: BroadcastReceiver? = null
+
+    private fun listen(ctx: Context) {
+        if (receiver != null) return
+        val rec = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                when (i.action) {
+                    Intent.ACTION_BATTERY_CHANGED -> battery(i)
+                    Intent.ACTION_SCREEN_ON -> refreshWeather(c, force = false)
+                }
+                alarm(c)
+                row?.get()?.let { r -> for (k in 0 until r.childCount) r.getChildAt(k).invalidate() }
+            }
+        }
+        receiver = rec
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_TIME_CHANGED)
+        }
+        ctx.registerReceiver(rec, filter, Context.RECEIVER_EXPORTED)?.let(::battery)
+        alarm(ctx)
+    }
+
+    private fun battery(i: Intent) {
+        val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+        data.batteryLevel = if (level < 0) -1 else level * 100 / scale
+        val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        data.charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+    }
+
+    private fun alarm(ctx: Context) {
+        data.alarmAt = runCatching {
+            (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock?.triggerTime ?: 0L
+        }.getOrDefault(0L)
+    }
+
+    /** SystemUI's own weather (DataUtils, a provider query): off the main thread, every 15 minutes at most. */
+    private fun refreshWeather(ctx: Context, force: Boolean) {
+        if (slots.none { it.id == LockWidgetSpec.WEATHER }) return
+        val now = System.currentTimeMillis()
+        if (!force && now - weatherAt < 15 * 60_000L) return
+        weatherAt = now
+        Thread {
+            val read = runCatching { readWeather(ctx) }.onFailure { Xp.w("LockWidgets: weather: $it") }.getOrNull()
+            Main.main().post {
+                if (read != null) {
+                    data.temperature = read.temperature
+                    data.condition = read.condition
+                    data.high = read.high
+                    data.low = read.low
+                    data.weatherIcon = read.weatherIcon
+                }
+                Xp.log("LockWidgets: weather ${data.temperature} ${data.condition} H${data.high} L${data.low} icon=${data.weatherIcon != null}")
+                row?.get()?.let { r -> for (k in 0 until r.childCount) r.getChildAt(k).invalidate() }
+            }
+        }.start()
+    }
+
+    private fun readWeather(ctx: Context): LockWidgetData? {
+        val utils = Class.forName("com.miui.clock.utils.DataUtils", false, ctx.classLoader)
+        val getter = utils.getMethod("getWeatherBean", String::class.java, WeakReference::class.java)
+        val bean = listOf("2", "1").firstNotNullOfOrNull { t ->
+            runCatching { getter.invoke(null, t, WeakReference(ctx)) }.getOrNull()
+        } ?: return null
+        fun call(name: String, vararg args: Any?): Any? = runCatching {
+            bean.javaClass.methods.firstOrNull { it.name == name && it.parameterCount == args.size }?.invoke(bean, *args)
+        }.getOrNull()
+        val out = LockWidgetData()
+        if (call("getTemperatureValid") as? Boolean != false) out.temperature = (call("getTemperature") as? Number)?.toInt()
+        out.condition = (call("getDescription") as? String).orEmpty()
+        out.high = (call("getHighestTemperature") as? Number)?.toInt()
+        out.low = (call("getLowestTemperature") as? Number)?.toInt()
+        val now = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+        val rise = (call("getSunriseMinuteTime") as? Number)?.toInt() ?: 0
+        val set = (call("getSunsetMinuteTime") as? Number)?.toInt() ?: 0
+        val night = rise > 0 && set > 0 && (now < rise || now > set)
+        out.weatherIcon = (call("getIconResId", night, false) as? Number)?.toInt()?.takeIf { it != 0 }
+            ?.let { runCatching { ctx.getDrawable(it)?.mutate() }.getOrNull() }
+        return out
+    }
+
+    /** For `op` dumps. */
+    @JvmStatic fun describe(): String = "on=$enabled top=$top spec=${spec()} shown=$shown shift=$clockShift notif=$notifTop" +
+        " room=$reserveTop/$reserveBottom rawClock=$rawClockBottom battery=${data.batteryLevel}" +
+        " alarm=${data.alarmAt} temp=${data.temperature}"
+}

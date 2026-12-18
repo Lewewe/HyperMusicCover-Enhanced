@@ -755,4 +755,18 @@
     <string name="media_scope_camera_island">Island at the camera</string>
     <string name="media_round_cover">Round cover</string>
     <string name="media_round_cover_summary">The album cover in the music island around the camera is shown as a circle instead of a rounded square</string>
+    <string name="lock_widgets_title">Lock screen widgets</string>
+    <string name="lock_widgets_summary">Inspired by iOS, glanceable battery, alarm and weather widgets sit right on the lock screen. Just like iOS 27, they step aside for the full-screen cover and come back when it closes</string>
+    <string name="lock_widgets_position">Position</string>
+    <string name="lock_widgets_position_top">Under the clock</string>
+    <string name="lock_widgets_position_bottom">Above the buttons</string>
+    <string name="lock_widgets_position_note">Under the clock, the widgets also stay on the lyrics page. Above the buttons, the notifications and the media player move up to make room</string>
+    <string name="lock_widgets_none">Tap to add widgets</string>
+    <string name="lock_widgets_edit_title">Widgets</string>
+    <string name="lock_widgets_in_use">In use (%1$d of %2$d)</string>
+    <string name="lock_widgets_add">Add</string>
+    <string name="lock_widgets_remove">Remove</string>
+    <string name="lock_widget_battery">Battery</string>
+    <string name="lock_widget_alarm">Alarm</string>
+    <string name="lock_widget_weather">Weather</string>
 </resources>

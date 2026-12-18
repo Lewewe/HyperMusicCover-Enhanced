@@ -2219,7 +2219,8 @@ final class LyricView extends View {
         }
         // Both edges as drawn, in this view's unzoomed frame: a swipe zooms the clock's and the
         // card's containers and not this layer. See ClockCollapse.contentBottomFor.
-        float clock = ClockCollapse.contentBottomFor(this);
+        // Under the lock screen widgets too, when they sit under the clock.
+        float clock = ClockCollapse.contentBottomFor(this) + LockWidgets.reserveTopPx();
         if (LockLyrics.foldedArtwork()) {
             View root = keyguardRoot();
             float hinge = root == null ? Float.NaN

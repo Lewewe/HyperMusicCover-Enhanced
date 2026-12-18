@@ -761,4 +761,18 @@
     <string name="media_scope_camera_island">摄像头处的岛</string>
     <string name="media_round_cover">圆形封面</string>
     <string name="media_round_cover_summary">摄像头周围音乐超级岛里的专辑封面显示为圆形，不再是圆角方形</string>
+    <string name="lock_widgets_title">锁屏小组件</string>
+    <string name="lock_widgets_summary">灵感来自 iOS，电量、闹钟和天气小组件直接放在锁屏上，一眼就能看到。和 iOS 27 一样，打开全屏封面时它们会自动让开，收起后再回来</string>
+    <string name="lock_widgets_position">位置</string>
+    <string name="lock_widgets_position_top">时钟下方</string>
+    <string name="lock_widgets_position_bottom">按钮上方</string>
+    <string name="lock_widgets_position_note">放在时钟下方时，歌词页也会保留小组件。放在按钮上方时，通知和媒体播放器会上移腾出空间</string>
+    <string name="lock_widgets_none">点按添加小组件</string>
+    <string name="lock_widgets_edit_title">小组件</string>
+    <string name="lock_widgets_in_use">使用中（%1$d/%2$d）</string>
+    <string name="lock_widgets_add">添加</string>
+    <string name="lock_widgets_remove">移除</string>
+    <string name="lock_widget_battery">电量</string>
+    <string name="lock_widget_alarm">闹钟</string>
+    <string name="lock_widget_weather">天气</string>
 </resources>
