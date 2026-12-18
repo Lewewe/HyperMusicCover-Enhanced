@@ -520,6 +520,8 @@
     <string name="island_iphone_top_summary">Open the expanded capsule from the camera, over the status bar, as on iPhone, to make the most of the screen. Portrait phones only.</string>
     <string name="island_iphone_focus_black">Black background for other capsules</string>
     <string name="island_iphone_focus_black_summary">Cards at the camera get a black background. Music always has one. Turn this off for the HyperOS background</string>
+    <string name="clock_full_depth">Whole clock behind the subject</string>
+    <string name="clock_full_depth_summary">With depth on, HyperOS keeps part of some clocks, like the hour, in front of the subject. Turn this on to put the whole clock behind it, as on iPhone</string>
     <string name="island_round_ends">Fully round capsule ends</string>
     <string name="island_round_ends_summary">HyperOS slightly flattens both ends of the capsule. Turn this on for true half circles, as on iPhone. The expanded card keeps its shape</string>
     <string name="island_iphone_radius">Expanded capsule corners</string>

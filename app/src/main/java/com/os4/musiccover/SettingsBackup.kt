@@ -56,6 +56,7 @@ object SettingsBackup {
     private const val KEY_ISLAND_IPHONE_RADIUS = "islandIphoneRadius"
     private const val KEY_ISLAND_IPHONE_FOCUS_BLACK = "islandIphoneFocusBlack"
     private const val KEY_ISLAND_ROUND_ENDS = "islandRoundEnds"
+    private const val KEY_CLOCK_FULL_DEPTH = "clockFullDepth"
     private const val KEY_LYRICS_ROMA = "lyricsRomanisation"
     private const val KEY_LYRICS_GROUPS = "lyricsGentleFlow"
     private const val KEY_LYRICS_SEARCH = "lyricsSearchMode"
@@ -140,6 +141,7 @@ object SettingsBackup {
             json.put(KEY_ISLAND_IPHONE_RADIUS, module.islandIphoneRadius)
             json.put(KEY_ISLAND_IPHONE_FOCUS_BLACK, module.islandIphoneFocusBlack)
         json.put(KEY_ISLAND_ROUND_ENDS, module.islandRoundEnds)
+        json.put(KEY_CLOCK_FULL_DEPTH, module.clockFullDepth)
             json.put(KEY_LYRICS_ROMA, module.lyricsRoma)
             json.put(KEY_LYRICS_GROUPS, module.lyricsGroups)
             json.put(KEY_LYRICS_SEARCH, module.lyricsSearchMode)
@@ -279,6 +281,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_ISLAND_IPHONE_TOP)) {
                 ModuleBridge.setIslandIphoneTop(context, obj.getBoolean(KEY_ISLAND_IPHONE_TOP))
+            }
+            if (obj.has(KEY_CLOCK_FULL_DEPTH)) {
+                ModuleBridge.setClockFullDepth(context, obj.getBoolean(KEY_CLOCK_FULL_DEPTH))
             }
             if (obj.has(KEY_ISLAND_ROUND_ENDS)) {
                 ModuleBridge.setIslandRoundEnds(context, obj.getBoolean(KEY_ISLAND_ROUND_ENDS))

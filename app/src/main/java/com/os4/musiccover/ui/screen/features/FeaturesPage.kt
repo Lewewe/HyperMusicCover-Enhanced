@@ -308,6 +308,16 @@ internal fun TweaksPageView(
                             )
                         }
                     }
+                    SwitchPreference(
+                        title = stringResource(R.string.clock_full_depth),
+                        summary = stringResource(R.string.clock_full_depth_summary),
+                        checked = module.clockFullDepth,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(clockFullDepth = it)
+                            ModuleBridge.setClockFullDepth(context, it)
+                        },
+                    )
                 }
                 FlipAllAppsCard(module.alive, refreshKey)
                 }

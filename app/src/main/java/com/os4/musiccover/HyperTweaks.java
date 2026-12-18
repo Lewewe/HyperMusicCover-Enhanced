@@ -130,6 +130,7 @@ final class HyperTweaks {
     static void systemUi(ClassLoader cl) {
         openDepthThreshold(cl, "systemui");
         keyguardDepth(cl);
+        ClockFullDepth.install(cl);
         thirdPartyWallpaperDepth(cl);
         softGlassTheme(cl);
         softGlassPlugin(cl, "systemui");

@@ -528,6 +528,8 @@
     <string name="island_iphone_top_summary">像 iPhone 一样从摄像头处展开胶囊，覆盖状态栏，充分利用屏幕空间。仅限竖屏手机。</string>
     <string name="island_iphone_focus_black">其他胶囊使用黑色背景</string>
     <string name="island_iphone_focus_black_summary">摄像头处的卡片使用黑色背景，音乐卡片始终是黑色。关闭后使用 HyperOS 原本的背景</string>
+    <string name="clock_full_depth">整个时钟放到主体后面</string>
+    <string name="clock_full_depth_summary">开启景深后，HyperOS 会把部分时钟（比如小时）留在主体前面。打开后整个时钟都在主体后面，和 iPhone 一样</string>
     <string name="island_round_ends">胶囊两端完全圆润</string>
     <string name="island_round_ends_summary">HyperOS 会把胶囊两端压得有点扁，打开后两端是标准的半圆，和 iPhone 一样。展开的卡片保持原样</string>
     <string name="island_iphone_radius">展开胶囊圆角</string>
