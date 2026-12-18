@@ -30,7 +30,24 @@ object IslandIphoneGestures {
     private const val CONTENT = "miui.systemui.dynamicisland.window.content.DynamicIslandContentView"
     private const val WINDOW = "miui.systemui.dynamicisland.window.DynamicIslandWindowView"
     private const val TOUCH = "miui.systemui.dynamicisland.touch.domain.interactor.DynamicIslandTouchInteractor"
-    private const val BASE = "miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView"
+    private val EXPANDED_Y_CALLERS = listOf(
+    "miui.systemui.dynamicisland.anim.DynamicIslandAnimationDelegate",
+    "miui.systemui.dynamicisland.anim.ui.animator.FakeViewAnimator",
+    "miui.systemui.dynamicisland.anim.ui.animator.IslandAnimStateFactory",
+    "miui.systemui.dynamicisland.anim.ui.animator.IslandGestureAnimator",
+    "miui.systemui.dynamicisland.anim.ui.animator.IslandSwipeAnimator",
+    "miui.systemui.dynamicisland.device.strategy.PhoneDynamicIslandAnimationDelegateHelper",
+    "miui.systemui.dynamicisland.event.DynamicIslandEventCoordinator",
+    "miui.systemui.dynamicisland.window.DynamicIslandWindowView",
+    "miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView",
+    "miui.systemui.dynamicisland.window.content.DynamicIslandContentFakeView",
+    "miui.systemui.dynamicisland.window.content.DynamicIslandContentView",
+    // containerClipRadius() is inlined the same way, so the 50dp corner never reached the outline.
+    "miui.systemui.dynamicisland.anim.ui.animator.IslandPropertyUpdater",
+    "miui.systemui.dynamicisland.anim.ui.animator.IslandPropertyUpdater\$updateContainer\$1",
+    "miui.systemui.dynamicisland.anim.ui.animator.IslandPropertyUpdater\$updateContainer\$2",
+)
+private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView"
     private const val COORDINATOR = "miui.systemui.dynamicisland.event.DynamicIslandEventCoordinator"
     private const val UPDATER = "miui.systemui.dynamicisland.anim.ui.animator.IslandPropertyUpdater"
     private const val DELEGATE = "miui.systemui.dynamicisland.anim.DynamicIslandAnimationDelegate"
@@ -387,7 +404,11 @@ object IslandIphoneGestures {
         if (pillTop <= 0 || pillHeight <= 0) return skipTop("pill top=$pillTop height=$pillHeight")
         val density = view.resources.displayMetrics.density
         val root = view.rootView ?: view
-        val pill = Rect(0, pillTop, maxOf(view.width, 1), pillTop + pillHeight)
+        // Before its first layout the island view is 0 wide, and a 1px pill at the left edge never
+        // met a centred camera (17 Pro, OS4.0.10): fall back to the window, then the screen.
+        val width = view.width.takeIf { it > 0 } ?: root.width.takeIf { it > 0 }
+            ?: view.resources.displayMetrics.widthPixels
+        val pill = Rect(0, pillTop, width, pillTop + pillHeight)
         // Wherever a camera sits in the top edge under the pill, whatever the screen's width or
         // display size: a phone set to a small display size went past the old 600dp check. Turned
         // sideways, the cutout leaves the top edge and the card goes back to HyperOS's place.
@@ -437,6 +458,13 @@ object IslandIphoneGestures {
                 val layout = topLayout(chain.thisObject as? View ?: return@hookAll y)
                     ?: return@hookAll y
                 minOf(y, layout.pillTop)
+            }
+            // ART inlines this one-line getter into its compiled callers (OS4.0.10), which then
+            // never reach the hook: run every caller interpreted so each read goes through it.
+            for (name in EXPANDED_Y_CALLERS) {
+                val clazz = runCatching { Xp.findClass(name, loader) }.getOrNull() ?: continue
+                for (m in clazz.declaredMethods) if (!java.lang.reflect.Modifier.isAbstract(m.modifiers))
+                    runCatching { Xp.api().deoptimize(m) }
             }
             // Called when an island's expanded content is set or resized, not every frame.
             if (declares(base, "updateExpandedSize")) Xp.hookAll(base, "updateExpandedSize") { chain ->
