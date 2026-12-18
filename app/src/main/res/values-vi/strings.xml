@@ -375,6 +375,7 @@
     <string name="lyrics_tab_sources">Nguồn</string>
     <string name="flip_tab_folded">Khi gập</string>
     <string name="flip_tab_open">Khi mở</string>
+    <string name="tweaks_tab_capsule">Viên nang</string>
     <string name="tweaks_tab_iphone">Kiểu iPhone</string>
     <string name="mini_pill_only_notifications">Chỉ mở thông báo từ viên nang</string>
     <string name="mini_pill_only_notifications_summary">Danh sách chỉ mở khi vuốt lên trên viên nang. Cử chỉ vuốt thông báo mặc định của HyperOS sẽ tắt, nên vuốt lên ở chỗ khác sẽ mở khóa.</string>
@@ -519,6 +520,8 @@
     <string name="island_iphone_top_summary">Theo kiểu iPhone, viên nang mở rộng bung từ khu vực camera và phủ lên thanh trạng thái để tận dụng diện tích. Chỉ hỗ trợ điện thoại theo chiều dọc.</string>
     <string name="island_iphone_focus_black">Nền đen cho các viên nang khác</string>
     <string name="island_iphone_focus_black_summary">Các thẻ quanh camera dùng nền đen. Viên nang phát nhạc luôn có nền đen. Tắt tùy chọn này để dùng nền HyperOS.</string>
+    <string name="island_round_ends">Hai đầu viên nang tròn hẳn</string>
+    <string name="island_round_ends_summary">HyperOS làm hai đầu viên nang hơi bẹt. Bật lên để hai đầu là nửa hình tròn, như trên iPhone. Thẻ mở rộng vẫn giữ nguyên hình dạng.</string>
     <string name="island_iphone_radius">Bo góc viên nang mở rộng</string>
     <string name="island_iphone_radius_summary">Góc bo lớn hơn sẽ ôm theo viền màn hình. Chữ dưới camera dịch xuống, chữ ở các góc dịch vào trong. Mốc trên thanh trượt khớp với góc màn hình Xiaomi 17 Pro, theo kiểu iPhone.</string>
     <string name="ab_tab_unlocked">Đã bật trang A/B</string>

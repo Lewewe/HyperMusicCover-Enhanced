@@ -256,7 +256,7 @@ internal fun TweaksPageView(
         isBlurEnabled = isBlurEnabled,
         onBack = onBack,
         pinned = {
-            PageTabRow(listOf(stringResource(R.string.tweaks_lock_screen), stringResource(R.string.tweaks_tab_iphone)), tab) { tab = it }
+            PageTabRow(listOf(stringResource(R.string.tweaks_lock_screen), stringResource(R.string.tweaks_tab_capsule), stringResource(R.string.tweaks_tab_iphone)), tab) { tab = it }
         },
     ) {
         item {
@@ -312,6 +312,21 @@ internal fun TweaksPageView(
                 FlipAllAppsCard(module.alive, refreshKey)
                 }
                 if (t == 1) {
+                SmallTitle(text = stringResource(R.string.tweaks_tab_capsule))
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    SwitchPreference(
+                        title = stringResource(R.string.island_round_ends),
+                        summary = stringResource(R.string.island_round_ends_summary),
+                        checked = module.islandRoundEnds,
+                        enabled = module.alive && !colorOsPlayer,
+                        onCheckedChange = {
+                            module = module.copy(islandRoundEnds = it)
+                            ModuleBridge.setIslandRoundEnds(context, it)
+                        },
+                    )
+                }
+                }
+                if (t == 2) {
                 SmallTitle(text = stringResource(R.string.experiments_iphone))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(

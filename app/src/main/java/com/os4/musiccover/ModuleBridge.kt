@@ -199,6 +199,7 @@ object ModuleBridge {
         val islandIphoneTop: Boolean = false,
         val islandIphoneRadius: Int = IslandGesturePolicy.DEFAULT_RADIUS_DP,
         val islandIphoneFocusBlack: Boolean = true,
+        val islandRoundEnds: Boolean = false,
         val spicyLyricsEnabled: Boolean = true,
         val providerQq: Boolean = true,
         val providerNetease: Boolean = true,
@@ -677,6 +678,9 @@ object ModuleBridge {
     fun setIslandIphoneFocusBlack(context: Context, on: Boolean) =
         send(context, "islandiphonefocusblack") { putExtra("on", on) }
 
+    fun setIslandRoundEnds(context: Context, on: Boolean) =
+        send(context, "islandroundends") { putExtra("on", on) }
+
     fun setIslandIphoneRadius(context: Context, dp: Int) =
         send(context, "islandiphoneradius") { putExtra("v", IslandGesturePolicy.radius(dp)) }
 
@@ -1059,6 +1063,7 @@ object ModuleBridge {
             islandIphoneRadius = IslandGesturePolicy.radius(
                 b.getInt("islandiphoneradius", IslandGesturePolicy.DEFAULT_RADIUS_DP)),
             islandIphoneFocusBlack = b.getBoolean("islandiphonefocusblack", true),
+            islandRoundEnds = b.getBoolean("islandroundends", false),
             spicyLyricsEnabled = b.getBoolean("spicylyrics", true),
             providerQq = b.getBoolean("providerqq", true),
             providerNetease = b.getBoolean("providernetease", true),

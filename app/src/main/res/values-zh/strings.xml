@@ -383,6 +383,7 @@
     <string name="lyrics_tab_sources">来源</string>
     <string name="flip_tab_folded">合上</string>
     <string name="flip_tab_open">展开</string>
+    <string name="tweaks_tab_capsule">胶囊</string>
     <string name="tweaks_tab_iphone">iPhone-ify</string>
     <string name="mini_pill_only_notifications">仅从胶囊展开通知</string>
     <string name="mini_pill_only_notifications_summary">只有在胶囊上向上滑动才会展开通知列表。关闭 HyperOS 自带的通知上滑手势，在其他位置上滑即可解锁。</string>
@@ -527,6 +528,8 @@
     <string name="island_iphone_top_summary">像 iPhone 一样从摄像头处展开胶囊，覆盖状态栏，充分利用屏幕空间。仅限竖屏手机。</string>
     <string name="island_iphone_focus_black">其他胶囊使用黑色背景</string>
     <string name="island_iphone_focus_black_summary">摄像头处的卡片使用黑色背景，音乐卡片始终是黑色。关闭后使用 HyperOS 原本的背景</string>
+    <string name="island_round_ends">胶囊两端完全圆润</string>
+    <string name="island_round_ends_summary">HyperOS 会把胶囊两端压得有点扁，打开后两端是标准的半圆，和 iPhone 一样。展开的卡片保持原样</string>
     <string name="island_iphone_radius">展开胶囊圆角</string>
     <string name="island_iphone_radius_summary">圆角与屏幕边缘对齐。摄像头下方的文字会下移，角落里的文字会内收。标记处与小米 17 Pro 屏幕圆角同心，与 iPhone 一致。</string>
     <string name="ab_tab_unlocked">已启用 A/B 标签页</string>

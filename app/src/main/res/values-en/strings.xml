@@ -350,6 +350,7 @@
     <string name="lyrics_tab_sources">Sources</string>
     <string name="flip_tab_folded">Folded</string>
     <string name="flip_tab_open">Open</string>
+    <string name="tweaks_tab_capsule">Capsule</string>
     <string name="tweaks_tab_iphone">iPhone-ify</string>
     <string name="mini_pill_only_notifications">Open notifications from the capsule only</string>
     <string name="mini_pill_only_notifications_summary">The notification list opens only when you swipe up on the capsule. HyperOS\'s own swipe on the notifications is off, so swiping up anywhere else unlocks.</string>
@@ -519,6 +520,8 @@
     <string name="island_iphone_top_summary">Open the expanded capsule from the camera, over the status bar, as on iPhone, to make the most of the screen. Portrait phones only.</string>
     <string name="island_iphone_focus_black">Black background for other capsules</string>
     <string name="island_iphone_focus_black_summary">Cards at the camera get a black background. Music always has one. Turn this off for the HyperOS background</string>
+    <string name="island_round_ends">Fully round capsule ends</string>
+    <string name="island_round_ends_summary">HyperOS slightly flattens both ends of the capsule. Turn this on for true half circles, as on iPhone. The expanded card keeps its shape</string>
     <string name="island_iphone_radius">Expanded capsule corners</string>
     <string name="island_iphone_radius_summary">Rounder corners follow the screen edge. Text under the camera moves down and text in the corners moves inward. The marker matches the Xiaomi 17 Pro\'s screen corners, as on iPhone.</string>
     <string name="ab_tab_unlocked">A/B tab enabled</string>
