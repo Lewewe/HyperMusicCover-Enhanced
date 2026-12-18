@@ -306,6 +306,14 @@ object LockWidgets {
                 chain.proceed()
             }
         }.onFailure { Xp.w("LockWidgets: no notification bounds: $it") }
+        runCatching {
+            // Anchored, the OEM must not push the clock up for the stack: it did so in snaps on the
+            // cover's exit, and the lift, one frame behind each, showed the clock drop then jump.
+            Xp.hookAll(Xp.findClass("com.android.keyguard.clock.animation.ClockTranslationAnimator", cl),
+                "computeTranslationY") { chain ->
+                if (enabled && top && slots.isNotEmpty()) 0f else chain.proceed()
+            }
+        }.onFailure { Xp.w("LockWidgets: no clock translation: $it") }
     }
 
     /**
@@ -438,7 +446,11 @@ object LockWidgets {
         val native = drawn - clockShift
         val target = ClockCollapse.coverDateY(Main.visibleDate())
         val shift = (target - native).coerceAtMost(0f)
-        if (kotlin.math.abs(shift - clockShift) >= 1f) shiftClock(shift, animate = want && clockShift == 0f)
+        if (kotlin.math.abs(shift - clockShift) >= 1f) {
+            Xp.log("LockWidgets: lift ${clockShift.toInt()} -> ${shift.toInt()} drawn=${drawn.toInt()} target=${target.toInt()}" +
+                " cover=${Main.coverModeOn()} t=${android.os.SystemClock.uptimeMillis()}")
+            shiftClock(shift, animate = want && clockShift == 0f)
+        }
     }
 
     /** Both clock layers - the clock and its depth copy in front of the subject - move together. */
