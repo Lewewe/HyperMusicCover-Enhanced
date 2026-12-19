@@ -61,6 +61,7 @@ object SettingsBackup {
     private const val KEY_LOCK_WIDGETS = "lockWidgets"
     private const val KEY_LOCK_WIDGETS_TOP = "lockWidgetsTop"
     private const val KEY_LOCK_WIDGET_SPEC = "lockWidgetSpec"
+    private const val KEY_LOCK_WIDGETS_BACKED = "lockWidgetsBackground"
     private const val KEY_LYRICS_ROMA = "lyricsRomanisation"
     private const val KEY_LYRICS_GROUPS = "lyricsGentleFlow"
     private const val KEY_LYRICS_SEARCH = "lyricsSearchMode"
@@ -151,6 +152,7 @@ object SettingsBackup {
         json.put(KEY_LOCK_WIDGETS, module.lockWidgets)
         json.put(KEY_LOCK_WIDGETS_TOP, module.lockWidgetsTop)
         json.put(KEY_LOCK_WIDGET_SPEC, module.lockWidgetSpec)
+        json.put(KEY_LOCK_WIDGETS_BACKED, module.lockWidgetsBacked)
             json.put(KEY_LYRICS_ROMA, module.lyricsRoma)
             json.put(KEY_LYRICS_GROUPS, module.lyricsGroups)
             json.put(KEY_LYRICS_SEARCH, module.lyricsSearchMode)
@@ -294,7 +296,8 @@ object SettingsBackup {
             if (obj.has(KEY_LOCK_WIDGETS)) {
                 ModuleBridge.setLockWidgets(context, obj.getBoolean(KEY_LOCK_WIDGETS),
                     obj.optBoolean(KEY_LOCK_WIDGETS_TOP, true),
-                    obj.optString(KEY_LOCK_WIDGET_SPEC, LockWidgetSpec.DEFAULT))
+                    obj.optString(KEY_LOCK_WIDGET_SPEC, LockWidgetSpec.DEFAULT),
+                    obj.optBoolean(KEY_LOCK_WIDGETS_BACKED, false))
             }
             if (obj.has(KEY_CLOCK_FULL_DEPTH)) {
                 ModuleBridge.setClockFullDepth(context, obj.getBoolean(KEY_CLOCK_FULL_DEPTH))

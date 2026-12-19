@@ -2265,6 +2265,7 @@ public class Main extends XposedModule {
                 + "\nlockwidgets=" + (LockWidgets.enabled() ? 1 : 0)
                 + "\nlockwidgetstop=" + (LockWidgets.top() ? 1 : 0)
                 + "\nlockwidgetspec=" + LockWidgets.spec()
+                + "\nlockwidgetbg=" + (LockWidgets.backed() ? 1 : 0)
                     + "\nproviderqq=" + (LockLyrics.sProviderQq ? 1 : 0)
                     + "\nprovidernetease=" + (LockLyrics.sProviderNetease ? 1 : 0)
                     + "\nproviderkuwo=" + (LockLyrics.sProviderKuwo ? 1 : 0)
@@ -2450,9 +2451,10 @@ public class Main extends XposedModule {
         else if ("islandroundends".equals(k)) IslandRoundEnds.configure("1".equals(v));
                         else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
             else if ("clockfulldepth".equals(k)) ClockFullDepth.configure("1".equals(v));
-            else if ("lockwidgets".equals(k)) LockWidgets.configure("1".equals(v), LockWidgets.top(), LockWidgets.spec());
-            else if ("lockwidgetstop".equals(k)) LockWidgets.configure(LockWidgets.enabled(), "1".equals(v), LockWidgets.spec());
-            else if ("lockwidgetspec".equals(k)) LockWidgets.configure(LockWidgets.enabled(), LockWidgets.top(), v);
+            else if ("lockwidgets".equals(k)) LockWidgets.configure("1".equals(v), LockWidgets.top(), LockWidgets.spec(), LockWidgets.backed());
+            else if ("lockwidgetstop".equals(k)) LockWidgets.configure(LockWidgets.enabled(), "1".equals(v), LockWidgets.spec(), LockWidgets.backed());
+            else if ("lockwidgetspec".equals(k)) LockWidgets.configure(LockWidgets.enabled(), LockWidgets.top(), v, LockWidgets.backed());
+            else if ("lockwidgetbg".equals(k)) LockWidgets.configure(LockWidgets.enabled(), LockWidgets.top(), LockWidgets.spec(), "1".equals(v));
                         else if ("providerqq".equals(k)) LockLyrics.sProviderQq = "1".equals(v);
                         else if ("providernetease".equals(k)) LockLyrics.sProviderNetease = "1".equals(v);
                         else if ("providerkuwo".equals(k)) LockLyrics.sProviderKuwo = "1".equals(v);
@@ -2924,7 +2926,7 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("lockwidgets".equals(op)) {
                         LockWidgets.configure(i.getBooleanExtra("on", false), i.getBooleanExtra("top", true),
-                                i.getStringExtra("spec"));
+                                i.getStringExtra("spec"), i.getBooleanExtra("bg", false));
                         saveStateSoon();
                     } else if ("clockfulldepth".equals(op)) {
                         ClockFullDepth.configure(i.getBooleanExtra("on", false));
@@ -3600,6 +3602,7 @@ public class Main extends XposedModule {
         out.putBoolean("lockwidgets", LockWidgets.enabled());
         out.putBoolean("lockwidgetstop", LockWidgets.top());
         out.putString("lockwidgetspec", LockWidgets.spec());
+        out.putBoolean("lockwidgetbg", LockWidgets.backed());
                         out.putBoolean("providerqq", LockLyrics.sProviderQq);
                         out.putBoolean("providernetease", LockLyrics.sProviderNetease);
                         out.putBoolean("providerkuwo", LockLyrics.sProviderKuwo);

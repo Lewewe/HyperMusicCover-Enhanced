@@ -759,6 +759,8 @@
     <string name="lock_widgets_position_top">Dưới đồng hồ</string>
     <string name="lock_widgets_position_bottom">Trên các nút</string>
     <string name="lock_widgets_position_note">Đặt dưới đồng hồ thì tiện ích vẫn hiện ở trang lời bài hát. Đặt trên các nút thì thông báo và trình phát nhạc được nâng lên để nhường chỗ. Vị trí này cần bật viên nang trên màn hình khóa, nếu tắt thì tiện ích luôn nằm dưới đồng hồ</string>
+    <string name="lock_widgets_backed">Nền cho mọi tiện ích</string>
+    <string name="lock_widgets_backed_summary">Mọi tiện ích đều có nền kính mềm. Tắt đi thì thời tiết và pin dạng tròn sẽ không có nền</string>
     <string name="lock_widgets_none">Chạm để thêm tiện ích</string>
     <string name="lock_widgets_edit_title">Tiện ích</string>
     <string name="lock_widgets_in_use">Đang dùng (%1$d/%2$d)</string>

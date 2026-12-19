@@ -31,6 +31,8 @@ import kotlin.math.round
 /** One widget in the row: what it shows, and 1x2 (wide) or 1x1. */
 data class LockWidgetSlot(val id: String, val wide: Boolean) {
     val units get() = if (wide) 2 else 1
+    /** Without a background unless every widget is given one: the weather, and the 1x1 battery, all ring. */
+    val bareByDefault get() = id == LockWidgetSpec.WEATHER || id == LockWidgetSpec.BATTERY && !wide
 }
 
 /** The row as the app stores it: "battery:2,alarm:1". Shared by the app and SystemUI. */
@@ -84,13 +86,18 @@ class LockWidgetData {
  * or, in the preview, a light fill of its own.
  */
 class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val data: LockWidgetData,
-                     scale: Float = 1f, private val filled: Boolean = true) : View(context) {
+                     scale: Float = 1f, private val filled: Boolean = true,
+                     backed: Boolean = false) : View(context) {
+    /** No background; the 1x1 battery's ring is then the whole widget. */
+    val bare = slot.bareByDefault && !backed
+
     /** dp, times the preview's scale. */
     private val d = resources.displayMetrics.density * scale
-    private val sp = resources.displayMetrics.scaledDensity * scale
+    /** The cells do not grow with the font size, so the text only follows it a little. */
+    private val sp = minOf(resources.displayMetrics.scaledDensity, resources.displayMetrics.density * 1.1f) * scale
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(0x38, 255, 255, 255) }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 4.5f * d
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
@@ -110,7 +117,7 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         val h = height.toFloat()
         box.set(0f, 0f, w, h)
         val r = if (slot.wide) LockWidgets.WIDE_CORNER_DP * d else h / 2f
-        if (filled) c.drawRoundRect(box, r, r, fill)
+        if (filled && !bare) c.drawRoundRect(box, r, r, fill)
         when (slot.id) {
             LockWidgetSpec.BATTERY -> battery(c, w, h)
             LockWidgetSpec.ALARM -> alarm(c, w, h)
@@ -121,62 +128,74 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
     private fun battery(c: Canvas, w: Float, h: Float) {
         val level = data.batteryLevel
         val cx = if (slot.wide) h / 2f else w / 2f
-        val radius = h / 2f - 9f * d
+        ring.strokeWidth = (if (bare) LockWidgets.RING_DP else 3.5f) * d
+        val radius = if (bare) (h - ring.strokeWidth) / 2f else h / 2f - 6.5f * d
         box.set(cx - radius, h / 2f - radius, cx + radius, h / 2f + radius)
         ring.color = Color.argb(0x4D, 255, 255, 255)
-        c.drawOval(box, ring)
+        // Bare in SystemUI: the track is the glass itself (LockWidgetRow).
+        if (!bare || filled) c.drawOval(box, ring)
         ring.color = Color.WHITE
         if (level > 0) c.drawArc(box, -90f, 360f * level / 100f, false, ring)
         if (data.charging) {
-            drawPath(c, BOLT, cx, h / 2f, if (slot.wide) 18f else 16f, if (slot.wide) 0f else -radius * 0.42f)
-            if (!slot.wide) label(c, if (level < 0) "--" else "$level", cx, h / 2f + radius * 0.5f, 13f, true)
+            drawPath(c, BOLT, cx, h / 2f, if (slot.wide || bare) 14f else 12f,
+                if (slot.wide) 0f else -radius * if (bare) 0.38f else 0.42f)
+            if (!slot.wide) label(c, if (level < 0) "--" else "$level", cx,
+                h / 2f + radius * (if (bare) 0.38f else 0.42f), if (bare) 14f else 11f, true)
         } else if (!slot.wide) {
-            label(c, if (level < 0) "--" else "$level", cx, h / 2f, 17f, true)
+            label(c, if (level < 0) "--" else "$level", cx, h / 2f, if (bare) 17f else 14f, true)
         }
         if (slot.wide) {
-            val x = h - 4f * d
-            label(c, if (level < 0) "--" else "$level%", x, h / 2f - 3f * d, 22f, true, left = true)
+            val x = h + 2f * d
+            label(c, if (level < 0) "--" else "$level%", x, h / 2f - 8f * d, 18f, true, left = true)
             label(c, if (data.charging) SystemUiLanguage.text("充电中", "Charging")
-                else SystemUiLanguage.text("电池", "Battery"), x, h / 2f + 17f * d, 13f, false, left = true)
+                else SystemUiLanguage.text("电池", "Battery"), x, h / 2f + 9.5f * d, 12f, false, left = true)
         }
     }
 
     private fun alarm(c: Canvas, w: Float, h: Float) {
         val time = if (data.alarmAt > 0) clock(data.alarmAt) else "--"
         if (!slot.wide) {
-            drawPath(c, ALARM_ICON, w / 2f, h / 2f - 9f * d, 20f)
-            label(c, time, w / 2f, h / 2f + 15f * d, 14f, true)
+            drawPath(c, ALARM_ICON, w / 2f, h / 2f - 8f * d, 16f)
+            label(c, time, w / 2f, h / 2f + 11f * d, 12f, true)
             return
         }
-        drawPath(c, ALARM_ICON, h / 2f, h / 2f, 26f)
-        val x = h - 4f * d
-        label(c, time, x, h / 2f - 3f * d, 22f, true, left = true)
+        drawPath(c, ALARM_ICON, h / 2f, h / 2f, 22f)
+        val x = h - 2f * d
+        label(c, time, x, h / 2f - 8f * d, 18f, true, left = true)
         val sub = if (data.alarmAt > 0) day(data.alarmAt) else SystemUiLanguage.text("无闹钟", "No alarm")
-        label(c, sub, x, h / 2f + 17f * d, 13f, false, left = true)
+        label(c, sub, x, h / 2f + 9.5f * d, 12f, false, left = true)
     }
 
     private fun weather(c: Canvas, w: Float, h: Float) {
         val temp = data.temperature?.let { "$it°" } ?: "--°"
-        val iconSize = if (slot.wide) 30f else 22f
-        val ix = if (slot.wide) h / 2f else w / 2f
-        val iy = if (slot.wide) h / 2f else h / 2f - 9f * d
-        val drawable = data.weatherIcon
-        if (drawable != null) {
-            val half = iconSize * d / 2f
-            drawable.setBounds((ix - half).toInt(), (iy - half).toInt(), (ix + half).toInt(), (iy + half).toInt())
-            drawable.setTint(Color.WHITE)
-            drawable.draw(c)
-        } else {
-            drawPath(c, SUN, ix, iy, iconSize)
-        }
         if (!slot.wide) {
-            label(c, temp, w / 2f, h / 2f + 16f * d, 16f, true)
+            weatherIcon(c, w / 2f, h / 2f - 8f * d, 20f)
+            label(c, temp, w / 2f, h / 2f + 12f * d, 14f, true)
             return
         }
-        val x = h - 4f * d
-        label(c, temp, x, h / 2f - 3f * d, 22f, true, left = true)
-        val hl = if (data.high != null && data.low != null) "H:${data.high}° L:${data.low}°" else data.condition
-        label(c, hl, x, h / 2f + 17f * d, 13f, false, left = true)
+        // As iOS has it: the icon and the temperature, the condition, the range, all from one left edge.
+        // On a background the three lines need room over and under them.
+        val k = if (bare) 1f else 0.82f
+        val iconSize = 19f * k
+        val tempX = iconSize * d + 5f * k * d
+        val lines = listOfNotNull(data.condition.ifBlank { null },
+            if (data.high != null && data.low != null) "H:${data.high}° L:${data.low}°" else null)
+        val x = if (bare) 0f else 14f * d
+        var y = h / 2f - lines.size * 8.25f * k * d
+        weatherIcon(c, x + iconSize * d / 2f, y, iconSize)
+        label(c, temp, x + tempX, y, 16f * k, true, left = true)
+        for (line in lines) {
+            y += 16.5f * k * d
+            label(c, line, x, y, 13f * k, false, left = true)
+        }
+    }
+
+    private fun weatherIcon(c: Canvas, cx: Float, cy: Float, sizeDp: Float) {
+        val drawable = data.weatherIcon ?: return drawPath(c, SUN, cx, cy, sizeDp)
+        val half = sizeDp * d / 2f
+        drawable.setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
+        drawable.setTint(Color.WHITE)
+        drawable.draw(c)
     }
 
     private fun label(c: Canvas, s: String, x: Float, baselineMid: Float, sp: Float, bold: Boolean,
@@ -186,7 +205,7 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         text.isFakeBoldText = bold
         text.textAlign = if (left) Paint.Align.LEFT else Paint.Align.CENTER
         val fm = text.fontMetrics
-        val room = width - x - 10f * d
+        val room = width - x - if (bare) 0f else 10f * d
         var shown = s
         if (left) while (shown.length > 1 && text.measureText(shown) > room) shown = shown.dropLast(1)
         c.drawText(shown, x, baselineMid - (fm.ascent + fm.descent) / 2f, text)
@@ -222,34 +241,49 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
     }
 }
 
-/** The row as a view: the cells side by side, centred. [glass]: on the capsule's glass, in SystemUI only. */
+/** The row as a view: the cells side by side, centred. [glass]: on the capsule's glass, in SystemUI
+ * only; [backed]: every widget has a background. */
 class LockWidgetRow(context: Context, slots: List<LockWidgetSlot>, data: LockWidgetData,
-                    scale: Float = 1f, glass: Boolean = false) : LinearLayout(context) {
-    private val discs = ArrayList<ShortcutDisc>()
+                    scale: Float = 1f, glass: Boolean = false, backed: Boolean = false) : LinearLayout(context) {
+    private val glasses = ArrayList<() -> Unit>()
 
     init {
         orientation = HORIZONTAL
         val gap = (LockWidgets.GAP_DP * resources.displayMetrics.density * scale).toInt()
         slots.forEachIndexed { i, s ->
-            val cell = LockWidgetCell(context, s, data, scale, filled = !glass)
-            addView(if (glass) onGlass(cell, scale) else cell, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+            val cell = LockWidgetCell(context, s, data, scale, filled = !glass, backed = backed)
+            addView(if (glass && !(cell.bare && s.id == LockWidgetSpec.WEATHER)) onGlass(cell, scale) else cell,
+                LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
                 .apply { if (i > 0) marginStart = gap })
         }
     }
 
     private fun onGlass(cell: LockWidgetCell, scale: Float): View {
         cell.measure(0, 0)
+        val size = FrameLayout.LayoutParams(cell.measuredWidth, cell.measuredHeight)
+        if (cell.bare) {
+            val w = cell.measuredWidth.toFloat()
+            val inner = w / 2f - LockWidgets.RING_DP * resources.displayMetrics.density * scale
+            val track = GooGlass(context)
+            track.setPath(Path().apply {
+                fillType = Path.FillType.EVEN_ODD
+                addCircle(w / 2f, w / 2f, w / 2f, Path.Direction.CW)
+                addCircle(w / 2f, w / 2f, inner, Path.Direction.CW)
+            }, 0f, 0f)
+            glasses += { MiniPlayerRuntime.dress(track) }
+            return FrameLayout(context).apply { addView(track, size); addView(cell) }
+        }
         val corner = if (cell.slot.wide) LockWidgets.WIDE_CORNER_DP * resources.displayMetrics.density * scale else Float.MAX_VALUE
         val disc = ShortcutDisc(context, corner).apply { setShape(cell.measuredWidth, cell.measuredHeight) }
-        discs += disc
+        glasses += { MiniPlayerRuntime.dress(disc) }
         return FrameLayout(context).apply {
-            addView(disc, FrameLayout.LayoutParams(cell.measuredWidth, cell.measuredHeight))
+            addView(disc, size)
             addView(cell)
         }
     }
 
     /** The glass follows the capsule's style and settings; cheap when nothing changed. */
-    fun dress() = discs.forEach(MiniPlayerRuntime::dress)
+    fun dress() = glasses.forEach { it() }
 
     fun redraw() {
         for (i in 0 until childCount) getChildAt(i).let { (it as? ViewGroup)?.getChildAt(1) ?: it }.invalidate()
@@ -269,15 +303,19 @@ class LockWidgetRow(context: Context, slots: List<LockWidgetSlot>, data: LockWid
  * small clock. Never in the AOD.
  */
 object LockWidgets {
-    const val CELL_DP = 68f
-    const val GAP_DP = 12f
-    const val WIDE_CORNER_DP = 22f
+    // iOS 26's proportions: small cells, far apart.
+    const val CELL_DP = 52f
+    const val GAP_DP = 34f
+    const val WIDE_CORNER_DP = 18f
+    /** The 1x1 battery's ring, which is the whole widget. */
+    const val RING_DP = 5f
     /** Between the row and what it sits against. */
     private const val EDGE_DP = 14f
     /** Between the bottom row and the buttons under it. */
     private const val BUTTONS_DP = 22f
 
     @Volatile private var enabled = false
+    @Volatile private var backed = false
     /** The chosen place, and the one in use: without the capsule the row is always under the clock. */
     @Volatile private var topChosen = true
     @Volatile private var top = true
@@ -307,8 +345,11 @@ object LockWidgets {
     @JvmStatic fun top() = topChosen
     @JvmStatic fun spec(): String = LockWidgetSpec.encode(slots)
 
-    @JvmStatic fun configure(on: Boolean, atTop: Boolean, spec: String?) {
+    @JvmStatic fun backed() = backed
+
+    @JvmStatic fun configure(on: Boolean, atTop: Boolean, spec: String?, allBacked: Boolean) {
         enabled = on
+        backed = allBacked
         topChosen = atTop
         slots = LockWidgetSpec.parse(spec)
         Main.main().post { rebuild() }
@@ -417,7 +458,7 @@ object LockWidgets {
             shiftClock(0f, animate = true)
             return
         }
-        val r = LockWidgetRow(parent.context, slots, data, rowScale, glass = true).apply {
+        val r = LockWidgetRow(parent.context, slots, data, rowScale, glass = true, backed = backed).apply {
             // keyguard_root_view is a ConstraintLayout: ConstraintSet.clone throws on a child without one.
             id = View.generateViewId()
             alpha = 0f

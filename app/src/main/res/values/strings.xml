@@ -761,6 +761,8 @@
     <string name="lock_widgets_position_top">Under the clock</string>
     <string name="lock_widgets_position_bottom">Above the buttons</string>
     <string name="lock_widgets_position_note">Under the clock, the widgets also stay on the lyrics page. Above the buttons, the notifications and the media player move up to make room. This place needs the lock screen capsule; without it the widgets stay under the clock</string>
+    <string name="lock_widgets_backed">Background on every widget</string>
+    <string name="lock_widgets_backed_summary">Every widget sits on soft glass. Turn this off and the weather and the round battery go without it</string>
     <string name="lock_widgets_none">Tap to add widgets</string>
     <string name="lock_widgets_edit_title">Widgets</string>
     <string name="lock_widgets_in_use">In use (%1$d of %2$d)</string>

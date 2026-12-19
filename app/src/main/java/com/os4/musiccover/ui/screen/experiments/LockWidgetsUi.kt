@@ -79,20 +79,21 @@ private fun previewData(context: Context) = LockWidgetData().apply {
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock?.triggerTime ?: 0L
     }.getOrDefault(0L)
     temperature = 24
+    condition = if (Locale.getDefault().language == "zh") "晴" else "Sunny"
     high = 28
     low = 19
 }
 
 /** The widgets as SystemUI draws them, at the given scale. */
 @Composable
-private fun WidgetRowView(slots: List<LockWidgetSlot>, scale: Float, modifier: Modifier = Modifier) {
+private fun WidgetRowView(slots: List<LockWidgetSlot>, backed: Boolean, scale: Float, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val data = remember { previewData(context) }
     AndroidView(
-        factory = { LockWidgetRow(it, slots, data, scale) },
+        factory = { LockWidgetRow(it, slots, data, scale, backed = backed) },
         update = { row ->
             row.removeAllViews()
-            val fresh = LockWidgetRow(row.context, slots, data, scale)
+            val fresh = LockWidgetRow(row.context, slots, data, scale, backed = backed)
             while (fresh.childCount > 0) {
                 val v = fresh.getChildAt(0)
                 val lp = v.layoutParams
@@ -114,12 +115,12 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
     val top = module.lockWidgetsTop || !capsule
     fun push(m: ModuleBridge.State) {
         onChange(m)
-        ModuleBridge.setLockWidgets(context, m.lockWidgets, m.lockWidgetsTop, m.lockWidgetSpec)
+        ModuleBridge.setLockWidgets(context, m.lockWidgets, m.lockWidgetsTop, m.lockWidgetSpec, m.lockWidgetsBacked)
     }
     SmallTitle(text = stringResource(R.string.lock_widgets_title))
-    LockScreenPreview(top, slots, module.lockWidgets,
+    LockScreenPreview(top, slots, module.lockWidgetsBacked, module.lockWidgets,
         Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp))
-    WidgetsInUseBox(slots, Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+    WidgetsInUseBox(slots, module.lockWidgetsBacked, Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         context.startActivity(Intent(context, LockWidgetsActivity::class.java))
     }
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -138,6 +139,13 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
             enabled = module.alive && module.lockWidgets && capsule,
             onSelectedIndexChange = { push(module.copy(lockWidgetsTop = it == 0)) },
         )
+        SwitchPreference(
+            title = stringResource(R.string.lock_widgets_backed),
+            summary = stringResource(R.string.lock_widgets_backed_summary),
+            checked = module.lockWidgetsBacked,
+            enabled = module.alive && module.lockWidgets,
+            onCheckedChange = { push(module.copy(lockWidgetsBacked = it)) },
+        )
     }
     MiuixText(
         text = stringResource(R.string.lock_widgets_position_note),
@@ -152,7 +160,7 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
  * and buttons are stand-ins at their usual HyperOS places; the widgets are the real views.
  */
 @Composable
-private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, on: Boolean, modifier: Modifier) {
+private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed: Boolean, on: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val bounds = remember {
         context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
@@ -181,7 +189,7 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, on: Boo
             val buttonTop = h * 0.895f
             val rowH = with(density) { (LockWidgets.CELL_DP * scale * context.resources.displayMetrics.density).toDp() }
             if (on && slots.isNotEmpty()) {
-                WidgetRowView(slots, scale, Modifier.align(Alignment.TopCenter)
+                WidgetRowView(slots, backed, scale, Modifier.align(Alignment.TopCenter)
                     .offset(y = if (top) h * 0.255f else buttonTop - 13.dp - rowH))
             }
             Row(Modifier.fillMaxWidth().offset(y = buttonTop).padding(horizontal = 20.dp),
@@ -196,7 +204,7 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, on: Boo
 
 /** The widgets in use, on the lock screen's dark: opens the editor. */
 @Composable
-private fun WidgetsInUseBox(slots: List<LockWidgetSlot>, modifier: Modifier = Modifier, onClick: (() -> Unit)?) {
+private fun WidgetsInUseBox(slots: List<LockWidgetSlot>, backed: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)?) {
     Box(
         modifier
             .fillMaxWidth()
@@ -209,7 +217,7 @@ private fun WidgetsInUseBox(slots: List<LockWidgetSlot>, modifier: Modifier = Mo
         if (slots.isEmpty()) {
             MiuixText(stringResource(R.string.lock_widgets_none), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
         } else {
-            WidgetRowView(slots, 0.82f)
+            WidgetRowView(slots, backed, 0.82f)
         }
     }
 }
@@ -230,11 +238,12 @@ internal fun LockWidgetsPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack
     val used = LockWidgetSpec.units(slots)
     fun save(next: List<LockWidgetSlot>) {
         module = module.copy(lockWidgetSpec = LockWidgetSpec.encode(next))
-        ModuleBridge.setLockWidgets(context, module.lockWidgets, module.lockWidgetsTop, module.lockWidgetSpec)
+        ModuleBridge.setLockWidgets(context, module.lockWidgets, module.lockWidgetsTop, module.lockWidgetSpec,
+            module.lockWidgetsBacked)
     }
     PageScaffold(title = stringResource(R.string.lock_widgets_edit_title), isBlurEnabled = isBlurEnabled, onBack = onBack) {
         item {
-            WidgetsInUseBox(slots, Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), null)
+            WidgetsInUseBox(slots, module.lockWidgetsBacked, Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), null)
             SmallTitle(text = stringResource(R.string.lock_widgets_in_use, used, LockWidgetSpec.MAX_UNITS))
             Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 if (slots.isEmpty()) BasicComponent(title = stringResource(R.string.lock_widgets_none))
