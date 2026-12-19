@@ -2355,6 +2355,7 @@ public class WallpaperProbe {
             sFlowSnapshot = snapshotFromBitmap(b);
         }
         sFlowSnapshotOf = b;
+        WallpaperGlow.artChanged();
         sAsks = 0;
         sFitted = null;
         sFittedOf = null;

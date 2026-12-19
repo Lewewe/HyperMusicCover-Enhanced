@@ -190,6 +190,8 @@ final class WallpaperGlow {
     // Read by the GL thread.
     private static volatile float sLevel, sFlowLevel;
     private static volatile boolean sFlowRestart = true;
+    /** Uptime until which a frozen flow still redraws to crossfade onto new artwork. */
+    private static volatile long sFlowMixUntil;
     private static volatile boolean sDrawDrift;
     private static volatile float[] sSpec;
     private static volatile long sLastDraw;
@@ -257,6 +259,16 @@ final class WallpaperGlow {
         });
     }
 
+    /**
+     * New artwork reached the wallpaper. A frozen flow still redraws while it crossfades onto it,
+     * then the loop goes quiet again.
+     */
+    static void artChanged() {
+        sFlowMixUntil = SystemClock.uptimeMillis() + FLOW_MIX_MS + 150L;
+        if (Looper.myLooper() == Looper.getMainLooper()) startLoop();
+        else new Handler(Looper.getMainLooper()).post(WallpaperGlow::startLoop);
+    }
+
     private static void startLoop() {
         if (sLooping || (sTarget == null && !sFlowOn && sFlowLevel <= 0f) || sBroken) return;
         sLooping = true;
@@ -311,8 +323,10 @@ final class WallpaperGlow {
         float beat = sBeatSmooth;
         sBeatLevel = sFlowAnimate ? beat : 0f;
         if (sFlowAnimate) sAnimTime += dt * (1f + 1.25f * beat);
+        boolean crossfading = sFlowMixUntil != 0L && nowMs < sFlowMixUntil;
         boolean more = level != want || flowLevel != flowWant || moving
-                || (level > 0f && (sDrift || beat > 0f)) || flowLevel > 0f;
+                || (level > 0f && (sDrift || beat > 0f))
+                || (flowLevel > 0f && (sFlowAnimate || crossfading));
         // Always on the last step, so that step is what gets drawn. Calmer stretches redraw
         // at a lower rate; beats tighten it back up for responsiveness.
         long interval = beat > 0.02f ? FRAME_NS : IDLE_FRAME_NS;
@@ -425,6 +439,7 @@ final class WallpaperGlow {
                 uploadFlowTexture(sFlowTextureNext, art);
                 sFlowTextureNextBitmap = art;
                 sFlowMixStart = SystemClock.uptimeMillis();
+                sFlowMixUntil = sFlowMixStart + FLOW_MIX_MS + 150L;
             }
         }
         float mix = 1f;
