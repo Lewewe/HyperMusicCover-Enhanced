@@ -55,6 +55,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private const val GESTURE = "miui.systemui.dynamicisland.anim.ui.animator.IslandGestureAnimator"
     private const val MEDIA_BINDER =
         "com.android.systemui.statusbar.notification.mediaisland.MiuiIslandMediaViewBinderImpl"
+    private const val FAKE_ANIMATOR = "miui.systemui.dynamicisland.anim.ui.animator.FakeViewAnimator"
     private const val HOLD_LIMIT_MS = 3000L
     private const val HOLD_SETTLE_MS = 220f
     // iPhone's artwork while paused, measured frame by frame from a recording.
@@ -151,6 +152,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
 
     @JvmStatic @Synchronized fun install(loader: ClassLoader) {
         installLaunchAnimation(loader)
+        IslandFlight.install(loader)
         installMediaCardWidth(loader)
         tryInstall(loader)
         if (loaders.isNotEmpty() || loaderWatch) return
@@ -272,6 +274,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             installExpandedTop(loader)
             installMiniWindowDrag(loader)
             installHold(loader)
+            installLanding(loader)
             TabletIslandLeft.install(loader)
             Xp.log("Island gestures installed")
         }.onFailure { Xp.w("Island gestures hooks unavailable: $it") }
@@ -319,6 +322,125 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             duration = 1000L
             repeatCount = ValueAnimator.INFINITE
             addUpdateListener { stepHold(hold) }
+            start()
+        }
+    }
+
+    /**
+     * As on iPhone, an app closing into its island flies leaning into the camera, and only then
+     * does the island bulge out of it and open sideways. HyperOS keeps the real island hidden until
+     * about 0.9 s into the close and draws a copy on the shrinking app instead, so the real one is
+     * shown early and the copy loses its cover and waveform.
+     */
+    private fun installLanding(loader: ClassLoader) {
+        val fake = runCatching { Xp.findClass(FAKE_ANIMATOR, loader) }.getOrNull() ?: return
+        runCatching {
+            for (name in listOf("fakeViewToBigIsland", "fakeViewToSmallIsland")) if (declares(fake, name))
+                Xp.hookAll(fake, name) { chain ->
+                    val result = chain.proceed()
+                    val view = chain.args.getOrNull(0) as? View
+                    val delegate = field(chain.thisObject!!, "delegate")
+                    if (view != null && delegate != null && compact(view) && chain.args.getOrNull(1) == true &&
+                        call(delegate, "getIslandWindowAnimRunning") == true)
+                        runCatching { land(view, delegate) }.onFailure { Xp.w("Island landing failed: $it") }
+                    result
+                }
+        }.onFailure { Xp.w("Island landing animation unavailable: $it") }
+    }
+
+    private fun land(view: View, delegate: Any) {
+        // Still as small as the camera here: HyperOS widens it while the app comes in.
+        var bounds = islandBounds(view) ?: return
+        val small = call(view, "getState")?.javaClass?.simpleName == "SmallIsland"
+        val content = call(view, if (small) "getSmallIslandView" else "getBigIslandView") as? View
+        val copy = call(call(view, "getFakeView"), if (small) "getFakeSmallIsland" else "getFakeBigIsland") as? View
+        holds[view]?.animator?.cancel()
+        val hold = Hold(view, SystemClock.uptimeMillis(), 0L)
+        holds[view] = hold
+        val at = IntArray(2).also(view::getLocationOnScreen)
+        val camera = cutout(view, bounds)
+        val flight = IslandFlight.start(call(view, "getPkgName") as? String,
+            Rect(camera).apply { offset(at[0], at[1]) }, view.rootView.width)
+        view.pivotY = bounds.exactCenterY()
+        // The window's momentum: past its own size the island only swells away from where it came.
+        val lean = flight?.degrees ?: 0f
+        // Opened by clipping, not stretching, so its ends stay round.
+        var native = view.outlineProvider
+        var open = 0f
+        val opening = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, o: android.graphics.Outline) {
+                // HyperOS keeps the island's bounds up to date from its own outline.
+                native?.getOutline(v, o)
+                islandBounds(v)?.let { bounds = it }
+                val r = bounds.height() / 2f
+                val cx = camera.exactCenterX()
+                o.setRoundRect((cx - r + (bounds.left - cx + r) * open).toInt(), bounds.top,
+                    (cx + r + (bounds.right - cx - r) * open).toInt(), bounds.bottom, r)
+            }
+        }
+        var shown = false
+        // Transition alpha, because HyperOS animates the ordinary one of these views itself.
+        copy?.transitionAlpha = 0f
+        content?.transitionAlpha = 0f
+        hold.animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = IslandGesturePolicy.LAND_END_MS
+            repeatCount = ValueAnimator.INFINITE
+            addUpdateListener {
+                val ms = SystemClock.uptimeMillis() - hold.start
+                // Reopened, or swiped again on its way, which makes HyperOS cut the close short.
+                if (ms >= IslandGesturePolicy.LAND_END_MS || !compact(view) || !view.isAttachedToWindow ||
+                    !shown && call(delegate, "getIslandWindowAnimRunning") != true) {
+                    cancel()
+                    return@addUpdateListener
+                }
+                islandBounds(view)?.let { bounds = it }
+                val hole = camera.width() / bounds.width().toFloat()
+                if (ms < IslandGesturePolicy.FLIGHT_MS) {
+                    flight?.let { IslandFlight.frame(it, ms, hole) }
+                    return@addUpdateListener
+                }
+                if (!shown) {
+                    shown = true
+                    flight?.let(IslandFlight::hide)
+                    view.visibility = View.VISIBLE
+                    (call(view, "getBackgroundView") as? View)?.visibility = View.VISIBLE
+                }
+                val height = IslandGesturePolicy.landHeight(ms, camera.height() / bounds.height().toFloat())
+                val width = IslandGesturePolicy.landWidth(ms, hole) / height
+                val round = bounds.height() / bounds.width().toFloat()
+                open = ((width - round) / (1f - round)).coerceIn(0f, 1f)
+                // HyperOS puts its own back with every step of its closing animation.
+                if (view.outlineProvider !== opening) {
+                    native = view.outlineProvider
+                    view.outlineProvider = opening
+                    view.clipToOutline = true
+                }
+                view.invalidateOutline()
+                view.pivotX = if (height < 1f || lean == 0f) camera.exactCenterX()
+                    else (if (lean < 0f) bounds.right else bounds.left).toFloat()
+                view.scaleX = height * maxOf(1f, width)
+                view.scaleY = height
+                val sharp = IslandGesturePolicy.landContent(ms)
+                content?.transitionAlpha = sharp
+                val blur = (1f - sharp) * bounds.height() / 8f
+                content?.setRenderEffect(if (blur < 0.5f) null else
+                    android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.DECAL))
+            }
+            // Cancelled too when a press or the next close takes over the same island.
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    flight?.let(IslandFlight::end)
+                    if (shown) {
+                        if (view.outlineProvider === opening) view.outlineProvider = native
+                        content?.setRenderEffect(null)
+                    }
+                    if (holds[view] === hold) holds.remove(view)
+                    view.scaleX = 1f
+                    view.scaleY = 1f
+                    copy?.transitionAlpha = 1f
+                    content?.transitionAlpha = 1f
+                }
+            })
             start()
         }
     }

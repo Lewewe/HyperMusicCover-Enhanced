@@ -12,7 +12,28 @@ public class IslandGesturePolicyTest {
         assertEquals(1.12f, IslandGesturePolicy.holdScale(400L, 400L), 0.001f);
         assertEquals(1.12f, IslandGesturePolicy.holdScale(5000L, 400L), 0.001f);
     }
-    @Test public void toggleOffPreservesEveryNativeState() {
+    @Test public void islandBulgesAtTheCameraThenOpens() {
+        long end = IslandGesturePolicy.LAND_END_MS;
+        assertEquals(0.2f, IslandGesturePolicy.landWidth(300L, 0.2f), 0.001f);
+        assertEquals(0.7f, IslandGesturePolicy.landHeight(300L, 0.7f), 0.001f);
+        assertEquals(0.91f, IslandGesturePolicy.landWidth(490L, 0.2f), 0.001f);
+        assertEquals(1.22f, IslandGesturePolicy.landHeight(490L, 0.7f), 0.001f);
+        assertEquals(0.82f, IslandGesturePolicy.landWidth(640L, 0.2f), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.landWidth(end, 0.2f), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.landHeight(end, 0.7f), 0.001f);
+        assertEquals(0f, IslandGesturePolicy.landContent(490L), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.landContent(end), 0.001f);
+    }
+    @Test public void thrownWindowLeansAndShrinksIntoTheCamera() {
+        assertEquals(0f, IslandGesturePolicy.flightDegrees(10f, 1200), 0.001f);
+        assertEquals(-22.5f, IslandGesturePolicy.flightDegrees(300f, 1200), 0.001f);
+        assertEquals(28f, IslandGesturePolicy.flightDegrees(-1200f, 1200), 0.001f);
+        assertEquals(0f, IslandGesturePolicy.flightTilt(0L), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.flightTilt(120L), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.flightProgress(IslandGesturePolicy.FLIGHT_MS), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.flightScale(0L, 0.2f), 0.001f);
+        assertEquals(0.2f, IslandGesturePolicy.flightScale(IslandGesturePolicy.FLIGHT_MS, 0.2f), 0.001f);
+    }    @Test public void toggleOffPreservesEveryNativeState() {
         for (String state : new String[] {"BigIsland", "SmallIsland", "ShowOnceBigIsland", "Expanded", null})
             assertFalse(IslandGesturePolicy.remap(false, state));
     }
