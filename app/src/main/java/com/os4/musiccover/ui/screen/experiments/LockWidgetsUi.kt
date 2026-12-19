@@ -182,9 +182,9 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, on: Boo
             val rowH = with(density) { (LockWidgets.CELL_DP * scale * context.resources.displayMetrics.density).toDp() }
             if (on && slots.isNotEmpty()) {
                 WidgetRowView(slots, scale, Modifier.align(Alignment.TopCenter)
-                    .offset(y = if (top) h * 0.255f else buttonTop - 10.dp - rowH))
+                    .offset(y = if (top) h * 0.255f else buttonTop - 13.dp - rowH))
             }
-            Row(Modifier.fillMaxWidth().offset(y = buttonTop).padding(horizontal = 18.dp),
+            Row(Modifier.fillMaxWidth().offset(y = buttonTop).padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
                 Box(Modifier.width(64.dp).height(18.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)))

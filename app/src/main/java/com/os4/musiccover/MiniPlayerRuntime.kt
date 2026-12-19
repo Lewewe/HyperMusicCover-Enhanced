@@ -1671,8 +1671,11 @@ object MiniPlayerRuntime {
      */
     @JvmStatic fun shortcutGeometry(): FloatArray? = live().firstNotNullOfOrNull { it.shortcutGeometry() }
 
-    /** The drawn top of the torch, pill and camera at rest, on screen; null with the capsule off. */
-    @JvmStatic fun rowTopOnScreen(): Float? = live().firstNotNullOfOrNull { it.rowTopOnScreen() }
+    /**
+     * The torch, pill and camera as drawn at rest, on screen: their top, and the outer edges of the
+     * two buttons (an empty width without both). Null with the capsule off.
+     */
+    fun rowBoxOnScreen(): android.graphics.RectF? = live().firstNotNullOfOrNull { it.rowBoxOnScreen() }
 
     /** The last touches the row saw and what it made of them, for `op mini`. */
     private val touchLog = ArrayDeque<String>()
@@ -11258,11 +11261,15 @@ private class MiniPlayerController(
     }
 
     /** The pill counts with or without an island in it, so that one coming or going moves nothing. */
-    fun rowTopOnScreen(): Float? {
+    fun rowBoxOnScreen(): android.graphics.RectF? {
         val pill = pillRest(false) ?: return null
-        val disc = listOf(left, right).filter(::placesRow).minOfOrNull { restCentre(it)[1] - shortcutDiameter() / 2f }
-        return IntArray(2).also(host::getLocationOnScreen)[1] +
-            minOf(pill.centerY - pill.height / 2f, disc ?: Float.MAX_VALUE)
+        val discs = listOf(left, right).filter(::placesRow).map { restCentre(it) }
+        val r = shortcutDiameter() / 2f
+        val top = minOf(pill.centerY - pill.height / 2f, discs.minOfOrNull { it[1] - r } ?: Float.MAX_VALUE)
+        val box = if (discs.size < 2) android.graphics.RectF(0f, top, 0f, pill.centerY)
+            else android.graphics.RectF(discs.minOf { it[0] } - r, top, discs.maxOf { it[0] } + r, pill.centerY)
+        val at = IntArray(2).also(host::getLocationOnScreen)
+        return box.apply { offset(at[0].toFloat(), at[1].toFloat()) }
     }
 
     fun shortcutGeometry(): FloatArray? {

@@ -246,6 +246,8 @@ object LockWidgets {
     const val GAP_DP = 12f
     /** Between the row and what it sits against. */
     private const val EDGE_DP = 14f
+    /** Between the bottom row and the buttons under it. */
+    private const val BUTTONS_DP = 22f
 
     @Volatile private var enabled = false
     /** The chosen place, and the one in use: without the capsule the row is always under the clock. */
@@ -403,13 +405,24 @@ object LockWidgets {
     private fun frame(parent: ViewGroup) {
         val r = row?.get() ?: return
         val dens = parent.resources.displayMetrics.density
-        val rowH = r.measuredHeight.takeIf { it > 0 } ?: (CELL_DP * dens).toInt()
+        val buttons = if (top) null else MiniPlayerRuntime.rowBoxOnScreen()
+        // Over the buttons, a full row reaches from the torch's outer edge to the camera's.
+        // shortcut: at most 15% larger, so a wide screen's far-apart buttons are not reached.
+        val full = (LockWidgetSpec.MAX_UNITS * (CELL_DP + GAP_DP) - GAP_DP) * dens
+        val k = buttons?.width()?.takeIf { it > 0f }?.let { (it / full).coerceIn(0.85f, 1.15f) } ?: 1f
+        r.pivotX = r.width / 2f
+        r.pivotY = 0f
+        r.scaleX = k
+        r.scaleY = k
+        val rowH = ((r.measuredHeight.takeIf { it > 0 } ?: (CELL_DP * dens).toInt()) * k).toInt()
         val coverOn = Main.coverModeOn()
         // The player alone, blurred backdrop or not, has the room the big cover would take.
         val modeShow = !coverOn || top && (LockLyrics.wantsAttached() || LockLyrics.playerPage())
         val want = modeShow && !MiniPlayerScene.aodActive && Main.keyguardLocked()
         val room = rowH + (2 * EDGE_DP * dens).toInt()
-        val over = if (top) 0f else buttonsTop(parent) - EDGE_DP * dens - rowH
+        // Until the buttons are laid out, about where they will be.
+        val buttonsTop = buttons?.let { it.top - parentTop(parent) } ?: (parent.height - 80f * dens)
+        val over = buttonsTop - BUTTONS_DP * dens - rowH
         setReserve(if (want && top) room else 0,
             if (want && !top) (over + parentTop(parent) - EDGE_DP * dens).toInt() else 0)
         if (want != shown) {
@@ -418,7 +431,7 @@ object LockWidgets {
             if (want) {
                 Xp.log("LockWidgets: show top=$top under=${ClockCollapse.contentBottomFor(r)} drawn=" +
                     "${ClockCollapse.contentBottomDrawn()} raw=$rawClockBottom glyph=${Main.glyphBox(true)}" +
-                    " parentTop=${parentTop(parent)} buttons=${buttonsTop(parent)}")
+                    " parentTop=${parentTop(parent)} buttons=$buttons scale=$k")
                 r.visibility = View.VISIBLE
                 r.translationZ = 0f
                 r.animate().alpha(1f).setDuration(320).start()
@@ -505,11 +518,6 @@ object LockWidgets {
     }
 
     private fun parentTop(v: View): Float = IntArray(2).also(v::getLocationOnScreen)[1].toFloat()
-
-    /** The top of the torch, pill and camera as drawn, in the host; a stand-in until they are laid out. */
-    private fun buttonsTop(parent: ViewGroup): Float =
-        MiniPlayerRuntime.rowTopOnScreen()?.let { it - parentTop(parent) }
-            ?: (parent.height - 80f * parent.resources.displayMetrics.density)
 
     private fun setReserve(topPx: Int, endPx: Int) {
         if (topPx == reserveTop && endPx == stackEnd) return
