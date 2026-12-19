@@ -62,7 +62,8 @@ final class CoverGlow {
             sSpecMesh = mesh;
         }
         // The blurred artwork backdrop flows on its own everywhere it is shown - cover and lyrics.
-        boolean flowOn = Main.coverModeOn() && !CoverBackdrop.hidden()
+        // "Moving background colours" off freezes it: no flow, the backdrop and regions stay still.
+        boolean flowOn = drift && Main.coverModeOn() && !CoverBackdrop.hidden()
                 && Main.screenOnCached() && Main.keyguardLocked()
                 && ClockCollapse.phase() != ClockCollapse.Phase.AOD
                 && !LockLyrics.underList() && !Main.coverFlowOccluded();
