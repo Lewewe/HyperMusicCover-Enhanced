@@ -341,8 +341,8 @@ final class WallpaperGlow {
         sLastDraw = SystemClock.uptimeMillis();
         try {
             if (flow) drawFlow(flowLevel);
-            // Flow already carries the artwork's moving colours; skip the extra CARD pass.
-            if (glow && !flow) drawNow(level, spec);
+            // The colour style (regions vs mesh gradient) is its own pass over the backdrop.
+            if (glow) drawNow(level, spec);
         } catch (Throwable t) {
             sBroken = true;
             Xp.w("MCWallpaperGlow: drawing failed, off from now on: " + t);
