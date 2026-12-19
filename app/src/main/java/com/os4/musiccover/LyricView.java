@@ -2721,8 +2721,7 @@ final class LyricView extends View {
         float contentWidth = Math.max(faceWidth * peak, p.measureText(timer));
         float availW = Math.max(1f, getWidth() - 2f * CoverCardStyle.GAP_DP * density);
         float availH = Math.max(1f, bandBottom - bandTop);
-        float fit = Math.min(availW / Math.max(1f, contentWidth),
-                availH / Math.max(1f, contentHeight));
+        float fit = CompanionLayout.fitScale(availW, availH, contentWidth, contentHeight);
         if (!(fit > 0f) || !Float.isFinite(fit)) return;
         float cx = getWidth() * .5f;
         float cy = (bandTop + bandBottom) * .5f;
