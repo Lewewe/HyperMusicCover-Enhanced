@@ -11455,6 +11455,11 @@ public class Main extends XposedModule {
             sTapDetector = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
                 @Override
                 public boolean onSingleTapUp(MotionEvent e) {
+                    if (LockLyrics.bpmFaceHit(e.getRawX(), e.getRawY())) {
+                        LockLyrics.toggleBpmCompanion();
+                        refreshMediaCardForMorph();
+                        return false;
+                    }
                     armLockTap(e.getRawX(), e.getRawY());
                     return false;
                 }

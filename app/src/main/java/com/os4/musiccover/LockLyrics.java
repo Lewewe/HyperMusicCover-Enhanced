@@ -1509,8 +1509,8 @@ final class LockLyrics {
         Cached hit = CACHE.get(key);
         if (hit != null) {
             sSource = hit.source;
-            setLines(hit.lines, "cached");
             sLoading = false;
+            setLines(hit.lines, "cached");
             refresh();
             translateAsync(key, hit.lines, sGen);
             NextLyrics.onLyricsFinal();
@@ -1593,8 +1593,8 @@ final class LockLyrics {
             Cached hit = CACHE.get(key);
             if (hit != null) {
                 sSource = hit.source;
-                setLines(hit.lines, "cached");
                 sLoading = false;
+                setLines(hit.lines, "cached");
                 refresh();
                 translateAsync(key, hit.lines, sGen);
                 NextLyrics.onLyricsFinal();
@@ -1765,8 +1765,8 @@ final class LockLyrics {
             CACHE.put(want, new Cached(lines, source));
             persistReady(lines, source, false);
         }
-        setLines(lines, why);
         sLoading = false;
+        setLines(lines, why);
         refresh();
         translateAsync(want, lines, sGen);
         // A payload that turned up while this was looking. See rereadIfNewPayload().
@@ -1781,9 +1781,9 @@ final class LockLyrics {
         CACHE.put(want, new Cached(QueuedLyricCache.withoutOnline(ahead.lines), ahead.source));
         NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController), ahead.lines,
                 ahead.source, ahead.translated, ahead.context);
+        sLoading = false;
         setLines(ahead.lines, ahead.translated ? "prefetched + online translation"
                 : "prefetched lyrics");
-        sLoading = false;
         refresh();
         NextLyrics.onLyricsFinal();
         if (!ahead.translated) translateAsync(want, CACHE.get(want).lines, sGen);
@@ -2114,9 +2114,8 @@ final class LockLyrics {
         if (showing) {
             sBpmCompanionOff = true;
             sBpmCompanionChosen = false;
-            // Turning the companion off leaves the full cover, not the compact player page.
-            sPlayerChosen = false;
-            sArtworkPage.preferCover();
+            // Turning the companion off leaves the full cover, unless the player page was chosen.
+            if (!sPlayerChosen) sArtworkPage.preferCover();
         } else {
             sBpmCompanionOff = false;
             sBpmCompanionChosen = true;

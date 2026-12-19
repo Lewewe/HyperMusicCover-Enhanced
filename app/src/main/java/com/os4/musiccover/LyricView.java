@@ -2598,8 +2598,15 @@ final class LyricView extends View {
         if (!faceHitOk) return false;
         int[] loc = new int[2];
         getLocationOnScreen(loc);
-        float x = screenX - loc[0];
-        float y = screenY - loc[1];
+        float sx = getScaleX(), sy = getScaleY();
+        for (android.view.ViewParent p = getParent(); p instanceof View; p = p.getParent()) {
+            View v = (View) p;
+            sx *= v.getScaleX();
+            sy *= v.getScaleY();
+        }
+        if (sx == 0f || sy == 0f) return false;
+        float x = (screenX - loc[0]) / sx;
+        float y = (screenY - loc[1]) / sy;
         return x >= faceHitLeft && x <= faceHitRight && y >= faceHitTop && y <= faceHitBottom;
     }
 
