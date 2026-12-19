@@ -1152,6 +1152,13 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         return true
     }
 
+    /** The progress bar, which HyperOS centres between the buttons and the card's bottom. */
+    private fun hangBar(shape: CardShape, under: Int): Boolean {
+        if (!hang(shape.bar, under)) return false
+        Xp.setObjectField(shape.bar.layoutParams, "bottomToBottom", if (under == UNSET) UNSET else PARENT)
+        return true
+    }
+
     private fun resize(text: android.widget.TextView, px: Float): Boolean {
         if (Math.abs(text.textSize - px) < 0.5f) return false
         text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px)
@@ -1160,7 +1167,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
 
     /** HyperOS's own layout of a music card, for giving it back; ConstraintSets reset it too. */
     private class CardShape(val art: View, val image: View, val title: android.widget.TextView,
-        val artist: android.widget.TextView, val wave: View, val controls: List<View>) {
+        val artist: android.widget.TextView, val wave: View, val controls: List<View>, val bar: View) {
         val artBox = boxOf(art)
         val imageBox = boxOf(image)
         val titleBox = boxOf(title)
@@ -1168,6 +1175,9 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         val waveBox = boxOf(wave)
         val controlBoxes = controls.map { boxOf(it) }
         val anchors = controls.map { field(it.layoutParams, "topToBottom") as Int }
+        val barBox = boxOf(bar)
+        val barAnchor = field(bar.layoutParams, "topToBottom") as Int
+        val barBottom = (bar.layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin
         val titleSize = title.textSize
         val artistSize = artist.textSize
         val artOutline = art.outlineProvider
@@ -1197,8 +1207,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         card.resources.getIdentifier(name, "id", card.context.packageName))
 
     /**
-     * Artwork and title as on iPhone's expanded player, in its proportions to the card. Controls
-     * and progress keep their order and spacing. [width] is the card's, null gives it all back.
+     * Artwork and title as on iPhone's expanded player, in its proportions to the card, with the
+     * progress above the controls. [width] is the card's, null gives it all back.
      */
     private fun shapeCard(card: View, width: Int?) {
         val shape = cardShapes[card] ?: run {
@@ -1209,7 +1219,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             val artist = cardView(card, "header_artist") as? android.widget.TextView ?: return
             val controls = listOf(cardView(card, "actions") ?: return, cardView(card, "action0") ?: return)
             val wave = cardView(card, "media_seamless") ?: return
-            CardShape(art, image, title, artist, wave, controls).also { cardShapes[card] = it }
+            val bar = cardView(card, "media_progress_bar") ?: return
+            CardShape(art, image, title, artist, wave, controls, bar).also { cardShapes[card] = it }
         }
         var changed = false
         val nativeHeight = nativeCardHeight(card)
@@ -1223,6 +1234,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             shape.controls.forEachIndexed { i, control ->
                 changed = hang(control, shape.anchors[i]) or place(control, shape.controlBoxes[i]) or changed
             }
+            changed = hangBar(shape, shape.barAnchor) or place(shape.bar, shape.barBox) or changed
             shape.title.includeFontPadding = true
             shape.artist.includeFontPadding = true
             shape.art.outlineProvider = shape.artOutline
@@ -1251,11 +1263,23 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             val extra = cardExtra(shape.width)
             Xp.setObjectField(card, "calHeight", nativeHeight + extra)
             val bottom = shape.artBox.top + shape.artBox.height + extra
+            // iPhone has the progress above the buttons, HyperOS below: the two rows are mirrored
+            // between the artwork and the card's end, so each keeps its size and the gaps theirs.
+            val height = nativeHeight + extra
+            val buttons = shape.controlBoxes.last()
+            val bar = shape.barBox
+            val barTop = (bottom + buttons.top + buttons.height + bar.top + height - shape.barBottom - bar.height) / 2
+            val swapped = shape.bar.visibility != View.GONE
+            fun mirror(top: Int, size: Int) = inset + shape.art.layoutParams.height + height - top - size
             shape.controls.forEachIndexed { i, control ->
                 val box = shape.controlBoxes[i]
+                val top = if (swapped) mirror(bottom + buttons.top, buttons.height) - buttons.top else bottom
                 changed = hang(control, UNSET) or
-                    place(control, Box(box.width, box.height, bottom + box.top, box.start)) or changed
+                    place(control, Box(box.width, box.height, top + box.top, box.start)) or changed
             }
+            changed = (if (swapped) hangBar(shape, UNSET) or
+                place(shape.bar, Box(bar.width, bar.height, mirror(barTop, bar.height), bar.start))
+                else hangBar(shape, shape.barAnchor) or place(shape.bar, bar)) or changed
             shape.radius = size * ART_RADIUS
             roundImage(shape)
             if (shape.art.outlineProvider !== shape.rounded) shape.art.outlineProvider = shape.rounded
