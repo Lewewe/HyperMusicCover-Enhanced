@@ -115,7 +115,7 @@ public class WallpaperProbe {
 
     /**
      * SystemUI is showing lyrics over the cover, so the cover is drawn frosted - blurred and
-     * darkened - wherever it would be drawn sharp. Applied inside fittedArt(), which every path
+    * darkened - wherever it would be drawn sharp. Applied inside fittedArt(), which every path
      * (upload, getBitmap short-circuit, both fade ends) already reads, so a track change under
      * the lyrics fades frosted to frosted with nothing else knowing. Cleared when the cover goes.
      */
@@ -128,6 +128,11 @@ public class WallpaperProbe {
      * leave the cover sharp for the rest of the song, both sides believing it was blurred.
      */
     private static volatile boolean sLyricBlurWant;
+    /** The sharp cover band's normalized top and bottom in the FULL layout (-1 = none). */
+    private static volatile float sSharpTop = -1f, sSharpBottom = -1f;
+    /** A tiny blurred colour snapshot of the current track, shared by cover and lyrics flow. */
+    private static volatile Bitmap sFlowSnapshot;
+    private static volatile Bitmap sFlowSnapshotOf;
     /**
      * When the newest blur decision this process has been given was made, on the clock both
      * processes share. See LockLyrics.putBlurOn.
@@ -1042,6 +1047,74 @@ public class WallpaperProbe {
         return sharp == null || !sLyricBlur ? sharp : frostedOf(sharp);
     }
 
+    /** The artwork or colour snapshot for the backdrop flow overlay. */
+    static Bitmap flowBitmap() {
+        if (sBackdropHidden) return null;
+        Bitmap snapshot = sFlowSnapshot;
+        if (snapshot != null) {
+            return !snapshot.isRecycled() && sFlowSnapshotOf == sArt ? snapshot : null;
+        }
+        return fittedArt();
+    }
+
+    static boolean flowFrosted() { return sLyricBlur; }
+    static float flowDim() {
+        return sFlowSnapshot != null ? 0.70f : (sLyricBlur ? 1f : 0.62f);
+    }
+
+    private static Bitmap snapshotFromBitmap(Bitmap src) {
+        if (src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) return null;
+        try {
+            int sw = 96;
+            int sh = Math.max(1, Math.round(sw * src.getHeight() / (float) src.getWidth()));
+            Bitmap cur = src;
+            while (cur.getWidth() / 2 >= sw * 2) {
+                Bitmap next = Bitmap.createScaledBitmap(cur, cur.getWidth() / 2,
+                        Math.max(1, cur.getHeight() / 2), true);
+                if (cur != src) cur.recycle();
+                cur = next;
+            }
+            Bitmap out = Bitmap.createScaledBitmap(cur, sw, sh, true);
+            if (cur != src) cur.recycle();
+            return out;
+        } catch (Throwable t) {
+            Xp.w(TAG + "flow snapshot from bitmap failed: " + t);
+            return null;
+        }
+    }
+
+    private static Bitmap flowSnapshot(CoverCompose.Source s, boolean cardMode) {
+        if (s == null || s.src == null || s.src.isRecycled() || s.w <= 0 || s.h <= 0) return null;
+        int sw = 96;
+        int sh = Math.max(1, Math.round(sw * s.h / (float) s.w));
+        try {
+            return cardMode ? CoverCompose.cardBackground(s.src, sw, sh, s.fullBlur)
+                    : CoverCompose.composedBackdrop(s.src, sw, sh, s.bias, s.fullBlur);
+        } catch (Throwable t) {
+            Xp.w(TAG + "flow snapshot failed: " + t);
+            return null;
+        }
+    }
+    static float flowCutTop() {
+        return sLyricBlur || sBackdropHidden ? -1f : sSharpTop;
+    }
+    static float flowCutBottom() {
+        return sLyricBlur || sBackdropHidden ? -1f : sSharpBottom;
+    }
+
+    private static void noteBand(CoverCompose.Source s, boolean cardMode) {
+        if (cardMode || s == null || s.src == null || s.src.isRecycled()
+                || s.src.getWidth() <= 0 || s.w <= 0 || s.h <= 0) {
+            sSharpTop = sSharpBottom = -1f;
+            return;
+        }
+        float coverH = s.src.getHeight() * (s.w / (float) s.src.getWidth());
+        float bias = Math.max(0f, Math.min(1f, s.bias));
+        float top = (s.h - coverH) * bias;
+        sSharpTop = Math.max(0f, top / s.h);
+        sSharpBottom = Math.min(1f, (top + coverH) / s.h);
+    }
+
     /**
      * The frosted copy of one fitted picture, made once. Called off the GL thread first.
      *
@@ -1154,8 +1227,11 @@ public class WallpaperProbe {
             try {
                 CoverCompose.Source s = CoverCompose.readSource(src);
                 if (s != null) {
+                    noteBand(s, sCardMode);
                     sArt = sCardMode ? CoverCompose.cardBackground(s.src, s.w, s.h, s.fullBlur)
                             : CoverCompose.composeWallpaper(s.src, s.w, s.h, s.bias, s.fullBlur);
+                    sFlowSnapshot = flowSnapshot(s, sCardMode);
+                    sFlowSnapshotOf = sArt;
                     sAsks = 0;
                     Xp.log(TAG + "art restored from the saved source " + describe(sArt));
                     return;
@@ -1168,6 +1244,8 @@ public class WallpaperProbe {
         Bitmap b = BitmapFactory.decodeFile(f.getAbsolutePath());
         if (b != null) {
             sArt = b;
+            sFlowSnapshot = snapshotFromBitmap(b);
+            sFlowSnapshotOf = b;
             sAsks = 0;
             Xp.log(TAG + "art restored from disk " + describe(b));
         }
@@ -1765,7 +1843,11 @@ public class WallpaperProbe {
                     if (i.hasExtra("video")) noteLockWallpaper(i.getBooleanExtra("video", false));
                     if ("glow".equals(op)) {
                         WallpaperGlow.set(i.getBooleanExtra("on", false),
-                                i.getBooleanExtra("drift", true), i.getFloatArrayExtra("spec"));
+                                i.getBooleanExtra("drift", true), i.getFloatArrayExtra("spec"),
+                                i.getFloatExtra("beat", 0f), i.getLongExtra("beatAt", 0L));
+                    } else if ("flow".equals(op)) {
+                        WallpaperGlow.setFlow(i.getBooleanExtra("on", false),
+                                i.getFloatExtra("beat", 0f), i.getLongExtra("beatAt", 0L));
                     } else if ("cls".equals(op)) {
                         dumpClass(i.getStringExtra("name"), i.getStringExtra("grep"));
                     } else if ("bmp".equals(op)) {
@@ -2267,6 +2349,11 @@ public class WallpaperProbe {
             Xp.log(TAG + "lyric blur " + (sLyricBlur ? "on" : "off") + " with the new cover");
         }
         sArt = b;
+        // The JPEG path and older senders carry no source snapshot: build one from the art.
+        if (sFlowSnapshotOf != b || sFlowSnapshot == null || sFlowSnapshot.isRecycled()) {
+            sFlowSnapshot = snapshotFromBitmap(b);
+        }
+        sFlowSnapshotOf = b;
         sAsks = 0;
         sFitted = null;
         sFittedOf = null;
@@ -2345,8 +2432,11 @@ public class WallpaperProbe {
                     read = SystemClock.uptimeMillis();
                     sTmRead = read;
                     if (seq != sSrcSeq) return;
+                    noteBand(s, cardMode);
                     b = cardMode ? CoverCompose.cardBackground(s.src, s.w, s.h, s.fullBlur)
                             : CoverCompose.composeWallpaper(s.src, s.w, s.h, s.bias, s.fullBlur);
+                    sFlowSnapshot = flowSnapshot(s, cardMode);
+                    sFlowSnapshotOf = b;
                     composed = SystemClock.uptimeMillis();
                     sTmComposed = composed;
                     // Under the lyrics the picture that actually goes up is the frosted copy, and

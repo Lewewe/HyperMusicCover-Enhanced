@@ -2,10 +2,12 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover;
 
+import android.graphics.Bitmap;
 import android.opengl.EGL14;
 import android.opengl.EGLContext;
 import android.opengl.GLES20;
 import android.opengl.GLES30;
+import android.opengl.GLUtils;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -43,6 +45,7 @@ final class WallpaperGlow {
      * frame also makes the glass over it blur again (SystemUI measured 58% at 60, 31-46% at 30).
      */
     private static final long FRAME_NS = 32_000_000L;
+    private static final long IDLE_FRAME_NS = 66_000_000L;
     /** Off every location the OEM's programs use, whose arrays are left as they are. */
     private static final int ATTR = 7;
 
@@ -52,6 +55,8 @@ final class WallpaperGlow {
     private static final String FRAGMENT =
             "precision highp float;\n"
             + "uniform float uHeight, uLevel, uEased;\n"
+            + "uniform vec2 uSize;\n"
+            + "uniform float uBeat, uSweep;\n"
             + "uniform vec2 uCentre[3];\n"
             + "uniform vec4 uAxes[3];\n"
             + "uniform float uRadius[3];\n"
@@ -69,6 +74,12 @@ final class WallpaperGlow {
             + "    c = c * (1.0 - s) + uColour[i].rgb * s;\n"
             + "    a = a + s - a * s;\n"
             + "  }\n"
+            + "  vec2 uv = p / max(uSize, vec2(1.0));\n"
+            + "  float line = uv.y - (uSweep + (uv.x - 0.5) * 0.30);\n"
+            + "  float beam = exp(-line * line * 42.0);\n"
+            + "  float halo = exp(-line * line * 9.0);\n"
+            + "  vec3 lit = mix(uColour[0].rgb, vec3(1.0), 0.55);\n"
+            + "  c = c * (1.0 + 0.02 * uBeat) + lit * (beam * (0.005 + 0.03 * uBeat) + halo * 0.012 * uBeat);\n"
             // Noise of under one level: slow gradients this wide band without it.
             + "  float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n"
             + "  gl_FragColor = vec4((c + (n - 0.5) * a / 255.0) * uLevel, a * uLevel);\n"
@@ -81,7 +92,7 @@ final class WallpaperGlow {
     private static final String MESH_FRAGMENT =
             "precision highp float;\n"
             + "uniform vec2 uSize;\n"
-            + "uniform float uLevel, uWarp;\n"
+            + "uniform float uLevel, uWarp, uBeat, uSweep;\n"
             + "uniform vec4 uPhase;\n"
             + "uniform vec3 uGrid[16];\n"
             + "vec4 bern(float t) {\n"
@@ -100,26 +111,104 @@ final class WallpaperGlow {
             + "    for (int i = 0; i < 4; i++) row += u[i] * uGrid[j * 4 + i];\n"
             + "    c += v[j] * row;\n"
             + "  }\n"
+            + "  float line = q.y - (uSweep + (q.x - 0.5) * 0.30);\n"
+            + "  float beam = exp(-line * line * 36.0);\n"
+            + "  float halo = exp(-line * line * 8.0);\n"
+            + "  vec3 lit = mix(c, vec3(1.0), 0.55);\n"
+            + "  c = c * (1.0 + 0.02 * uBeat) + lit * (beam * (0.005 + 0.03 * uBeat) + halo * 0.012 * uBeat);\n"
             + "  float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n"
             + "  gl_FragColor = vec4((c + (n - 0.5) / 255.0) * uLevel, uLevel);\n"
             + "}\n";
 
+    /** The blurred artwork itself, drifting in three slow layers with a beat-lit band. */
+    private static final String FLOW_FRAGMENT =
+            "precision highp float;\n"
+            + "uniform sampler2D uArt;\n"
+            + "uniform sampler2D uArtTo;\n"
+            + "uniform vec2 uResolution;\n"
+            + "uniform float uLevel, uTime, uBeat, uSweep, uDim, uMix;\n"
+            + "uniform vec2 uBand, uOff1, uOff2;\n"
+            + "uniform vec3 uCos, uSin;\n"
+            + "vec2 layerUv(vec2 uv, float c, float s, float zoom, vec2 offset) {\n"
+            + "  vec2 p = uv - 0.5;\n"
+            + "  p = vec2(p.x * c - p.y * s, p.x * s + p.y * c) / zoom + 0.5 + offset;\n"
+            + "  return clamp(p, vec2(0.002), vec2(0.998));\n"
+            + "}\n"
+            + "vec3 sampleArt(vec2 uv) {\n"
+            + "  if (uMix >= 0.999) return texture2D(uArtTo, uv).rgb;\n"
+            + "  if (uMix <= 0.001) return texture2D(uArt, uv).rgb;\n"
+            + "  return mix(texture2D(uArt, uv).rgb, texture2D(uArtTo, uv).rgb, uMix);\n"
+            + "}\n"
+            + "void main() {\n"
+            + "  vec2 uv = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) / uResolution;\n"
+            + "  float turn = 6.2831853;\n"
+            + "  float t = uTime;\n"
+            + "  vec2 p = uv * 2.0 - 1.0;\n"
+            + "  float w1 = sin(p.y * 2.4 + t * 0.23 + 1.2 * p.x);\n"
+            + "  float w2 = cos(p.x * 2.7 - t * 0.19 + 1.1 * p.y);\n"
+            + "  vec2 q = clamp(uv + vec2(w1, w2) * 0.09, vec2(0.002), vec2(0.998));\n"
+            + "  vec3 l0 = sampleArt(layerUv(q, uCos.x, uSin.x, 1.28, vec2(0.0)));\n"
+            + "  vec3 l1 = sampleArt(layerUv(q, uCos.y, uSin.y, 1.68, uOff1));\n"
+            + "  vec3 l2 = sampleArt(layerUv(q, uCos.z, uSin.z, 2.08, uOff2));\n"
+            + "  float s1 = sin(dot(uv, vec2(2.4, 1.5)) * 3.14159 + t * 0.09 + w1 * 1.4);\n"
+            + "  float b1 = 0.45 + 0.30 * (0.5 + 0.5 * s1);\n"
+            + "  float b2 = 0.30 + 0.30 * (0.5 + 0.5 * cos(dot(uv, vec2(-1.4, 2.7)) * 3.14159 - t * 0.08 + w2 * 1.4));\n"
+            + "  b2 = min(0.78, b2 + 0.12 * uBeat);\n"
+            + "  vec3 c = mix(mix(l0, l1, b1), l2, b2);\n"
+            + "  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));\n"
+            + "  c = mix(vec3(lum), c, 1.8);\n"
+            + "  c = pow(max(c, vec3(0.0)), vec3(1.12));\n"
+            + "  float light = 0.5 + 0.5 * s1;\n"
+            + "  c *= (0.82 + 0.18 * light) * uDim;\n"
+            + "  float line = uv.y - (uSweep + (uv.x - 0.5) * 0.30);\n"
+            + "  float beam = exp(-line * line * 36.0);\n"
+            + "  float halo = exp(-line * line * 8.0);\n"
+            + "  vec3 lit = mix(c, vec3(1.0), 0.35);\n"
+            + "  c = c * (1.0 + 0.008 * uBeat) + lit * (beam * (0.002 + 0.012 * uBeat) + halo * 0.005 * uBeat);\n"
+            + "  float band = 0.0;\n"
+            + "  if (uBand.y > uBand.x) {\n"
+            + "    float f = 0.025;\n"
+            + "    band = smoothstep(uBand.x - f, uBand.x + f, uv.y) * (1.0 - smoothstep(uBand.y - f, uBand.y + f, uv.y));\n"
+            + "  }\n"
+            + "  float vis = 1.0 - band;\n"
+            + "  gl_FragColor = vec4(clamp(c, 0.0, 1.0) * uLevel * vis, uLevel * vis);\n"
+            + "}\n";
+
+    private static final String BLIT_FRAGMENT =
+            "precision mediump float;\n"
+            + "uniform sampler2D uTexture;\n"
+            + "uniform vec2 uResolution;\n"
+            + "void main() { gl_FragColor = texture2D(uTexture, gl_FragCoord.xy / uResolution); }\n";
+
     // Main thread.
-    private static boolean sOn, sDrift, sLooping;
+    private static boolean sOn, sDrift, sLooping, sFlowOn;
     private static float[] sTarget;
     private static long sLastTick, sLastRequest;
+    private static float sBeatStrength, sBeatSmooth;
+    private static long sBeatAt;
 
     // Read by the GL thread.
-    private static volatile float sLevel;
+    private static volatile float sLevel, sFlowLevel;
+    private static volatile boolean sFlowRestart = true;
     private static volatile boolean sDrawDrift;
     private static volatile float[] sSpec;
     private static volatile long sLastDraw;
+    private static volatile float sAnimTime, sBeatLevel;
 
     // GL thread.
     private static volatile boolean sBroken;
-    private static EGLContext sCtx;
+    private static EGLContext sCtx, sFlowCtx;
     private static int sProgram, uHeight, uLevel, uEased, uCentre, uAxes, uRadius, uColour;
-    private static int sMeshProgram, uMeshSize, uMeshLevel, uMeshWarp, uMeshPhase, uMeshGrid;
+    private static int uRegionSize, uRegionBeat, uRegionSweep;
+    private static int sMeshProgram, uMeshSize, uMeshLevel, uMeshWarp, uMeshPhase, uMeshGrid, uMeshBeat, uMeshSweep;
+    private static int sFlowProgram, uFlowArt, uFlowArtTo, uFlowMix, uFlowResolution, uFlowTime, uFlowBeat, uFlowSweep, uFlowLevel;
+    private static int uFlowDim, uFlowBand, uFlowOff1, uFlowOff2, uFlowCos, uFlowSin;
+    private static int sFlowBlitProgram, uFlowBlitTex, uFlowBlitRes;
+    private static int sFlowFbo, sFlowFboTex, sFlowFboW, sFlowFboH;
+    private static int sFlowTexture, sFlowTextureNext;
+    private static Bitmap sFlowTextureBitmap, sFlowTextureNextBitmap;
+    private static long sFlowMixStart;
+    private static final long FLOW_MIX_MS = 1200L;
     private static final float[] sCentres = new float[2 * REGIONS];
     private static final float[] sAxesV = new float[4 * REGIONS];
     private static final float[] sRadii = new float[REGIONS];
@@ -133,6 +222,12 @@ final class WallpaperGlow {
 
     /** From CoverGlow's message. A null or short spec keeps the colours there are. */
     static void set(final boolean on, final boolean drift, final float[] spec) {
+        set(on, drift, spec, 0f, 0L);
+    }
+
+    /** From CoverGlow's message, with an optional beat pulse to light and speed the flow. */
+    static void set(final boolean on, final boolean drift, final float[] spec,
+            final float beat, final long beatAt) {
         new Handler(Looper.getMainLooper()).post(() -> {
             sOn = on;
             sDrift = drift;
@@ -142,12 +237,27 @@ final class WallpaperGlow {
                 // Regions and mesh do not ease into each other; a switch simply cuts over.
                 if (sSpec == null || sLevel <= 0f || sSpec.length != spec.length) sSpec = spec.clone();
             }
+            if (beatAt != 0L && beat > 0f) {
+                sBeatStrength = beat;
+                sBeatAt = beatAt;
+            }
+            startLoop();
+        });
+    }
+
+    static void setFlow(final boolean on, final float beat, final long beatAt) {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            sFlowOn = on;
+            if (beatAt != 0L && beat > 0f) {
+                sBeatStrength = beat;
+                sBeatAt = beatAt;
+            }
             startLoop();
         });
     }
 
     private static void startLoop() {
-        if (sLooping || sTarget == null || sBroken) return;
+        if (sLooping || (sTarget == null && !sFlowOn && sFlowLevel <= 0f) || sBroken) return;
         sLooping = true;
         sLastTick = 0L;
         sLastDraw = SystemClock.uptimeMillis();
@@ -165,6 +275,10 @@ final class WallpaperGlow {
         float level = sLevel + (want - sLevel) * k;
         if (Math.abs(want - level) < 0.004f) level = want;
         sLevel = level;
+        float flowWant = sFlowOn ? 1f : 0f;
+        float flowLevel = sFlowLevel + (flowWant - sFlowLevel) * k;
+        if (Math.abs(flowWant - flowLevel) < 0.004f) flowLevel = flowWant;
+        sFlowLevel = flowLevel;
 
         boolean moving = false;
         float[] have = sSpec, target = sTarget;
@@ -178,9 +292,30 @@ final class WallpaperGlow {
             sSpec = moving ? next : target;
         }
 
-        boolean more = level != want || moving || (sDrift && level > 0f);
-        // Always on the last step, so that step is what gets drawn.
-        if (!more || nowNs - sLastRequest >= FRAME_NS) {
+        long nowMs = SystemClock.uptimeMillis();
+        float rawBeat = 0f;
+        if (sBeatAt != 0L && sBeatStrength > 0f) {
+            long since = Math.max(0L, nowMs - sBeatAt);
+            rawBeat = sBeatStrength * (float) Math.exp(-since / 320.0);
+            if (rawBeat < 0.002f) rawBeat = 0f;
+        }
+        if (dt > 0f) {
+            float rate = rawBeat > sBeatSmooth
+                    ? (float) (1.0 - Math.exp(-dt / 0.07))
+                    : (float) (1.0 - Math.exp(-dt / 0.32));
+            sBeatSmooth += (rawBeat - sBeatSmooth) * rate;
+        }
+        if (sBeatSmooth < 0.002f) sBeatSmooth = 0f;
+        if (flowLevel <= 0f && flowWant <= 0f) sFlowRestart = true;
+        float beat = sBeatSmooth;
+        sBeatLevel = beat;
+        sAnimTime += dt * (1f + 1.25f * beat);
+        boolean more = level != want || flowLevel != flowWant || moving
+                || (level > 0f && (sDrift || beat > 0f)) || flowLevel > 0f;
+        // Always on the last step, so that step is what gets drawn. Calmer stretches redraw
+        // at a lower rate; beats tighten it back up for responsiveness.
+        long interval = beat > 0.02f ? FRAME_NS : IDLE_FRAME_NS;
+        if (!more || nowNs - sLastRequest >= interval) {
             sLastRequest = nowNs;
             WallpaperProbe.requestFrame(true);
         }
@@ -188,6 +323,7 @@ final class WallpaperGlow {
         if (SystemClock.uptimeMillis() - sLastDraw > STALL_MS) {
             // Nothing asked for has been drawn. CoverGlow's own message ends or restarts this.
             if (want <= 0f) sLevel = 0f;
+            if (flowWant <= 0f) sFlowLevel = 0f;
             return;
         }
         sLooping = true;
@@ -198,13 +334,266 @@ final class WallpaperGlow {
     static void draw() {
         float level = sLevel;
         float[] spec = sSpec;
-        if (level <= 0f || spec == null || sBroken) return;
+        float flowLevel = sFlowLevel;
+        boolean glow = level > 0f && spec != null;
+        boolean flow = flowLevel > 0f;
+        if ((!glow && !flow) || sBroken) return;
         sLastDraw = SystemClock.uptimeMillis();
         try {
-            drawNow(level, spec);
+            if (flow) drawFlow(flowLevel);
+            // Flow already carries the artwork's moving colours; skip the extra CARD pass.
+            if (glow && !flow) drawNow(level, spec);
         } catch (Throwable t) {
             sBroken = true;
             Xp.w("MCWallpaperGlow: drawing failed, off from now on: " + t);
+        }
+    }
+
+    /** Draws the looping blurred-artwork flow, replacing the static frosted backdrop. */
+    private static void drawFlow(float level) {
+        Bitmap art = WallpaperProbe.flowBitmap();
+        if (art != null && art.isRecycled()) art = null;
+        EGLContext ctx = EGL14.eglGetCurrentContext();
+        if (!ctx.equals(sFlowCtx) || sFlowProgram == 0) {
+            sFlowProgram = buildFlow();
+            sFlowBlitProgram = buildFlowBlit();
+            sFlowFbo = 0;
+            sFlowFboTex = 0;
+            sFlowFboW = sFlowFboH = 0;
+            sFlowTexture = 0;
+            sFlowTextureNext = 0;
+            sFlowTextureBitmap = null;
+            sFlowTextureNextBitmap = null;
+            sFlowMixStart = 0L;
+            sFlowCtx = ctx;
+        }
+        if (sFlowTexture == 0 && sFlowTextureNext == 0 && art == null) return;
+        // Starting again after flow was off: wait for the current art rather than showing the
+        // previous track's texture.
+        if (sFlowRestart && art == null) return;
+        int[] one = sInt;
+        GLES20.glGetIntegerv(GLES20.GL_CURRENT_PROGRAM, one, 0);
+        int oldProgram = one[0];
+        GLES20.glGetIntegerv(GLES20.GL_ACTIVE_TEXTURE, one, 0);
+        int oldActive = one[0];
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glGetIntegerv(GLES20.GL_TEXTURE_BINDING_2D, one, 0);
+        int oldTexture0 = one[0];
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
+        GLES20.glGetIntegerv(GLES20.GL_TEXTURE_BINDING_2D, one, 0);
+        int oldTexture1 = one[0];
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glGetIntegerv(GLES20.GL_ARRAY_BUFFER_BINDING, one, 0);
+        int oldBuffer = one[0];
+        GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, sViewport, 0);
+        GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, one, 0);
+        int oldFbo = one[0];
+        boolean blend = GLES20.glIsEnabled(GLES20.GL_BLEND);
+        GLES20.glGetIntegerv(GLES20.GL_BLEND_SRC_RGB, one, 0);
+        sBlend[0] = one[0];
+        GLES20.glGetIntegerv(GLES20.GL_BLEND_DST_RGB, one, 0);
+        sBlend[1] = one[0];
+        GLES20.glGetIntegerv(GLES20.GL_BLEND_SRC_ALPHA, one, 0);
+        sBlend[2] = one[0];
+        GLES20.glGetIntegerv(GLES20.GL_BLEND_DST_ALPHA, one, 0);
+        sBlend[3] = one[0];
+
+        if (sFlowTexture == 0) {
+            sFlowTexture = createFlowTexture();
+            sFlowTextureBitmap = null;
+        }
+        if (sFlowRestart) {
+            sFlowRestart = false;
+            sFlowMixStart = 0L;
+            sFlowTextureNextBitmap = null;
+            uploadFlowTexture(sFlowTexture, art);
+            sFlowTextureBitmap = art;
+        } else if (art != null && art != sFlowTextureBitmap && art != sFlowTextureNextBitmap) {
+            if (sFlowTextureBitmap == null) {
+                uploadFlowTexture(sFlowTexture, art);
+                sFlowTextureBitmap = art;
+            } else {
+                if (sFlowTextureNextBitmap != null) {
+                    int swap = sFlowTexture;
+                    sFlowTexture = sFlowTextureNext;
+                    sFlowTextureNext = swap;
+                    sFlowTextureBitmap = sFlowTextureNextBitmap;
+                    sFlowTextureNextBitmap = null;
+                }
+                if (sFlowTextureNext == 0) sFlowTextureNext = createFlowTexture();
+                uploadFlowTexture(sFlowTextureNext, art);
+                sFlowTextureNextBitmap = art;
+                sFlowMixStart = SystemClock.uptimeMillis();
+            }
+        }
+        float mix = 1f;
+        if (sFlowMixStart != 0L && sFlowTextureNextBitmap != null) {
+            long elapsed = Math.max(0L, SystemClock.uptimeMillis() - sFlowMixStart);
+            float linear = Math.min(1f, elapsed / (float) FLOW_MIX_MS);
+            mix = linear * linear * (3f - 2f * linear);
+            if (linear >= 1f) {
+                int swap = sFlowTexture;
+                sFlowTexture = sFlowTextureNext;
+                sFlowTextureNext = swap;
+                sFlowTextureBitmap = sFlowTextureNextBitmap;
+                sFlowTextureNextBitmap = null;
+                sFlowMixStart = 0L;
+                mix = 1f;
+            }
+        }
+        int fullW = sViewport[2], fullH = sViewport[3];
+        int halfW = Math.max(1, fullW / 2), halfH = Math.max(1, fullH / 2);
+        boolean fbo = sFlowBlitProgram != 0 && ensureFlowFbo(halfW, halfH);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, oldFbo);
+
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sFlowTexture);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,
+                mix < 1f && sFlowTextureNextBitmap != null && sFlowTextureNext != 0
+                        ? sFlowTextureNext : sFlowTexture);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glUseProgram(sFlowProgram);
+        GLES20.glUniform1i(uFlowArt, 0);
+        GLES20.glUniform1i(uFlowArtTo, 1);
+        GLES20.glUniform1f(uFlowMix, mix);
+        GLES20.glUniform2f(uFlowResolution, fbo ? halfW : fullW, fbo ? halfH : fullH);
+        GLES20.glUniform1f(uFlowLevel, level);
+        GLES20.glUniform1f(uFlowTime, sAnimTime);
+        GLES20.glUniform1f(uFlowBeat, sBeatLevel);
+        GLES20.glUniform1f(uFlowSweep, sweep(sAnimTime));
+        GLES20.glUniform1f(uFlowDim, WallpaperProbe.flowDim());
+        GLES20.glUniform2f(uFlowBand, WallpaperProbe.flowCutTop(), WallpaperProbe.flowCutBottom());
+        double flowT = sAnimTime;
+        double turn = 2.0 * Math.PI;
+        double a0 = flowT * turn / 42.0;
+        double a1 = -flowT * turn / 25.0 + 1.7;
+        double a2 = -flowT * turn / 15.0 + 3.8;
+        GLES20.glUniform3f(uFlowCos, (float) Math.cos(a0), (float) Math.cos(a1), (float) Math.cos(a2));
+        GLES20.glUniform3f(uFlowSin, (float) Math.sin(a0), (float) Math.sin(a1), (float) Math.sin(a2));
+        GLES20.glUniform2f(uFlowOff1,
+                -0.13f + 0.10f * (float) Math.sin(flowT * 0.17),
+                -0.10f + 0.10f * (float) Math.cos(flowT * 0.13));
+        GLES20.glUniform2f(uFlowOff2,
+                0.12f + 0.10f * (float) Math.sin(flowT * 0.13 + 1.3),
+                0.13f + 0.10f * (float) Math.cos(flowT * 0.16 + 2.1));
+
+        one[0] = 0;
+        GLES20.glGetIntegerv(GLES30.GL_VERTEX_ARRAY_BINDING, one, 0);
+        int oldVao = one[0];
+        if (oldVao != 0) GLES30.glBindVertexArray(0);
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+        GLES20.glEnableVertexAttribArray(ATTR);
+        QUAD.position(0);
+        GLES20.glVertexAttribPointer(ATTR, 2, GLES20.GL_FLOAT, false, 0, QUAD);
+        if (fbo) {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sFlowFbo);
+            GLES20.glViewport(0, 0, halfW, halfH);
+            GLES20.glDisable(GLES20.GL_BLEND);
+            GLES20.glClearColor(0f, 0f, 0f, 0f);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        } else {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, oldFbo);
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFuncSeparate(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+                    GLES20.GL_ZERO, GLES20.GL_ONE);
+        }
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        if (fbo) {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, oldFbo);
+            GLES20.glViewport(sViewport[0], sViewport[1], fullW, fullH);
+            GLES20.glUseProgram(sFlowBlitProgram);
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sFlowFboTex);
+            GLES20.glUniform1i(uFlowBlitTex, 0);
+            GLES20.glUniform2f(uFlowBlitRes, fullW, fullH);
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFuncSeparate(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+                    GLES20.GL_ZERO, GLES20.GL_ONE);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        }
+
+        GLES20.glDisableVertexAttribArray(ATTR);
+        GLES20.glBlendFuncSeparate(sBlend[0], sBlend[1], sBlend[2], sBlend[3]);
+        if (!blend) GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, oldFbo);
+        GLES20.glViewport(sViewport[0], sViewport[1], sViewport[2], sViewport[3]);
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, oldBuffer);
+        if (oldVao != 0) GLES30.glBindVertexArray(oldVao);
+        GLES20.glUseProgram(oldProgram);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, oldTexture0);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, oldTexture1);
+        GLES20.glActiveTexture(oldActive);
+    }
+
+    private static boolean ensureFlowFbo(int w, int h) {
+        if (sFlowFbo != 0 && sFlowFboW == w && sFlowFboH == h) return true;
+        if (sFlowFbo != 0) {
+            GLES20.glDeleteFramebuffers(1, new int[]{sFlowFbo}, 0);
+            sFlowFbo = 0;
+        }
+        if (sFlowFboTex != 0) {
+            GLES20.glDeleteTextures(1, new int[]{sFlowFboTex}, 0);
+            sFlowFboTex = 0;
+        }
+        int[] t = new int[1];
+        GLES20.glGenTextures(1, t, 0);
+        sFlowFboTex = t[0];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sFlowFboTex);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0,
+                GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glGenFramebuffers(1, t, 0);
+        sFlowFbo = t[0];
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sFlowFbo);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
+                GLES20.GL_TEXTURE_2D, sFlowFboTex, 0);
+        if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER)
+                != GLES20.GL_FRAMEBUFFER_COMPLETE) {
+            GLES20.glDeleteFramebuffers(1, new int[]{sFlowFbo}, 0);
+            GLES20.glDeleteTextures(1, new int[]{sFlowFboTex}, 0);
+            sFlowFbo = sFlowFboTex = 0;
+            return false;
+        }
+        sFlowFboW = w;
+        sFlowFboH = h;
+        return true;
+    }
+
+    private static int buildFlowBlit() {
+        int p = link(BLIT_FRAGMENT);
+        uFlowBlitTex = GLES20.glGetUniformLocation(p, "uTexture");
+        uFlowBlitRes = GLES20.glGetUniformLocation(p, "uResolution");
+        return p;
+    }
+
+    private static int createFlowTexture() {
+        int[] texture = new int[1];
+        GLES20.glGenTextures(1, texture, 0);
+        int id = texture[0];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, id);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        return id;
+    }
+
+    private static void uploadFlowTexture(int texture, Bitmap art) {
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
+        int tw = Math.min(160, art.getWidth());
+        int th = Math.max(1, Math.round(tw * art.getHeight() / (float) art.getWidth()));
+        Bitmap small = null;
+        try {
+            small = Bitmap.createScaledBitmap(art, tw, th, true);
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, small, 0);
+        } finally {
+            if (small != null && small != art) small.recycle();
         }
     }
 
@@ -233,21 +622,28 @@ final class WallpaperGlow {
         sBlend[3] = one[0];
         GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, sViewport, 0);
 
+        double t = sAnimTime;
+        float beat = sBeatLevel;
+        float sweep = sweep(t);
         if (spec.length == MESH * 3) {
-            double t = SystemClock.uptimeMillis() / 1000.0;
             GLES20.glUseProgram(sMeshProgram);
             GLES20.glUniform2f(uMeshSize, sViewport[2], sViewport[3]);
             GLES20.glUniform1f(uMeshLevel, level);
             GLES20.glUniform1f(uMeshWarp, sDrawDrift ? 1f : 0f);
+            GLES20.glUniform1f(uMeshBeat, beat);
+            GLES20.glUniform1f(uMeshSweep, sweep);
             // Worked out here so the shader's floats never see a large time.
             GLES20.glUniform4f(uMeshPhase, phase(t, 37.0), phase(t, 53.0), phase(t, 43.0), phase(t, 29.0));
             GLES20.glUniform3fv(uMeshGrid, MESH, spec, 0);
         } else {
-            pose(spec, sViewport[2], sViewport[3], sDrawDrift);
+            pose(spec, sViewport[2], sViewport[3], sDrawDrift, t, beat);
             GLES20.glUseProgram(sProgram);
             GLES20.glUniform1f(uHeight, sViewport[3]);
             GLES20.glUniform1f(uLevel, level);
             GLES20.glUniform1f(uEased, sDrawDrift ? 1f : 0f);
+            GLES20.glUniform2f(uRegionSize, sViewport[2], sViewport[3]);
+            GLES20.glUniform1f(uRegionBeat, beat);
+            GLES20.glUniform1f(uRegionSweep, sweep);
             GLES20.glUniform2fv(uCentre, REGIONS, sCentres, 0);
             GLES20.glUniform4fv(uAxes, REGIONS, sAxesV, 0);
             GLES20.glUniform1fv(uRadius, REGIONS, sRadii, 0);
@@ -278,9 +674,8 @@ final class WallpaperGlow {
     }
 
     /** Where the regions are this frame: the spec's own places, or roaming. */
-    private static void pose(float[] spec, int w, int h, boolean drift) {
+    private static void pose(float[] spec, int w, int h, boolean drift, double t, float beat) {
         float side = Math.max(w, h);
-        double t = SystemClock.uptimeMillis() / 1000.0;
         for (int i = 0; i < REGIONS; i++) {
             int s = i * STRIDE;
             float cx = spec[s] * w, cy = spec[s + 1] * h;
@@ -305,7 +700,7 @@ final class WallpaperGlow {
             sAxesV[4 * i + 1] = (float) (sin / sx);
             sAxesV[4 * i + 2] = (float) (-sin / sy);
             sAxesV[4 * i + 3] = (float) (cos / sy);
-            sRadii[i] = Math.max(1f, spec[s + 2] * side);
+            sRadii[i] = Math.max(1f, spec[s + 2] * side * (1f + 0.04f * beat));
             sColours[4 * i] = spec[s + 4];
             sColours[4 * i + 1] = spec[s + 5];
             sColours[4 * i + 2] = spec[s + 6];
@@ -317,8 +712,31 @@ final class WallpaperGlow {
         return (float) Math.sin(2.0 * Math.PI * ((t / period) % 1.0) + phase);
     }
 
+    private static float sweep(double t) {
+        return (float) (0.5 + 0.18 * Math.sin(t * 0.26));
+    }
+
     private static float phase(double t, double period) {
         return (float) (2.0 * Math.PI * ((t / period) % 1.0));
+    }
+
+    private static int buildFlow() {
+        int p = link(FLOW_FRAGMENT);
+        uFlowArt = GLES20.glGetUniformLocation(p, "uArt");
+        uFlowArtTo = GLES20.glGetUniformLocation(p, "uArtTo");
+        uFlowMix = GLES20.glGetUniformLocation(p, "uMix");
+        uFlowResolution = GLES20.glGetUniformLocation(p, "uResolution");
+        uFlowLevel = GLES20.glGetUniformLocation(p, "uLevel");
+        uFlowTime = GLES20.glGetUniformLocation(p, "uTime");
+        uFlowBeat = GLES20.glGetUniformLocation(p, "uBeat");
+        uFlowSweep = GLES20.glGetUniformLocation(p, "uSweep");
+        uFlowDim = GLES20.glGetUniformLocation(p, "uDim");
+        uFlowBand = GLES20.glGetUniformLocation(p, "uBand");
+        uFlowOff1 = GLES20.glGetUniformLocation(p, "uOff1");
+        uFlowOff2 = GLES20.glGetUniformLocation(p, "uOff2");
+        uFlowCos = GLES20.glGetUniformLocation(p, "uCos");
+        uFlowSin = GLES20.glGetUniformLocation(p, "uSin");
+        return p;
     }
 
     private static int buildMesh() {
@@ -328,6 +746,8 @@ final class WallpaperGlow {
         uMeshWarp = GLES20.glGetUniformLocation(p, "uWarp");
         uMeshPhase = GLES20.glGetUniformLocation(p, "uPhase");
         uMeshGrid = GLES20.glGetUniformLocation(p, "uGrid");
+        uMeshBeat = GLES20.glGetUniformLocation(p, "uBeat");
+        uMeshSweep = GLES20.glGetUniformLocation(p, "uSweep");
         return p;
     }
 
@@ -351,6 +771,9 @@ final class WallpaperGlow {
         uHeight = GLES20.glGetUniformLocation(p, "uHeight");
         uLevel = GLES20.glGetUniformLocation(p, "uLevel");
         uEased = GLES20.glGetUniformLocation(p, "uEased");
+        uRegionSize = GLES20.glGetUniformLocation(p, "uSize");
+        uRegionBeat = GLES20.glGetUniformLocation(p, "uBeat");
+        uRegionSweep = GLES20.glGetUniformLocation(p, "uSweep");
         uCentre = GLES20.glGetUniformLocation(p, "uCentre");
         uAxes = GLES20.glGetUniformLocation(p, "uAxes");
         uRadius = GLES20.glGetUniformLocation(p, "uRadius");

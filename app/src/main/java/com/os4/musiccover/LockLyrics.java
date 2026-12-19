@@ -712,10 +712,18 @@ final class LockLyrics {
     /** Reconcile capture when the page, lock screen, display, track or playback changes. */
     static void syncBpmCapture() {
         boolean interlude = kaomojiInterludes() && sView != null && sView.dotsLive();
+        // Only beat-reactive pages need the tighter spectrum cadence.
+        BpmEstimator.setHighRate(lyricsShowing() || companionPage() || interlude);
+        // Lyrics and the animated cover backdrop react to the same beats as the kaomoji.
         boolean capture = BpmCompanionPolicy.capture(
-                hasBpmCompanion() && !bpmSearchingLyrics() || interlude,
+                hasBpmCompanion() && !bpmSearchingLyrics() || interlude || lyricsShowing(),
                 wantsShown(), sView != null && sView.isAttachedToWindow(),
-                Main.screenOnCached(), !lockScreenGone(), playing(), still());
+                Main.screenOnCached(), !lockScreenGone(), playing(), still())
+                || Main.coverModeOn() && !CoverBackdrop.hidden()
+                    && sKey != null && !sKey.isEmpty()
+                    && Main.screenOnCached() && Main.keyguardLocked()
+                    && ClockCollapse.phase() != ClockCollapse.Phase.AOD
+                    && !lockScreenGone() && playing() && !still();
         if (!capture) {
             BpmEstimator.stop();
             return;
@@ -826,6 +834,10 @@ final class LockLyrics {
         return sBpmCompanionChosen;
     }
 
+    static void clearBpmCompanionChoice() {
+        sBpmCompanionChosen = false;
+    }
+
     /** The player alone by the user's choice: picked, or the lyricless cover folded away. */
     static boolean playerPage() {
         return sPlayerChosen || sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics());
@@ -892,8 +904,11 @@ final class LockLyrics {
 
     static void setArtworkCompact(boolean compact) {
         if (!sEnabled || hasLyrics()) return;
-        if (compact) sArtworkPage.preferCompact();
-        else sArtworkPage.preferCover();
+        if (compact) {
+            // Closing the cover with the clock tap also closes an open kaomoji page.
+            sBpmCompanionChosen = false;
+            sArtworkPage.preferCompact();
+        } else sArtworkPage.preferCover();
         // Artwork taps and two-finger toggles must select the same companion page.
         sTapHidden = !compact;
         // Retarget the thumbnail immediately instead of waiting for an unrelated redraw.
@@ -2024,6 +2039,7 @@ final class LockLyrics {
         // A new song or a switch in the still AOD: nothing is shown until the display is let up.
         if (sStill) drawStill();
         CoverCardLayer.refresh();
+        CoverGlow.kick();
         int buttonState = (sEnabled ? 1 : 0) | (hasDisplayContent() ? 2 : 0)
                 | (wantsCompactArtwork() ? 4 : 0) | (lyricsShowing() ? 8 : 0);
         if (buttonState != sLyricsButtonState) {
@@ -2346,9 +2362,18 @@ final class LockLyrics {
                 }
             });
         }
+        boolean foundLyrics = lines != null && !lines.isEmpty();
+        if (foundLyrics && sBpmCompanionChosen) {
+            // A lyric track following an open kaomoji page opens straight into its lyrics:
+            // clear the companion mode and any player/hidden page that would mask them.
+            sBpmCompanionChosen = false;
+            sPlayerChosen = false;
+            sTapHidden = false;
+        }
         // Found while switched away, they wait in the cache and the companion keeps the page.
         sLines = sBpmEnabled && sTapHidden && !sDemo && !foldedArtwork()
                 ? Collections.<LyricLine>emptyList() : displayLines(lines);
+        if (!sLines.isEmpty()) sBpmCompanionChosen = false;
         if (!sLines.isEmpty() && wanted()) sArtworkPage.preferCompact();
         // Only a settled answer: the empty set a track change puts up while it looks is not one.
         if (!sLoading) sHadLyrics = !sLines.isEmpty();

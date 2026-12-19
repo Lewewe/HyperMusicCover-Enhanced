@@ -38,6 +38,8 @@ final class BpmEstimator {
     private static float previousHigh, highBaseline;
     private static volatile long bounceAt, lastBounceAt, lastKickAt;
     private static volatile float bounceStrength, lastBounceVolume;
+    /** 16ms for lyric/kaomoji pages, 32ms on plain cover pages. */
+    private static volatile long preferredIntervalMs = 16L;
     /** Slow-held recent low-band loudness and a decaying boost for sudden drops. */
     private static float lowHold, dropBoost;
     private static long lastLowAt;
@@ -122,6 +124,17 @@ final class BpmEstimator {
     static boolean runningFor(String key) { return key != null && key.equals(requestedTrack); }
     static boolean capturing() { return visualizer != null && captureGeneration == generation && !requestedTrack.isEmpty(); }
 
+    static void setHighRate(boolean high) {
+        long ms = high ? 16L : 32L;
+        preferredIntervalMs = ms;
+        AudioSpectrumCapture.Lease v = visualizer;
+        if (v != null) v.every(ms);
+    }
+
+    private static void notifyBeat() {
+        Main.main().post(CoverGlow::onBeat);
+    }
+
     static void start(String key, final Callback cb) { start(key, 0, cb); }
 
     static void start(String key, int publishedBpm, final Callback cb) {
@@ -187,6 +200,7 @@ final class BpmEstimator {
                 }
             });
             created = v;
+            v.every(preferredIntervalMs);
             java.util.Arrays.fill(previousBands, 0f);
             lastPlaybackState = PlaybackState.STATE_NONE;
             lastMediaPosition = 0L;
@@ -387,12 +401,14 @@ final class BpmEstimator {
             lastBounceAt = now;
             lastKickAt = now;
             lastBounceVolume = lowVolume;
+            notifyBeat();
         } else if ((flux > threshold || highNorm > highThreshold)
                 && now - lastBounceAt >= hitGap) {
             float hit = highNorm / Math.max(.02f, highThreshold * 3f);
             bounceStrength = .16f + .12f * Math.min(1f, Math.max(0f, hit));
             bounceAt = now;
             lastBounceAt = now;
+            notifyBeat();
         }
         if (showsBeat(flux, threshold, fluxPeak, now - lastBeatAt, stableBpm)) {
             lastBeatAt = now;

@@ -7507,6 +7507,7 @@ public class Main extends XposedModule {
         sCoverMode = false;
         TinyTemplate.sync();
         LockLyrics.setPlayerChosen(false);
+        LockLyrics.clearBpmCompanionChoice();
         // Hand the clock to Canvas before releasing the cover, avoiding an OEM exit and re-entry.
         CanvasHostBridge.sceneChanged();
         StatusBarArtwork.refresh();
@@ -7794,6 +7795,11 @@ public class Main extends XposedModule {
     /** The card's progress into the cover look, as last written. */
     static float cardProgress() {
         return sCardP;
+    }
+
+    /** Panels that cover the lock screen wallpaper: skip animating the flow underneath them. */
+    static boolean coverFlowOccluded() {
+        return bouncerUp() || controlCenterUp();
     }
 
     static boolean coverCardVisible() {

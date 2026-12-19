@@ -2566,24 +2566,27 @@ final class LyricView extends View {
             canvas.drawText(CALM_FACE, -calmWidth * .5f, faceBaseline, p);
         }
         // Hands stay around the face and lift/flail with every bounce; they never cover the face.
-        String armL = "ﾉ", armR = "ヽ";
-        p.setTextSize(textPx * 1.18f);
-        float armW = p.measureText(armL);
-        float gap = textPx * (.20f + bounce * .22f);
-        float lift = bounce * textPx * .30f;
-        float wave = (float) Math.sin(now / 48f);
-        float handAlpha = faceAlpha * Math.min(1f, .50f + bounce * .50f);
-        p.setAlpha((int) handAlpha);
-        int leftSave = canvas.save();
-        canvas.translate(-faceWidth * .5f - armW * .5f - gap, faceBaseline - lift);
-        canvas.rotate(-16f + wave * bounce * 48f - bounce * 12f);
-        canvas.drawText(armL, -armW * .5f, 0f, p);
-        canvas.restoreToCount(leftSave);
-        int rightSave = canvas.save();
-        canvas.translate(faceWidth * .5f + armW * .5f + gap, faceBaseline - lift);
-        canvas.rotate(16f - wave * bounce * 48f + bounce * 12f);
-        canvas.drawText(armR, -armW * .5f, 0f, p);
-        canvas.restoreToCount(rightSave);
+        // The searching face stays still: it is checking for lyrics, not dancing yet.
+        if (!searchingLyrics) {
+            String armL = "ﾉ", armR = "ヽ";
+            p.setTextSize(textPx * 1.18f);
+            float armW = p.measureText(armL);
+            float gap = textPx * (.20f + bounce * .22f);
+            float lift = bounce * textPx * .30f;
+            float wave = (float) Math.sin(now / 48f);
+            float handAlpha = faceAlpha * Math.min(1f, .50f + bounce * .50f);
+            p.setAlpha((int) handAlpha);
+            int leftSave = canvas.save();
+            canvas.translate(-faceWidth * .5f - armW * .5f - gap, faceBaseline - lift);
+            canvas.rotate(-16f + wave * bounce * 48f - bounce * 12f);
+            canvas.drawText(armL, -armW * .5f, 0f, p);
+            canvas.restoreToCount(leftSave);
+            int rightSave = canvas.save();
+            canvas.translate(faceWidth * .5f + armW * .5f + gap, faceBaseline - lift);
+            canvas.rotate(16f - wave * bounce * 48f + bounce * 12f);
+            canvas.drawText(armR, -armW * .5f, 0f, p);
+            canvas.restoreToCount(rightSave);
+        }
         p.clearShadowLayer();
         canvas.restoreToCount(faceSave);
         p.setTextSize(textPx * .48f);
