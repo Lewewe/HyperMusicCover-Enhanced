@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
  * Module output reaches LSPosed's own files, not logcat (logd keeps nothing under error on these
  * phones), so the module log is read from there, previous boot first. Only lines from our own
  * packages are kept: other modules' lines in the same file can carry the user's private data.
+ * Of those modules only the names go in, as one hooking the same process can be the cause.
  * The crash buffer is taken whole, since a SystemUI or app crash is what most reports need.
  * The saved settings go in too, with API keys hidden, so a report says which features were on.
  */
@@ -63,6 +64,15 @@ object LogExport {
             [ -f "${'$'}f" ] && { echo "[${'$'}{f##*/}]"; tail -n 300 "${'$'}f"; }
           done
         done
+        echo "== modules in the same processes"
+        # Names, line counts and times only. One that logs nothing does not show up here.
+        cat /data/adb/lspd/log.old/modules_* /data/adb/lspd/log/modules_* 2>/dev/null | awk '
+          match(${'$'}0, /\] \((com\.android\.systemui|miui\.systemui\.plugin|com\.miui\.miwallpaper|com\.miui\.aod|com\.miui\.home|system)(:[A-Za-z0-9_.]+)?\)\[[A-Za-z0-9_.]+,/) {
+            k = substr(${'$'}0, RSTART + 2, RLENGTH - 3); t = ${'$'}2; n[k]++
+            if (!(k in first) || t < first[k]) first[k] = t
+            if (t > last[k]) last[k] = t
+          }
+          END { for (k in n) print k "] " n[k] " lines, " first[k] " to " last[k] }' | sort
         echo "== app crashes"
         # Kept across reboots, unlike the crash buffer, and with ANRs: ours and the processes we hook.
         for f in ${'$'}(ls -t /data/system/dropbox/*app_crash* /data/system/dropbox/*app_anr* 2>/dev/null | head -n 40); do

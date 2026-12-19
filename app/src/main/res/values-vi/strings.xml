@@ -267,7 +267,7 @@
     <string name="log_level_normal">Thông thường</string>
     <string name="log_level_verbose">Chi tiết</string>
     <string name="export_logs">Xuất nhật ký</string>
-    <string name="export_logs_summary">Gửi nhật ký LSPosed của mô-đun và các lỗi gần đây cho nhà phát triển hoặc lưu chung vào một tệp. Cần quyền root.</string>
+    <string name="export_logs_summary">Gửi nhật ký LSPosed của mô-đun, các lỗi gần đây và tên các mô-đun khác trong cùng tiến trình cho nhà phát triển hoặc lưu chung vào một tệp. Cần quyền root.</string>
     <string name="logs_send">Gửi cho nhà phát triển</string>
     <string name="logs_send_summary">Tải nhật ký lên bot Telegram của nhà phát triển, kèm mẫu điện thoại và phiên bản ứng dụng. Cần có Internet. Tại Trung Quốc đại lục có thể cần VPN.</string>
     <string name="logs_save">Lưu vào tệp</string>
