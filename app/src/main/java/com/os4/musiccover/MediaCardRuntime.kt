@@ -103,7 +103,7 @@ object MediaCardRuntime {
             MediaOutputVisualizer.configure(outputWavesOn())
             AudioWaveSync.configure(on("island", "btSync"), setting("island", "btOffset"))
             IslandRoundCover.configure(on("island", "roundCover"))
-            main.post { states.values.toList().flatten().forEach { safely("output wave") { it.applyElements() } } }
+            main.post { states.values.strongCopy().flatten().forEach { safely("output wave") { it.applyElements() } } }
             return
         }
         if (key == "notification.style") IslandIphoneGestures.styleChanged()
@@ -536,27 +536,27 @@ object MediaCardRuntime {
         applying = true
         try {
             // Reload native constraints before applying hidden-element overrides.
-            layouts.toList().forEach { owner -> safely("reload layout") {
+            layouts.strongCopy().forEach { owner -> safely("reload layout") {
                 val methods = owner.javaClass.declaredMethods
                 methods.firstOrNull { it.name in listOf("loadLayout", "loadLayout\$1") && it.parameterCount == 0 }?.apply { isAccessible = true }?.invoke(owner)
                 configureLayout(owner)
                 methods.firstOrNull { it.name in listOf("updateLayout\$1", "updateLayout\$6") && it.parameterCount == 0 }?.apply { isAccessible = true }?.invoke(owner)
             } }
-            islandLayouts.toList().forEach { owner -> safely("island layout") { configureIslandLayout(owner) } }
+            islandLayouts.strongCopy().forEach { owner -> safely("island layout") { configureIslandLayout(owner) } }
             val materialTheme = setting("notification", "theme")
             if (refreshedMaterialTheme != materialTheme) {
                 refreshedMaterialTheme = materialTheme
-                materials.toMap().forEach { (view, material) -> safely("refresh material") {
+                materials.strongCopy().forEach { (view, material) -> safely("refresh material") {
                     material.method.invoke(material.effect, view, material.context)
                 } }
             }
-            states.values.toList().flatten().forEach { state -> safely("refresh") {
+            states.values.strongCopy().flatten().forEach { state -> safely("refresh") {
                 state.removeAppearance()
                 state.requestToken = ""
                 state.apply()
             } }
             if (!colorOs()) {
-                val deferred = islandShader.toMap()
+                val deferred = islandShader.strongCopy()
                 islandShader.clear()
                 deferred.forEach { (owner, args) ->
                     safely("restore island shader") { Xp.callMethod(owner, "setMusicBgShader", *args) }
@@ -567,13 +567,13 @@ object MediaCardRuntime {
 
     @JvmStatic fun refreshMotion() {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post { refreshMotion() }; return }
-        states.values.toList().flatten().forEach { it.motion() }
+        states.values.strongCopy().flatten().forEach { it.motion() }
     }
 
     /** The cover morph owns thumbnail alpha/scale; appearance is reapplied after its pass. */
     @JvmStatic fun afterCardPass(card: View?) {
         if (card == null || !hasOverrides) return
-        states.values.toList().flatten().filter { it.scope == "notification" && it.album.rootView === card.rootView }
+        states.values.strongCopy().flatten().filter { it.scope == "notification" && it.album.rootView === card.rootView }
             .forEach { it.applyElements(); it.motion() }
     }
 

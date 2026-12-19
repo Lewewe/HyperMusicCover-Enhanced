@@ -39,7 +39,7 @@ object IslandRoundEnds {
     @JvmStatic fun configure(on: Boolean) {
         if (enabled == on) return
         enabled = on
-        Main.main().post { synchronized(islands) { islands.toMap() }.forEach { (view, compact) -> apply(view, compact) } }
+        Main.main().post { synchronized(islands) { islands.strongCopy() }.forEach { (view, compact) -> apply(view, compact) } }
     }
 
     @JvmStatic fun install(loader: ClassLoader) {

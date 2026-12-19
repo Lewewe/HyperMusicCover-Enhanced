@@ -758,7 +758,7 @@ object MiniPlayerRuntime {
         val depth = runCatching { dimDepth(args) }.getOrNull()
         aodDimDepth = depth ?: -1f
         aodDimLook = depth?.let { d -> runCatching { dimLook(d) }.getOrNull() }
-        run { for (view in dressedViews.toList()) dimView(view, args) }
+        run { for (view in dressedViews.strongCopy()) dimView(view, args) }
         dimNote("frame ${Integer.toHexString(args[4] as Int)} ta=${"%.2f".format(args[13] as Float)} " +
             "d=${depth?.let { "%.2f".format(it) } ?: "?"}${if (aodDimLook == null) " raw" else ""}")
         // The run ends in completeFullAodAnim; should it be cut short, the last frame settles it.
@@ -869,7 +869,7 @@ object MiniPlayerRuntime {
         aodDimFlat = false
         val cl = loader ?: return
         var later = 0
-        for (view in dressedViews.toList()) {
+        for (view in dressedViews.strongCopy()) {
             if (view.isAttachedToWindow) {
                 if (!home) material(view, cl)
             } else {
@@ -914,7 +914,7 @@ object MiniPlayerRuntime {
     private val dimLog = ArrayDeque<String>()
 
     private fun dimNote(what: String) {
-        val pill = dressedViews.toList().filter { it.isAttachedToWindow }.maxByOrNull { it.width }
+        val pill = dressedViews.strongCopy().filter { it.isAttachedToWindow }.maxByOrNull { it.width }
         var seen = 1f
         var v: View? = pill
         while (v != null) {
@@ -1730,7 +1730,7 @@ object MiniPlayerRuntime {
             " || material=$cardEffect gen=$materialGeneration same=$materialRepeats calls=${cardRecipe?.size} empty=$emptyEffect " +
             "aod=${MiniPlayerScene.aodActive} ${describeAodDim()} || ${LockIslands.describe()} || touches: " +
             synchronized(touchLog) { touchLog.joinToString(" ; ") })
-        synchronized(controllers) { controllers.values.toList() }.forEach { held ->
+        synchronized(controllers) { controllers.values.strongCopy() }.forEach { held ->
             sb.append(" || ").append(held.controller.describe())
             sb.append(" || torch:")
             var v: View? = held.left
@@ -7715,7 +7715,7 @@ private class MiniPlayerController(
             }
             if (colorOs() && (s.phase == SPREAD_OPENING || s.phase == SPREAD_OPEN) &&
                 !s.rearHandoff.scrolling && s.rearHandoff.scroll(MiniPlayerRuntime.stackGesture, MiniPlayerRuntime.stackSwipedUp)) {
-                spreadLate.toList().forEach(::showScrolledRow)
+                spreadLate.strongCopy().forEach(::showScrolledRow)
                 spreadTrace("spread rows released to user scroll while ph=${s.phase}")
             }
             when (s.phase) {
@@ -8894,10 +8894,10 @@ private class MiniPlayerController(
 
     /** At the spread's end the cards are where it left them (an end): given back. */
     private fun settleColorOsSpread(opened: Boolean) {
-        val rows = spreadCards.keys.toList()
+        val rows = spreadCards.keys.strongCopy()
         // Folded, the stack has them hidden again; open, its scroll shows them where it does.
         // Out of spreadForced first: the visibility hold lets the stack's own hide through again.
-        val forced = spreadForced.keys.toList()
+        val forced = spreadForced.keys.strongCopy()
         spreadForced.clear()
         val keepVisible = HashSet<View>()
         // Open, the ones the stack still hides go back to it hidden too; left shown, they stood
@@ -8943,7 +8943,7 @@ private class MiniPlayerController(
     /** The stack opened (its own pull, say) before they were given back: given back now. */
     private val showFoldedOnOpen: (Boolean) -> Unit = { folded ->
         // Not in a spread of our own: spreadCardsTo gives them back on its frame there.
-        if (!folded) handler.post { if (spread == null) foldHidden.toList().forEach(::unholdFolded) }
+        if (!folded) handler.post { if (spread == null) foldHidden.strongCopy().forEach(::unholdFolded) }
     }
 
     private fun holdFolded(row: View) {
@@ -8968,14 +8968,14 @@ private class MiniPlayerController(
         spreadOpeningViewport.clear()
         MiniPlayerRuntime.spreadLateRow = null
         // Still up once the stack has settled: faded in; one it hides meanwhile never shows.
-        for (row in spreadLate.toList()) if (row !in spreadCards && row !in hiddenRows)
+        for (row in spreadLate.strongCopy()) if (row !in spreadCards && row !in hiddenRows)
             android.animation.ValueAnimator.ofFloat(row.transitionAlpha, 1f).apply {
                 duration = 160L
                 addUpdateListener { a -> row.transitionAlpha = a.animatedValue as Float }
                 start()
             }
         spreadLate.clear()
-        for (row in spreadCards.keys.toList()) {
+        for (row in spreadCards.keys.strongCopy()) {
             row.setAnimationMatrix(null)
             row.setRenderEffect(null)
             if (row !in hiddenRows) row.transitionAlpha = 1f
@@ -8986,7 +8986,7 @@ private class MiniPlayerController(
         for (row in spreadBlurOf.keys) row.setRenderEffect(null)
         for ((row, saved) in spreadClipOf) restoreClip(row, saved)
         spreadClipOf.clear()
-        for ((row, state) in MiniPlayerRuntime.spreadNativeClips.toMap()) {
+        for ((row, state) in MiniPlayerRuntime.spreadNativeClips.strongCopy()) {
             MiniPlayerRuntime.spreadNativeClips.remove(row)
             if (!state.nativeVisible && row !in keepVisible) row.visibility = View.INVISIBLE
             runCatching { Xp.callMethod(row, "setClipTopAmount", state.nativeTop) }
@@ -10164,7 +10164,7 @@ private class MiniPlayerController(
         if (prepareFlight(key) == null) return false
         // Rows still held hidden after a ColorOS fold keep the stack from laying the card out: it
         // sat 5000px down till their hold ran out, the flight waiting on it (traced 2026-10-25).
-        foldHidden.toList().forEach(::unholdFolded)
+        foldHidden.strongCopy().forEach(::unholdFolded)
         endSwap()
         resetIslandDrag()
         // The island keeps following the finger until its row is there to morph into; its
@@ -12646,7 +12646,7 @@ private class MiniPlayerController(
         override fun run() {
             val now = System.currentTimeMillis()
             var next = Long.MAX_VALUE
-            for ((view, timer) in timerViews.entries.toList()) {
+            for ((view, timer) in timerViews.entries.strongCopy()) {
                 if (!view.isAttachedToWindow || !timer.running) continue
                 timerText(view, timer, timer.text(now))
                 // To the chronometer's next second: up from its start, down to its end.
@@ -12654,7 +12654,7 @@ private class MiniPlayerController(
                 val wait = if (timer.type > 0) 1000L - ms % 1000L else (ms % 1000L).takeIf { it > 0L } ?: 1000L
                 next = minOf(next, wait)
             }
-            autoRings.keys.toList().forEach { it.invalidateSelf() }
+            autoRings.keys.strongCopy().forEach { it.invalidateSelf() }
             if (next != Long.MAX_VALUE) handler.postDelayed(this, next + 5L)
         }
     }

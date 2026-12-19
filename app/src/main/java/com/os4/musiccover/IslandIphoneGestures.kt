@@ -132,7 +132,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         if (changed) MediaCardRuntime.islandThemeForced()
         main.post {
             blackenAllFocus()
-            islandWindows.toList().forEach(::syncOthers)
+            islandWindows.strongCopy().forEach(::syncOthers)
         }
         main.post { resizeFullWidthCards() }
         replaceAllText()
@@ -142,7 +142,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         focusBlack = on
         main.post {
             blackenAllFocus()
-            islandWindows.toList().forEach(::syncOthers)
+            islandWindows.strongCopy().forEach(::syncOthers)
         }
     }
     @JvmStatic fun radiusDp(): Int = radiusDp
@@ -274,7 +274,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 val result = chain.proceed()
                 if (releaseClicks.isNotEmpty() && (event?.actionMasked == MotionEvent.ACTION_UP ||
                         event?.actionMasked == MotionEvent.ACTION_CANCEL)) {
-                    val owners = releaseClicks.keys.toList()
+                    val owners = releaseClicks.keys.strongCopy()
                     // Native click delivery may be posted; consume only the hold's release.
                     main.postDelayed({ owners.forEach { releaseClicks.remove(it) } }, 150L)
                 }
@@ -796,7 +796,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         }.onFailure { Xp.w("Island mini window block unavailable: $it") }
     }
 
-    private fun blackenAllFocus() = focusThemes.keys.toList().forEach { owner ->
+    private fun blackenAllFocus() = focusThemes.keys.strongCopy().forEach { owner ->
         (call(call(owner, "getCurrentIslandData"), "getView") as? View)?.let { blackenFocus(owner, it) }
     }
 
@@ -899,7 +899,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
 
     /** A setting changed: re-place text in every followed island without waiting for layout. */
     private fun replaceAllText() = main.post {
-        for ((content, owner) in watched.entries.toList()) {
+        for ((content, owner) in watched.entries.strongCopy()) {
             val island = owner.get() ?: continue
             runCatching { placeText(island, content) }
         }

@@ -83,7 +83,7 @@ object IslandAudioVisualizer {
     }
 
     private fun refreshDeviceIcons() {
-        controllers.keys.toList().forEach { owner ->
+        controllers.keys.strongCopy().forEach { owner ->
             val media = field(owner, "topMediaData") ?: return@forEach
             runCatching {
                 Xp.callMethod(owner, "addDynamicIslandView", field(owner, "miuiPlayerHolder"),
@@ -125,7 +125,7 @@ object IslandAudioVisualizer {
         if (!enabled) {
             main.removeCallbacks(watch); watching = false
             stopCapture()
-            views.values.toList().forEach { it.restore(); it.syncTint() }
+            views.values.strongCopy().forEach { it.restore(); it.syncTint() }
         } else { retryAt = 0L; refresh(); scheduleWatch() }
     }
 
@@ -177,12 +177,12 @@ object IslandAudioVisualizer {
     private fun refresh() {
         // View stubs may be inflated after binding; discover them without changing
         // native visibility or starting capture for a hidden island.
-        holders.toList().forEach { track(it) }
+        holders.strongCopy().forEach { track(it) }
         views.values.forEach { it.syncNativeColors() }
         val active = enabled && awake && views.values.any { it.visibleWave() }
         if (!active) {
             stopCapture()
-            views.values.toList().forEach { it.restore() }
+            views.values.strongCopy().forEach { it.restore() }
             return
         }
         if (lease == null && !pendingCapture && SystemClock.uptimeMillis() >= retryAt) {
@@ -204,7 +204,7 @@ object IslandAudioVisualizer {
                     main.post {
                         if (generation == token) {
                             pendingCapture = false; retryAt = SystemClock.uptimeMillis() + 10000L
-                            views.values.toList().forEach { it.restore() }
+                            views.values.strongCopy().forEach { it.restore() }
                             Xp.w("Island audio capture unavailable: $t")
                         }
                     }
@@ -212,7 +212,7 @@ object IslandAudioVisualizer {
             }
         }
         if (lease != null) {
-            views.values.toList().forEach { if (it.visibleWave()) it.replace() else it.restore() }
+            views.values.strongCopy().forEach { if (it.visibleWave()) it.replace() else it.restore() }
             scheduleFrame()
         }
     }
@@ -236,10 +236,10 @@ object IslandAudioVisualizer {
             if (lastSampleSeen != samples) { lastSampleSeen = samples; staleAt = now }
             else if (now - staleAt > 3000L) {
                 stopCapture(); retryAt = now + 10000L
-                views.values.toList().forEach { it.restore() }; return
+                views.values.strongCopy().forEach { it.restore() }; return
             }
             spectrum.copyTo(targets)
-            views.values.toList().forEach { state ->
+            views.values.strongCopy().forEach { state ->
                 if (state.visibleWave()) { state.replace(); state.bars.step(targets) }
                 else state.restore()
             }

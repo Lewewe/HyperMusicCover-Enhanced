@@ -171,9 +171,9 @@ internal object IslandShadeMaterial {
 
     fun refresh() {
         if (!MediaCardRuntime.colorOs()) {
-            compactWaves.values.toList().forEach { it.get()?.dispose() }
+            compactWaves.values.strongCopy().forEach { it.get()?.dispose() }
         }
-        surfaces.toMap().forEach { (surface, target) ->
+        surfaces.strongCopy().forEach { (surface, target) ->
             val owner = target.owner.get()
             if (owner == null || !surface.isAttachedToWindow) {
                 surfaces.remove(surface)

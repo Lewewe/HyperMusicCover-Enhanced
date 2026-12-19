@@ -66,7 +66,7 @@ internal object IslandGlassWindow {
         }.onFailure { Xp.w("Expanded Island glass radius unavailable: $it") }
     }
 
-    fun refresh() = windows.keys.toList().forEach(::sync)
+    fun refresh() = windows.keys.strongCopy().forEach(::sync)
 
     private fun sync(window: View) {
         val api = windows[window] ?: return

@@ -52,7 +52,7 @@ object IslandRoundCover {
         enabled = value
         // Rebuild the island now, as a track change would, so the switch shows without waiting.
         main.post {
-            synchronized(controllers) { controllers.keys.toList() }.forEach { owner ->
+            synchronized(controllers) { controllers.keys.strongCopy() }.forEach { owner ->
                 val media = runCatching { Xp.getObjectField(owner, "topMediaData") }.getOrNull() ?: return@forEach
                 runCatching {
                     Xp.callMethod(owner, "addDynamicIslandView", Xp.getObjectField(owner, "miuiPlayerHolder"),
