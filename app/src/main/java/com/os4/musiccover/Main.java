@@ -9058,10 +9058,10 @@ public class Main extends XposedModule {
                 && !coverMorphCardMode() && !CanvasHostBridge.active()
                 && LockLyrics.sEnabled && LockLyrics.hasLyrics() && !LockLyrics.playerChosen();
         boolean foldedLyrics = onKeyguard && LockLyrics.foldedArtwork();
-        // The face action belongs to the full-screen cover page only: the compact player keeps
-        // its artwork thumbnail and no face button.
+        // The face action belongs to the cover page only: the compact player keeps its artwork
+        // thumbnail and no face button. Both FULL and CARD cover styles count while shown.
         boolean fullScreenCover = onKeyguard && !sCardForced && sCoverMode
-                && !coverMorphCardMode() && !CanvasHostBridge.active()
+                && !CanvasHostBridge.active()
                 && !LockLyrics.wantsCompactArtwork();
         // With the BPM companion on, the media card shows only its face action instead of the
         // cover thumbnail; turning the companion off brings the thumbnail back.
