@@ -29,7 +29,7 @@ import kotlin.math.sqrt
  * (MiniPlayerRuntime.material): this frame is the blur container, [element] replays the card's
  * recorded calls. It never takes a touch - the button above it keeps its own.
  */
-internal class ShortcutDisc(context: Context) : FrameLayout(context) {
+internal class ShortcutDisc(context: Context, private val corner: Float = Float.MAX_VALUE) : FrameLayout(context) {
     private val element = MaterialElement(context)
 
     private var dressWith: ((ImageView) -> Unit)? = null
@@ -49,12 +49,12 @@ internal class ShortcutDisc(context: Context) : FrameLayout(context) {
         override fun getOutline(view: View, outline: Outline) {
             val l = (view.width - shapeW) / 2 + shapeDx
             val t = (view.height - shapeH) / 2
-            outline.setRoundRect(l, t, l + shapeW, t + shapeH, min(shapeW, shapeH) / 2f)
+            outline.setRoundRect(l, t, l + shapeW, t + shapeH, min(corner, min(shapeW, shapeH) / 2f))
         }
     }
     private val elementShape = object : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) =
-            outline.setRoundRect(0, 0, view.width, view.height, min(view.width, view.height) / 2f)
+            outline.setRoundRect(0, 0, view.width, view.height, min(corner, min(view.width, view.height) / 2f))
     }
 
     init {

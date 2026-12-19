@@ -25,6 +25,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import java.lang.ref.WeakReference
 import java.util.Calendar
+import kotlin.math.abs
+import kotlin.math.round
 
 /** One widget in the row: what it shows, and 1x2 (wide) or 1x1. */
 data class LockWidgetSlot(val id: String, val wide: Boolean) {
@@ -78,10 +80,11 @@ class LockWidgetData {
 
 /**
  * One widget, drawn by hand so SystemUI needs none of the app's resources, and the app's preview
- * hosts the same view. Monochrome white on a light glass, the iOS lock screen look.
+ * hosts the same view. Monochrome white, the iOS lock screen look, on the [LockWidgetRow]'s glass
+ * or, in the preview, a light fill of its own.
  */
 class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val data: LockWidgetData,
-                     scale: Float = 1f) : View(context) {
+                     scale: Float = 1f, private val filled: Boolean = true) : View(context) {
     /** dp, times the preview's scale. */
     private val d = resources.displayMetrics.density * scale
     private val sp = resources.displayMetrics.scaledDensity * scale
@@ -106,8 +109,8 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         val w = width.toFloat()
         val h = height.toFloat()
         box.set(0f, 0f, w, h)
-        val r = if (slot.wide) 22f * d else h / 2f
-        c.drawRoundRect(box, r, r, fill)
+        val r = if (slot.wide) LockWidgets.WIDE_CORNER_DP * d else h / 2f
+        if (filled) c.drawRoundRect(box, r, r, fill)
         when (slot.id) {
             LockWidgetSpec.BATTERY -> battery(c, w, h)
             LockWidgetSpec.ALARM -> alarm(c, w, h)
@@ -219,17 +222,41 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
     }
 }
 
-/** The row as a view: the cells side by side, centred. */
+/** The row as a view: the cells side by side, centred. [glass]: on the capsule's glass, in SystemUI only. */
 class LockWidgetRow(context: Context, slots: List<LockWidgetSlot>, data: LockWidgetData,
-                    scale: Float = 1f) : LinearLayout(context) {
+                    scale: Float = 1f, glass: Boolean = false) : LinearLayout(context) {
+    private val discs = ArrayList<ShortcutDisc>()
+
     init {
         orientation = HORIZONTAL
         val gap = (LockWidgets.GAP_DP * resources.displayMetrics.density * scale).toInt()
         slots.forEachIndexed { i, s ->
-            addView(LockWidgetCell(context, s, data, scale), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+            val cell = LockWidgetCell(context, s, data, scale, filled = !glass)
+            addView(if (glass) onGlass(cell, scale) else cell, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
                 .apply { if (i > 0) marginStart = gap })
         }
     }
+
+    private fun onGlass(cell: LockWidgetCell, scale: Float): View {
+        cell.measure(0, 0)
+        val corner = if (cell.slot.wide) LockWidgets.WIDE_CORNER_DP * resources.displayMetrics.density * scale else Float.MAX_VALUE
+        val disc = ShortcutDisc(context, corner).apply { setShape(cell.measuredWidth, cell.measuredHeight) }
+        discs += disc
+        return FrameLayout(context).apply {
+            addView(disc, FrameLayout.LayoutParams(cell.measuredWidth, cell.measuredHeight))
+            addView(cell)
+        }
+    }
+
+    /** The glass follows the capsule's style and settings; cheap when nothing changed. */
+    fun dress() = discs.forEach(MiniPlayerRuntime::dress)
+
+    fun redraw() {
+        for (i in 0 until childCount) getChildAt(i).let { (it as? ViewGroup)?.getChildAt(1) ?: it }.invalidate()
+    }
+
+    // The fade goes to each piece: the blur behind a glass is lost in a layer of its own.
+    override fun hasOverlappingRendering() = false
 }
 
 /**
@@ -244,6 +271,7 @@ class LockWidgetRow(context: Context, slots: List<LockWidgetSlot>, data: LockWid
 object LockWidgets {
     const val CELL_DP = 68f
     const val GAP_DP = 12f
+    const val WIDE_CORNER_DP = 22f
     /** Between the row and what it sits against. */
     private const val EDGE_DP = 14f
     /** Between the bottom row and the buttons under it. */
@@ -257,6 +285,7 @@ object LockWidgets {
 
     private val data = LockWidgetData()
     private var row: WeakReference<LockWidgetRow>? = null
+    private var rowScale = 1f
     private var host: WeakReference<ViewGroup>? = null
     private var shown = false
     /** What the clock container last answered before we added the row's room. */
@@ -388,7 +417,7 @@ object LockWidgets {
             shiftClock(0f, animate = true)
             return
         }
-        val r = LockWidgetRow(parent.context, slots, data).apply {
+        val r = LockWidgetRow(parent.context, slots, data, rowScale, glass = true).apply {
             // keyguard_root_view is a ConstraintLayout: ConstraintSet.clone throws on a child without one.
             id = View.generateViewId()
             alpha = 0f
@@ -410,11 +439,12 @@ object LockWidgets {
         // shortcut: at most 15% larger, so a wide screen's far-apart buttons are not reached.
         val full = (LockWidgetSpec.MAX_UNITS * (CELL_DP + GAP_DP) - GAP_DP) * dens
         val k = buttons?.width()?.takeIf { it > 0f }?.let { (it / full).coerceIn(0.85f, 1.15f) } ?: 1f
-        r.pivotX = r.width / 2f
-        r.pivotY = 0f
-        r.scaleX = k
-        r.scaleY = k
-        val rowH = ((r.measuredHeight.takeIf { it > 0 } ?: (CELL_DP * dens).toInt()) * k).toInt()
+        // Built at that size, not scaled to it: the glass's edge is cut into steps under a scale.
+        if (abs(k - rowScale) > 0.001f) {
+            rowScale = k
+            return rebuild()
+        }
+        val rowH = r.measuredHeight.takeIf { it > 0 } ?: (CELL_DP * k * dens).toInt()
         val coverOn = Main.coverModeOn()
         // The player alone, blurred backdrop or not, has the room the big cover would take.
         val modeShow = !coverOn || top && (LockLyrics.wantsAttached() || LockLyrics.playerPage())
@@ -441,18 +471,20 @@ object LockWidgets {
         }
         anchorClock(want)
         if (r.visibility != View.VISIBLE) return
-        r.x = (parent.width - r.width) / 2f
-        val y = if (top) {
+        if (r.width > 0) r.dress()
+        // Whole pixels, for the glass's edge too.
+        r.x = ((parent.width - r.width) / 2).toFloat()
+        val y = round(if (top) {
             val clock = ClockCollapse.contentBottomFor(r).takeIf { !it.isNaN() }
                 ?: (ClockCollapse.contentBottomDrawn() - parentTop(parent)).takeIf { !it.isNaN() }
             (clock ?: rawClockBottom.takeIf { it > 0 }?.toFloat() ?: (parent.height * 0.3f)) + EDGE_DP * dens
         } else {
             over
-        }
+        })
         // The bottom row glides after the pill, which springs when it is lifted off the fingerprint sensor.
-        if (kotlin.math.abs(r.y - y) >= 0.5f) r.y = if (top || r.alpha == 0f) y else r.y + (y - r.y) * 0.2f
+        r.y = if (top || r.alpha == 0f || abs(r.y - y) < 1f) y else r.y + (y - r.y) * 0.2f
         val notif = (y + rowH + EDGE_DP * dens).toInt()
-        if (top && kotlin.math.abs(notif - notifTop) > 2) {
+        if (top && abs(notif - notifTop) > 2) {
             notifTop = notif
             pushNotificationTop()
         }
@@ -484,7 +516,7 @@ object LockWidgets {
         val native = drawn - clockShift
         val target = ClockCollapse.coverDateY(Main.visibleDate())
         val shift = (target - native).coerceAtMost(0f)
-        if (kotlin.math.abs(shift - clockShift) >= 1f) {
+        if (abs(shift - clockShift) >= 1f) {
             Xp.log("LockWidgets: lift ${clockShift.toInt()} -> ${shift.toInt()} drawn=${drawn.toInt()} target=${target.toInt()}" +
                 " cover=${Main.coverModeOn()} t=${android.os.SystemClock.uptimeMillis()}")
             shiftClock(shift, animate = want && clockShift == 0f)
@@ -546,7 +578,7 @@ object LockWidgets {
                     Intent.ACTION_SCREEN_ON -> refreshWeather(c, force = false)
                 }
                 alarm(c)
-                row?.get()?.let { r -> for (k in 0 until r.childCount) r.getChildAt(k).invalidate() }
+                row?.get()?.redraw()
             }
         }
         receiver = rec
@@ -591,7 +623,7 @@ object LockWidgets {
                     data.weatherIcon = read.weatherIcon
                 }
                 Xp.log("LockWidgets: weather ${data.temperature} ${data.condition} H${data.high} L${data.low} icon=${data.weatherIcon != null}")
-                row?.get()?.let { r -> for (k in 0 until r.childCount) r.getChildAt(k).invalidate() }
+                row?.get()?.redraw()
             }
         }.start()
     }

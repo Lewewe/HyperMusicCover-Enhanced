@@ -2123,6 +2123,10 @@ object MiniPlayerRuntime {
         false
     }
 
+    /** The pill's and the buttons' glass, for a piece outside their row. */
+    internal fun dress(disc: ShortcutDisc) =
+        disc.dress(materialGeneration) { material(it, loader ?: disc.context.classLoader) }
+
     /** [pill] off: a view that is not the pill's (the MIX Flip's outer card), so not the pill's own blur setting. */
     internal fun material(view: View, classLoader: ClassLoader, pill: Boolean = true) {
         if (pill && view is ImageView && configuredBackground(view)) return
