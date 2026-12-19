@@ -31,7 +31,7 @@ final class OnlineLyrics {
     private OnlineLyrics() {
     }
 
-    enum Src { QQ, NETEASE, KUWO, KUGOU, LRCLIB }
+    enum Src { QQ, NETEASE, KUWO, KUGOU, LRCLIB, BINILYRICS }
 
     /** One catalogue's answer, in the shape LyricSource parses. */
     static final class Found {
@@ -61,6 +61,8 @@ final class OnlineLyrics {
                     return LyricSource.SRC_KUWO;
                 case KUGOU:
                     return LyricSource.SRC_KUGOU;
+                case BINILYRICS:
+                    return LyricSource.SRC_BINILYRICS;
                 default:
                     return LyricSource.SRC_LRCLIB;
             }
@@ -76,6 +78,8 @@ final class OnlineLyrics {
                     return "Kuwo";
                 case KUGOU:
                     return "KuGou";
+                case BINILYRICS:
+                    return "BiniLyrics";
                 default:
                     return "LrcLib";
             }
@@ -85,17 +89,20 @@ final class OnlineLyrics {
     /** The order for a player; it also determines which equally good result wins. */
     static List<Src> order(String pkg) {
         if ("com.netease.cloudmusic".equals(pkg)) {
-            return Arrays.asList(Src.NETEASE, Src.QQ, Src.KUWO, Src.KUGOU, Src.LRCLIB);
+            return Arrays.asList(Src.NETEASE, Src.BINILYRICS, Src.QQ, Src.KUWO, Src.KUGOU, Src.LRCLIB);
         }
-
         if ("com.kugou.android".equals(pkg) || "com.kugou.android.lite".equals(pkg)) {
-            return Arrays.asList(Src.KUGOU, Src.QQ, Src.NETEASE, Src.KUWO, Src.LRCLIB);
+            return Arrays.asList(Src.KUGOU, Src.BINILYRICS, Src.QQ, Src.NETEASE, Src.KUWO, Src.LRCLIB);
         }
         if ("cn.kuwo.player".equals(pkg)) {
-            return Arrays.asList(Src.KUWO, Src.QQ, Src.NETEASE, Src.KUGOU, Src.LRCLIB);
+            return Arrays.asList(Src.KUWO, Src.BINILYRICS, Src.QQ, Src.NETEASE, Src.KUGOU, Src.LRCLIB);
         }
-        // QQ Music's own and everyone else's: QQ, then NetEase.
-        return Arrays.asList(Src.QQ, Src.NETEASE, Src.KUWO, Src.KUGOU, Src.LRCLIB);
+        // YouTube Music and the other non-Chinese players have thin catalogue coverage here;
+        // BiniLyrics answers with word-timed TTML for their mostly western catalogue.
+        if (pkg != null && pkg.startsWith("com.tencent.qqmusic")) {
+            return Arrays.asList(Src.QQ, Src.BINILYRICS, Src.NETEASE, Src.KUWO, Src.KUGOU, Src.LRCLIB);
+        }
+        return Arrays.asList(Src.BINILYRICS, Src.QQ, Src.NETEASE, Src.KUWO, Src.KUGOU, Src.LRCLIB);
     }
 
     static boolean enabled(Src src) {
@@ -105,6 +112,7 @@ final class OnlineLyrics {
             case KUWO: return LockLyrics.sProviderKuwo;
             case KUGOU: return LockLyrics.sProviderKugou;
             case LRCLIB: return LockLyrics.sProviderLrcLib;
+            case BINILYRICS: return LockLyrics.sProviderBiniLyrics;
             default: return true;
         }
     }
@@ -398,6 +406,11 @@ final class OnlineLyrics {
                     KuwoLyrics.Found f = KuwoLyrics.load(q);
                     found = f == null ? null
                             : new Found(src, f.id, f.body, f.translation, f.roma, f.words);
+                    break;
+                }
+                case BINILYRICS: {
+                    BiniLyrics.Found f = BiniLyrics.load(q);
+                    found = f == null ? null : new Found(src, f.id, f.body, null, null, f.words);
                     break;
                 }
                 case KUGOU:

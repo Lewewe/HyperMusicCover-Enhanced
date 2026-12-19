@@ -184,7 +184,6 @@ object ModuleBridge {
         val lyricTranslateEndpoint: String = "",
         /** User-owned API key: optional for custom, required for Google/DeepL. */
         val lyricTranslateApiKey: String = "",
-        val spicyLyricsApiKey: String = "",
         val bpmEnabled: Boolean = false,
         val bpmPlayers: Set<String> = emptySet(),
         val bpmPlayerOptions: List<MediaPlayerOption> = emptyList(),
@@ -202,12 +201,12 @@ object ModuleBridge {
         val islandIphoneFocusBlack: Boolean = true,
         val islandRoundEnds: Boolean = false,
     val clockFullDepth: Boolean = false,
-        val spicyLyricsEnabled: Boolean = true,
         val providerQq: Boolean = true,
         val providerNetease: Boolean = true,
         val providerKuwo: Boolean = true,
         val providerKugou: Boolean = true,
         val providerLrcLib: Boolean = true,
+        val providerBiniLyrics: Boolean = true,
         val providerVariants: Boolean = true,
         val lyricOfflineCache: Boolean = true,
         /** Draw each line's romanisation under it, over the translation. Off by default. */
@@ -642,8 +641,6 @@ object ModuleBridge {
         putExtra("mode", mode)
     }
 
-    fun setSpicyLyricsApiKey(context: Context, apiKey: String) =
-        send(context, "spicylyricscfg") { putExtra("apikey", apiKey.trim()) }
     fun setBpmConfig(context: Context, on: Boolean) =
         send(context, "bpmcfg") { putExtra("on", on) }
 
@@ -698,8 +695,6 @@ object ModuleBridge {
     fun setLyricsAliveFx(context: Context, mode: Int) =
         send(context, "lyricalive") { putExtra("v", mode) }
 
-    fun setSpicyLyrics(context: Context, on: Boolean) =
-        send(context, "spicylyricscfg") { putExtra("on", on) }
 
     fun setLyricProviders(context: Context, state: State) =
         setLyricProviders(context, mapOf(
@@ -708,13 +703,14 @@ object ModuleBridge {
             "kuwo" to state.providerKuwo,
             "kugou" to state.providerKugou,
             "lrclib" to state.providerLrcLib,
+            "binilyrics" to state.providerBiniLyrics,
             "variants" to state.providerVariants,
         ))
 
     /** Partial restores change only the provider fields present in the backup. */
     fun setLyricProviders(context: Context, values: Map<String, Boolean>) =
         send(context, "lyricproviders") {
-            for (key in listOf("qq", "netease", "kuwo", "kugou", "lrclib", "variants")) {
+            for (key in listOf("qq", "netease", "kuwo", "kugou", "lrclib", "binilyrics", "variants")) {
                 values[key]?.let { putExtra(key, it) }
             }
         }
@@ -1052,7 +1048,6 @@ object ModuleBridge {
             lyricTranslateProvider = TranslationProvider.normalize(b.getString("lyrictrprovider")),
             lyricTranslateEndpoint = b.getString("lyrictrendpoint") ?: "",
             lyricTranslateApiKey = b.getString("lyrictrkey") ?: "",
-            spicyLyricsApiKey = b.getString("spicylyricskey") ?: "",
             bpmEnabled = b.getBoolean("bpmenabled", false),
             bpmPlayers = b.getStringArrayList("bpmplayers")?.toSet() ?: emptySet(),
             bpmPlayerOptions = run {
@@ -1074,12 +1069,12 @@ object ModuleBridge {
             islandIphoneFocusBlack = b.getBoolean("islandiphonefocusblack", true),
             islandRoundEnds = b.getBoolean("islandroundends", false),
             clockFullDepth = b.getBoolean("clockfulldepth", false),
-            spicyLyricsEnabled = b.getBoolean("spicylyrics", true),
             providerQq = b.getBoolean("providerqq", true),
             providerNetease = b.getBoolean("providernetease", true),
             providerKuwo = b.getBoolean("providerkuwo", true),
             providerKugou = b.getBoolean("providerkugou", true),
             providerLrcLib = b.getBoolean("providerlrclib", true),
+            providerBiniLyrics = b.getBoolean("providerbinilyrics", true),
             providerVariants = b.getBoolean("providervariants", true),
             lyricOfflineCache = b.getBoolean("lyricofflinecache", true),
             lyricsRoma = b.getBoolean("lyricroma", false),

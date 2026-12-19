@@ -83,7 +83,7 @@
     <string name="credits_group_lyrics">Màn hình khóa</string>
     <string name="credits_group_tools">Framework và phân phối</string>
     <string name="credits_lewewe">Duy trì bản Enhanced cho HyperOS 4, cải tiến ảnh bìa, lời bài hát, biểu tượng trạng thái, cử chỉ thông báo, màn hình luôn bật (AOD) và khả năng tùy chỉnh trình phát.</string>
-    <string name="credits_puhboo">Dịch lời trực tuyến qua LibreTranslate, Google Cloud và DeepL, mở rộng tìm kiếm theo tên bài hát và nghệ sĩ, hỗ trợ Spicy Lyrics và lưu đệm dữ liệu từ các nguồn. Cải thiện việc đọc định dạng lời và đồng bộ từng từ, hỗ trợ bản dịch và phiên âm có sẵn, bổ sung hiệu ứng lời Alive và sửa lỗi tạm dừng của Eye-Candy.</string>
+    <string name="credits_puhboo">Dịch lời trực tuyến qua LibreTranslate, Google Cloud và DeepL, mở rộng tìm kiếm theo tên bài hát và nghệ sĩ, hỗ trợ BiniLyrics và lưu đệm dữ liệu từ các nguồn. Cải thiện việc đọc định dạng lời và đồng bộ từng từ, hỗ trợ bản dịch và phiên âm có sẵn, bổ sung hiệu ứng lời Alive và sửa lỗi tạm dừng của Eye-Candy.</string>
     <string name="credits_hypernavbar">Nền tảng giao diện của ứng dụng, gồm chủ đề, thanh điều hướng nổi và Liquid Glass, làm mờ nền, trang Giới thiệu và chuyển ngôn ngữ.</string>
     <string name="credits_miuix">Thư viện thành phần giao diện dùng trong ứng dụng.</string>
     <string name="credits_liquid_glass">Hiệu ứng thấu kính, đổ bóng trong và tăng độ sống động của màu sắc cho Liquid Glass.</string>
@@ -311,13 +311,7 @@
     <string name="extras_provider_qq">QQ Music</string>
     <string name="extras_provider_variants">Thử cách viết khác của tên bài hát và nghệ sĩ</string>
     <string name="extras_provider_variants_summary">Thử bỏ tên nghệ sĩ góp giọng và tìm theo các cách viết khác của tên bài để tìm được lời cho nhiều bài hát hơn.</string>
-    <string name="extras_spicy_lyrics">Spicy Lyrics</string>
-    <string name="extras_spicy_lyrics_key">Khóa API của Spicy Lyrics</string>
-    <string name="extras_spicy_lyrics_key_hint">Khóa bí mật</string>
-    <string name="extras_spicy_lyrics_key_summary">Khóa chỉ được lưu trên thiết bị này và không được đưa vào bản sao lưu.</string>
-    <string name="extras_spicy_lyrics_ready">Đã lưu khóa API trên thiết bị</string>
-    <string name="extras_spicy_lyrics_summary">Khi có khóa API, ứng dụng cũng tìm lời đồng bộ theo từng từ trên Spicy Lyrics.</string>
-    <string name="extras_spicy_lyrics_unset">Chưa thiết lập khóa API</string>
+
     <string name="lyrics_alive">Hiệu ứng lời hát Alive</string>
     <string name="lyrics_alive_dramatic">Mạnh</string>
     <string name="lyrics_alive_dramatic_summary">Tăng chuyển động, độ phát sáng và hiệu ứng của bản dịch để mỗi dòng nổi bật hơn.</string>

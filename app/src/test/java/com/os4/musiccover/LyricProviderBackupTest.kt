@@ -15,19 +15,16 @@ class LyricProviderBackupTest {
             providerKuwo = false,
             providerKugou = true,
             providerLrcLib = false,
+            providerBiniLyrics = false,
             providerVariants = false,
-            spicyLyricsEnabled = false,
-            spicyLyricsApiKey = "spicy-secret",
             lyricTranslateApiKey = "translation-secret",
         )
         val json = JSONObject()
         SettingsBackup.writeLyricProviders(json, state)
         val restored = SettingsBackup.readLyricProviders(JSONObject(json.toString()))
         assertEquals(mapOf("qq" to false, "netease" to true, "kuwo" to false,
-            "kugou" to true, "lrclib" to false, "variants" to false), restored)
-        assertFalse(json.getBoolean("spicyLyricsEnabled"))
+            "kugou" to true, "lrclib" to false, "binilyrics" to false, "variants" to false), restored)
         assertFalse(json.toString().contains("secret"))
-        assertFalse(json.has("spicyLyricsApiKey"))
         assertFalse(json.has("lyricTranslateApiKey"))
     }
 
@@ -40,7 +37,7 @@ class LyricProviderBackupTest {
     fun partialBackupRestoresOnlyPresentValidFields() {
         val json = JSONObject("""{"lyricsProviderQq":false,"lyricsProviderKuwo":null,
             "lyricsProviderNetease":"invalid","lyricsProviderVariants":true,
-            "unknownProvider":false,"spicyLyricsApiKey":"ignored"}""")
+            "unknownProvider":false}""")
         assertEquals(mapOf("qq" to false, "variants" to true), SettingsBackup.readLyricProviders(json))
     }
 }

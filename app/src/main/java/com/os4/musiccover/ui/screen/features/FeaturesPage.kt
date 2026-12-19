@@ -1313,7 +1313,6 @@ private fun LyricSearchControls(
     onChange: (ModuleBridge.State) -> Unit,
 ) {
     val context = LocalContext.current
-    var showKeyDialog by remember { mutableStateOf(false) }
     Column {
         SmallTitle(text = stringResource(R.string.lyrics_search_section))
         Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -1333,39 +1332,9 @@ private fun LyricSearchControls(
             )
             LyricExportPreference(enabled)
         }
-        if (showKeyDialog && module.lyricsSearchMode == 1 && module.spicyLyricsEnabled)  {
-            SpicyLyricsKeyDialog(
-                initialKey = module.spicyLyricsApiKey,
-                onDismiss = { showKeyDialog = false },
-            ) { key ->
-                onChange(module.copy(spicyLyricsApiKey = key))
-                ModuleBridge.setSpicyLyricsApiKey(context, key)
-            }
-        }
         if (module.lyricsSearchMode == 1) {
             SmallTitle(text = stringResource(R.string.extras_lyric_providers))
             Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-            SwitchPreference(
-                title = stringResource(R.string.extras_spicy_lyrics),
-                summary = stringResource(R.string.extras_spicy_lyrics_summary),
-                checked = module.spicyLyricsEnabled,
-                enabled = enabled,
-                onCheckedChange = {
-                    onChange(module.copy(spicyLyricsEnabled = it))
-                    ModuleBridge.setSpicyLyrics(context, it)
-                },
-            )
-            if (module.spicyLyricsEnabled) {
-                ArrowPreference(
-                    title = stringResource(R.string.extras_spicy_lyrics_key),
-                    summary = stringResource(
-                        if (module.spicyLyricsApiKey.isBlank()) R.string.extras_spicy_lyrics_unset
-                        else R.string.extras_spicy_lyrics_ready,
-                    ),
-                    enabled = enabled,
-                    onClick = { showKeyDialog = true },
-                )
-            }
             SwitchPreference(
                 title = stringResource(R.string.extras_provider_variants),
                 summary = stringResource(R.string.extras_provider_variants_summary),
@@ -1404,6 +1373,9 @@ private fun LyricSearchControls(
             }
             providerPreference(R.string.extras_provider_lrclib, module.providerLrcLib) {
                 module.copy(providerLrcLib = it)
+            }
+            providerPreference(R.string.extras_provider_binilyrics, module.providerBiniLyrics) {
+                module.copy(providerBiniLyrics = it)
             }
         }
         }
@@ -1602,48 +1574,6 @@ private fun LyricBehaviorControls(
     }
 }
 
-@Composable
-private fun SpicyLyricsKeyDialog(
-    initialKey: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-) {
-    var key by remember(initialKey) { mutableStateOf(initialKey) }
-    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-    GlassDialog(backdrop = LocalPopupBackdrop.current,
-        show = open,
-        title = stringResource(R.string.extras_spicy_lyrics_key),
-        summary = stringResource(R.string.extras_spicy_lyrics_key_summary),
-        onDismissRequest = { open = false },
-        onDismissFinished = onDismiss,
-    ) {
-        val dismiss = LocalDismissState.current
-        Column(Modifier.fillMaxWidth()) {
-            GlassTextField(
-                value = key,
-                onValueChange = { key = it },
-                singleLine = true,
-                label = stringResource(R.string.extras_spicy_lyrics_key_hint),
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            )
-            GlassTextButton(
-                text = stringResource(R.string.lyrics_online_save),
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    onSave(key.trim())
-                    dismiss?.invoke()
-                },
-            )
-            GlassTextButton(
-                text = stringResource(R.string.lyrics_online_cancel),
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { dismiss?.invoke() },
-            )
-        }
-    }
-}
 
 /**
  * The media card group. Everything else on this page adjusts something the module was already

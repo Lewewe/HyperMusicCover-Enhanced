@@ -65,7 +65,7 @@ final class LyricSource {
     static final int SRC_KUWO = 9;
     /** LunaBeat's TTML Hub, keyed by the platform's song id like the AMLL database. */
     static final int SRC_HUB = 10;
-    static final int SRC_SPICY = 11;
+    static final int SRC_BINILYRICS = 11;
 
     interface Callback {
         /**
@@ -117,19 +117,7 @@ final class LyricSource {
                 web(pkg, q, r);
                 instrumental = sanitizeResult(r);
             }
-            // Spicy is an optional Spotify-only word-timing upgrade, in the extended search like
-            // the live lookup.
-            if (extended && spotifyId != null && !words(r.lines) && !instrumental
-                    && LockLyrics.sSpicyLyricsEnabled && !LockLyrics.sSpicyLyricsApiKey.isEmpty()) {
-                List<LyricLine> spicy = SpicyLyrics.fetch(spotifyId, LockLyrics.sSpicyLyricsApiKey);
-                // A line-timed Spotify result is still a correct, immediate fallback; the live
-                // lookup can later replace it with a provider's word timing.
-                if (spicy != null && !spicy.isEmpty() && (r.lines.isEmpty() || words(spicy))) {
-                    r.lines = spicy;
-                    r.source = SRC_SPICY;
-                    r.why = spicy.size() + " lines from Spicy Lyrics";
-                }
-            }
+
         } catch (Throwable t) {
             r.lines = java.util.Collections.emptyList();
             r.source = SRC_NONE;
@@ -863,10 +851,6 @@ final class LyricSource {
         final String info = infoFor(c);
         final String dir = dirFor(c);
         final boolean extended = LockLyrics.sSearchMode == LockLyrics.SEARCH_EXTENDED;
-        // Spicy Lyrics is a Spotify-only endpoint. A coincidentally 22-character media id from
-        // another player must never send that player's metadata or request through this route.
-        final String spicyId = extended && "com.spotify.music".equals(c.getPackageName())
-                ? SpicyLyrics.spotifyId(c) : null;
         // An id is only worth having when there is a directory it belongs to; without one it
         // cannot be looked up anywhere, and pretending otherwise is how a lookup lands in the
         // wrong platform's id space.
@@ -918,31 +902,7 @@ final class LyricSource {
                     if (r.lines.isEmpty() && (id != null || q != null)) {
                         race(gen, pkg, ctx, id, dir, q, r, true);
                     }
-                    if (superseded(gen)) {
-                        Xp.log("[MCLyric] skipping Spicy Lyrics for superseded lookup " + spicyId);
-                    } else if (spicyId == null) {
-                        Xp.log("[MCLyric] Spicy Lyrics skipped: no Spotify track id in media metadata");
-                    } else if (!LockLyrics.sSpicyLyricsEnabled) {
-                        Xp.log("[MCLyric] Spicy Lyrics disabled");
-                    } else if (LockLyrics.sSpicyLyricsApiKey.isEmpty()) {
-                        Xp.log("[MCLyric] Spicy Lyrics skipped: API key is empty");
-                    } else if (!words(r.lines)) {
-                        try {
-                            List<LyricLine> spicy = SpicyLyrics.fetch(
-                                    spicyId, LockLyrics.sSpicyLyricsApiKey);
-                            if (!superseded(gen) && words(spicy)) {
-                                r.lines = spicy;
-                                r.source = SRC_SPICY;
-                                r.why = spicy.size() + " lines from Spicy Lyrics " + spicyId;
-                            } else {
-                                Xp.log("[MCLyric] Spicy Lyrics returned no word-timed lyrics for "
-                                        + spicyId);
-                            }
-                        } catch (Throwable t) {
-                            Xp.log("[MCLyric] Spicy Lyrics result was rejected: "
-                                    + t.getClass().getSimpleName());
-                        }
-                    }
+
                     // A player/session or local file may provide usable line timing before the
                     // online route runs. Still search every provider for a word-timed replacement.
                     if (q != null && !r.lines.isEmpty() && !words(r.lines) && !superseded(gen)) {

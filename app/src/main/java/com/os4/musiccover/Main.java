@@ -2228,7 +2228,6 @@ public class Main extends XposedModule {
                     + "\nlyrictrprovider=" + LockLyrics.sTranslateProvider
                     + "\nlyrictrendpoint=" + LockLyrics.sTranslateEndpoint
                     + "\nlyrictrkey=" + LockLyrics.sTranslateApiKey
-                    + "\nspicylyricskey=" + LockLyrics.sSpicyLyricsApiKey
                     + "\nbpmenabled=" + (LockLyrics.sBpmEnabled ? 1 : 0)
                     + "\n" + bpmPlayersState()
                     + "\nlyrictrsource=" + LockLyrics.sTranslateSourceLang
@@ -2242,12 +2241,12 @@ public class Main extends XposedModule {
                     + "\nislandiphonefocusblack=" + (IslandIphoneGestures.focusBlack() ? 1 : 0)
                 + "\nislandroundends=" + (IslandRoundEnds.wanted() ? 1 : 0)
                 + "\nclockfulldepth=" + (ClockFullDepth.wanted() ? 1 : 0)
-                    + "\nspicylyrics=" + (LockLyrics.sSpicyLyricsEnabled ? 1 : 0)
                     + "\nproviderqq=" + (LockLyrics.sProviderQq ? 1 : 0)
                     + "\nprovidernetease=" + (LockLyrics.sProviderNetease ? 1 : 0)
                     + "\nproviderkuwo=" + (LockLyrics.sProviderKuwo ? 1 : 0)
                     + "\nproviderkugou=" + (LockLyrics.sProviderKugou ? 1 : 0)
                     + "\nproviderlrclib=" + (LockLyrics.sProviderLrcLib ? 1 : 0)
+                    + "\nproviderbinilyrics=" + (LockLyrics.sProviderBiniLyrics ? 1 : 0)
                     + "\nprovidervariants=" + (LockLyrics.sProviderVariants ? 1 : 0)
                     + "\nlyricofflinecache=" + (LockLyrics.sOfflineCache ? 1 : 0)
                     // Off when absent, which is what every file from before it had.
@@ -2410,7 +2409,6 @@ public class Main extends XposedModule {
                                 TranslationProvider.normalize(v);
                         else if ("lyrictrendpoint".equals(k)) LockLyrics.sTranslateEndpoint = v;
                         else if ("lyrictrkey".equals(k)) LockLyrics.sTranslateApiKey = v;
-                        else if ("spicylyricskey".equals(k)) LockLyrics.sSpicyLyricsApiKey = v;
                         else if ("bpmenabled".equals(k)) LockLyrics.sBpmEnabled = "1".equals(v);
                         else if ("bpmplayers".equals(k)) setBpmPlayers(v);
                         else if ("lyrictrsource".equals(k)) LockLyrics.sTranslateSourceLang =
@@ -2426,12 +2424,12 @@ public class Main extends XposedModule {
                         else if ("islandiphonefocusblack".equals(k)) IslandIphoneGestures.configureFocusBlack("1".equals(v));
         else if ("islandroundends".equals(k)) IslandRoundEnds.configure("1".equals(v));
             else if ("clockfulldepth".equals(k)) ClockFullDepth.configure("1".equals(v));
-                        else if ("spicylyrics".equals(k)) LockLyrics.sSpicyLyricsEnabled = "1".equals(v);
                         else if ("providerqq".equals(k)) LockLyrics.sProviderQq = "1".equals(v);
                         else if ("providernetease".equals(k)) LockLyrics.sProviderNetease = "1".equals(v);
                         else if ("providerkuwo".equals(k)) LockLyrics.sProviderKuwo = "1".equals(v);
                         else if ("providerkugou".equals(k)) LockLyrics.sProviderKugou = "1".equals(v);
                         else if ("providerlrclib".equals(k)) LockLyrics.sProviderLrcLib = "1".equals(v);
+                        else if ("providerbinilyrics".equals(k)) LockLyrics.sProviderBiniLyrics = "1".equals(v);
                         else if ("providervariants".equals(k)) LockLyrics.sProviderVariants = "1".equals(v);
                         else if ("lyricofflinecache".equals(k)) LockLyrics.sOfflineCache = "1".equals(v);
                         else if ("lyricroma".equals(k)) LockLyrics.sRoma = "1".equals(v);
@@ -2520,7 +2518,6 @@ public class Main extends XposedModule {
                 String sender = getSentFromPackage();
                 if (!ProbeGuard.allowedOp(sender, op)) return;
                 Xp.d(TAG + "recv op=" + op + ("lyrictrcfg".equals(op)
-                        || "spicylyricscfg".equals(op)
                         ? " extras=[credentials redacted]" : " extras=" + i.getExtras()));
                 // An op answering later, through goAsync: the receipt is its to send.
                 boolean async = false;
@@ -2790,16 +2787,6 @@ public class Main extends XposedModule {
                             LockLyrics.translationConfigChanged();
                             saveState();
                         }
-                    } else if ("spicylyricscfg".equals(op)) {
-                        String previous = NextLyrics.configurationKey();
-                        if (i.hasExtra("apikey")) {
-                            String key = i.getStringExtra("apikey");
-                            LockLyrics.sSpicyLyricsApiKey = key == null ? "" : key.trim();
-                        }
-                        if (i.hasExtra("on")) LockLyrics.sSpicyLyricsEnabled = i.getBooleanExtra("on", true);
-                        if (!previous.equals(NextLyrics.configurationKey())) LockLyrics.searchModeChanged();
-                        Xp.log(TAG + "Spicy Lyrics settings updated");
-                        saveState();
                     } else if ("bpmcfg".equals(op)) {
                         LockLyrics.sBpmEnabled = i.getBooleanExtra("on", LockLyrics.sBpmEnabled);
                         LockLyrics.refreshBpm();
@@ -2815,6 +2802,7 @@ public class Main extends XposedModule {
                         LockLyrics.sProviderKuwo = i.getBooleanExtra("kuwo", LockLyrics.sProviderKuwo);
                         LockLyrics.sProviderKugou = i.getBooleanExtra("kugou", LockLyrics.sProviderKugou);
                         LockLyrics.sProviderLrcLib = i.getBooleanExtra("lrclib", LockLyrics.sProviderLrcLib);
+                        LockLyrics.sProviderBiniLyrics = i.getBooleanExtra("binilyrics", LockLyrics.sProviderBiniLyrics);
                         LockLyrics.sProviderVariants = i.getBooleanExtra("variants", LockLyrics.sProviderVariants);
                         if (!previous.equals(NextLyrics.configurationKey())) LockLyrics.searchModeChanged();
                         saveState();
@@ -3541,7 +3529,6 @@ public class Main extends XposedModule {
                         out.putString("lyrictrprovider", LockLyrics.sTranslateProvider);
                         out.putString("lyrictrendpoint", LockLyrics.sTranslateEndpoint);
                         out.putString("lyrictrkey", LockLyrics.sTranslateApiKey);
-                        out.putString("spicylyricskey", LockLyrics.sSpicyLyricsApiKey);
                         out.putBoolean("bpmenabled", LockLyrics.sBpmEnabled);
                         synchronized (sBpmPlayers) {
                             out.putStringArrayList("bpmplayers",
@@ -3559,12 +3546,12 @@ public class Main extends XposedModule {
                         out.putBoolean("islandiphonefocusblack", IslandIphoneGestures.focusBlack());
         out.putBoolean("islandroundends", IslandRoundEnds.wanted());
         out.putBoolean("clockfulldepth", ClockFullDepth.wanted());
-                        out.putBoolean("spicylyrics", LockLyrics.sSpicyLyricsEnabled);
                         out.putBoolean("providerqq", LockLyrics.sProviderQq);
                         out.putBoolean("providernetease", LockLyrics.sProviderNetease);
                         out.putBoolean("providerkuwo", LockLyrics.sProviderKuwo);
                         out.putBoolean("providerkugou", LockLyrics.sProviderKugou);
                         out.putBoolean("providerlrclib", LockLyrics.sProviderLrcLib);
+                        out.putBoolean("providerbinilyrics", LockLyrics.sProviderBiniLyrics);
                         out.putBoolean("providervariants", LockLyrics.sProviderVariants);
                         out.putBoolean("lyricofflinecache", LockLyrics.sOfflineCache);
                         out.putBoolean("lyricroma", LockLyrics.sRoma);

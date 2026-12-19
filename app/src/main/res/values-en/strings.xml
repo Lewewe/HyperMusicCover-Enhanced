@@ -113,7 +113,7 @@
     <string name="credits_group_lyrics">Lock screen</string>
     <string name="credits_group_tools">Framework and distribution</string>
     <string name="credits_lewewe">Maintains the Enhanced fork for HyperOS 4, improving artwork, lyrics, status icons, notification gestures, AOD, and player customization.</string>
-    <string name="credits_puhboo">Online lyric translation with LibreTranslate, Google Cloud and DeepL, extended lyric search with title and artist aliases, Spicy Lyrics support and provider caching. Also better parsing and word timing, native translation and romanization, and the optional Alive lyric effects, including the Eye-Candy pause fix.</string>
+    <string name="credits_puhboo">Online lyric translation with LibreTranslate, Google Cloud and DeepL, extended lyric search with title and artist aliases, BiniLyrics support and provider caching. Also better parsing and word timing, native translation and romanization, and the optional Alive lyric effects, including the Eye-Candy pause fix.</string>
     <string name="credits_hypernavbar">The app\'s UI foundation: theme, floating and liquid glass navigation bars, background blur, the About page and language switching</string>
     <string name="credits_miuix">The UI component library used throughout the app</string>
     <string name="credits_liquid_glass">Lens, inner shadow and vibrancy effects for liquid glass</string>
@@ -282,17 +282,12 @@
     <string name="extras_provider_kugou">KuGou</string>
     <string name="extras_provider_kuwo">Kuwo</string>
     <string name="extras_provider_lrclib">LrcLib</string>
+    <string name="extras_provider_binilyrics">BiniLyrics</string>
     <string name="extras_provider_netease">NetEase</string>
     <string name="extras_provider_qq">QQ Music</string>
     <string name="extras_provider_variants">Try title and artist variants</string>
     <string name="extras_provider_variants_summary">Also search without featured artists and with other ways of writing the title, to find lyrics for more songs.</string>
-    <string name="extras_spicy_lyrics">Spicy Lyrics</string>
-    <string name="extras_spicy_lyrics_key">Spicy Lyrics API key</string>
-    <string name="extras_spicy_lyrics_key_hint">Secret key</string>
-    <string name="extras_spicy_lyrics_key_summary">The key stays on this device and is never put in backups.</string>
-    <string name="extras_spicy_lyrics_ready">API key saved on this device</string>
-    <string name="extras_spicy_lyrics_summary">With an API key set, Word-by-Word Lyrics are also looked up on Spicy Lyrics.</string>
-    <string name="extras_spicy_lyrics_unset">API key not configured</string>
+
     <string name="lyrics_alive">Alive lyrics</string>
     <string name="lyrics_alive_dramatic">Dramatic</string>
     <string name="lyrics_alive_dramatic_summary">Bolder lyric movement, glow and translation animation that make every line stand out.</string>

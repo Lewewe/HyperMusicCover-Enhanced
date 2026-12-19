@@ -3491,7 +3491,7 @@ final class LyricView extends View {
         boolean backing = !lead;
         int entranceStart = backing ? Math.min(start, l.start + syllable * 55) : start;
         int previousToken = previousEyeTokenOnset(l, syllable);
-        // QQ/Spicy provide English syllables at word boundaries. Treating each grapheme inside
+        // QQ provides English syllables at word boundaries. Treating each grapheme inside
         // one of those words as a separate preview made "hi" reveal "i" rather than staging
         // "there". CJK has no such whitespace boundary, so it deliberately keeps the more
         // useful character-by-character behavior below.

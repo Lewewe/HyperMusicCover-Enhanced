@@ -61,22 +61,21 @@ object SettingsBackup {
     private const val KEY_LYRICS_ROMA = "lyricsRomanisation"
     private const val KEY_LYRICS_GROUPS = "lyricsGentleFlow"
     private const val KEY_LYRICS_SEARCH = "lyricsSearchMode"
-    private const val KEY_SPICY_LYRICS = "spicyLyricsEnabled"
     private val LYRIC_PROVIDER_KEYS = linkedMapOf(
         "lyricsProviderQq" to "qq",
         "lyricsProviderNetease" to "netease",
         "lyricsProviderKuwo" to "kuwo",
         "lyricsProviderKugou" to "kugou",
         "lyricsProviderLrcLib" to "lrclib",
+        "lyricsProviderBiniLyrics" to "binilyrics",
         "lyricsProviderVariants" to "variants",
     )
 
     /** Export preferences only; provider and translation credentials stay on the device. */
     internal fun writeLyricProviders(json: JSONObject, module: ModuleBridge.State) {
         val values = listOf(module.providerQq, module.providerNetease, module.providerKuwo,
-            module.providerKugou, module.providerLrcLib, module.providerVariants)
+            module.providerKugou, module.providerLrcLib, module.providerBiniLyrics, module.providerVariants)
         LYRIC_PROVIDER_KEYS.keys.forEachIndexed { index, key -> json.put(key, values[index]) }
-        json.put(KEY_SPICY_LYRICS, module.spicyLyricsEnabled)
     }
 
     /** Missing or malformed fields must not reset preferences when restoring older backups. */
@@ -264,11 +263,6 @@ object SettingsBackup {
             }
             val providers = readLyricProviders(obj)
             if (providers.isNotEmpty()) ModuleBridge.setLyricProviders(context, providers)
-            if (obj.has(KEY_SPICY_LYRICS)) {
-                runCatching { obj.getBoolean(KEY_SPICY_LYRICS) }.getOrNull()?.let {
-                    ModuleBridge.setSpicyLyrics(context, it)
-                }
-            }
             if (obj.has(KEY_LYRICS_SEARCH)) {
                 ModuleBridge.setLyricsSearchMode(context, obj.optInt(KEY_LYRICS_SEARCH, 0))
             }

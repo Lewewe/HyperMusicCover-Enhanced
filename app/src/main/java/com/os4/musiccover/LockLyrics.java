@@ -120,9 +120,7 @@ final class LockLyrics {
     static volatile String sTranslateApiKey = "";
     static volatile String sTranslateSourceLang = "auto";
     static volatile String sTranslateTargetLang = "en";
-    /** User-supplied Spicy Lyrics API key; never included in exported settings. */
-    static volatile String sSpicyLyricsApiKey = "";
-    static volatile boolean sSpicyLyricsEnabled = true;
+
     /** Optional local output-mix tempo estimate used only by the lyricless beat companion. */
     static volatile boolean sBpmEnabled;
     private static volatile int sBpm;
@@ -135,6 +133,7 @@ final class LockLyrics {
     static volatile boolean sProviderKuwo = true;
     static volatile boolean sProviderKugou = true;
     static volatile boolean sProviderLrcLib = true;
+    static volatile boolean sProviderBiniLyrics = true;
     static volatile boolean sProviderVariants = true;
     static volatile boolean sOfflineCache = true;
     static final int SEARCH_ORIGINAL = 0, SEARCH_EXTENDED = 1;
@@ -1757,11 +1756,7 @@ final class LockLyrics {
         refresh();
         NextLyrics.onLyricsFinal();
         if (!ahead.translated) translateAsync(want, CACHE.get(want).lines, sGen);
-        if (ahead.source == LyricSource.SRC_SPICY && !LyricSource.words(ahead.lines)) {
-            // Spicy identified this Spotify item exactly but supplied line timing. Keep it visible
-            // while the normal live path, with duration/album metadata, looks for word timing.
-            lookup(want, sController, true);
-        }
+
         rereadIfNewPayload(want, sController);
     }
 
@@ -2206,8 +2201,8 @@ final class LockLyrics {
                 return "kuwo";
             case LyricSource.SRC_HUB:
                 return "ttmlhub";
-            case LyricSource.SRC_SPICY:
-                return "spicy_lyrics";
+            case LyricSource.SRC_BINILYRICS:
+                return "binilyrics";
             default:
                 return "none";
         }
