@@ -122,7 +122,7 @@ object MediaCardRuntime {
         refresh()
     }
 
-    // The ColorOS card has its own background, so the HyperOS background options sit out while it is on.
+    // The ColorOS card has its own background, so of the HyperOS ones only the motion applies while it is on.
     private fun setting(scope: String, name: String): Int =
         if (name in MediaCardConfig.hyperOsBackground && colorOs()) MediaCardConfig.defaults.getValue(name)
         else values.getValue("$scope.$name")
@@ -717,7 +717,7 @@ object MediaCardRuntime {
         private var seekColors: Array<ColorStateList?>? = null
         private var nativePaused = false
         private val islandTheme = MediaIslandTheme()
-        val decor = ColorOsMediaCard.Decor(holder)
+        val decor = ColorOsMediaCard.Decor(holder) { overlay }
         private var seekPaint: Paint? = null
         private var originalSeekFilter: ColorFilter? = null
         private var seekShaderColor: Int? = null
@@ -885,8 +885,6 @@ object MediaCardRuntime {
         private fun applyBackground() {
             val bg = background ?: return
             if (scope == "island" && colorOs()) {
-                if (overlay != null || requestToken.isNotEmpty()) { removeOverlay(); restoreColors() }
-                if (bg.alpha != originalAlpha) bg.alpha = originalAlpha
                 // pause() animates shader parameters but keeps its frame callback alive.
                 if (bg.javaClass.name == "com.mi.widget.view.MusicBgView" && bg !in glassBackgrounds) {
                     safely("stop hidden island shader") {
@@ -894,9 +892,7 @@ object MediaCardRuntime {
                         glassBackgrounds.add(bg)
                     }
                 }
-                return
-            }
-            if (scope == "island" && glassBackgrounds.remove(bg) && !islandShader.containsKey(owner.get())) {
+            } else if (scope == "island" && glassBackgrounds.remove(bg) && !islandShader.containsKey(owner.get())) {
                 // A style switch without a new bind has no deferred setMusicBgShader to replay.
                 safely("restart island shader") {
                     Xp.callMethod(bg, "start")
@@ -908,7 +904,8 @@ object MediaCardRuntime {
             val pausedRestore = style == 0 && flow in 1..3 && on(scope, "pauseRestore") && !playing()
             if (!MediaCardConfig.customBackground(style, flow) || pausedRestore) {
                 if (overlay != null || requestToken.isNotEmpty()) { removeOverlay(); restoreColors(); applyTheme() }
-                if (flow == 4 && scope == "island") {
+                // The ColorOS card has no native motion to turn off, and hides what is under its glass.
+                if (flow == 4 && scope == "island" && !colorOs()) {
                     bg.alpha = 0f
                     pauseNative()
                 } else {
@@ -1027,6 +1024,7 @@ object MediaCardRuntime {
             // Moving colors complement the native themed surface. Static artwork replaces it.
             bg.alpha = if (view is ImageView) 0f else originalAlpha
             pauseNative()
+            if (colorOs()) decor.resurface()
         }
 
         private fun showStatic(bitmap: Bitmap, colors: NotificationMediaColorConfig) {
@@ -1045,7 +1043,7 @@ object MediaCardRuntime {
         private fun showNativeFlow(api: NativeMusicBgApi, palette: MediaAmbientFlowPalette, mode: Int) {
             if (overlay == null || !api.accepts(overlay!!) || overlayMode != mode) {
                 removeOverlay(false)
-                attachOverlay(api.createView(if (forcedTheme(scope) == 0) album.context else themed(album.context, forcedTheme(scope))))
+                attachOverlay(api.createView(if (flowTheme() == 0) album.context else themed(album.context, flowTheme())))
                 overlayMode = mode
             }
             val view = overlay ?: return
@@ -1070,7 +1068,9 @@ object MediaCardRuntime {
         }
 
         private fun playing() = field(media, "isPlaying") == true
-        private fun tone(): MediaFlowTone = when (forcedTheme(scope)) {
+        /** The ColorOS card's text is white in light mode too, so what moves behind it is always dark. */
+        private fun flowTheme() = if (colorOs()) 2 else forcedTheme(scope)
+        private fun tone(): MediaFlowTone = when (flowTheme()) {
             1 -> MediaFlowTone.LIGHT
             2 -> MediaFlowTone.DARK
             else -> if ((originalContext ?: album.context).resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
@@ -1111,6 +1111,7 @@ object MediaCardRuntime {
         private fun stopRotation() { if (rotation != null) { rotation?.cancel(); rotation = null; album.rotation = originalRotation } }
 
         private fun foreground(primary: Int, secondary: Int) {
+            if (colorOs()) return // [decor] colours that card
             activeColors = primary to secondary
             for ((name, color) in listOf("titleText" to primary, "artistText" to secondary,
                 "elapsedTimeView" to primary, "totalTimeView" to primary)) {
@@ -1169,6 +1170,7 @@ object MediaCardRuntime {
             (overlay?.parent as? ViewGroup)?.removeView(overlay)
             overlay = null
             overlayMode = -1
+            if (colorOs()) decor.resurface()
             background?.alpha = originalAlpha
             rendered?.let { if (!it.isRecycled) it.recycle() }; rendered = null
             resumeNative()

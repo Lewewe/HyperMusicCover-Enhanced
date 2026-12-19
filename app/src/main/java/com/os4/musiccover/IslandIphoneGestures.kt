@@ -129,6 +129,12 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         if (!always && top == on) return
         val changed = top != on
         top = on
+        // Before the player style lays the card out again: given back after, HyperOS's own places
+        // landed on top of the ColorOS 17 card's.
+        if (!on) {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) giveBackCards()
+            else main.post { giveBackCards() }
+        }
         if (changed) MediaCardRuntime.islandThemeForced()
         main.post {
             blackenAllFocus()
@@ -1089,19 +1095,11 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                     size > (field(view, "calWidth") as? Int ?: Int.MAX_VALUE).let {
                         if (view in widenedCards) 0 else it
                     }
-                when {
-                    widen -> {
-                        Xp.setObjectField(view, "calWidth", size)
-                        widenedCards[view] = true
-                        runCatching { shapeCard(view, size) }
-                            .onFailure { Xp.w("Island media card shape failed: $it") }
-                    }
-                    view in widenedCards && !top -> {
-                        widenedCards.remove(view)
-                        runCatching { Xp.callMethod(view, "calSizeByDensity") }
-                        runCatching { shapeCard(view, null) }
-                            .onFailure { Xp.w("Island media card shape failed: $it") }
-                    }
+                if (widen) {
+                    Xp.setObjectField(view, "calWidth", size)
+                    widenedCards[view] = true
+                    runCatching { shapeCard(view, size) }
+                        .onFailure { Xp.w("Island media card shape failed: $it") }
                 }
                 chain.proceed()
             }
@@ -1121,6 +1119,13 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 result
             }
         }.onFailure { Xp.w("Island artwork state unavailable: $it") }
+    }
+
+    /** Every card shaped for the camera goes back to HyperOS's own layout. */
+    private fun giveBackCards() = widenedCards.keys.strongCopy().forEach { card ->
+        widenedCards.remove(card)
+        runCatching { Xp.callMethod(card, "calSizeByDensity") }
+        runCatching { shapeCard(card, null) }.onFailure { Xp.w("Island media card shape failed: $it") }
     }
 
     private class Box(val width: Int, val height: Int, val top: Int, val start: Int)

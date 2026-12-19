@@ -131,7 +131,7 @@ internal object ColorOsMediaCard {
     }
 
     /** Text, colour, background and progress styling for one card; [restore] puts HyperOS's back. */
-    class Decor(private val holder: Any) {
+    class Decor(private val holder: Any, /** The background motion over the card's glass, if any. */ private val motion: () -> View?) {
         private val texts = WeakHashMap<TextView, TextState>()
         private var bg: View? = null
         private var bgForeground: Drawable? = null
@@ -251,7 +251,7 @@ internal object ColorOsMediaCard {
         }
 
         private fun applySurface(islandGlass: Boolean) {
-            val view = (field("mediaBg") ?: field("mediaBgView")) as? View ?: return
+            val view = motion() ?: (field("mediaBg") ?: field("mediaBgView")) as? View ?: return
             val style = when {
                 islandGlass -> 1
                 else -> 0
@@ -271,6 +271,9 @@ internal object ColorOsMediaCard {
             }
             if (view.foreground !== surfaceForeground) view.foreground = surfaceForeground
         }
+
+        /** The motion came or went: the scrim and the light move onto what is now in front. */
+        fun resurface() { if (bg != null) applySurface(surfaceStyle == 1) }
 
         fun artworkLight() {
             val target = bg ?: return

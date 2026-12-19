@@ -120,8 +120,13 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                         MediaSwitch(scope, "hideDevice", R.string.media_hide_device, values, module.alive, push)
                     }
                 }
-                // The ColorOS card has its own background: the HyperOS background options don't apply to it.
-                if (!colorOs) run {
+                // The ColorOS card has its own background: of the HyperOS options only the motion applies to it.
+                if (colorOs) Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
+                    MotionChoice(scope, values, module.alive, push, listOf(R.string.media_style_native,
+                        R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork))
+                    if (values.getValue("$scope.flow") in 1..3)
+                        MediaSwitch(scope, "animate", R.string.media_background_animate, values, module.alive, push)
+                } else run {
                     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
                         MediaChoice(scope, "background", R.string.media_background_style,
                             listOf(R.string.media_style_native, R.string.media_background_mosaic, R.string.media_background_blur,
@@ -136,11 +141,8 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                                 onSelectedIndexChange = { push("island.theme", if (it == 1) MediaCardConfig.ISLAND_THEME_OLED else MediaCardConfig.ISLAND_THEME_DEFAULT) })
                             else MediaChoice(scope, "theme", R.string.media_theme,
                                 listOf(R.string.media_theme_system, R.string.media_theme_light, R.string.media_theme_dark), values, module.alive, push)
-                            MediaChoice(scope, "flow", R.string.media_flow,
-                                listOf(R.string.media_style_native, R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork, R.string.media_flow_disabled), values, module.alive, push)
-                            if (values.getValue("$scope.flow") in 1..3) {
-                                MediaSwitch(scope, "pauseRestore", R.string.media_pause_restore, values, module.alive, push, R.string.media_pause_restore_summary)
-                            }
+                            MotionChoice(scope, values, module.alive, push, listOf(R.string.media_style_native,
+                                R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork, R.string.media_flow_disabled))
                         }
                         if (style == 5) {
                             MediaChoice(scope, "tone", R.string.media_background_tone,
@@ -169,6 +171,16 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
         }
         } }
     }
+}
+
+@Composable
+private fun MotionChoice(scope: String, values: Map<String, Int>, enabled: Boolean, push: (String, Int) -> Unit, options: List<Int>) {
+    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = stringResource(R.string.media_flow), items = options.map { stringResource(it) },
+        // Off is missing under ColorOS 17, whose own card does not move: there it is the same as native.
+        selectedIndex = values.getValue("$scope.flow").takeIf { it in options.indices } ?: 0, enabled = enabled,
+        onSelectedIndexChange = { push("$scope.flow", it) })
+    if (values.getValue("$scope.flow") in 1..3)
+        MediaSwitch(scope, "pauseRestore", R.string.media_pause_restore, values, enabled, push, R.string.media_pause_restore_summary)
 }
 
 @Composable
