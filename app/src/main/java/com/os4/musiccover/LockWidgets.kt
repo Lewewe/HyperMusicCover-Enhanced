@@ -113,7 +113,7 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(0x4D, 255, 255, 255) }
     /** The gap around the charging bolt. */
     private val cut = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL_AND_STROKE; strokeJoin = Paint.Join.ROUND; strokeWidth = 7f // of the path's 24
+        style = Paint.Style.FILL_AND_STROKE; strokeJoin = Paint.Join.ROUND; strokeWidth = 11f // of the path's 24, past the ring's round start
         xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
     }
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -180,13 +180,13 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         ring.color = Color.WHITE
         if (p.level > 0) c.drawArc(box, -90f, 360f * p.level / 100f, false, ring)
         if (p.charging) {
-            val size = if (bare) 15f else 12f
-            val y = h / 2f - radius + 3.5f * d
+            val size = if (bare) 11f else 9f
+            val y = h / 2f - radius + 2.5f * d
             drawPath(c, BOLT, cx, y, size, cut)
             c.restoreToCount(layer)
             drawPath(c, BOLT, cx, y, size)
         }
-        drawableIcon(c, p.icon, cx, h / 2f + (if (p.charging) 1.5f * d else 0f), if (bare) 23f else 19f, alpha)
+        drawableIcon(c, p.icon, cx, h / 2f, if (bare) 23f else 19f, alpha)
     }
 
     private fun alarm(c: Canvas, w: Float, h: Float) {
