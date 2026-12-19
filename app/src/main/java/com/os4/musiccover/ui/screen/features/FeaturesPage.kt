@@ -381,6 +381,18 @@ internal fun TweaksPageView(
                         },
                     )
                     SwitchPreference(
+                        title = stringResource(R.string.island_iphone_landing),
+                        summary = stringResource(R.string.island_iphone_landing_summary),
+                        checked = module.islandIphoneLanding,
+                        // Blocked where the card at the camera is, for the same reasons.
+                        enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
+                            .prop("ro.build.characteristics").contains("tablet") && !colorOsPlayer,
+                        onCheckedChange = {
+                            module = module.copy(islandIphoneLanding = it)
+                            ModuleBridge.setIslandIphoneLanding(context, it)
+                        },
+                    )
+                    SwitchPreference(
                         title = stringResource(R.string.island_iphone_top),
                         summary = stringResource(R.string.island_iphone_top_summary),
                         checked = module.islandIphoneTop,

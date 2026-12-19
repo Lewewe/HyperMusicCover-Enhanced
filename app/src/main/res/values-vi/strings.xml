@@ -516,6 +516,8 @@
     <string name="experiments_upcoming_summary">Tính năng thử nghiệm xuất hiện ở đây trước khi có mục riêng. Các tùy chọn kiểu iPhone đã chuyển sang Tính năng → Tùy chỉnh khác.</string>
     <string name="island_iphone_gestures">Cử chỉ trên viên nang kiểu iPhone</string>
     <string name="island_iphone_gestures_summary">Theo kiểu iPhone, chạm và giữ để mở rộng viên nang, chạm để mở ứng dụng. Tắt để dùng lại cử chỉ của HyperOS.</string>
+    <string name="island_iphone_landing">Ứng dụng thu vào camera</string>
+    <string name="island_iphone_landing_summary">Theo kiểu iPhone, khi thoát ứng dụng đang có viên nang, cửa sổ bay vào camera rồi viên nang nở ngang ra từ đó. Tắt để dùng hoạt ảnh của HyperOS. Chỉ hỗ trợ điện thoại theo chiều dọc.</string>
     <string name="island_iphone_top">Viên nang mở rộng quanh camera</string>
     <string name="island_iphone_top_summary">Theo kiểu iPhone, viên nang mở rộng bung từ khu vực camera và phủ lên thanh trạng thái để tận dụng diện tích. Chỉ hỗ trợ điện thoại theo chiều dọc.</string>
     <string name="island_iphone_focus_black">Nền đen cho các viên nang khác</string>

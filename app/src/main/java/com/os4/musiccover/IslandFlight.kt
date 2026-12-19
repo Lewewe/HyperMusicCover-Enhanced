@@ -10,21 +10,29 @@ import java.lang.ref.WeakReference
 /**
  * Throws a closing app into the camera hole, as on iPhone. The launcher (Flutter and
  * Rust, out of reach) flies the window, but the layer it moves is made by SystemUI's shell: for the flight that layer
- * goes into one of ours, which leans it and shrinks it on into the hole.
+ * goes into one of ours, which leans it. Where the window ends up, and in what shape, the launcher
+ * asks SystemUI: an upright one behind the camera, where HyperOS answers with the island's own.
  */
 internal object IslandFlight {
     private const val TRANSITIONS = "com.android.wm.shell.shared.TransitionUtil"
     private const val TOUCHES =
         "com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinSwitchEventController"
     private const val ANIM = "com.android.systemui.statusbar.notification.DynamicIslandWindowAnimController"
+    private const val END = "com.android.systemui.statusbar.notification.utils." +
+        "ElementSurfaceModel\$getElementSurfaceTransitionInfo\$1"
+    /** The launcher fades the window out on its way; this many of it on top of each other do not. */
+    private const val COPIES = 10
     /** Above home and the wallpaper, the only other layers left in a closing transition. */
     private const val LAYER = 1_000_000
 
-    private class App(val pkg: String, val leash: SurfaceControl, val root: SurfaceControl, val startX: Float?)
+    private class App(val pkg: String, val task: SurfaceControl, val leash: SurfaceControl, val root: SurfaceControl, val startX: Float?)
     class Flight internal constructor(val layer: SurfaceControl, val moved: List<SurfaceControl>,
-        val root: SurfaceControl, val degrees: Float, val fromX: Float, val fromY: Float, val camera: Rect)
+        val blur: SurfaceControl?, val copies: List<SurfaceControl>, val root: SurfaceControl, val degrees: Float, val fromX: Float, val fromY: Float, val camera: Rect)
 
     @Volatile private var app: App? = null
+    /** The island the window was last sent to, in screen pixels. */
+    @Volatile var island: Rect? = null
+        private set
     /** The copy of the island HyperOS lays under the closing app, by package. */
     private val copies = java.util.concurrent.ConcurrentHashMap<String, WeakReference<Any>>()
     private var touches: Any? = null
@@ -40,7 +48,7 @@ internal object IslandFlight {
         runCatching {
             Xp.hookAll(util, "createLeash") { chain ->
                 val leash = chain.proceed()
-                if (IslandIphoneGestures.enabled()) runCatching { remember(chain.args[0]!!, chain.args[1]!!, leash) }
+                if (IslandIphoneGestures.landingEnabled()) runCatching { remember(chain.args[0]!!, chain.args[1]!!, leash) }
                 leash
             }
             Xp.hookAll(Xp.findClass(ANIM, loader), "buildElementSurfaceThings") { chain ->
@@ -49,8 +57,26 @@ internal object IslandFlight {
                 if (model != null && pkg != null) copies[pkg] = WeakReference(model)
                 model
             }
+            Xp.hookAll(Xp.findClass(END, loader), "updateSurfaceInfo") { chain ->
+                val result = chain.proceed()
+                island = null
+                if (IslandIphoneGestures.landingEnabled()) runCatching { aim(chain.args[1]!!) }
+                    .onFailure { Xp.w("Island flight has no target: $it") }
+                result
+            }
             Xp.log("Island flight installed, touches=${touches != null}")
         }.onFailure { Xp.w("Island flight unavailable: $it") }
+    }
+
+    private fun aim(info: Any) {
+        val rect = Rect(Xp.callMethod(info, "getRect") as Rect)
+        if (rect.width() < 2 || rect.height() < 2 || rect.height() >= rect.width() * 2) return
+        island = rect
+        val width = IslandGesturePolicy.flightWidth(rect.height().toFloat())
+        val x = rect.exactCenterX()
+        Xp.callMethod(info, "setRect", Rect((x - width / 2).toInt(), rect.top - rect.height() / 10,
+            (x + width / 2).toInt(), rect.bottom + rect.height() / 10))
+        Xp.callMethod(info, "setRoundCorner", width * 0.4f)
     }
 
     private fun remember(info: Any, change: Any, leash: Any?) {
@@ -60,7 +86,7 @@ internal object IslandFlight {
         val pkg = (task.topActivity ?: task.baseActivity)?.packageName ?: return
         val root = Xp.callMethod(Xp.callMethod(info, "getRoot", 0)!!, "getLeash") as SurfaceControl
         // The gesture has only just passed its slop here, so this is where the finger went down.
-        app = App(pkg, leash as SurfaceControl, root, finger()?.x)
+        app = App(pkg, Xp.callMethod(change, "getLeash") as SurfaceControl, leash as SurfaceControl, root, finger()?.x)
     }
 
     private fun finger(): PointF? = runCatching {
@@ -84,29 +110,39 @@ internal object IslandFlight {
             runCatching { Xp.getObjectField(it, "mElementSurfaceControlParent") as? SurfaceControl }.getOrNull()
         }?.takeIf { it.isValid }
         val leashes = listOfNotNull(copy, from.leash)
+        // Inside the launcher's layer, so it keeps to the window's own shape.
+        val blur = runCatching {
+            val b = SurfaceControl.Builder().setName("HMC-E island flight blur").setParent(from.leash)
+            Xp.callMethod(b, "setEffectLayer")
+            b.build()
+        }.getOrNull()
+        val windows = runCatching {
+            val mirror = SurfaceControl::class.java.getMethod("mirrorSurface", SurfaceControl::class.java)
+            List(COPIES) { mirror.invoke(null, from.task) as SurfaceControl }
+        }.onFailure { Xp.w("Island flight stays see-through: $it") }.getOrDefault(emptyList())
         SurfaceControl.Transaction().use { t ->
             t.setLayer(layer, LAYER).setVisibility(layer, true)
             leashes.forEach { t.reparent(it, layer) }
+            windows.forEachIndexed { i, it -> t.reparent(it, from.leash).setLayer(it, i + 1).setVisibility(it, true) }
+            blur?.let { t.setLayer(it, LAYER).setVisibility(it, true) }
             t.apply()
         }
-        Flight(layer, leashes, from.root, degrees, screenWidth / 2f + moved * 0.75f,
+        Flight(layer, leashes, blur, windows, from.root, degrees, screenWidth / 2f + moved * 0.75f,
             (up?.y ?: 0f) * 0.6f, camera)
     }.onFailure { Xp.w("Island flight failed to start: $it") }.getOrNull()
 
     private val values = FloatArray(9)
     private val matrix = Matrix()
 
-    /** [hole] is how much of the island's width the camera spans. */
-    fun frame(flight: Flight, ms: Long, hole: Float) {
+    fun frame(flight: Flight, ms: Long) {
         runCatching {
             val p = IslandGesturePolicy.flightProgress(ms)
             matrix.setRotate(flight.degrees * IslandGesturePolicy.flightTilt(ms),
                 flight.fromX + (flight.camera.exactCenterX() - flight.fromX) * p,
                 flight.fromY + (flight.camera.exactCenterY() - flight.fromY) * p)
-            val scale = IslandGesturePolicy.flightScale(ms, hole)
-            matrix.postScale(scale, scale, flight.camera.exactCenterX(), flight.camera.exactCenterY())
             SurfaceControl.Transaction().use { t ->
                 Xp.callMethod(t, "setMatrix", flight.layer, matrix, values)
+                flight.blur?.let { Xp.callMethod(t, "setBackgroundBlurRadius", it, IslandGesturePolicy.flightBlur(ms)) }
                 t.apply()
             }
         }
@@ -122,9 +158,11 @@ internal object IslandFlight {
         runCatching {
             SurfaceControl.Transaction().use { t ->
                 if (flight.root.isValid) flight.moved.filter { it.isValid }.forEach { t.reparent(it, flight.root) }
+                (flight.copies + listOfNotNull(flight.blur)).forEach { t.reparent(it, null) }
                 t.reparent(flight.layer, null)
                 t.apply()
             }
+            (flight.copies + listOfNotNull(flight.blur)).forEach { it.release() }
             flight.layer.release()
         }.onFailure { Xp.w("Island flight failed to end: $it") }
     }

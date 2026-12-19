@@ -54,17 +54,23 @@ public final class IslandGesturePolicy {
     }
 
     // An app thrown at the camera, after an iPhone measured frame by frame; ms from the start of
-    // the close. The window leans, shrinks into the camera hole, and the island bulges out of it
-    // and then opens sideways.
-    static final long FLIGHT_MS = 330L;
-    private static final long FLIGHT_TILT_MS = 120L;
-    private static final long FLIGHT_SHRINK_MS = 100L;
-    private static final float FLIGHT_MAX_DEGREES = 28f;
-    static final long LAND_END_MS = 1030L;
-    private static final long LAND_CONTENT_MS = 620L;
-    private static final long[] LAND_AT = {300L, 490L, 640L, 860L, LAND_END_MS};
-    private static final float[] LAND_WIDTH = {0.91f, 0.82f, 1.03f, 1f};
-    private static final float[] LAND_HEIGHT = {1.22f, 1.07f, 1f, 1f};
+    // the close. The window slides behind the camera, which swells black as it swallows it, shrinks
+    // back to the island's height, and only then shoots out sideways.
+    static final long FLIGHT_MS = 400L;
+    private static final long FLIGHT_TILT_MS = 80L;
+    private static final float FLIGHT_MAX_DEGREES = 30f;
+    private static final float FLIGHT_STRAIGHT = 0.12f;
+    private static final float FLIGHT_BLUR = 22f;
+    private static final float FLIGHT_BLUR_SMALL = 34f;
+    private static final long[] LAND_AT = {210L, 400L, 560L};
+    static final long LAND_START_MS = LAND_AT[0];
+    /** Before the camera is back to size, so that the island never stands still as a dot. */
+    static final long LAND_OPEN_MS = 510L;
+    static final long LAND_END_MS = 1080L;
+    private static final long LAND_CONTENT_MS = 590L;
+    private static final float[] LAND_HEIGHT = {1.28f, 1f};
+    private static final double OPEN_DAMPING = 0.76;
+    private static final double OPEN_SPEED = 17.4;
 
     private static float ease(float p) {
         float c = Math.max(0f, Math.min(1f, p));
@@ -78,9 +84,18 @@ public final class IslandGesturePolicy {
         return value;
     }
 
-    /** The island's width out of its own: a dot on the camera, a bulge, and then open. */
-    static float landWidth(long ms, float hole) {
-        return keyed(ms, hole, LAND_WIDTH);
+    private static float spring(double seconds) {
+        if (seconds <= 0) return 0f;
+        double swing = OPEN_SPEED * Math.sqrt(1 - OPEN_DAMPING * OPEN_DAMPING);
+        double decay = OPEN_DAMPING * OPEN_SPEED;
+        return (float) (1 - Math.exp(-decay * seconds)
+            * (Math.cos(swing * seconds) + decay / swing * Math.sin(swing * seconds)));
+    }
+
+    /** The island's width out of its own; {@code round} is its height out of that width. */
+    static float landWidth(long ms, float hole, float round) {
+        float dot = keyed(ms, hole, new float[] {Math.min(1f, 1.6f * round), Math.min(1f, 1.05f * round)});
+        return dot + (1f - dot) * spring((ms - LAND_OPEN_MS) / 1000.0);
     }
 
     static float landHeight(long ms, float hole) {
@@ -92,26 +107,37 @@ public final class IslandGesturePolicy {
         return ease((ms - LAND_CONTENT_MS) / 180f);
     }
 
-    /** The tilt of a window dragged this far sideways: its top leans towards the camera. */
+    /** The tilt of a window dragged this far sideways: upright around the middle, then its top leans towards the camera. */
     static float flightDegrees(float moved, int screenWidth) {
-        if (screenWidth <= 0 || Math.abs(moved) < screenWidth * 0.03f) return 0f;
-        return Math.max(-FLIGHT_MAX_DEGREES, Math.min(FLIGHT_MAX_DEGREES, -90f * moved / screenWidth));
+        if (screenWidth <= 0) return 0f;
+        float past = Math.max(0f, Math.abs(moved) / screenWidth - FLIGHT_STRAIGHT);
+        return -Math.signum(moved) * Math.min(FLIGHT_MAX_DEGREES, 200f * past);
     }
 
-    /** Leans in, and straightens a little: the camera takes it while it is still leaning. */
+    /** Leans at once, fastest at first, and is still leaning when the camera takes it. */
     static float flightTilt(long ms) {
-        return ms <= FLIGHT_TILT_MS ? ease(ms / (float) FLIGHT_TILT_MS)
-            : 1f - 0.5f * ease((ms - FLIGHT_TILT_MS) / (float) (FLIGHT_MS - FLIGHT_TILT_MS));
+        float left = 1f - Math.max(0f, Math.min(1f, ms / (float) FLIGHT_TILT_MS));
+        return 1f - left * left;
+    }
+
+    /**
+     * Strongest once the window is down to a fifth of the screen. SurfaceFlinger multiplies a blur by its layer's alpha, and the launcher fades the window out
+     * as exp(-0.00054 ms^1.5), measured on a 17 Pro: ask for that much more.
+     */
+    static int flightBlur(long ms) {
+        double faded = Math.exp(0.00054 * Math.pow(Math.max(0L, ms), 1.5));
+        float blur = FLIGHT_BLUR * flightTilt(ms) + FLIGHT_BLUR_SMALL * ease((ms - 80) / 110f);
+        return (int) Math.min(400, blur * faded); // HyperOS takes no more than 400
+    }
+
+    /** The window comes in upright, and small enough to end up behind the swollen camera. */
+    static float flightWidth(float islandHeight) {
+        return islandHeight * 0.95f;
     }
 
     static float flightProgress(long ms) {
         float left = 1f - Math.max(0f, Math.min(1f, ms / (float) FLIGHT_MS));
         return 1f - left * left;
-    }
-
-    /** On top of HyperOS's own shrinking, which stops at the island: the rest of the way to the hole. */
-    static float flightScale(long ms, float hole) {
-        return 1f - (1f - hole) * ease((ms - FLIGHT_SHRINK_MS) / (float) (FLIGHT_MS - FLIGHT_SHRINK_MS));
     }
 
     /**

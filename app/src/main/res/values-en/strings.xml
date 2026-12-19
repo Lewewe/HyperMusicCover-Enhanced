@@ -516,6 +516,8 @@
     <string name="experiments_upcoming_summary">New experimental features show up here first, before they settle into their own pages. The iPhone-ify experiments have graduated — find them in Features → Extras.</string>
     <string name="island_iphone_gestures">iPhone-style capsule gestures</string>
     <string name="island_iphone_gestures_summary">Just like iPhone, hold to expand the capsule and tap to open its app. Turn off to restore HyperOS gestures.</string>
+    <string name="island_iphone_landing">Apps close into the camera</string>
+    <string name="island_iphone_landing_summary">Just like iPhone, an app with a capsule flies into the camera when you leave it, then the capsule opens sideways from there. Turn off for the HyperOS animation. Portrait phones only.</string>
     <string name="island_iphone_top">Expanded capsule at the camera</string>
     <string name="island_iphone_top_summary">Open the expanded capsule from the camera, over the status bar, as on iPhone, to make the most of the screen. Portrait phones only.</string>
     <string name="island_iphone_focus_black">Black background for other capsules</string>

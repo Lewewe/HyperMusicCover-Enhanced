@@ -12,27 +12,30 @@ public class IslandGesturePolicyTest {
         assertEquals(1.12f, IslandGesturePolicy.holdScale(400L, 400L), 0.001f);
         assertEquals(1.12f, IslandGesturePolicy.holdScale(5000L, 400L), 0.001f);
     }
-    @Test public void islandBulgesAtTheCameraThenOpens() {
+    @Test public void cameraSwellsShrinksToIslandHeightThenShootsSideways() {
         long end = IslandGesturePolicy.LAND_END_MS;
-        assertEquals(0.2f, IslandGesturePolicy.landWidth(300L, 0.2f), 0.001f);
-        assertEquals(0.7f, IslandGesturePolicy.landHeight(300L, 0.7f), 0.001f);
-        assertEquals(0.91f, IslandGesturePolicy.landWidth(490L, 0.2f), 0.001f);
-        assertEquals(1.22f, IslandGesturePolicy.landHeight(490L, 0.7f), 0.001f);
-        assertEquals(0.82f, IslandGesturePolicy.landWidth(640L, 0.2f), 0.001f);
-        assertEquals(1f, IslandGesturePolicy.landWidth(end, 0.2f), 0.001f);
-        assertEquals(1f, IslandGesturePolicy.landHeight(end, 0.7f), 0.001f);
-        assertEquals(0f, IslandGesturePolicy.landContent(490L), 0.001f);
+        assertEquals(0.2f, IslandGesturePolicy.landWidth(210L, 0.2f, 0.3f), 0.001f);
+        assertEquals(0.7f, IslandGesturePolicy.landHeight(210L, 0.7f), 0.001f);
+        assertEquals(0.48f, IslandGesturePolicy.landWidth(400L, 0.2f, 0.3f), 0.001f);
+        assertEquals(1.28f, IslandGesturePolicy.landHeight(400L, 0.7f), 0.001f);
+        assertTrue(IslandGesturePolicy.landWidth(510L, 0.2f, 0.3f) < 0.4f);
+        assertTrue(IslandGesturePolicy.landWidth(790L, 0.2f, 0.3f) > 1.01f);
+        assertEquals(1f, IslandGesturePolicy.landHeight(560L, 0.7f), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.landWidth(end, 0.2f, 0.3f), 0.002f);
+        assertEquals(0f, IslandGesturePolicy.landContent(560L), 0.001f);
         assertEquals(1f, IslandGesturePolicy.landContent(end), 0.001f);
     }
-    @Test public void thrownWindowLeansAndShrinksIntoTheCamera() {
-        assertEquals(0f, IslandGesturePolicy.flightDegrees(10f, 1200), 0.001f);
-        assertEquals(-22.5f, IslandGesturePolicy.flightDegrees(300f, 1200), 0.001f);
-        assertEquals(28f, IslandGesturePolicy.flightDegrees(-1200f, 1200), 0.001f);
+    @Test public void thrownWindowLeansIntoTheCamera() {
+        assertEquals(0f, IslandGesturePolicy.flightDegrees(140f, 1200), 0.001f);
+        assertEquals(-26f, IslandGesturePolicy.flightDegrees(300f, 1200), 0.001f);
+        assertEquals(30f, IslandGesturePolicy.flightDegrees(-1200f, 1200), 0.001f);
         assertEquals(0f, IslandGesturePolicy.flightTilt(0L), 0.001f);
-        assertEquals(1f, IslandGesturePolicy.flightTilt(120L), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.flightTilt(80L), 0.001f);
+        assertEquals(1f, IslandGesturePolicy.flightTilt(300L), 0.001f);
+        assertEquals(0, IslandGesturePolicy.flightBlur(0L));
+        assertEquals(400, IslandGesturePolicy.flightBlur(400L));
+        assertTrue(IslandGesturePolicy.flightBlur(300L) > IslandGesturePolicy.flightBlur(100L));
         assertEquals(1f, IslandGesturePolicy.flightProgress(IslandGesturePolicy.FLIGHT_MS), 0.001f);
-        assertEquals(1f, IslandGesturePolicy.flightScale(0L, 0.2f), 0.001f);
-        assertEquals(0.2f, IslandGesturePolicy.flightScale(IslandGesturePolicy.FLIGHT_MS, 0.2f), 0.001f);
     }    @Test public void toggleOffPreservesEveryNativeState() {
         for (String state : new String[] {"BigIsland", "SmallIsland", "ShowOnceBigIsland", "Expanded", null})
             assertFalse(IslandGesturePolicy.remap(false, state));

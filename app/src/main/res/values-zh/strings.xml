@@ -524,6 +524,8 @@
     <string name="experiments_upcoming_summary">新的实验性功能会先在这里登场，稳定后再搬到各自的页面。iPhone-ify 的实验已经转正——在 功能 → 更多功能 里就能找到。</string>
     <string name="island_iphone_gestures">iPhone 风格胶囊手势</string>
     <string name="island_iphone_gestures_summary">与 iPhone 一致：长按展开胶囊，轻点打开对应应用。关闭后恢复 HyperOS 原有操作。</string>
+    <string name="island_iphone_landing">应用收进摄像头</string>
+    <string name="island_iphone_landing_summary">像 iPhone 一样，退出带胶囊的应用时，窗口会飞进摄像头，胶囊再从那里横向展开。关闭后使用 HyperOS 原本的动画。仅限竖屏手机。</string>
     <string name="island_iphone_top">展开的胶囊贴近摄像头</string>
     <string name="island_iphone_top_summary">像 iPhone 一样从摄像头处展开胶囊，覆盖状态栏，充分利用屏幕空间。仅限竖屏手机。</string>
     <string name="island_iphone_focus_black">其他胶囊使用黑色背景</string>

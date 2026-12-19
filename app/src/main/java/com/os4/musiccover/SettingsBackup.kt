@@ -52,6 +52,7 @@ object SettingsBackup {
     private const val KEY_LYRICS_ALIVE_FX = "lyricsAliveEffects"
     private const val KEY_LYRICS_DEPTH_BLUR = "lyricsDepthBlur"
     private const val KEY_ISLAND_IPHONE_GESTURES = "islandIphoneGestures"
+    private const val KEY_ISLAND_IPHONE_LANDING = "islandIphoneLanding"
     private const val KEY_ISLAND_IPHONE_TOP = "islandIphoneTop"
     private const val KEY_ISLAND_IPHONE_RADIUS = "islandIphoneRadius"
     private const val KEY_ISLAND_IPHONE_FOCUS_BLACK = "islandIphoneFocusBlack"
@@ -137,6 +138,7 @@ object SettingsBackup {
             json.put(KEY_LYRICS_ALIVE_FX, module.lyricsAliveFx)
             json.put(KEY_LYRICS_DEPTH_BLUR, module.lyricsDepthBlur)
             json.put(KEY_ISLAND_IPHONE_GESTURES, module.islandIphoneGestures)
+            json.put(KEY_ISLAND_IPHONE_LANDING, module.islandIphoneLanding)
             json.put(KEY_ISLAND_IPHONE_TOP, module.islandIphoneTop)
             json.put(KEY_ISLAND_IPHONE_RADIUS, module.islandIphoneRadius)
             json.put(KEY_ISLAND_IPHONE_FOCUS_BLACK, module.islandIphoneFocusBlack)
@@ -278,6 +280,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_ISLAND_IPHONE_GESTURES)) {
                 ModuleBridge.setIslandIphoneGestures(context, obj.getBoolean(KEY_ISLAND_IPHONE_GESTURES))
+            }
+            if (obj.has(KEY_ISLAND_IPHONE_LANDING)) {
+                ModuleBridge.setIslandIphoneLanding(context, obj.getBoolean(KEY_ISLAND_IPHONE_LANDING))
             }
             if (obj.has(KEY_ISLAND_IPHONE_TOP)) {
                 ModuleBridge.setIslandIphoneTop(context, obj.getBoolean(KEY_ISLAND_IPHONE_TOP))
