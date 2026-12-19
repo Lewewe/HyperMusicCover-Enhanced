@@ -8,7 +8,24 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.rounded.RemoveCircle
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +35,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,8 +55,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -79,8 +95,6 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import org.json.JSONObject
@@ -134,11 +148,24 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
     val top = module.lockWidgetsTop || !capsule
     var devices by remember { mutableStateOf(emptyMap<String, LockWidgetPower>()) }
     var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
+    var face by remember { mutableStateOf<ModuleBridge.LockFace?>(null) }
     var editing by remember { mutableStateOf(false) }
+    // The sheet covers the lower half: the preview rises, as iOS's does, till its row is clear of it.
+    val windowH = LocalWindowInfo.current.containerSize.height
+    val density = LocalDensity.current
+    var previewTop by remember { mutableStateOf(0f) }
+    var rowBottom by remember { mutableStateOf(0f) }
+    var sheetH by remember { mutableStateOf(0) }
+    val rise by animateFloatAsState(if (!editing || sheetH == 0) 0f else with(density) {
+        (previewTop + rowBottom.dp.toPx() + 24.dp.toPx() - (windowH - sheetH - SHEET_HEAD.toPx())).coerceAtLeast(0f)
+    })
     var pick by remember { mutableStateOf<DevicePick?>(null) }
     // Again as the picker opens: one may have connected since.
     LaunchedEffect(module.alive, pick != null) { devices = ModuleBridge.lockWidgetDevices(context) }
-    LaunchedEffect(module.alive) { wallpaper = ModuleBridge.lockWallpaper(context)?.asImageBitmap() }
+    LaunchedEffect(module.alive) {
+        wallpaper = ModuleBridge.lockWallpaper(context)?.asImageBitmap()
+        face = ModuleBridge.lockFace(context)
+    }
     fun push(m: ModuleBridge.State) {
         onChange(m)
         ModuleBridge.setLockWidgets(context, m.lockWidgets, m.lockWidgetsTop, m.lockWidgetSpec, m.lockWidgetsBacked)
@@ -146,18 +173,26 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
     fun save(next: List<LockWidgetSlot>) = push(module.copy(lockWidgetSpec = LockWidgetSpec.encode(next)))
     SmallTitle(text = stringResource(R.string.lock_widgets_title))
     CompositionLocalProvider(LocalDevices provides devices) {
-        LockScreenPreview(top, slots, module.lockWidgetsBacked, module.lockWidgets, wallpaper,
-            Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) { editing = true }
+        LockScreenPreview(top, slots, module.lockWidgetsBacked, module.lockWidgets, wallpaper, face,
+            Modifier.onGloballyPositioned { previewTop = it.positionInWindow().y }
+                .graphicsLayer { translationY = -rise }
+                .padding(horizontal = 12.dp).padding(bottom = 12.dp),
+            onRow = { rowBottom = it },
+            onEdit = { editing = true },
+            onRemove = { i -> save(slots.filterIndexed { k, _ -> k != i }) },
+            onDevice = { i -> pick = DevicePick(i, slots[i]) })
     }
     GlassBottomSheet(
         onDismissRequest = { editing = false },
         show = editing,
         backdrop = LocalPopupBackdrop.current,
         title = stringResource(R.string.lock_widgets_add),
+        // The row above stays bright: it shows what each tap adds.
+        enableWindowDim = false,
     ) {
         // The sheet is drawn by the page's popup host, out of reach of the provider above.
         CompositionLocalProvider(LocalDevices provides devices) {
-            WidgetEditor(slots, devices, ::save) { pick = it }
+            WidgetGallery(slots, Modifier.onSizeChanged { sheetH = it.height }, ::save) { pick = it }
         }
     }
     DeviceDialog(pick != null, devices, { pick = null }) { device ->
@@ -196,63 +231,119 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
 }
 
 /**
- * The whole lock screen at the phone's own proportions, with the row where it goes. The clock
- * and buttons are stand-ins at their usual HyperOS places; the widgets are the real views.
+ * The whole lock screen at the phone's own proportions: its wallpaper, its clock at 12:00 and its
+ * row of buttons, all from SystemUI, with the widgets in their outline to add, change and remove.
  */
 @Composable
 private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed: Boolean, on: Boolean,
-                              wallpaper: ImageBitmap?, modifier: Modifier, onEdit: () -> Unit) {
+                              wallpaper: ImageBitmap?, face: ModuleBridge.LockFace?, modifier: Modifier,
+                              onRow: (Float) -> Unit, onEdit: () -> Unit, onRemove: (Int) -> Unit, onDevice: (Int) -> Unit) {
     val context = LocalContext.current
-    val bounds = remember {
+    val screen = remember {
         context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
     }
-    val ratio = bounds.width().toFloat() / bounds.height().coerceAtLeast(1)
-    val now = remember { Date() }
+    val w = screen.width().toFloat()
+    val h = screen.height().toFloat()
+    val d = context.resources.displayMetrics.density
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
             Modifier
                 .width(220.dp)
-                .aspectRatio(ratio)
+                .aspectRatio(w / h)
                 .clip(RoundedCornerShape(28.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF3A4E7A), Color(0xFF7A5C8E), Color(0xFFD39A7A)))),
         ) {
             if (wallpaper != null) Image(wallpaper, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             val density = LocalDensity.current
-            // The preview's width over the screen's, in dp: what one real dp is drawn at here.
-            val scale = with(density) { maxWidth.toPx() } / bounds.width()
-            val h = maxHeight
-            Column(Modifier.fillMaxWidth().padding(top = h * 0.085f), horizontalAlignment = Alignment.CenterHorizontally) {
-                MiuixText(SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(now),
-                    color = Color.White.copy(alpha = 0.9f), fontSize = 9.sp)
-                MiuixText(SimpleDateFormat("H:mm", Locale.getDefault()).format(now),
-                    color = Color.White, fontSize = 50.sp, fontWeight = FontWeight.SemiBold)
+            // What one real pixel is drawn at here.
+            val scale = with(density) { maxWidth.toPx() } / w
+            fun dp(px: Float) = maxWidth * (px / w)
+            fun place(cx: Float, cy: Float, pw: Float, ph: Float) = Modifier.offset(dp(cx - pw / 2), dp(cy - ph / 2)).size(dp(pw), dp(ph))
+
+            val lift = if (on && top) face?.lift ?: 0f else 0f
+            val clock = face?.clock
+            if (clock != null) Image(clock.bitmap.asImageBitmap(), null, place(clock.l + clock.w / 2f,
+                clock.t + lift + clock.h / 2f, clock.w.toFloat(), clock.h.toFloat()), contentScale = ContentScale.FillBounds)
+
+            // The pill's centre and size, the discs' diameter and centres; about right with the capsule off.
+            val r = face?.row ?: floatArrayOf(w / 2, h - 55 * d, 0f, 0f, 43 * d, w * 0.14f, w * 0.86f, 0f)
+            val buttonsTop = r[1] - maxOf(r[3], r[4]) / 2
+            // Only their shapes, in glass over the blurred wallpaper.
+            val shapes = listOf(floatArrayOf(r[0], r[2], r[3]), floatArrayOf(r[5], r[4], r[4]), floatArrayOf(r[6], r[4], r[4]))
+                .filter { it[0] > 0f && it[1] > 0f }
+            if (wallpaper != null) Image(wallpaper, null, Modifier.fillMaxSize().clip(GenericShape { _, _ ->
+                for ((cx, sw, sh) in shapes) addRoundRect(RoundRect((cx - sw / 2) * scale, (r[1] - sh / 2) * scale,
+                    (cx + sw / 2) * scale, (r[1] + sh / 2) * scale, CornerRadius(sh / 2 * scale)))
+            }).blur(8.dp), contentScale = ContentScale.Crop)
+            for ((cx, sw, sh) in shapes) Box(place(cx, r[1], sw, sh).clearGlass(CircleShape, 0.6.dp))
+            if (r[7] == 1f) Canvas(Modifier.fillMaxSize()) {
+                // ColorOS's brackets, round the pill's ends.
+                val radius = (r[3] / 2 + 6.5f * d) * scale
+                for (side in listOf(-1f, 1f)) {
+                    val cx = (r[0] + side * (r[2] - r[3]) / 2) * scale
+                    drawArc(Color.White.copy(alpha = 0.3f), if (side < 0) 156f else -24f, 48f, false,
+                        Offset(cx - radius, r[1] * scale - radius), Size(radius * 2, radius * 2),
+                        style = Stroke(5f * d * scale, cap = StrokeCap.Round))
+                }
             }
-            // Under the clock as SystemUI's all_in_one leaves it; above the buttons' row.
-            val buttonTop = h * 0.895f
-            val rowH = with(density) { (LockWidgets.CELL_DP * scale * context.resources.displayMetrics.density).toDp() }
             if (on) {
+                val full = (LockWidgetSpec.MAX_UNITS * (LockWidgets.CELL_DP + LockWidgets.GAP_DP) - LockWidgets.GAP_DP) * d
+                // As LockWidgets.frame: over the buttons the row is as wide as they are.
+                val k = if (top || face?.row == null || r[5] == 0f || r[6] == 0f) 1f
+                    else ((r[6] - r[5] + r[4]) / full).coerceIn(0.85f, 1.15f)
+                val rowH = LockWidgets.CELL_DP * d * k
+                val y = if (top) (if (clock != null) clock.t + clock.h + lift else h * 0.25f) + LockWidgets.EDGE_DP * d
+                    else buttonsTop - LockWidgets.BUTTONS_DP * d - rowH
                 val shape = RoundedCornerShape(9.dp)
+                val density1 = with(density) { 1.dp.toPx() }
+                LaunchedEffect(y) { onRow((y + rowH) * scale / density1) }
                 Box(Modifier.align(Alignment.TopCenter)
-                    .offset(y = (if (top) h * 0.255f else buttonTop - 13.dp - rowH) - OUTLINE_PAD)
-                    .size(maxWidth - 14.dp, rowH + OUTLINE_PAD * 2)
-                    .clip(shape).border(1.2.dp, Color.White.copy(alpha = 0.75f), shape),
+                    .offset(y = dp(y) - OUTLINE_PAD)
+                    .size(dp(full * k) + OUTLINE_PAD * 2, dp(rowH) + OUTLINE_PAD * 2)
+                    .clearGlass(shape, 1.dp)
+                    .clickable(onClickLabel = stringResource(R.string.lock_widgets_add), onClick = onEdit),
                     contentAlignment = Alignment.Center) {
-                    if (slots.isNotEmpty()) WidgetRowView(slots, backed, scale)
-                    else Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (slots.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.AddCircle, null, Modifier.size(14.dp), tint = Color.White)
                         MiuixText(stringResource(R.string.lock_widgets_add).uppercase(), color = Color.White,
                             fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    // Over the widgets, which are Android views: the whole outline takes the tap.
-                    Box(Modifier.matchParentSize().clickable(onClickLabel = stringResource(R.string.lock_widgets_add), onClick = onEdit))
+                }
+                Row(Modifier.align(Alignment.TopCenter).offset(y = dp(y) - TILE_PAD),
+                    horizontalArrangement = Arrangement.spacedBy(dp(LockWidgets.GAP_DP * d * k) - TILE_PAD * 2)) {
+                    slots.forEachIndexed { i, s ->
+                        RowTile(s, backed, scale * k, { onRemove(i) },
+                            if (s.id == LockWidgetSpec.BATTERY) ({ onDevice(i) }) else onEdit)
+                    }
                 }
             }
-            Row(Modifier.fillMaxWidth().offset(y = buttonTop).padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
-                Box(Modifier.width(64.dp).height(18.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)))
-                Box(Modifier.size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
-            }
+        }
+    }
+}
+
+private val OUTLINE_PAD = 6.dp
+private val TILE_PAD = 3.dp
+
+/** iOS 26's clear glass: the wallpaper stays in sight, the rim catches the light at two corners. */
+private fun Modifier.clearGlass(shape: Shape, rim: Dp) = clip(shape)
+    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.07f))))
+    .border(rim, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.22f),
+        Color.White.copy(alpha = 0.55f))), shape)
+
+/** A widget in the preview's outline, as iOS has it while editing: on a tile, a minus at its corner. */
+@Composable
+private fun RowTile(slot: LockWidgetSlot, backed: Boolean, scale: Float, onRemove: () -> Unit, onClick: () -> Unit) {
+    Box {
+        Box(Modifier.clearGlass(RoundedCornerShape(6.dp), 0.5.dp).padding(TILE_PAD)) {
+            WidgetRowView(listOf(slot), backed, scale)
+        }
+        // Over the widget, which is an Android view: the whole tile takes the tap.
+        Box(Modifier.matchParentSize().clickable(onClickLabel = stringResource(widgetName(slot.id)), onClick = onClick))
+        // A touch target larger than the badge, reaching out of the tile's corner.
+        Box(Modifier.offset((-14).dp, (-14).dp).size(26.dp).clip(CircleShape).clickable(
+            onClickLabel = stringResource(R.string.lock_widgets_remove), onClick = onRemove), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.RemoveCircle, stringResource(R.string.lock_widgets_remove) + " " + stringResource(widgetName(slot.id)),
+                Modifier.size(12.dp).background(Color(0xFF3A3A3C), CircleShape), tint = Color(0xFFE5E5EA))
         }
     }
 }
@@ -263,17 +354,14 @@ private fun widgetName(id: String) = when (id) {
     else -> R.string.lock_widget_weather
 }
 
-private val OUTLINE_PAD = 6.dp
-
-/** The sheet's contents: every widget in both sizes to tap, then the row as it stands. */
+/** The sheet's contents: every widget in both sizes, to tap. */
 @Composable
-private fun WidgetEditor(slots: List<LockWidgetSlot>, devices: Map<String, LockWidgetPower>,
-                         save: (List<LockWidgetSlot>) -> Unit, onPick: (DevicePick) -> Unit) {
+private fun WidgetGallery(slots: List<LockWidgetSlot>, modifier: Modifier,
+                          save: (List<LockWidgetSlot>) -> Unit, onPick: (DevicePick) -> Unit) {
     val context = LocalContext.current
     val used = LockWidgetSpec.units(slots)
     val full = stringResource(R.string.lock_widgets_full)
-    // One height whatever the list holds: a sheet that grew with it moved the tiles from under the finger.
-    Column(Modifier.height(540.dp).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
             val tile = (maxWidth - TILE_GAP * 3) / 4
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -291,36 +379,11 @@ private fun WidgetEditor(slots: List<LockWidgetSlot>, devices: Map<String, LockW
                 }
             }
         }
-        if (slots.isEmpty()) return@Column
-        SmallTitle(text = stringResource(R.string.lock_widgets_in_use, used, LockWidgetSpec.MAX_UNITS),
-            insideMargin = PaddingValues(horizontal = 4.dp, vertical = 8.dp))
-        Card {
-            slots.forEachIndexed { i, s ->
-                val size = stringResource(if (s.wide) R.string.lock_widget_size_wide else R.string.lock_widget_size_small)
-                val battery = s.id == LockWidgetSpec.BATTERY
-                BasicComponent(
-                    title = stringResource(widgetName(s.id)),
-                    summary = if (!battery) size else size + " · " + when {
-                        s.device.isEmpty() -> stringResource(R.string.lock_widgets_this_phone)
-                        else -> devices[s.device]?.name ?: stringResource(R.string.lock_widgets_device_gone)
-                    },
-                    onClick = if (battery) { { onPick(DevicePick(i, s)) } } else null,
-                    endActions = {
-                        if (i > 0) GlassTextButton(text = "↑", onClick = {
-                            save(slots.toMutableList().apply { add(i - 1, removeAt(i)) })
-                        })
-                        GlassTextButton(text = stringResource(R.string.lock_widgets_remove), onClick = {
-                            save(slots.filterIndexed { k, _ -> k != i })
-                        }, modifier = Modifier.padding(start = 8.dp))
-                    },
-                )
-            }
-        }
-        if (slots.any { it.id == LockWidgetSpec.BATTERY }) MiuixText(
+        MiuixText(
             text = stringResource(R.string.lock_widgets_battery_note),
             fontSize = 13.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
         )
     }
 }
@@ -359,6 +422,9 @@ private fun DeviceDialog(show: Boolean, devices: Map<String, LockWidgetPower>, o
 }
 
 private val TILE_GAP = 12.dp
+
+/** The sheet over its contents: the handle and the title. */
+private val SHEET_HEAD = 84.dp
 
 /** Every widget in both sizes, packed four units to a line as iOS's gallery is. */
 private val ADD_ROWS = listOf(

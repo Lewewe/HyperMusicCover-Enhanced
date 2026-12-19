@@ -211,6 +211,22 @@ fun HomePageView(
         }
     }
 
+    // From an update until the scopes have restarted with it (UpdateReceiver): SystemUI answers with
+    // the version it runs. Past the window something is wrong, and the rows below take over.
+    var waiting by remember { mutableStateOf(false) }
+    LaunchedEffect(current, resumeKey) {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        if (!current || info.lastUpdateTime <= info.firstInstallTime) return@LaunchedEffect
+        while (System.currentTimeMillis() - info.lastUpdateTime in 0..UPDATE_WINDOW_MS) {
+            refresh()
+            stale = withContext(Dispatchers.IO) { LsposedService.staleCount() }
+            waiting = state.build != BuildConfig.VERSION_CODE || stale > 0
+            if (!waiting) break
+            delay(1000)
+        }
+        waiting = false
+    }
+
     // Read again on each resume: the channel is switched in Settings, on another page.
     val nightly = remember(resumeKey, current) { com.os4.musiccover.updater.UpdateChannel.nightly(context) }
     val restartMenu = rememberRestartMenuState()
@@ -371,7 +387,8 @@ fun HomePageView(
 
         // Right under the status, while there is something to restart: the module is answering,
         // but in some processes as the version before. One tap restarts what LSPosed lists.
-        if (stale > 0) {
+        if (waiting) item { LsposedWaitCard() }
+        if (stale > 0 && !waiting) {
             item {
                 Card(
                     modifier = Modifier
@@ -515,6 +532,22 @@ private fun NightlyCard() {
             }) {
             MiuixText(stringResource(R.string.update_channel_nightly_summary), fontSize = 15.sp,
                 modifier = Modifier.padding(end = 68.dp))
+        }
+    }
+}
+
+private const val UPDATE_WINDOW_MS = 90_000L
+
+/** In LSPosed's own pink, with its icon, while the scopes restart with the version just installed. */
+@Composable
+private fun LsposedWaitCard() {
+    val pink = Color(0xFFF48FB1)
+    val color = androidx.compose.ui.graphics.lerp(MiuixTheme.colorScheme.surface, pink, if (isInDarkTheme()) 0.24f else 0.30f)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp)) {
+        HomeActionCard(stringResource(R.string.home_waiting_title), color, pink,
+            com.os4.musiccover.LsposedIcon, 0f, onClick = {}) {
+            MiuixText(stringResource(R.string.home_waiting_summary), fontSize = 15.sp,
+                modifier = Modifier.padding(end = 88.dp))
         }
     }
 }

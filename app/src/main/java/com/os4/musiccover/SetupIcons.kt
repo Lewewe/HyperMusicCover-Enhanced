@@ -19,7 +19,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
@@ -48,8 +52,14 @@ internal val RootGlyph = HeaderGlyph(true, HASH.size) { i, v, tint ->
 }
 
 /** LSPosed's own notification icon (Material "healing", Apache 2.0). */
-private val Bands = PathParser().parsePathString("M17.73,12.02l3.98,-3.98c0.39,-0.39 0.39,-1.02 0,-1.41l-4.34,-4.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-3.98,3.98L8,2.29C7.8,2.1 7.55,2 7.29,2c-0.25,0 -0.51,0.1 -0.7,0.29L2.25,6.63c-0.39,0.39 -0.39,1.02 0,1.41l3.98,3.98L2.25,16c-0.39,0.39 -0.39,1.02 0,1.41l4.34,4.34c0.39,0.39 1.02,0.39 1.41,0l3.98,-3.98 3.98,3.98c0.2,0.2 0.45,0.29 0.71,0.29 0.26,0 0.51,-0.1 0.71,-0.29l4.34,-4.34c0.39,-0.39 0.39,-1.02 0,-1.41l-3.99,-3.98zM7.29,10.96L3.66,7.34l3.63,-3.63 3.62,3.62 -3.62,3.63zM16.66,20.34l-3.63,-3.62 3.63,-3.63 3.62,3.62 -3.62,3.63z").toPath()
+private const val BANDS = "M17.73,12.02l3.98,-3.98c0.39,-0.39 0.39,-1.02 0,-1.41l-4.34,-4.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-3.98,3.98L8,2.29C7.8,2.1 7.55,2 7.29,2c-0.25,0 -0.51,0.1 -0.7,0.29L2.25,6.63c-0.39,0.39 -0.39,1.02 0,1.41l3.98,3.98L2.25,16c-0.39,0.39 -0.39,1.02 0,1.41l4.34,4.34c0.39,0.39 1.02,0.39 1.41,0l3.98,-3.98 3.98,3.98c0.2,0.2 0.45,0.29 0.71,0.29 0.26,0 0.51,-0.1 0.71,-0.29l4.34,-4.34c0.39,-0.39 0.39,-1.02 0,-1.41l-3.99,-3.98zM7.29,10.96L3.66,7.34l3.63,-3.63 3.62,3.62 -3.62,3.63zM16.66,20.34l-3.63,-3.62 3.63,-3.63 3.62,3.62 -3.62,3.63z"
+private val Bands = PathParser().parsePathString(BANDS).toPath()
 private val DOTS = listOf(12f to 10f, 10f to 12f, 12f to 14f, 14f to 12f)
+
+/** The same as LSPosed's launcher icon has it, its four dots cut out. */
+internal val LsposedIcon: ImageVector = ImageVector.Builder("lsposed", 24.dp, 24.dp, 24f, 24f).addPath(
+    PathParser().parsePathString(BANDS + DOTS.joinToString("") { (x, y) -> "M${x - 0.9f},${y}a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0z" }).toNodes(),
+    PathFillType.EvenOdd, fill = SolidColor(Color.White)).build()
 
 /** The bands open out from the centre with a small overshoot, then the four dots pop in. */
 internal val LsposedGlyph = HeaderGlyph(false, 1 + DOTS.size) { i, v, tint ->

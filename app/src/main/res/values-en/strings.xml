@@ -149,6 +149,8 @@
     <string name="home_stale_title">Module updated</string>
     <string name="home_stale_summary">%1$d processes are still running the old version. Tap to restart them.</string>
     <string name="home_scope_missing_title">Scopes missing</string>
+    <string name="home_waiting_title">Waiting for LSPosed</string>
+    <string name="home_waiting_summary">The new version is installed. System UI and the other apps in scope restart on their own in a moment</string>
     <string name="home_scope_missing_summary">Some apps HMC-E needs are not in its LSPosed scope. Tap to fix.</string>
     <string name="scope_dialog_title">Missing scopes</string>
     <string name="scope_dialog_missing">Green ticks are scoped. Tap Request for the red ones, then approve it in the LSPosed notification.</string>
@@ -763,17 +765,15 @@
     <string name="lock_widgets_position_note">Under the clock, the widgets also stay on the lyrics page. Above the buttons, the notifications and the media player move up to make room. This place needs the lock screen capsule; without it the widgets stay under the clock</string>
     <string name="lock_widgets_backed">Background on every widget</string>
     <string name="lock_widgets_backed_summary">Every widget sits on soft glass. Turn this off and only the alarm keeps it</string>
-    <string name="lock_widgets_in_use">In use (%1$d of %2$d)</string>
     <string name="lock_widgets_add">Add widgets</string>
     <string name="lock_widgets_remove">Remove</string>
     <string name="lock_widget_battery">Battery</string>
     <string name="lock_widgets_full">The row is full. Remove a widget first</string>
-    <string name="lock_widgets_battery_note">Tap a battery widget in the list to change its device</string>
+    <string name="lock_widgets_battery_note">Tap − to remove a widget. Tap a battery widget in the preview to change its device</string>
     <string name="lock_widgets_pick_device">Show the battery of</string>
     <string name="lock_widgets_this_phone">This phone</string>
     <string name="lock_widgets_connected">Connected</string>
     <string name="lock_widgets_not_connected">Not connected</string>
-    <string name="lock_widgets_device_gone">Unpaired device</string>
     <string name="lock_widgets_no_devices">No paired Bluetooth devices. Turn Bluetooth on and pair one first</string>
     <string name="lock_widget_alarm">Alarm</string>
     <string name="lock_widget_weather">Weather</string>

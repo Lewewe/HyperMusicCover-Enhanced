@@ -300,6 +300,8 @@
     <string name="home_stale_title">模块已更新</string>
     <string name="home_stale_summary">%1$d 个进程还在运行旧版本，点按重启生效</string>
     <string name="home_scope_missing_title">作用域不完整</string>
+    <string name="home_waiting_title">正在等待 LSPosed</string>
+    <string name="home_waiting_summary">新版本已安装。系统界面和作用域内的其他应用稍后会自动重启</string>
     <string name="home_scope_missing_summary">部分 HMC-E 需要的应用不在 LSPosed 作用域里，点按处理</string>
     <string name="scope_dialog_title">缺少作用域</string>
     <string name="scope_dialog_missing">绿色勾是已勾选的作用域。点「请求」补上红色的，然后在 LSPosed 的通知里允许。</string>
@@ -769,17 +771,15 @@
     <string name="lock_widgets_position_note">放在时钟下方时，歌词页也会保留小组件。放在按钮上方时，通知和媒体播放器会上移腾出空间。按钮上方需要启用锁屏胶囊，关闭后小组件始终在时钟下方</string>
     <string name="lock_widgets_backed">所有小组件显示背景</string>
     <string name="lock_widgets_backed_summary">所有小组件都带柔光玻璃背景。关闭后仅闹钟保留背景</string>
-    <string name="lock_widgets_in_use">使用中（%1$d/%2$d）</string>
     <string name="lock_widgets_add">添加小组件</string>
     <string name="lock_widgets_remove">移除</string>
     <string name="lock_widget_battery">电量</string>
     <string name="lock_widgets_full">已放满，请先移除一个小组件</string>
-    <string name="lock_widgets_battery_note">点按列表中的电量小组件可更换设备</string>
+    <string name="lock_widgets_battery_note">点按 − 移除小组件。点按预览中的电量小组件可更换设备</string>
     <string name="lock_widgets_pick_device">显示哪台设备的电量</string>
     <string name="lock_widgets_this_phone">本机</string>
     <string name="lock_widgets_connected">已连接</string>
     <string name="lock_widgets_not_connected">未连接</string>
-    <string name="lock_widgets_device_gone">已取消配对的设备</string>
     <string name="lock_widgets_no_devices">没有已配对的蓝牙设备，请先打开蓝牙并配对</string>
     <string name="lock_widget_alarm">闹钟</string>
     <string name="lock_widget_weather">天气</string>

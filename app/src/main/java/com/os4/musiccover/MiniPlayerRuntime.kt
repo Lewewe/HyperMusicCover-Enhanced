@@ -1669,6 +1669,9 @@ object MiniPlayerRuntime {
      * For the settings preview, in px: host width, then the torch's and the camera's laid-out
      * centre and icon size (x, y, w, h each). Null until a shortcut row has been built.
      */
+    /** The capsule's row at rest; null with the capsule off. See MiniPlayerController.rowGeometry. */
+    @JvmStatic fun rowGeometry(): FloatArray? = live().firstNotNullOfOrNull { it.rowGeometry() }
+
     @JvmStatic fun shortcutGeometry(): FloatArray? = live().firstNotNullOfOrNull { it.shortcutGeometry() }
 
     /**
@@ -11277,6 +11280,15 @@ private class MiniPlayerController(
             else android.graphics.RectF(discs.minOf { it[0] } - r, top, discs.maxOf { it[0] } + r, pill.centerY)
         val at = IntArray(2).also(host::getLocationOnScreen)
         return box.apply { offset(at[0].toFloat(), at[1].toFloat()) }
+    }
+
+    /** On screen: the pill's centre, width and height, the discs' diameter and centres (0 for one switched off), ColorOS. */
+    fun rowGeometry(): FloatArray? {
+        val pill = pillRest(false) ?: return null
+        val at = IntArray(2).also(host::getLocationOnScreen)
+        fun x(v: View) = if (placesRow(v)) at[0] + restCentre(v)[0] else 0f
+        return floatArrayOf(at[0] + pill.centerX, at[1] + pill.centerY, pill.width.toFloat(), pill.height.toFloat(),
+            shortcutDiameter().toFloat(), x(left), x(right), if (colorOs()) 1f else 0f)
     }
 
     fun shortcutGeometry(): FloatArray? {

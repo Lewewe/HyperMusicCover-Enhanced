@@ -3364,6 +3364,8 @@ public class Main extends XposedModule {
                         // outline. If the lock screen still breaks up, the capture is innocent.
                         sClockShot = i.getBooleanExtra("on", true);
                         Xp.log(TAG + "clock capture " + (sClockShot ? "on" : "off"));
+                    } else if ("lockface".equals(op)) {
+                        setResultExtras(lockFaceBundle());
                     } else if ("preview".equals(op)) {
                         setResultExtras(previewBundle(c, i));
                     } else if ("bias".equals(op)) {
@@ -3522,6 +3524,7 @@ public class Main extends XposedModule {
                         // arriving at all is also how the app knows the module is loaded.
                         android.os.Bundle out = new android.os.Bundle();
                         out.putBoolean("alive", true);
+                        out.putInt("build", BuildConfig.VERSION_CODE);
                         out.putBoolean("cover", sCoverMode);
                         out.putString("mediastyle", MediaCardRuntime.configJson());
                         out.putString("minicfg", MiniPlayerRuntime.configJson(c));
@@ -6875,6 +6878,112 @@ public class Main extends XposedModule {
         out.putByteArray("date", png);
         out.putIntArray("daterect", new int[]{loc[0], Math.round(ClockCollapse.coverDateY(date)),
                 date.getWidth(), date.getHeight()});
+    }
+
+    /** 12:00 on a fixed day while the clock is drawn for the app (lockFaceBundle); 0 the rest of the time. */
+    private static long sFaceTime;
+    private static boolean sFaceTimeHooked;
+
+    /**
+     * The lock screen as the widgets' preview draws it: the OEM's own clock and date at their
+     * places, and where the capsule's row sits.
+     *
+     * The clock reads 12:00 so that one picture does for as long as the page is open. The time is
+     * set through the OEM's updateTime, whatever the style, and put back before a frame is drawn.
+     */
+    private static android.os.Bundle lockFaceBundle() {
+        android.os.Bundle out = new android.os.Bundle();
+        try {
+            putFaceClock(out);
+        } catch (Throwable t) {
+            Xp.w(TAG + "lock face clock: " + t);
+        }
+        float[] row = MiniPlayerRuntime.rowGeometry();
+        if (row != null) out.putFloatArray("row", row);
+        return out;
+    }
+
+    private static void putFaceClock(android.os.Bundle out) throws Throwable {
+        View[] roots = clockRoots();
+        View date = visibleDate();
+        java.util.List<View> clocks = new java.util.ArrayList<>(2);
+        for (View root : roots) {
+            View v = clockViewOf(root);
+            if (v != null && v.getWidth() > 0) clocks.add(v);
+        }
+        if (clocks.isEmpty()) return;
+        java.util.Calendar noon = java.util.Calendar.getInstance();
+        noon.set(2026, java.util.Calendar.SEPTEMBER, 11, 12, 0, 0);
+        float k = 0.5f;
+        int w = clocks.get(0).getWidth(), h = clocks.get(0).getRootView().getHeight() / 2;
+        Bitmap b = Bitmap.createBitmap(Math.round(w * k), Math.round(h * k), Bitmap.Config.ARGB_8888);
+        int dateTop;
+        // Unlocked, the keyguard's window is away and updateTime does nothing in it.
+        Object info = Xp.getObjectField(clocks.get(0), "mAttachInfo");
+        Object away = Xp.getObjectField(info, "mWindowVisibility");
+        try {
+            Xp.setObjectField(info, "mWindowVisibility", View.VISIBLE);
+            sFaceTime = noon.getTimeInMillis();
+            for (View v : clocks) setFaceTime(v);
+            android.graphics.Canvas cv = new android.graphics.Canvas(b);
+            cv.scale(k, k);
+            for (View v : clocks) v.draw(cv);
+            dateTop = date == null ? 0 : date.getTop();
+        } finally {
+            sFaceTime = 0L;
+            try {
+                for (View v : clocks) {
+                    setFaceTime(v);
+                    redrawAfterCapture(v);
+                }
+            } finally {
+                Xp.setObjectField(info, "mWindowVisibility", away);
+            }
+        }
+        Rect ink = inkOf(b);
+        if (ink == null) return;
+        Bitmap cut = Bitmap.createBitmap(b, ink.left, ink.top, ink.width(), ink.height());
+        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+        cut.compress(Bitmap.CompressFormat.PNG, 100, bos);
+        out.putByteArray("clock", bos.toByteArray());
+        out.putIntArray("clockrect", new int[]{Math.round(ink.left / k), Math.round(ink.top / k),
+                Math.round(ink.width() / k), Math.round(ink.height() / k)});
+        // Widgets under the clock lift it to the cover's date line (LockWidgets.anchorClock).
+        if (date != null) out.putFloat("lift", Math.min(0f, ClockCollapse.coverDateY(date) - dateTop));
+    }
+
+    /** The clock's own time update, at {@link #sFaceTime} while that is set, laid out at once. */
+    private static void setFaceTime(View clock) throws Throwable {
+        if (!sFaceTimeHooked) {
+            Class<?> cal = Xp.getObjectField(clock, "mCalendar").getClass();
+            Xp.hook(Xp.findMethodExact(cal, "setTimeInMillis", long.class), chain ->
+                    sFaceTime != 0L && Looper.myLooper() == Looper.getMainLooper()
+                            ? chain.proceed(new Object[]{sFaceTime}) : chain.proceed());
+            sFaceTimeHooked = true;
+        }
+        Xp.callMethod(clock, "updateTime");
+        if (!clock.isLayoutRequested()) return;
+        clock.measure(View.MeasureSpec.makeMeasureSpec(clock.getWidth(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(clock.getHeight(), View.MeasureSpec.EXACTLY));
+        clock.layout(clock.getLeft(), clock.getTop(), clock.getRight(), clock.getBottom());
+    }
+
+    /** What is drawn in [b]; null when nothing is. */
+    private static Rect inkOf(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        int l = w, t = h, r = -1, e = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if ((px[y * w + x] >>> 24) < 8) continue;
+                if (x < l) l = x;
+                if (x > r) r = x;
+                if (y < t) t = y;
+                e = y;
+            }
+        }
+        return r < 0 ? null : new Rect(l, t, r + 1, e + 1);
     }
 
     private static final int CLOCK_SHOT_W = 480;

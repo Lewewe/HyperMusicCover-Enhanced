@@ -44,6 +44,8 @@ object ModuleBridge {
 
     data class State(
         val alive: Boolean = false,
+        /** The version SystemUI runs: behind the app's own from an update until the restart. */
+        val build: Int = 0,
         val cover: Boolean = false,
         val auto: Boolean = false,
         val bias: Float = 0.34f,
@@ -696,6 +698,14 @@ object ModuleBridge {
             putExtra("on", on); putExtra("top", top); putExtra("spec", spec); putExtra("bg", backed)
         }
 
+    /** The lock screen as it is set up, for the widgets' preview: px on the screen. See Main.lockFaceBundle. */
+    class LockFace(val clock: Shot?, val lift: Float, val row: FloatArray?)
+
+    suspend fun lockFace(context: Context): LockFace? {
+        val b = ask(context, "lockface") ?: return null
+        return LockFace(shot(b, "clock"), b.getFloat("lift", 0f), b.getFloatArray("row")?.takeIf { it.size == 8 })
+    }
+
     /** The lock screen's wallpaper, small, read by SystemUI: an app may not. */
     suspend fun lockWallpaper(context: Context): android.graphics.Bitmap? =
         ask(context, "lockwallpaper")?.getByteArray("jpg")?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
@@ -1020,6 +1030,7 @@ object ModuleBridge {
         if (b == null || !b.getBoolean("alive", false)) return State()
         return State(
             alive = true,
+            build = b.getInt("build", 0),
             cover = b.getBoolean("cover", false),
             auto = b.getBoolean("auto", false),
             bias = b.getFloat("bias", 0.34f),

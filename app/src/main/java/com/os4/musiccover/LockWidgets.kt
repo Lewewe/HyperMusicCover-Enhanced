@@ -130,6 +130,9 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
     private val icon = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val box = RectF()
 
+    // iOS 26: the wallpaper shows a little through the widget itself, not only through its glass.
+    init { alpha = 0.82f }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val h = (LockWidgets.CELL_DP * d).toInt()
         val w = if (slot.wide) (2 * LockWidgets.CELL_DP * d + LockWidgets.GAP_DP * d).toInt() else h
@@ -372,9 +375,9 @@ object LockWidgets {
     }
 
     /** Between the row and what it sits against. */
-    private const val EDGE_DP = 14f
+    const val EDGE_DP = 14f
     /** Between the bottom row and the buttons under it. */
-    private const val BUTTONS_DP = 22f
+    const val BUTTONS_DP = 22f
 
     @Volatile private var enabled = false
     @Volatile private var backed = false
