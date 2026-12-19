@@ -63,7 +63,7 @@ final class BpmEstimator {
     private static int challengerObservations;
     private static boolean publishedTempo;
     private static final String[] FACES = {
-            // Face-only glyphs; the lock screen draws its own animated hands around these.
+            // Face-only glyphs for the lyricless companion and interlude kaomoji.
             "(•ω•)", "(◕ω◕)", "(˘ω˘)", "(≧ω≦)",
             "(•‿•)", "(◕‿◕)", "(´•ω•)", "(•ᴗ•)"
     };
