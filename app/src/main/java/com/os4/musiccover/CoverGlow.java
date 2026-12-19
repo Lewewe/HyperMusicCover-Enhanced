@@ -33,7 +33,7 @@ final class CoverGlow {
     private static boolean sSpecDrift, sSpecMesh;
     private static int[] sSample;
     private static boolean sPolling;
-    private static boolean sSentOn, sSentDrift, sSentFlowOn;
+    private static boolean sSentOn, sSentDrift, sSentFlowOn, sSentFlowAnimate;
     private static float[] sSentSpec;
     private static long sSentBeatAt;
 
@@ -83,12 +83,19 @@ final class CoverGlow {
             send("glow", on, drift, changed ? sSpec : null,
                     glowBeat ? bounceStrength : 0f, glowBeat ? bounceAt : 0L);
         }
-        boolean flowChanged = flowOn != sSentFlowOn;
-        boolean flowBeat = beat && flowOn && !glowBeat;
+        // Full-screen cover without lyrics or the companion is a still frame; lyrics and the
+        // companion bring the motion back. Song changes still crossfade the colours.
+        boolean animate = Main.effectiveCoverStyle().mode != CoverCardStyle.FULL
+                || LockLyrics.lyricsShowing() || LockLyrics.companionPage();
+        boolean flowChanged = flowOn != sSentFlowOn || animate != sSentFlowAnimate;
+        boolean flowBeat = beat && flowOn && animate && !glowBeat;
         if (flowChanged || flowBeat) {
-            if (flowChanged) sSentFlowOn = flowOn;
+            if (flowChanged) {
+                sSentFlowOn = flowOn;
+                sSentFlowAnimate = animate;
+            }
             if (flowBeat) sSentBeatAt = bounceAt;
-            send("flow", flowOn, drift, null,
+            sendFlow(flowOn, drift, animate,
                     flowBeat ? bounceStrength : 0f, flowBeat ? bounceAt : 0L);
         }
         // A beat can arrive at any time: poll while the glow or flow is on.
@@ -105,6 +112,7 @@ final class CoverGlow {
     static void resend() {
         sSentSpec = null;
         sSentFlowOn = !sSentFlowOn;
+        sSentFlowAnimate = !sSentFlowAnimate;
         kick();
     }
 
@@ -180,6 +188,20 @@ final class CoverGlow {
         hsv[1] = Math.min(1f, hsv[1] * 2f + 0.15f);
         hsv[2] = i % 2 == 0 ? 0.42f : 0.75f;
         return Color.HSVToColor(hsv);
+    }
+
+    private static void sendFlow(boolean on, boolean drift, boolean animate, float beat, long beatAt) {
+        Context c = Main.sAppCtx;
+        if (c == null) return;
+        Intent out = CoverPush.wallpaperIntent("flow");
+        out.putExtra("on", on);
+        out.putExtra("drift", drift);
+        out.putExtra("animate", animate);
+        if (beatAt != 0L) {
+            out.putExtra("beat", beat);
+            out.putExtra("beatAt", beatAt);
+        }
+        ProbeGuard.send(c, out);
     }
 
     private static void send(String op, boolean on, boolean drift, float[] spec, float beat, long beatAt) {

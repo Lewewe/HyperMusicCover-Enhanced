@@ -181,7 +181,7 @@ final class WallpaperGlow {
             + "void main() { gl_FragColor = texture2D(uTexture, gl_FragCoord.xy / uResolution); }\n";
 
     // Main thread.
-    private static boolean sOn, sDrift, sLooping, sFlowOn;
+    private static boolean sOn, sDrift, sLooping, sFlowOn, sFlowAnimate = true;
     private static float[] sTarget;
     private static long sLastTick, sLastRequest;
     private static float sBeatStrength, sBeatSmooth;
@@ -245,9 +245,10 @@ final class WallpaperGlow {
         });
     }
 
-    static void setFlow(final boolean on, final float beat, final long beatAt) {
+    static void setFlow(final boolean on, final boolean animate, final float beat, final long beatAt) {
         new Handler(Looper.getMainLooper()).post(() -> {
             sFlowOn = on;
+            sFlowAnimate = animate;
             if (beatAt != 0L && beat > 0f) {
                 sBeatStrength = beat;
                 sBeatAt = beatAt;
@@ -308,8 +309,8 @@ final class WallpaperGlow {
         if (sBeatSmooth < 0.002f) sBeatSmooth = 0f;
         if (flowLevel <= 0f && flowWant <= 0f) sFlowRestart = true;
         float beat = sBeatSmooth;
-        sBeatLevel = beat;
-        sAnimTime += dt * (1f + 1.25f * beat);
+        sBeatLevel = sFlowAnimate ? beat : 0f;
+        if (sFlowAnimate) sAnimTime += dt * (1f + 1.25f * beat);
         boolean more = level != want || flowLevel != flowWant || moving
                 || (level > 0f && (sDrift || beat > 0f)) || flowLevel > 0f;
         // Always on the last step, so that step is what gets drawn. Calmer stretches redraw
