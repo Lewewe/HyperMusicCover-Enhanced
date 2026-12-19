@@ -6,7 +6,6 @@ import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.BatteryManager
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.os4.musiccover.LockWidgetData
+import com.os4.musiccover.LockWidgetPower
 import com.os4.musiccover.LockWidgetRow
 import com.os4.musiccover.LockWidgetSlot
 import com.os4.musiccover.LockWidgetSpec
@@ -68,13 +68,8 @@ import org.json.JSONObject
 
 /** Battery and alarm as the phone has them now; the weather is a sample, SystemUI reads the real one. */
 private fun previewData(context: Context) = LockWidgetData().apply {
-    context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { i ->
-        val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-        val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-        batteryLevel = if (level < 0) -1 else level * 100 / scale
-        val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-    }
+    context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { phone = LockWidgets.phonePower(context, it) }
+    bluetooth = LockWidgetPower(80, true, "AirPods Pro", LockWidgets.deviceIcon(context, "ic_earbuds_advanced"))
     alarmAt = runCatching {
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock?.triggerTime ?: 0L
     }.getOrDefault(0L)
@@ -224,6 +219,7 @@ private fun WidgetsInUseBox(slots: List<LockWidgetSlot>, backed: Boolean, modifi
 
 private fun widgetName(id: String) = when (id) {
     LockWidgetSpec.BATTERY -> R.string.lock_widget_battery
+    LockWidgetSpec.BLUETOOTH -> R.string.lock_widget_bluetooth
     LockWidgetSpec.ALARM -> R.string.lock_widget_alarm
     else -> R.string.lock_widget_weather
 }

@@ -6,6 +6,9 @@
 package com.os4.musiccover
 
 import android.app.AlarmManager
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,10 +17,14 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.BatteryManager
+import android.text.TextPaint
+import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -31,8 +38,8 @@ import kotlin.math.round
 /** One widget in the row: what it shows, and 1x2 (wide) or 1x1. */
 data class LockWidgetSlot(val id: String, val wide: Boolean) {
     val units get() = if (wide) 2 else 1
-    /** Without a background unless every widget is given one: the weather, and the 1x1 battery, all ring. */
-    val bareByDefault get() = id == LockWidgetSpec.WEATHER || id == LockWidgetSpec.BATTERY && !wide
+    /** Without a background unless every widget is given one: the weather, and the batteries, all ring or bar. */
+    val bareByDefault get() = id != LockWidgetSpec.ALARM
 }
 
 /** The row as the app stores it: "battery:2,alarm:1". Shared by the app and SystemUI. */
@@ -40,7 +47,8 @@ object LockWidgetSpec {
     const val BATTERY = "battery"
     const val ALARM = "alarm"
     const val WEATHER = "weather"
-    val IDS = listOf(BATTERY, ALARM, WEATHER)
+    const val BLUETOOTH = "bluetooth"
+    val IDS = listOf(BATTERY, BLUETOOTH, ALARM, WEATHER)
     /** Four 1x1 places, like iOS: a 1x2 takes two. */
     const val MAX_UNITS = 4
     const val DEFAULT = "battery:1,alarm:1,weather:2"
@@ -67,10 +75,13 @@ object LockWidgetSpec {
     fun units(slots: List<LockWidgetSlot>) = slots.sumOf { it.units }
 }
 
+/** One device's battery: this phone's, or a connected Bluetooth device's (no name without one). */
+class LockWidgetPower(val level: Int = -1, val charging: Boolean = false, val name: String = "", val icon: Drawable? = null)
+
 /** What the cells show. Filled in SystemUI from the system; the app's preview fills its own. */
 class LockWidgetData {
-    var batteryLevel = -1
-    var charging = false
+    var phone = LockWidgetPower()
+    var bluetooth = LockWidgetPower()
     /** The next alarm's time, or 0 for none. */
     var alarmAt = 0L
     var temperature: Int? = null
@@ -99,7 +110,13 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(0x4D, 255, 255, 255) }
+    /** The gap around the charging bolt. */
+    private val cut = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL_AND_STROKE; strokeJoin = Paint.Join.ROUND; strokeWidth = 7f // of the path's 24
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+    }
+    private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
@@ -119,37 +136,57 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         val r = if (slot.wide) LockWidgets.WIDE_CORNER_DP * d else h / 2f
         if (filled && !bare) c.drawRoundRect(box, r, r, fill)
         when (slot.id) {
-            LockWidgetSpec.BATTERY -> battery(c, w, h)
+            LockWidgetSpec.BATTERY -> battery(c, w, h, data.phone)
+            LockWidgetSpec.BLUETOOTH -> battery(c, w, h, data.bluetooth)
             LockWidgetSpec.ALARM -> alarm(c, w, h)
             LockWidgetSpec.WEATHER -> weather(c, w, h)
         }
     }
 
-    private fun battery(c: Canvas, w: Float, h: Float) {
-        val level = data.batteryLevel
-        val cx = if (slot.wide) h / 2f else w / 2f
+    /** A device's battery: all ring around its icon, or 1x2 the icon and level, its name and a bar. */
+    private fun battery(c: Canvas, w: Float, h: Float, p: LockWidgetPower) {
+        val alpha = if (p.level < 0) 110 else 255
+        ring.alpha = 255
+        if (slot.wide) {
+            val k = if (bare) 1f else 0.82f
+            val x = if (bare) 0f else 14f * d
+            val y = h / 2f - 16.5f * k * d
+            drawableIcon(c, p.icon, x + 8.5f * k * d, y, 17f * k, alpha)
+            var tx = x + 21f * k * d
+            if (p.charging) {
+                drawPath(c, BOLT, tx + 4f * k * d, y, 15f * k)
+                tx += 10f * k * d
+            }
+            label(c, if (p.level < 0) "--" else "${p.level}%", tx, y, 16f * k, true, left = true)
+            label(c, p.name.ifBlank { SystemUiLanguage.text("未连接", "Not connected") }, x, h / 2f, 13f * k, false, left = true)
+            LockWidgets.barBox(w, h, d, bare, box)
+            val r = box.height() / 2f
+            if (!bare || filled) c.drawRoundRect(box, r, r, track)
+            if (p.level > 0) {
+                box.right = box.left + maxOf(box.width() * p.level / 100f, box.height())
+                c.drawRoundRect(box, r, r, icon)
+            }
+            return
+        }
         ring.strokeWidth = (if (bare) LockWidgets.RING_DP else 3.5f) * d
         val radius = if (bare) (h - ring.strokeWidth) / 2f else h / 2f - 6.5f * d
+        val cx = w / 2f
         box.set(cx - radius, h / 2f - radius, cx + radius, h / 2f + radius)
+        // Charging, the bolt sits in a gap of the ring's top: cut in a layer of its own.
+        val layer = if (p.charging) c.saveLayer(0f, 0f, w, h, null) else 0
         ring.color = Color.argb(0x4D, 255, 255, 255)
         // Bare in SystemUI: the track is the glass itself (LockWidgetRow).
         if (!bare || filled) c.drawOval(box, ring)
         ring.color = Color.WHITE
-        if (level > 0) c.drawArc(box, -90f, 360f * level / 100f, false, ring)
-        if (data.charging) {
-            drawPath(c, BOLT, cx, h / 2f, if (slot.wide || bare) 14f else 12f,
-                if (slot.wide) 0f else -radius * if (bare) 0.38f else 0.42f)
-            if (!slot.wide) label(c, if (level < 0) "--" else "$level", cx,
-                h / 2f + radius * (if (bare) 0.38f else 0.42f), if (bare) 14f else 11f, true)
-        } else if (!slot.wide) {
-            label(c, if (level < 0) "--" else "$level", cx, h / 2f, if (bare) 17f else 14f, true)
+        if (p.level > 0) c.drawArc(box, -90f, 360f * p.level / 100f, false, ring)
+        if (p.charging) {
+            val size = if (bare) 15f else 12f
+            val y = h / 2f - radius + 3.5f * d
+            drawPath(c, BOLT, cx, y, size, cut)
+            c.restoreToCount(layer)
+            drawPath(c, BOLT, cx, y, size)
         }
-        if (slot.wide) {
-            val x = h + 2f * d
-            label(c, if (level < 0) "--" else "$level%", x, h / 2f - 8f * d, 18f, true, left = true)
-            label(c, if (data.charging) SystemUiLanguage.text("充电中", "Charging")
-                else SystemUiLanguage.text("电池", "Battery"), x, h / 2f + 9.5f * d, 12f, false, left = true)
-        }
+        drawableIcon(c, p.icon, cx, h / 2f + (if (p.charging) 1.5f * d else 0f), if (bare) 23f else 19f, alpha)
     }
 
     private fun alarm(c: Canvas, w: Float, h: Float) {
@@ -190,11 +227,15 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         }
     }
 
-    private fun weatherIcon(c: Canvas, cx: Float, cy: Float, sizeDp: Float) {
-        val drawable = data.weatherIcon ?: return drawPath(c, SUN, cx, cy, sizeDp)
+    private fun weatherIcon(c: Canvas, cx: Float, cy: Float, sizeDp: Float) =
+        if (data.weatherIcon == null) drawPath(c, SUN, cx, cy, sizeDp) else drawableIcon(c, data.weatherIcon, cx, cy, sizeDp)
+
+    private fun drawableIcon(c: Canvas, drawable: Drawable?, cx: Float, cy: Float, sizeDp: Float, alpha: Int = 255) {
+        drawable ?: return
         val half = sizeDp * d / 2f
         drawable.setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
         drawable.setTint(Color.WHITE)
+        drawable.alpha = alpha
         drawable.draw(c)
     }
 
@@ -206,18 +247,17 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         text.textAlign = if (left) Paint.Align.LEFT else Paint.Align.CENTER
         val fm = text.fontMetrics
         val room = width - x - if (bare) 0f else 10f * d
-        var shown = s
-        if (left) while (shown.length > 1 && text.measureText(shown) > room) shown = shown.dropLast(1)
-        c.drawText(shown, x, baselineMid - (fm.ascent + fm.descent) / 2f, text)
+        val shown = if (left) TextUtils.ellipsize(s, text, room, TextUtils.TruncateAt.END) else s
+        c.drawText(shown, 0, shown.length, x, baselineMid - (fm.ascent + fm.descent) / 2f, text)
     }
 
-    /** A 24-unit Material path, centred at (cx, cy + dy) and sized dp. */
-    private fun drawPath(c: Canvas, path: Path, cx: Float, cy: Float, sizeDp: Float, dy: Float = 0f) {
+    /** A 24-unit Material path, centred at (cx, cy) and sized dp. */
+    private fun drawPath(c: Canvas, path: Path, cx: Float, cy: Float, sizeDp: Float, paint: Paint = icon) {
         val s = sizeDp * d / 24f
         c.save()
-        c.translate(cx - 12f * s, cy + dy - 12f * s)
+        c.translate(cx - 12f * s, cy - 12f * s)
         c.scale(s, s)
-        c.drawPath(path, icon)
+        c.drawPath(path, paint)
         c.restore()
     }
 
@@ -235,7 +275,7 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
 
     companion object {
         private fun p(data: String): Path = androidx.core.graphics.PathParser.createPathFromPathData(data)
-        private val BOLT by lazy { p("M7,2v11h3v9l7,-12h-4l4,-8z") }
+        private val BOLT by lazy { p("M14.5,2L5,13.5h6L9.5,22L19,10.5h-6z") }
         private val ALARM_ICON by lazy { p("M22,5.72l-4.6,-3.86 -1.29,1.53 4.6,3.86L22,5.72zM7.88,3.39L6.6,1.86 2,5.71l1.29,1.53 4.59,-3.85zM12.5,8L11,8v6l4.75,2.85 0.75,-1.23 -4,-2.37L12.5,8zM12,4c-4.97,0 -9,4.03 -9,9s4.02,9 9,9c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,20c-3.87,0 -7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z") }
         private val SUN by lazy { p("M6.76,4.84l-1.8,-1.79 -1.41,1.41 1.79,1.79 1.42,-1.41zM4,10.5L1,10.5v2h3v-2zM13,0.55h-2L11,3.5h2L13,0.55zM20.45,4.46l-1.41,-1.41 -1.79,1.79 1.41,1.41 1.79,-1.79zM17.24,18.16l1.79,1.8 1.41,-1.41 -1.8,-1.79 -1.4,1.4zM20,10.5v2h3v-2h-3zM12,5.5c-3.31,0 -6,2.69 -6,6s2.69,6 6,6 6,-2.69 6,-6 -2.69,-6 -6,-6zM11,22.45h2L13,19.5h-2v2.95zM3.55,18.54l1.41,1.41 1.79,-1.8 -1.41,-1.41 -1.79,1.8z") }
     }
@@ -262,11 +302,17 @@ class LockWidgetRow(context: Context, slots: List<LockWidgetSlot>, data: LockWid
         cell.measure(0, 0)
         val size = FrameLayout.LayoutParams(cell.measuredWidth, cell.measuredHeight)
         if (cell.bare) {
+            val d = resources.displayMetrics.density * scale
             val w = cell.measuredWidth.toFloat()
-            val inner = w / 2f - LockWidgets.RING_DP * resources.displayMetrics.density * scale
+            val inner = w / 2f - LockWidgets.RING_DP * d
             val track = GooGlass(context)
             track.setPath(Path().apply {
                 fillType = Path.FillType.EVEN_ODD
+                if (cell.slot.wide) {
+                    val bar = LockWidgets.barBox(w, cell.measuredHeight.toFloat(), d, true, RectF())
+                    addRoundRect(bar, bar.height() / 2f, bar.height() / 2f, Path.Direction.CW)
+                    return@apply
+                }
                 addCircle(w / 2f, w / 2f, w / 2f, Path.Direction.CW)
                 addCircle(w / 2f, w / 2f, inner, Path.Direction.CW)
             }, 0f, 0f)
@@ -309,6 +355,16 @@ object LockWidgets {
     const val WIDE_CORNER_DP = 18f
     /** The 1x1 battery's ring, which is the whole widget. */
     const val RING_DP = 5f
+
+    /** The 1x2 battery's bar, shared by the cell and the glass track under it; [d] px per dp. */
+    fun barBox(w: Float, h: Float, d: Float, bare: Boolean, out: RectF): RectF {
+        val k = if (bare) 1f else 0.82f
+        val side = if (bare) 0f else 14f * d
+        val y = h / 2f + 15f * k * d
+        out.set(side, y - 3f * k * d, w - side, y + 3f * k * d)
+        return out
+    }
+
     /** Between the row and what it sits against. */
     private const val EDGE_DP = 14f
     /** Between the bottom row and the buttons under it. */
@@ -469,6 +525,7 @@ object LockWidgets {
         row = WeakReference(r)
         shown = false
         refreshWeather(parent.context, force = true)
+        refreshBluetooth(parent.context)
     }
 
     /** Where the row goes this frame, and whether it is wanted at all. */
@@ -615,8 +672,13 @@ object LockWidgets {
         val rec = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 when (i.action) {
-                    Intent.ACTION_BATTERY_CHANGED -> battery(i)
-                    Intent.ACTION_SCREEN_ON -> refreshWeather(c, force = false)
+                    Intent.ACTION_BATTERY_CHANGED -> data.phone = phonePower(c, i)
+                    Intent.ACTION_SCREEN_ON -> {
+                        refreshWeather(c, force = false)
+                        refreshBluetooth(c)
+                    }
+                    BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED,
+                    BluetoothDevice.ACTION_ALIAS_CHANGED, BT_BATTERY -> refreshBluetooth(c)
                 }
                 alarm(c)
                 row?.get()?.redraw()
@@ -628,17 +690,91 @@ object LockWidgets {
             addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(BluetoothDevice.ACTION_ALIAS_CHANGED)
+            addAction(BT_BATTERY)
         }
-        ctx.registerReceiver(rec, filter, Context.RECEIVER_EXPORTED)?.let(::battery)
+        ctx.registerReceiver(rec, filter, Context.RECEIVER_EXPORTED)?.let { data.phone = phonePower(ctx, it) }
         alarm(ctx)
     }
 
-    private fun battery(i: Intent) {
+    /** This phone's battery, from an ACTION_BATTERY_CHANGED. The app's preview reads it here too. */
+    fun phonePower(ctx: Context, i: Intent): LockWidgetPower {
         val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-        data.batteryLevel = if (level < 0) -1 else level * 100 / scale
         val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        data.charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+        return LockWidgetPower(if (level < 0) -1 else level * 100 / scale,
+            status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL,
+            android.provider.Settings.Global.getString(ctx.contentResolver, "device_name") ?: android.os.Build.MODEL,
+            deviceIcon(ctx, "ic_bt_cellphone"))
+    }
+
+    private const val BT_BATTERY = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
+
+    /** SystemUI's own icons for its Bluetooth page; readable from the app as well. */
+    fun deviceIcon(ctx: Context, name: String): Drawable? = runCatching {
+        val c = if (ctx.packageName == "com.android.systemui") ctx else ctx.createPackageContext("com.android.systemui", 0)
+        fun load(n: String) = c.resources.getIdentifier(n, "drawable", "com.android.systemui")
+            .takeIf { it != 0 }?.let { c.getDrawable(it)?.mutate() }
+        load(name) ?: load("ic_bt_bluetooth")
+    }.getOrNull()
+
+    /** [type]: BluetoothClass.getDeviceClass(). */
+    fun iconName(type: Int, untethered: Boolean): String = when {
+        untethered -> "ic_earbuds_advanced"
+        type == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET -> "ic_earbuds_advanced"
+        type == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE -> "ic_bt_headset_hfp"
+        type == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO -> "ic_bt_car"
+        type == BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER || type == BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO
+            || type == BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO -> "ic_media_speaker_device"
+        else -> when (type and 0x1F00) {
+            BluetoothClass.Device.Major.AUDIO_VIDEO -> "ic_bt_headphones_a2dp"
+            BluetoothClass.Device.Major.WEARABLE -> "ic_hotspot_watch"
+            BluetoothClass.Device.Major.COMPUTER -> "ic_bt_laptop"
+            BluetoothClass.Device.Major.PHONE -> "ic_bt_cellphone"
+            BluetoothClass.Device.Major.PERIPHERAL ->
+                if (type and 0xC0 == 0x80) "ic_bt_pointing_hid" else "ic_bt_misc_hid"
+            else -> "ic_bt_bluetooth"
+        }
+    }
+
+    /** The connected Bluetooth device, off the main thread: every read is a call into the Bluetooth app. */
+    private fun refreshBluetooth(ctx: Context) {
+        if (slots.none { it.id == LockWidgetSpec.BLUETOOTH }) return
+        Thread {
+            val read = runCatching { readBluetooth(ctx) }.onFailure { Xp.w("LockWidgets: bluetooth: $it") }
+                .getOrNull() ?: LockWidgetPower(icon = deviceIcon(ctx, "ic_earbuds_advanced"))
+            Main.main().post {
+                data.bluetooth = read
+                row?.get()?.redraw()
+            }
+        }.start()
+    }
+
+    /** One that tells its battery before one that does not, a headset or speaker before the rest. */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun readBluetooth(ctx: Context): LockWidgetPower? {
+        val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled } ?: return null
+        return adapter.bondedDevices.orEmpty().filter { Xp.callMethod(it, "isConnected") == true }.map { dev ->
+            // BluetoothDevice.METADATA_*, hidden: untethered 6, left/right battery 10/11, charging 13/14, main 18/19.
+            fun meta(key: Int) = runCatching { (Xp.callMethod(dev, "getMetadata", key) as? ByteArray)?.let { String(it) } }.getOrNull()
+            fun percent(key: Int) = meta(key)?.toIntOrNull()?.takeIf { it in 0..100 }
+            val type = dev.bluetoothClass?.deviceClass ?: 0
+            val level = (Xp.callMethod(dev, "getBatteryLevel") as? Int)?.takeIf { it in 0..100 }
+                ?: listOfNotNull(percent(10), percent(11)).minOrNull() ?: percent(18) ?: -1
+            val charging = meta(19).toBoolean() || meta(13).toBoolean() && meta(14).toBoolean()
+            type to LockWidgetPower(level, charging, dev.alias ?: dev.name ?: dev.address,
+                deviceIcon(ctx, iconName(type, meta(6).toBoolean())))
+        }.maxByOrNull { (type, p) ->
+            (if (p.level >= 0) 2 else 0) + (if (type and 0x1F00 == BluetoothClass.Device.Major.AUDIO_VIDEO) 1 else 0)
+        }?.second
+    }
+
+    /** PROBE: a pretend device, until the next refresh. */
+    @JvmStatic fun fakeBluetooth(ctx: Context, type: Int, level: Int, charging: Boolean, name: String) {
+        data.bluetooth = LockWidgetPower(level, charging, name, deviceIcon(ctx, iconName(type, false)))
+        row?.get()?.redraw()
     }
 
     private fun alarm(ctx: Context) {
@@ -694,6 +830,6 @@ object LockWidgets {
 
     /** For `op` dumps. */
     @JvmStatic fun describe(): String = "on=$enabled top=$top spec=${spec()} shown=$shown shift=$clockShift notif=$notifTop" +
-        " room=$reserveTop/$stackEnd rawClock=$rawClockBottom battery=${data.batteryLevel}" +
+        " room=$reserveTop/$stackEnd rawClock=$rawClockBottom battery=${data.phone.level} bt=${data.bluetooth.let { "${it.name}/${it.level}/${it.charging}" }}" +
         " alarm=${data.alarmAt} temp=${data.temperature}"
 }

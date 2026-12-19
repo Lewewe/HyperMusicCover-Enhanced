@@ -21,4 +21,14 @@ class LockWidgetSpecTest {
         assertEquals(emptyList<LockWidgetSlot>(), LockWidgetSpec.parse(null))
         assertEquals(emptyList<LockWidgetSlot>(), LockWidgetSpec.parse(""))
     }
+
+    @Test fun picksTheDeviceIcon() {
+        assertEquals("ic_earbuds_advanced", LockWidgets.iconName(0x418, true))
+        assertEquals("ic_bt_headphones_a2dp", LockWidgets.iconName(0x418, false))
+        assertEquals("ic_bt_car", LockWidgets.iconName(0x420, false))
+        assertEquals("ic_hotspot_watch", LockWidgets.iconName(0x704, false))
+        assertEquals("ic_bt_pointing_hid", LockWidgets.iconName(0x580, false))
+        assertEquals("ic_bt_misc_hid", LockWidgets.iconName(0x540, false))
+        assertEquals("ic_bt_bluetooth", LockWidgets.iconName(0, false))
+    }
 }

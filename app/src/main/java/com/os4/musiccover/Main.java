@@ -2924,6 +2924,9 @@ public class Main extends XposedModule {
                     } else if ("islandiphonefocusblack".equals(op)) {
                         IslandIphoneGestures.configureFocusBlack(i.getBooleanExtra("on", true));
                         saveStateSoon();
+                    } else if ("lockwidgetbt".equals(op)) {
+                        LockWidgets.fakeBluetooth(c, i.getIntExtra("type", 0x404), i.getIntExtra("level", 80),
+                                i.getBooleanExtra("charging", false), String.valueOf(i.getStringExtra("name")));
                     } else if ("lockwidgets".equals(op)) {
                         LockWidgets.configure(i.getBooleanExtra("on", false), i.getBooleanExtra("top", true),
                                 i.getStringExtra("spec"), i.getBooleanExtra("bg", false));
