@@ -49,10 +49,11 @@ final class LyricSearchAliases {
         if (q == null) return Collections.emptyList();
         Map<String, NcmLyrics.Query> out = new LinkedHashMap<>();
         out.put(q.key(), q);
-        String title = coreTitle(q.title);
+        String fullTitle = q.rawTitle != null && !q.rawTitle.isEmpty() ? q.rawTitle : q.title;
+        String title = coreTitle(fullTitle);
         List<String> bilingual = bilingualTitles(title);
         List<String> artists = splitArtists(q.artist);
-        for (String guest : splitArtists(String.join(" / ", titleFeatures(q.title)))) {
+        for (String guest : splitArtists(String.join(" / ", titleFeatures(fullTitle)))) {
             if (!containsArtist(artists, guest)) artists.add(guest);
         }
         add(out, q, title, q.artist);
@@ -61,7 +62,7 @@ final class LyricSearchAliases {
             for (String artist : artists) add(out, q, title, artist);
             // Some catalogues index the feature title as the song's name, but only one primary
             // artist at a time. Keep these exact-title hints after the safer core-title searches.
-            for (String artist : splitArtists(q.artist)) add(out, q, q.title, artist);
+            for (String artist : splitArtists(q.artist)) add(out, q, fullTitle, artist);
             return Collections.unmodifiableList(new ArrayList<>(out.values()));
         }
         // Titles published as "日本語タイトル - English Title" were searched only as the

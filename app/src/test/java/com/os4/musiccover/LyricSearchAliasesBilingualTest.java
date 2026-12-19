@@ -39,6 +39,21 @@ public class LyricSearchAliasesBilingualTest {
         assertTrue("CJK side first", cjkAt < latinAt);
     }
 
+    @Test public void featuredGuestInTitleBecomesASearchRotation() {
+        NcmLyrics.Query q = new NcmLyrics.Query("OLD NEWS", "Rachie", "OLD NEWS",
+                209663L, null, "OLD NEWS (feat. KIRA)");
+        assertEquals("OLD NEWS", q.title);
+        boolean guest = false, full = false;
+        for (NcmLyrics.Query alias : q.aliases()) {
+            if ("KIRA".equals(alias.artist)) guest = true;
+            if ("OLD NEWS (feat. KIRA)".equals(alias.title) && "Rachie".equals(alias.artist)) {
+                full = true;
+            }
+        }
+        assertTrue("featured artist searched separately", guest);
+        assertTrue("full featured title remains a hint", full);
+    }
+
     @Test public void recordingDashAndPlainTitlesAreNotSplit() {
         NcmLyrics.Query live = new NcmLyrics.Query(
                 "残酷な天使のテーゼ - Live", "高橋洋子", ALBUM, DURATION);
