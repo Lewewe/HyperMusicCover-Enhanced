@@ -8588,6 +8588,11 @@ public class Main extends XposedModule {
     /** Uptime until which the stack's children updates animate. See requestChildrenUpdate. */
     private static volatile long sStackAnimateUntil;
 
+    /** The stack glides to its next bound: the lock screen widgets came, went or moved. */
+    static void animateStack() {
+        sStackAnimateUntil = android.os.SystemClock.uptimeMillis() + 600;
+    }
+
     /**
      * Makes the stack's bound be combined again. The combine only runs when one of its flows
      * moves, and a face unlock moves none of them. Its eighth flow, sinkSettingFlow, exists only
@@ -8596,11 +8601,6 @@ public class Main extends XposedModule {
      * combine with the same real inputs. The settings observer puts the true value back on the
      * next change of the setting. Builds without that flow (seven, up to OS4.0.1) are left alone.
      */
-    /** The stack's bound combined again, for the lock screen widgets' room. */
-    static void recombineStackBound() {
-        nudgeAvoidCombine();
-    }
-
     private static void nudgeAvoidCombine() {
         Class<?> combine = sAvoidCombine;
         if (combine == null) return;

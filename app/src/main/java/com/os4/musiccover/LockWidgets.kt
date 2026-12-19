@@ -248,6 +248,8 @@ object LockWidgets {
     private const val EDGE_DP = 14f
 
     @Volatile private var enabled = false
+    /** The chosen place, and the one in use: without the capsule the row is always under the clock. */
+    @Volatile private var topChosen = true
     @Volatile private var top = true
     @Volatile private var slots: List<LockWidgetSlot> = LockWidgetSpec.parse(LockWidgetSpec.DEFAULT)
 
@@ -259,7 +261,8 @@ object LockWidgets {
     @Volatile private var rawClockBottom = -1
     /** The room the row holds, as last pushed: under the clock, and over the buttons. */
     @Volatile private var reserveTop = 0
-    @Volatile private var reserveBottom = 0
+    /** Row at the bottom: where the stack has to end, in screen px; 0 without one. */
+    @Volatile private var stackEnd = 0
     /** Where the notifications start with the row under the clock, in the root's pixels. */
     @Volatile private var notifTop = 0
     /** How far the clock container is lifted to anchor the clock at the top. */
@@ -270,12 +273,12 @@ object LockWidgets {
     private var weatherAt = 0L
 
     @JvmStatic fun enabled() = enabled
-    @JvmStatic fun top() = top
+    @JvmStatic fun top() = topChosen
     @JvmStatic fun spec(): String = LockWidgetSpec.encode(slots)
 
     @JvmStatic fun configure(on: Boolean, atTop: Boolean, spec: String?) {
         enabled = on
-        top = atTop
+        topChosen = atTop
         slots = LockWidgetSpec.parse(spec)
         Main.main().post { rebuild() }
     }
@@ -324,7 +327,8 @@ object LockWidgets {
 
     /**
      * The stack's bound (nsslLockYPosition) comes out as a Triple(_, bottom, _) through this
-     * collector: at the bottom, the row's room is taken off it.
+     * collector: with the row at the bottom it is held above the row, whichever branch (the
+     * fingerprint icon's or the indication area's) it came from.
      */
     @JvmStatic fun wrapStackCollector(collector: Any?): Any? {
         if (collector == null) return null
@@ -332,12 +336,12 @@ object LockWidgets {
             ?: return collector
         return java.lang.reflect.Proxy.newProxyInstance(iface.classLoader, arrayOf(iface)) { _, m, a ->
             val args = a ?: emptyArray()
-            if (m.name == "emit" && args.size == 2 && reserveBottom > 0) {
+            if (m.name == "emit" && args.size == 2 && stackEnd > 0) {
                 runCatching {
                     val t = args[0]!!
                     val second = Xp.callMethod(t, "getSecond") as Int
                     args[0] = t.javaClass.getConstructor(Any::class.java, Any::class.java, Any::class.java)
-                        .newInstance(Xp.callMethod(t, "getFirst"), second - reserveBottom, Xp.callMethod(t, "getThird"))
+                        .newInstance(Xp.callMethod(t, "getFirst"), second.coerceAtMost(stackEnd), Xp.callMethod(t, "getThird"))
                 }.onFailure { Xp.w("LockWidgets: stack bound: $it") }
             }
             m.invoke(collector, *args)
@@ -365,8 +369,16 @@ object LockWidgets {
         Xp.log("LockWidgets: attached to $parent")
     }
 
+    /** The capsule was switched on or off. */
+    @JvmStatic fun capsuleChanged(context: Context) {
+        if (top != placeTop(context)) Main.main().post { rebuild() }
+    }
+
+    private fun placeTop(context: Context) = topChosen || !MiniPlayerRuntime.capsuleEnabled(context)
+
     private fun rebuild() {
         val parent = host?.get() ?: return
+        top = placeTop(parent.context)
         row?.get()?.let { parent.removeView(it) }
         row = null
         if (!enabled || slots.isEmpty()) {
@@ -397,7 +409,9 @@ object LockWidgets {
         val modeShow = !coverOn || top && (LockLyrics.wantsAttached() || LockLyrics.playerPage())
         val want = modeShow && !MiniPlayerScene.aodActive && Main.keyguardLocked()
         val room = rowH + (2 * EDGE_DP * dens).toInt()
-        setReserve(if (want && top) room else 0, if (want && !top) room else 0)
+        val over = if (top) 0f else buttonsTop(parent) - EDGE_DP * dens - rowH
+        setReserve(if (want && top) room else 0,
+            if (want && !top) (over + parentTop(parent) - EDGE_DP * dens).toInt() else 0)
         if (want != shown) {
             shown = want
             r.animate().cancel()
@@ -420,9 +434,10 @@ object LockWidgets {
                 ?: (ClockCollapse.contentBottomDrawn() - parentTop(parent)).takeIf { !it.isNaN() }
             (clock ?: rawClockBottom.takeIf { it > 0 }?.toFloat() ?: (parent.height * 0.3f)) + EDGE_DP * dens
         } else {
-            buttonsTop(parent) - EDGE_DP * dens - rowH
+            over
         }
-        if (kotlin.math.abs(r.y - y) >= 0.5f) r.y = y
+        // The bottom row glides after the pill, which springs when it is lifted off the fingerprint sensor.
+        if (kotlin.math.abs(r.y - y) >= 0.5f) r.y = if (top || r.alpha == 0f) y else r.y + (y - r.y) * 0.2f
         val notif = (y + rowH + EDGE_DP * dens).toInt()
         if (top && kotlin.math.abs(notif - notifTop) > 2) {
             notifTop = notif
@@ -491,32 +506,23 @@ object LockWidgets {
 
     private fun parentTop(v: View): Float = IntArray(2).also(v::getLocationOnScreen)[1].toFloat()
 
-    private var buttons: List<WeakReference<View>> = emptyList()
+    /** The top of the torch, pill and camera as drawn, in the host; a stand-in until they are laid out. */
+    private fun buttonsTop(parent: ViewGroup): Float =
+        MiniPlayerRuntime.rowTopOnScreen()?.let { it - parentTop(parent) }
+            ?: (parent.height - 80f * parent.resources.displayMetrics.density)
 
-    /** The shortcut buttons' top in the host, where the capsule and its island sit too. */
-    private fun buttonsTop(parent: ViewGroup): Float {
-        if (buttons.none { it.get()?.isAttachedToWindow == true }) {
-            val root = parent.rootView
-            buttons = listOf("shortcut_view_left_layout", "shortcut_view_right_layout").mapNotNull { n ->
-                val id = root.resources.getIdentifier(n, "id", "com.android.systemui")
-                if (id == 0) null else root.findViewById<View>(id)?.let { WeakReference(it) }
-            }
-        }
-        val at = parentTop(parent)
-        val top = buttons.mapNotNull { it.get()?.takeIf { v -> v.isShown && v.height > 0 } }
-            .minOfOrNull { parentTop(it) - at }
-        return top ?: (parent.height - 150f * parent.resources.displayMetrics.density)
-    }
-
-    private fun setReserve(topPx: Int, bottomPx: Int) {
-        if (topPx == reserveTop && bottomPx == reserveBottom) return
+    private fun setReserve(topPx: Int, endPx: Int) {
+        if (topPx == reserveTop && endPx == stackEnd) return
         val topChanged = topPx != reserveTop
-        val bottomChanged = bottomPx != reserveBottom
+        val endChanged = endPx != stackEnd
         reserveTop = topPx
-        reserveBottom = bottomPx
-        Xp.log("LockWidgets: room top=$topPx bottom=$bottomPx")
+        stackEnd = endPx
+        Xp.log("LockWidgets: room top=$topPx stackEnd=$endPx")
         if (topChanged) pushNotificationTop()
-        if (bottomChanged) Main.recombineStackBound()
+        if (endChanged) {
+            Main.animateStack()
+            host?.get()?.let { MiniPlayerRuntime.limitStackEnd(endPx.takeIf { e -> e > 0 }, it.resources) }
+        }
     }
 
     // ------------------------------------------------------------------ data
@@ -607,6 +613,6 @@ object LockWidgets {
 
     /** For `op` dumps. */
     @JvmStatic fun describe(): String = "on=$enabled top=$top spec=${spec()} shown=$shown shift=$clockShift notif=$notifTop" +
-        " room=$reserveTop/$reserveBottom rawClock=$rawClockBottom battery=${data.batteryLevel}" +
+        " room=$reserveTop/$stackEnd rawClock=$rawClockBottom battery=${data.batteryLevel}" +
         " alarm=${data.alarmAt} temp=${data.temperature}"
 }

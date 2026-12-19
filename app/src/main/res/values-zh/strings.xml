@@ -766,7 +766,7 @@
     <string name="lock_widgets_position">位置</string>
     <string name="lock_widgets_position_top">时钟下方</string>
     <string name="lock_widgets_position_bottom">按钮上方</string>
-    <string name="lock_widgets_position_note">放在时钟下方时，歌词页也会保留小组件。放在按钮上方时，通知和媒体播放器会上移腾出空间</string>
+    <string name="lock_widgets_position_note">放在时钟下方时，歌词页也会保留小组件。放在按钮上方时，通知和媒体播放器会上移腾出空间。按钮上方需要启用锁屏胶囊，关闭后小组件始终在时钟下方</string>
     <string name="lock_widgets_none">点按添加小组件</string>
     <string name="lock_widgets_edit_title">小组件</string>
     <string name="lock_widgets_in_use">使用中（%1$d/%2$d）</string>

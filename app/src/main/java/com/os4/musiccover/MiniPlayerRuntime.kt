@@ -79,6 +79,7 @@ object MiniPlayerRuntime {
     @JvmStatic fun applyConfig(context: Context, raw: String?) {
         MiniPlayerConfig.apply(prefs(context), raw)
         DateStatus.configChanged()
+        LockWidgets.capsuleChanged(context)
         materialGeneration++
         lastRoot?.get()?.let { root -> root.post { attach(root, lastShortcutController?.get()) } }
         refresh()
@@ -970,6 +971,19 @@ object MiniPlayerRuntime {
         }
     }
 
+    private var stackLimit = Int.MAX_VALUE
+
+    /** The stack ends at [end] (screen px) at the lowest, for the widget row under it; null lifts the limit. */
+    internal fun limitStackEnd(end: Int?, res: android.content.res.Resources) {
+        stackLimit = if (end == null) Int.MAX_VALUE else end + stackEndPadding(res)
+        pushStackEnd()
+    }
+
+    /** What SystemUI takes off the indication area's top to get the stack's end. */
+    internal fun stackEndPadding(res: android.content.res.Resources): Int =
+        res.getIdentifier("miui_keyguard_all_in_one_nssl_lock_y_padding", "dimen", "com.android.systemui")
+            .takeIf { it != 0 }?.let(res::getDimensionPixelSize) ?: 0
+
     internal fun wantStackEnd(top: Int, screenH: Int) {
         if (top == wantedIndicationTop && screenH == wantedScreenH) return
         wantedIndicationTop = top
@@ -982,7 +996,8 @@ object MiniPlayerRuntime {
         val flow = indicationTop?.get() ?: return
         val wanted = wantedIndicationTop
         // Only lower, and only in the orientation it was worked out for: a rotation recomputes it.
-        val top = if (wantedScreenH == indicationScreenH && wanted > nativeIndicationTop) wanted else nativeIndicationTop
+        val end = if (wantedScreenH == indicationScreenH && wanted > nativeIndicationTop) wanted else nativeIndicationTop
+        val top = minOf(end, stackLimit)
         if (Xp.callMethod(flow, "getValue") != top) {
             Xp.callMethod(flow, "setValue", top)
             Xp.log("MCMini: stack end at $top (native $nativeIndicationTop, screen $indicationScreenH)")
@@ -1655,6 +1670,9 @@ object MiniPlayerRuntime {
      * centre and icon size (x, y, w, h each). Null until a shortcut row has been built.
      */
     @JvmStatic fun shortcutGeometry(): FloatArray? = live().firstNotNullOfOrNull { it.shortcutGeometry() }
+
+    /** The drawn top of the torch, pill and camera at rest, on screen; null with the capsule off. */
+    @JvmStatic fun rowTopOnScreen(): Float? = live().firstNotNullOfOrNull { it.rowTopOnScreen() }
 
     /** The last touches the row saw and what it made of them, for `op mini`. */
     private val touchLog = ArrayDeque<String>()
@@ -11239,6 +11257,14 @@ private class MiniPlayerController(
         handler.removeCallbacksAndMessages(null)
     }
 
+    /** The pill counts with or without an island in it, so that one coming or going moves nothing. */
+    fun rowTopOnScreen(): Float? {
+        val pill = pillRest(false) ?: return null
+        val disc = listOf(left, right).filter(::placesRow).minOfOrNull { restCentre(it)[1] - shortcutDiameter() / 2f }
+        return IntArray(2).also(host::getLocationOnScreen)[1] +
+            minOf(pill.centerY - pill.height / 2f, disc ?: Float.MAX_VALUE)
+    }
+
     fun shortcutGeometry(): FloatArray? {
         if (host.width <= 0 || left.width <= 0 || right.width <= 0) return null
         val l = restCentre(left)
@@ -13165,9 +13191,7 @@ private class MiniPlayerController(
         val y = IntArray(2).also(host::getLocationOnScreen)[1] + rest.centerY
         val below = screenH - (y + rest.height / 2f)
         val res = host.resources
-        val padding = res.getIdentifier("miui_keyguard_all_in_one_nssl_lock_y_padding", "dimen", "com.android.systemui")
-            .takeIf { it != 0 }?.let(res::getDimensionPixelSize) ?: return
-        MiniPlayerRuntime.wantStackEnd((y - rest.height / 2f - below).roundToInt() + padding, screenH)
+        MiniPlayerRuntime.wantStackEnd((y - rest.height / 2f - below).roundToInt() + MiniPlayerRuntime.stackEndPadding(res), screenH)
     }
 
     /**

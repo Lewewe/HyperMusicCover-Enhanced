@@ -48,6 +48,7 @@ import com.os4.musiccover.LockWidgetSlot
 import com.os4.musiccover.LockWidgetSpec
 import com.os4.musiccover.LockWidgets
 import com.os4.musiccover.LockWidgetsActivity
+import com.os4.musiccover.MiniPlayerConfig
 import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
@@ -63,6 +64,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import org.json.JSONObject
 
 /** Battery and alarm as the phone has them now; the weather is a sample, SystemUI reads the real one. */
 private fun previewData(context: Context) = LockWidgetData().apply {
@@ -107,12 +109,15 @@ private fun WidgetRowView(slots: List<LockWidgetSlot>, scale: Float, modifier: M
 internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBridge.State) -> Unit) {
     val context = LocalContext.current
     val slots = remember(module.lockWidgetSpec) { LockWidgetSpec.parse(module.lockWidgetSpec) }
+    val capsule = remember(module.miniConfig) { JSONObject(module.miniConfig).optBoolean(MiniPlayerConfig.ENABLED) }
+    // The place above the buttons needs the capsule.
+    val top = module.lockWidgetsTop || !capsule
     fun push(m: ModuleBridge.State) {
         onChange(m)
         ModuleBridge.setLockWidgets(context, m.lockWidgets, m.lockWidgetsTop, m.lockWidgetSpec)
     }
     SmallTitle(text = stringResource(R.string.lock_widgets_title))
-    LockScreenPreview(module.lockWidgetsTop, slots, module.lockWidgets,
+    LockScreenPreview(top, slots, module.lockWidgets,
         Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp))
     WidgetsInUseBox(slots, Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         context.startActivity(Intent(context, LockWidgetsActivity::class.java))
@@ -129,8 +134,8 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
             title = stringResource(R.string.lock_widgets_position),
             items = listOf(stringResource(R.string.lock_widgets_position_top),
                 stringResource(R.string.lock_widgets_position_bottom)),
-            selectedIndex = if (module.lockWidgetsTop) 0 else 1,
-            enabled = module.alive && module.lockWidgets,
+            selectedIndex = if (top) 0 else 1,
+            enabled = module.alive && module.lockWidgets && capsule,
             onSelectedIndexChange = { push(module.copy(lockWidgetsTop = it == 0)) },
         )
     }
