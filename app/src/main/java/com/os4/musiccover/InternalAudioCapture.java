@@ -73,23 +73,31 @@ final class InternalAudioCapture {
     void setInterval(long ms) { intervalMs = ms; }
 
     private void read(Listener listener) {
-        short[] pcm = new short[PcmSpectrum.SIZE];
+        short[] window = new short[PcmSpectrum.SIZE];
+        short[] hop = new short[PcmSpectrum.HOP];
         PcmSpectrum spectrum = new PcmSpectrum();
         try {
             int filled = 0;
+            int primed = 0;
             long lastMs = 0L;
             while (running) {
-                int count = record.read(pcm, filled, pcm.length - filled, AudioRecord.READ_BLOCKING);
+                int count = record.read(hop, filled, hop.length - filled, AudioRecord.READ_BLOCKING);
                 if (!running || count < 0) break;
                 if (count == 0) continue;
                 filled += count;
-                if (filled == pcm.length) {
-                    long now = android.os.SystemClock.uptimeMillis();
-                    if (!idle && now - lastMs >= intervalMs) {
-                        lastMs = now;
-                        listener.onFft(this, spectrum.transform(pcm), RATE * 1000, spectrum.power());
-                    }
+                if (filled == hop.length) {
+                    // Slide by one hop so transforms overlap instead of waiting for a full window.
+                    System.arraycopy(window, hop.length, window, 0, PcmSpectrum.SIZE - hop.length);
+                    System.arraycopy(hop, 0, window, PcmSpectrum.SIZE - hop.length, hop.length);
+                    primed = Math.min(PcmSpectrum.SIZE, primed + hop.length);
                     filled = 0;
+                    if (primed == PcmSpectrum.SIZE) {
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (!idle && now - lastMs >= intervalMs) {
+                            lastMs = now;
+                            listener.onFft(this, spectrum.transform(window), RATE * 1000, spectrum.power());
+                        }
+                    }
                 }
             }
         } catch (Throwable t) { if (running) Xp.w("Playback spectrum read failed: " + t); }

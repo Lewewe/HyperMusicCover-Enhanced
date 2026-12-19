@@ -2484,22 +2484,35 @@ final class LyricView extends View {
     /** The face the companion dozes off to when the beat stops for a while. */
     private static final String CALM_FACE = "(˘ω˘)";
     private static final long CALM_AFTER_MS = 4000L;
+    private static final float BPM_BOUNCE_SCALE = .38f;
     private float calm;
     private long calmAt;
+    private long bpmLastBounceAt;
+    private boolean bpmMirror = true;
+    private long bpmLastFlipAt;
 
     private void drawBpmCompanion(Canvas canvas) {
         if (!bandOk || bandBottom <= bandTop) return;
-        long beatAt = LockLyrics.bpmBeatAt();
         long now = now();
-        long sinceBeat = beatAt == 0L ? Long.MAX_VALUE : Math.max(0L, now - beatAt);
         if (!pageSwapping()) companionSearching = LockLyrics.bpmSearchingLyrics();
         boolean searchingLyrics = companionSearching;
-        float pulse = searchingLyrics || sinceBeat == Long.MAX_VALUE
-                ? 0f : (float) Math.exp(-sinceBeat / 190f);
+        long bounceAt = searchingLyrics ? 0L : LockLyrics.bpmBounceAt();
+        float bounceStrength = searchingLyrics ? 0f : LockLyrics.bpmBounceStrength();
+        float bounce = bounceAt == 0L ? 0f
+                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 260f);
+        boolean animating = LockLyrics.companionAnimating();
+        if (bounceAt != 0L && bounceAt != bpmLastBounceAt) {
+            bpmLastBounceAt = bounceAt;
+            if (now - bpmLastFlipAt >= 320L) {
+                bpmMirror = !bpmMirror;
+                bpmLastFlipAt = now;
+            }
+        }
         // A quiet stretch (a breakdown, an intro) eases into the calm face; the next hit wakes it.
-        float calmWant = !searchingLyrics && beatAt != 0L && sinceBeat > CALM_AFTER_MS ? 1f : 0f;
+        float calmWant = !searchingLyrics && bounceAt != 0L
+                && now - bounceAt > CALM_AFTER_MS ? 1f : 0f;
         // Eased only while frames keep coming; a still or paused face shows its state outright.
-        calm = !LockLyrics.companionAnimating() ? calmWant
+        calm = !animating ? calmWant
                 : calm + (calmWant - calm) * Math.min(1f, Math.max(0L, now - calmAt) / 350f);
         calmAt = now;
         String face = searchingLyrics ? LockLyrics.bpmSearchingFace() : LockLyrics.bpmFace();
@@ -2513,8 +2526,8 @@ final class LyricView extends View {
         float faceHeight = faceBottom - faceTop;
         float faceWidth = p.measureText(face);
         float calmWidth = p.measureText(CALM_FACE);
-        // Reserve the peak beat size so pulses never enter the clock or the media card.
-        float peak = 1.09f;
+        // Reserve the peak reaction size so pulses never enter the clock or the media card.
+        float peak = 1f + BPM_BOUNCE_SCALE;
         p.setTextSize(textPx * .48f);
         p.getFontMetrics(companionMetrics);
         float lineGap = textPx * .22f;
@@ -2522,7 +2535,8 @@ final class LyricView extends View {
         float faceBaseline = faceCenterY - (faceTop + faceBottom) * .5f;
         float labelBaseline = faceHeight * peak + lineGap - companionMetrics.top;
         float contentHeight = labelBaseline + companionMetrics.bottom;
-        float contentWidth = Math.max(Math.max(faceWidth, calmWidth) * peak, p.measureText(label));
+        float contentWidth = Math.max(Math.max(faceWidth, calmWidth) * peak + textPx * 1.35f,
+                p.measureText(label));
         float fit = CompanionLayout.fitScale(getWidth() - 2f * CoverCardStyle.GAP_DP * density,
                 bandBottom - bandTop, contentWidth, contentHeight);
         if (!(fit > 0f)) return;
@@ -2535,11 +2549,14 @@ final class LyricView extends View {
         canvas.scale(fit, fit);
         p.setTextSize(textPx * 1.18f);
         float faceAlpha = 255 * show * .82f;
-        float mirror = searchingLyrics ? 1f
-                : (LockLyrics.bpmBeatDirection() < 0 ? -1f : 1f);
-        float scale = 1f + pulse * .09f;
+        float mirror = searchingLyrics ? 1f : (bpmMirror ? 1f : -1f);
+        float scaleY = 1f + bounce * BPM_BOUNCE_SCALE;
+        float scaleX = 1f + bounce * BPM_BOUNCE_SCALE * .55f;
         int faceSave = canvas.save();
-        canvas.scale(mirror * scale, scale, 0f, faceCenterY);
+        float bounceTilt = (float) Math.sin(now / 85f) * bounce * 5.5f;
+        canvas.rotate(bounceTilt, 0f, faceCenterY);
+        canvas.scale(mirror * scaleX, scaleY, 0f, faceCenterY);
+        p.setShadowLayer(textPx * .10f, 0f, 0f, 0x55FFFFFF);
         if (calm < .999f) {
             p.setAlpha((int) (faceAlpha * (1f - calm)));
             canvas.drawText(face, -faceWidth * .5f, faceBaseline, p);
@@ -2548,6 +2565,26 @@ final class LyricView extends View {
             p.setAlpha((int) (faceAlpha * calm));
             canvas.drawText(CALM_FACE, -calmWidth * .5f, faceBaseline, p);
         }
+        // Hands stay around the face and lift/flail with every bounce; they never cover the face.
+        String armL = "ﾉ", armR = "ヽ";
+        p.setTextSize(textPx * 1.18f);
+        float armW = p.measureText(armL);
+        float gap = textPx * (.20f + bounce * .22f);
+        float lift = bounce * textPx * .30f;
+        float wave = (float) Math.sin(now / 48f);
+        float handAlpha = faceAlpha * Math.min(1f, .50f + bounce * .50f);
+        p.setAlpha((int) handAlpha);
+        int leftSave = canvas.save();
+        canvas.translate(-faceWidth * .5f - armW * .5f - gap, faceBaseline - lift);
+        canvas.rotate(-16f + wave * bounce * 48f - bounce * 12f);
+        canvas.drawText(armL, -armW * .5f, 0f, p);
+        canvas.restoreToCount(leftSave);
+        int rightSave = canvas.save();
+        canvas.translate(faceWidth * .5f + armW * .5f + gap, faceBaseline - lift);
+        canvas.rotate(16f - wave * bounce * 48f + bounce * 12f);
+        canvas.drawText(armR, -armW * .5f, 0f, p);
+        canvas.restoreToCount(rightSave);
+        p.clearShadowLayer();
         canvas.restoreToCount(faceSave);
         p.setTextSize(textPx * .48f);
         p.setAlpha((int) (255 * show * .72f));

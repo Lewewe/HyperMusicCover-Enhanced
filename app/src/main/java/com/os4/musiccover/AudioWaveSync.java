@@ -22,7 +22,8 @@ final class AudioWaveSync {
     private final AudioManager manager;
     private final HandlerThread thread = new HandlerThread("MCWaveTiming");
     private final Handler handler;
-    private final SpectrumDelayBuffer<Void> queue = new SpectrumDelayBuffer<>(64);
+    /** Frames every ~8ms; room for a full second of Bluetooth compensation. */
+    private final SpectrumDelayBuffer<Void> queue = new SpectrumDelayBuffer<>(160);
     private volatile boolean running = true;
     private volatile int delayMs, reportedMs;
     private volatile boolean bluetooth;

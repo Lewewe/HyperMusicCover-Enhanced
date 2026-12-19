@@ -19,6 +19,7 @@ final class LyricsButton {
     private static ViewGroup host;
     private static ImageView button;
     private static LyricsSheetDrawable notesDrawable;
+    private static CompanionFaceDrawable companionDrawable;
     private static ValueAnimator animator;
     private static float progress;
     private static boolean requested, canvasControls;
@@ -73,6 +74,7 @@ final class LyricsButton {
             button = new ImageView(card.getContext());
             button.setId(View.generateViewId());
             notesDrawable = new LyricsSheetDrawable();
+            companionDrawable = new CompanionFaceDrawable();
             button.setImageDrawable(notesDrawable);
             button.setScaleType(ImageView.ScaleType.FIT_CENTER);
             float density = card.getResources().getDisplayMetrics().density;
@@ -80,7 +82,15 @@ final class LyricsButton {
             button.setPadding(pad, pad, pad, pad);
             String language = card.getResources().getConfiguration().getLocales().get(0).getLanguage();
             button.setContentDescription("zh".equals(language) ? "显示歌词" : "Show lyrics");
-            button.setOnClickListener(v -> { if (canvasControls) Main.toggleCanvasLyrics(); else Main.openLyricsFromButton(); });
+            button.setOnClickListener(v -> {
+                if (canvasControls) Main.toggleCanvasLyrics();
+                else if (LockLyrics.bpmCompanionChosen()
+                        || !LockLyrics.hasLyrics()
+                        && (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics())) {
+                    LockLyrics.toggleBpmCompanion();
+                    Main.refreshMediaCardForMorph();
+                } else Main.openLyricsFromButton();
+            });
             button.setAlpha(0f);
             button.setScaleX(APPEAR_SCALE);
             button.setScaleY(APPEAR_SCALE);
@@ -89,8 +99,15 @@ final class LyricsButton {
             host.addView(button, new ViewGroup.LayoutParams(size, size));
         }
         if (button == null) return 0f;
-        // Filled only while lyrics are on screen; over the companion it is an outline.
-        notesDrawable.setFilled(LockLyrics.lyricsShowing());
+        // A lyricless BPM companion is a separate action, not a lyrics button.
+        boolean companionOnly = !LockLyrics.hasLyrics()
+                && (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics());
+        boolean faceAction = companionOnly || LockLyrics.bpmCompanionChosen();
+        button.setImageDrawable(faceAction ? companionDrawable : notesDrawable);
+        if (notesDrawable != null) notesDrawable.setFilled(LockLyrics.lyricsShowing());
+        if (companionDrawable != null) {
+            companionDrawable.setFilled(LockLyrics.bpmCompanionChosen());
+        }
         if (requested != show) {
             requested = show;
             button.setClickable(show);
@@ -110,7 +127,11 @@ final class LyricsButton {
         }
         boolean hide = LockLyrics.lyricsShowing();
         boolean chinese = "zh".equals(card.getResources().getConfiguration().getLocales().get(0).getLanguage());
-        button.setContentDescription(chinese ? (hide ? "隐藏歌词" : "显示歌词") : (hide ? "Hide lyrics" : "Show lyrics"));
+        button.setContentDescription(faceAction
+                ? (chinese ? (LockLyrics.bpmCompanionChosen() ? "隐藏节拍表情" : "显示节拍表情")
+                           : (LockLyrics.bpmCompanionChosen() ? "Hide beat companion" : "Show beat companion"))
+                : (chinese ? (hide ? "隐藏歌词" : "显示歌词")
+                    : (hide ? "Hide lyrics" : "Show lyrics")));
         // The title gives the button room only while it is drawn by the title, eased across the
         // whole swap so the title glides rather than jumping.
         return (SIZE_DP + GAP_DP) * card.getResources().getDisplayMetrics().density * progress * titleShare;
@@ -196,16 +217,24 @@ final class LyricsButton {
             float artLeft = artwork == null ? 16f * density : position(card, artwork, true);
             float artWidth = artwork == null ? size : artwork.getWidth();
             float besideLeft = artLeft + (artWidth - size) / 2f;
-            View action = null;
-            for (String name : new String[]{"actionPlayPause", "actionPrev", "actionNext", "action0", "media_play_pause"}) {
-                int id = card.getResources().getIdentifier(name, "id", "com.android.systemui");
-                View candidate = id == 0 ? null : card.findViewById(id);
-                if (candidate != null && candidate.isShown()) { action = candidate; break; }
+            if (LockLyrics.companionPage()) {
+                // The active BPM companion replaces the compact player's cover thumbnail.
+                float artTop = artwork == null ? 0f : position(card, artwork, false);
+                float artHeight = artwork == null ? size : artwork.getHeight();
+                left = besideLeft;
+                y = artTop + (artHeight - size) / 2f;
+            } else {
+                View action = null;
+                for (String name : new String[]{"actionPlayPause", "actionPrev", "actionNext", "action0", "media_play_pause"}) {
+                    int id = card.getResources().getIdentifier(name, "id", "com.android.systemui");
+                    View candidate = id == 0 ? null : card.findViewById(id);
+                    if (candidate != null && candidate.isShown()) { action = candidate; break; }
+                }
+                float centre = action == null ? card.getHeight() * .6f
+                        : position(card, action, false) + action.getHeight() / 2f;
+                left = besideLeft;
+                y = centre - size / 2f;
             }
-            float centre = action == null ? card.getHeight() * .6f
-                    : position(card, action, false) + action.getHeight() / 2f;
-            left = besideLeft;
-            y = centre - size / 2f;
         }
         // Wherever its spot jumps - the controls row of the Canvas player moving, say - it does
         // not ride along: it holds where it was, shrinks away and grows back at the new spot.
@@ -231,14 +260,31 @@ final class LyricsButton {
         }
     }
 
-    /** The slot off the title has no button outside Canvas: it shrinks away where it stands. */
+    /**
+     * The slot off the title has no button outside Canvas, except for a lyricless BPM track:
+     * there the compact player replaces its cover thumbnail with the face action.
+     */
     private static boolean gone() {
-        return besideControls && !canvasControls;
+        return besideControls && !canvasControls && !LockLyrics.companionPage();
     }
 
     /** Shown, or on its way in, beside the title rather than under the thumbnail. */
     static boolean byTitle() {
         return button != null && requested && !besideControls;
+    }
+
+    /** Whether raw screen coordinates land on the visible card action button. */
+    static boolean containsPoint(float x, float y) {
+        if (button == null || host == null || !button.isShown() || !requested) return false;
+        int[] loc = new int[2];
+        host.getLocationOnScreen(loc);
+        float left = position(host, button, true);
+        float top = position(host, button, false);
+        if (!Float.isFinite(left) || !Float.isFinite(top)) return false;
+        float w = button.getWidth();
+        float h = button.getHeight();
+        return x >= loc[0] + left && x < loc[0] + left + w
+                && y >= loc[1] + top && y < loc[1] + top + h;
     }
 
     private static float position(View card, View view, boolean horizontal) {
@@ -259,6 +305,7 @@ final class LyricsButton {
         host = null;
         button = null;
         notesDrawable = null;
+        companionDrawable = null;
         requested = false;
         canvasControls = false;
         besideControls = false;

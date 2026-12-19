@@ -9065,12 +9065,18 @@ public class Main extends XposedModule {
                 && !coverMorphCardMode() && !CanvasHostBridge.active()
                 && LockLyrics.sEnabled && LockLyrics.hasLyrics() && !LockLyrics.playerChosen();
         boolean foldedLyrics = onKeyguard && LockLyrics.foldedArtwork();
-        float exc = stepLyricArt(!fullScreenLyrics && !foldedLyrics
+        // With the BPM companion active, the media card shows only its face action rather than
+        // bringing the cover thumbnail back beside it, in both compact and full-cover layouts.
+        boolean bpmCardFace = onKeyguard && !sCardForced && sCoverMode
+                && !CanvasHostBridge.active()
+                && !LockLyrics.hasLyrics() && LockLyrics.companionPage();
+        float exc = stepLyricArt(!fullScreenLyrics && !foldedLyrics && !bpmCardFace
                 && (sMcArtInLyrics || LockLyrics.compactWithoutLyrics()) && sLyricUp
                 && !SplitLyrics.split()); // beside the lyrics the big cover is the artwork
         // Slide both text lines into the thumbnail's freed space as the artwork leaves.
         // Full-screen lyrics always hide it, by the same spring: switched, the title jumped there.
-        float hideP = fullScreenLyrics || foldedLyrics || sMcHideArt ? p * (1f - exc) : 0f;
+        float hideP = bpmCardFace || fullScreenLyrics || foldedLyrics || sMcHideArt
+                ? p * (1f - exc) : 0f;
         View art = sCardArt;
         if (art != null) {
             // INVISIBLE at the far end, not GONE: the constraints around it are the card's
@@ -9108,10 +9114,13 @@ public class Main extends XposedModule {
             }
         }
         if (!onKeyguard) LyricsButton.release();
+        boolean bpmAction = LockLyrics.sEnabled && !LockLyrics.hasLyrics()
+                && (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics()
+                    || LockLyrics.bpmCompanionChosen());
         boolean lyricsButton = onKeyguard && !sCardForced && sCoverMode
-                && (fullScreenLyrics || !LockLyrics.wantsCompactArtwork() || LockLyrics.playerChosen()
-                    || LockLyrics.wantsAttached())
-                && LockLyrics.sEnabled && LockLyrics.hasDisplayContent()
+                && (bpmAction || fullScreenLyrics || !LockLyrics.wantsCompactArtwork()
+                    || LockLyrics.playerChosen() || LockLyrics.wantsAttached())
+                && LockLyrics.sEnabled && (LockLyrics.hasLyrics() || bpmAction)
                 && coverMorphEligible() && sCardShowing && card.isShown();
         boolean canvasLyrics = CanvasHostBridge.active() && onKeyguard && !sCardForced
                 && LockLyrics.sEnabled && LockLyrics.hasLyrics() && sCardShowing && card.isShown();
@@ -9559,7 +9568,9 @@ public class Main extends XposedModule {
             boolean onCard = (wantsArtTap() || MiniPlayerRuntime.wantsNativeArtworkGesture())
                     && screenOn() && keyguardShowing() && onKeyguardNow()
                     && !bouncerUp() && !sGestureOnCentre && !sGestureOnCharge;
-            sArtSwallow = onCard && artRectContains(ev.getRawX(), ev.getRawY());
+            sArtSwallow = onCard
+                    && !LyricsButton.containsPoint(ev.getRawX(), ev.getRawY())
+                    && artRectContains(ev.getRawX(), ev.getRawY());
             if (sArtSwallow) {
                 sArtDownAt = android.os.SystemClock.uptimeMillis();
                 long downAt = sArtDownAt;
@@ -11640,8 +11651,14 @@ public class Main extends XposedModule {
 
     static void openLyricsFromButton() {
         if (LockLyrics.foldedArtwork()) return;
-        if (sCoverMode && LockLyrics.sEnabled && LockLyrics.companionPage()) {
-            LockLyrics.searchLyrics(sTrackKey, sWatched);
+        if (sCoverMode && LockLyrics.sEnabled && !LockLyrics.hasLyrics()
+                && (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics())) {
+            LockLyrics.toggleBpmCompanion();
+            applyMediaCard();
+            return;
+        }
+        if (sCoverMode && LockLyrics.sEnabled && LockLyrics.bpmCompanionChosen()) {
+            LockLyrics.toggleBpmCompanion();
             applyMediaCard();
             return;
         }

@@ -642,9 +642,10 @@ final class LockLyrics {
         return !Main.aodClockArtworkCompact() && !Main.aodArtworkExpanded() && !sNotificationCompact
                 && Main.coverModeOn()
                 && (foldedArtwork() && hasLyrics()
-                    || !sPlayerChosen && wanted() && hasDisplayContent()
-                    // Lyrics switched away but the cover not up: the companion, not an empty page.
-                    || sEnabled && hasBpmCompanion() && compactWithoutLyricsOnEntry());
+                    || !sPlayerChosen && wanted() && hasLyrics()
+                    // An explicit face-button choice opens the BPM companion independently of
+                    // the player's compact-artwork preference.
+                    || sEnabled && sBpmCompanionChosen && hasBpmCompanion());
     }
 
     /** The lyrics themselves are on screen, not the companion in their place. */
@@ -654,7 +655,7 @@ final class LockLyrics {
 
     /** The companion keeps the native clock and fits itself into the remaining room. */
     static boolean companionPage() {
-        return wantsAttached() && (hasBpmCompanion() || bpmSearchingLyrics());
+        return sBpmCompanionChosen && (hasBpmCompanion() || bpmSearchingLyrics());
     }
 
     /** The kaomoji companion takes the interlude dots' place, for the players it is on for. */
@@ -676,6 +677,8 @@ final class LockLyrics {
     }
     static boolean bpmEstimating() { return BpmEstimator.estimating(); }
     static float bpmPulse() { return BpmEstimator.pulse(); }
+    static long bpmBounceAt() { return BpmEstimator.bounceAt(); }
+    static float bpmBounceStrength() { return BpmEstimator.bounceStrength(); }
     static long bpmBeatAt() { return BpmEstimator.beatAt(); }
     static long bpmBeatCount() { return BpmEstimator.beatCount(); }
     static int bpmBeatDirection() { return BpmEstimator.beatDirection(); }
@@ -808,13 +811,19 @@ final class LockLyrics {
      * cover is left; the next tap on the pill opens the cover as before.
      */
     private static boolean sPlayerChosen;
+    private static boolean sBpmCompanionChosen;
 
     static void setPlayerChosen(boolean chosen) {
         sPlayerChosen = chosen;
+        if (chosen) sBpmCompanionChosen = false;
     }
 
     static boolean playerChosen() {
         return sPlayerChosen;
+    }
+
+    static boolean bpmCompanionChosen() {
+        return sBpmCompanionChosen;
     }
 
     /** The player alone by the user's choice: picked, or the lyricless cover folded away. */
@@ -873,6 +882,11 @@ final class LockLyrics {
     static boolean wantsCompactArtwork() {
         // Side lyrics keep the big cover up beside them (SplitLyrics).
         if (SplitLyrics.split()) return false;
+        // The BPM companion overlays whichever artwork page is already chosen. It must not
+        // turn a full cover into compact artwork merely by being selected.
+        if (!hasLyrics() && (hasBpmCompanion() || bpmSearchingLyrics())) {
+            return !foldedArtwork() && compactWithoutLyrics();
+        }
         return !foldedArtwork() && (wantsAttached() || compactWithoutLyrics());
     }
 
@@ -2051,6 +2065,15 @@ final class LockLyrics {
         Main.saveState();
     }
 
+    /** Select the BPM companion without changing the lyrics visibility or cover page. */
+    static void toggleBpmCompanion() {
+        if (!sEnabled || !sBpmCompanionChosen && !hasBpmCompanion()) return;
+        sBpmCompanionChosen = !sBpmCompanionChosen;
+        refresh();
+        Main.refreshLyricsButton();
+        Main.saveState();
+    }
+
     /** The lyrics button under the companion: look again, and the lyrics take over if found. */
     static void searchLyrics(String key, MediaController c) {
         if (sLoading) return;
@@ -2278,7 +2301,8 @@ final class LockLyrics {
         }
         boolean on = wanted() || foldedArtwork();
         boolean want = compactWithoutLyrics()
-                || on && (!sLines.isEmpty() || (sLoading && blurWanted()));
+                || on && (!sLines.isEmpty() || (sLoading && blurWanted()))
+                || sEnabled && sBpmCompanionChosen && hasBpmCompanion();
         long cur = sBlurSent;
         boolean wasOn = (cur & 1L) != 0L;
         if (!again && cur != 0L && wasOn == want) return;
