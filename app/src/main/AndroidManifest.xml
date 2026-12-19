@@ -178,11 +178,6 @@
             android:label="@string/tablet_title"
             android:theme="@style/Theme.HyperMusicCover" />
         <activity
-            android:name=".LockWidgetsActivity"
-            android:exported="false"
-            android:label="@string/lock_widgets_edit_title"
-            android:theme="@style/Theme.HyperMusicCover" />
-        <activity
             android:name=".TweaksActivity"
             android:exported="false"
             android:label="@string/features_tweaks_title"

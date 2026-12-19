@@ -23,6 +23,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.BatteryManager
+import android.os.Bundle
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
@@ -35,8 +36,8 @@ import java.util.Calendar
 import kotlin.math.abs
 import kotlin.math.round
 
-/** One widget in the row: what it shows, and 1x2 (wide) or 1x1. */
-data class LockWidgetSlot(val id: String, val wide: Boolean) {
+/** One widget in the row: what it shows, 1x2 (wide) or 1x1, and a battery's Bluetooth device (empty: this phone). */
+data class LockWidgetSlot(val id: String, val wide: Boolean, val device: String = "") {
     val units get() = if (wide) 2 else 1
     /** Without a background unless every widget is given one: the weather, and the batteries, all ring or bar. */
     val bareByDefault get() = id != LockWidgetSpec.ALARM
@@ -47,21 +48,22 @@ object LockWidgetSpec {
     const val BATTERY = "battery"
     const val ALARM = "alarm"
     const val WEATHER = "weather"
-    const val BLUETOOTH = "bluetooth"
-    val IDS = listOf(BATTERY, BLUETOOTH, ALARM, WEATHER)
+    val IDS = listOf(BATTERY, ALARM, WEATHER)
     /** Four 1x1 places, like iOS: a 1x2 takes two. */
     const val MAX_UNITS = 4
     const val DEFAULT = "battery:1,alarm:1,weather:2"
+    private val DEVICE = Regex("[0-9a-f]{8}")
 
-    /** Unknown ids, repeats and anything past four units are dropped. */
+    /** Unknown ids and anything past four units are dropped; the same widget may come more than once. */
     fun parse(s: String?): List<LockWidgetSlot> {
         val out = ArrayList<LockWidgetSlot>()
         var units = 0
         for (part in s.orEmpty().split(',')) {
             val bits = part.trim().split(':')
             val id = bits[0]
-            if (id !in IDS || out.any { it.id == id }) continue
-            val slot = LockWidgetSlot(id, bits.getOrNull(1) == "2")
+            if (id !in IDS) continue
+            val device = bits.getOrNull(2)?.takeIf { id == BATTERY && DEVICE.matches(it) }.orEmpty()
+            val slot = LockWidgetSlot(id, bits.getOrNull(1) == "2", device)
             if (units + slot.units > MAX_UNITS) continue
             units += slot.units
             out += slot
@@ -70,18 +72,23 @@ object LockWidgetSpec {
     }
 
     fun encode(slots: List<LockWidgetSlot>): String =
-        slots.joinToString(",") { "${it.id}:${it.units}" }
+        slots.joinToString(",") { "${it.id}:${it.units}" + if (it.device.isEmpty()) "" else ":${it.device}" }
 
     fun units(slots: List<LockWidgetSlot>) = slots.sumOf { it.units }
 }
 
-/** One device's battery: this phone's, or a connected Bluetooth device's (no name without one). */
-class LockWidgetPower(val level: Int = -1, val charging: Boolean = false, val name: String = "", val icon: Drawable? = null)
+/** One device's battery: this phone's, or a paired Bluetooth device's (no name once unpaired). */
+class LockWidgetPower(val level: Int = -1, val charging: Boolean = false, val name: String = "", val icon: Drawable? = null,
+                      val iconName: String = "", val connected: Boolean = true)
 
 /** What the cells show. Filled in SystemUI from the system; the app's preview fills its own. */
 class LockWidgetData {
     var phone = LockWidgetPower()
-    var bluetooth = LockWidgetPower()
+    /** The paired devices, by [LockWidgetSlot.device]. */
+    var bluetooth = emptyMap<String, LockWidgetPower>()
+    var noDevice = LockWidgetPower(connected = false)
+
+    fun battery(slot: LockWidgetSlot) = if (slot.device.isEmpty()) phone else bluetooth[slot.device] ?: noDevice
     /** The next alarm's time, or 0 for none. */
     var alarmAt = 0L
     var temperature: Int? = null
@@ -136,8 +143,7 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         val r = if (slot.wide) LockWidgets.WIDE_CORNER_DP * d else h / 2f
         if (filled && !bare) c.drawRoundRect(box, r, r, fill)
         when (slot.id) {
-            LockWidgetSpec.BATTERY -> battery(c, w, h, data.phone)
-            LockWidgetSpec.BLUETOOTH -> battery(c, w, h, data.bluetooth)
+            LockWidgetSpec.BATTERY -> battery(c, w, h, data.battery(slot))
             LockWidgetSpec.ALARM -> alarm(c, w, h)
             LockWidgetSpec.WEATHER -> weather(c, w, h)
         }
@@ -145,7 +151,7 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
 
     /** A device's battery: all ring around its icon, or 1x2 the icon and level, its name and a bar. */
     private fun battery(c: Canvas, w: Float, h: Float, p: LockWidgetPower) {
-        val alpha = if (p.level < 0) 110 else 255
+        val alpha = if (p.connected) 255 else 110
         ring.alpha = 255
         if (slot.wide) {
             val k = if (bare) 1f else 0.82f
@@ -352,7 +358,7 @@ object LockWidgets {
     // iOS 26's proportions: small cells, far apart.
     const val CELL_DP = 52f
     const val GAP_DP = 34f
-    const val WIDE_CORNER_DP = 18f
+    const val WIDE_CORNER_DP = 12f
     /** The 1x1 battery's ring, which is the whole widget. */
     const val RING_DP = 5f
 
@@ -739,42 +745,61 @@ object LockWidgets {
         }
     }
 
-    /** The connected Bluetooth device, off the main thread: every read is a call into the Bluetooth app. */
+    /** The batteries' chosen Bluetooth devices, off the main thread: every read is a call into the Bluetooth app. */
     private fun refreshBluetooth(ctx: Context) {
-        if (slots.none { it.id == LockWidgetSpec.BLUETOOTH }) return
+        val chosen = slots.mapNotNull { it.device.ifEmpty { null } }.toSet()
+        if (chosen.isEmpty()) return
         Thread {
-            val read = runCatching { readBluetooth(ctx) }.onFailure { Xp.w("LockWidgets: bluetooth: $it") }
-                .getOrNull() ?: LockWidgetPower(icon = deviceIcon(ctx, "ic_earbuds_advanced"))
+            val read = runCatching { readBluetooth(ctx, chosen) }.onFailure { Xp.w("LockWidgets: bluetooth: $it") }
+                .getOrNull().orEmpty()
+            val none = devicePower(ctx, -1, false, "", "ic_bt_bluetooth", false)
             Main.main().post {
                 data.bluetooth = read
+                data.noDevice = none
                 row?.get()?.redraw()
             }
         }.start()
     }
 
-    /** One that tells its battery before one that does not, a headset or speaker before the rest. */
+    fun devicePower(ctx: Context, level: Int, charging: Boolean, name: String, iconName: String, connected: Boolean) =
+        LockWidgetPower(level, charging, name, deviceIcon(ctx, iconName), iconName, connected)
+
+    /** The paired devices by [LockWidgetSlot.device], connected ones first; [only] these when given. */
     @android.annotation.SuppressLint("MissingPermission")
-    private fun readBluetooth(ctx: Context): LockWidgetPower? {
-        val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled } ?: return null
-        return adapter.bondedDevices.orEmpty().filter { Xp.callMethod(it, "isConnected") == true }.map { dev ->
-            // BluetoothDevice.METADATA_*, hidden: untethered 6, left/right battery 10/11, charging 13/14, main 18/19.
-            fun meta(key: Int) = runCatching { (Xp.callMethod(dev, "getMetadata", key) as? ByteArray)?.let { String(it) } }.getOrNull()
-            fun percent(key: Int) = meta(key)?.toIntOrNull()?.takeIf { it in 0..100 }
-            val type = dev.bluetoothClass?.deviceClass ?: 0
-            val level = (Xp.callMethod(dev, "getBatteryLevel") as? Int)?.takeIf { it in 0..100 }
-                ?: listOfNotNull(percent(10), percent(11)).minOrNull() ?: percent(18) ?: -1
-            val charging = meta(19).toBoolean() || meta(13).toBoolean() && meta(14).toBoolean()
-            type to LockWidgetPower(level, charging, dev.alias ?: dev.name ?: dev.address,
-                deviceIcon(ctx, iconName(type, meta(6).toBoolean())))
-        }.maxByOrNull { (type, p) ->
-            (if (p.level >= 0) 2 else 0) + (if (type and 0x1F00 == BluetoothClass.Device.Major.AUDIO_VIDEO) 1 else 0)
-        }?.second
+    private fun readBluetooth(ctx: Context, only: Set<String>?): Map<String, LockWidgetPower> {
+        val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled } ?: return fake
+        // A hash, not the address: the choice is in the settings, and so in backups and reports.
+        return adapter.bondedDevices.orEmpty().map { "%08x".format(it.address.hashCode()) to it }
+            .filter { only == null || it.first in only }.map { (id, dev) ->
+                // BluetoothDevice.METADATA_*, hidden: untethered 6, left/right battery 10/11, charging 13/14, main 18/19.
+                fun meta(key: Int) = runCatching { (Xp.callMethod(dev, "getMetadata", key) as? ByteArray)?.let { String(it) } }.getOrNull()
+                fun percent(key: Int) = meta(key)?.toIntOrNull()?.takeIf { it in 0..100 }
+                val connected = Xp.callMethod(dev, "isConnected") == true
+                // The metadata outlives the connection: an old level is not shown.
+                val level = if (!connected) -1 else (Xp.callMethod(dev, "getBatteryLevel") as? Int)?.takeIf { it in 0..100 }
+                    ?: listOfNotNull(percent(10), percent(11)).minOrNull() ?: percent(18) ?: -1
+                val charging = connected && (meta(19).toBoolean() || meta(13).toBoolean() && meta(14).toBoolean())
+                id to devicePower(ctx, level, charging, dev.alias ?: dev.name ?: "Bluetooth",
+                    iconName(dev.bluetoothClass?.deviceClass ?: 0, meta(6).toBoolean()), connected)
+            }.sortedByDescending { it.second.connected }.toMap() + fake
     }
 
-    /** PROBE: a pretend device, until the next refresh. */
+    /** Every paired device, for the app's picker: it has no Bluetooth permission of its own. */
+    @JvmStatic fun devicesBundle(ctx: Context): Bundle = Bundle().apply {
+        val all = readBluetooth(ctx, null)
+        putStringArray("id", all.keys.toTypedArray())
+        putStringArray("name", all.values.map { it.name }.toTypedArray())
+        putStringArray("icon", all.values.map { it.iconName }.toTypedArray())
+        putIntArray("level", all.values.map { it.level }.toIntArray())
+        putBooleanArray("charging", all.values.map { it.charging }.toBooleanArray())
+        putBooleanArray("connected", all.values.map { it.connected }.toBooleanArray())
+    }
+
+    /** PROBE: pretend devices, battery:1:00000001 and so on, until SystemUI restarts. */
+    @Volatile private var fake = emptyMap<String, LockWidgetPower>()
     @JvmStatic fun fakeBluetooth(ctx: Context, type: Int, level: Int, charging: Boolean, name: String) {
-        data.bluetooth = LockWidgetPower(level, charging, name, deviceIcon(ctx, iconName(type, false)))
-        row?.get()?.redraw()
+        fake = fake + ("%08x".format(fake.size + 1) to devicePower(ctx, level, charging, name, iconName(type, false), level >= 0))
+        refreshBluetooth(ctx)
     }
 
     private fun alarm(ctx: Context) {
@@ -830,6 +855,6 @@ object LockWidgets {
 
     /** For `op` dumps. */
     @JvmStatic fun describe(): String = "on=$enabled top=$top spec=${spec()} shown=$shown shift=$clockShift notif=$notifTop" +
-        " room=$reserveTop/$stackEnd rawClock=$rawClockBottom battery=${data.phone.level} bt=${data.bluetooth.let { "${it.name}/${it.level}/${it.charging}" }}" +
+        " room=$reserveTop/$stackEnd rawClock=$rawClockBottom battery=${data.phone.level} bt=${data.bluetooth.values.map { it.level }}" +
         " alarm=${data.alarmAt} temp=${data.temperature}"
 }

@@ -763,13 +763,18 @@
     <string name="lock_widgets_position_note">Under the clock, the widgets also stay on the lyrics page. Above the buttons, the notifications and the media player move up to make room. This place needs the lock screen capsule; without it the widgets stay under the clock</string>
     <string name="lock_widgets_backed">Background on every widget</string>
     <string name="lock_widgets_backed_summary">Every widget sits on soft glass. Turn this off and only the alarm keeps it</string>
-    <string name="lock_widgets_none">Tap to add widgets</string>
-    <string name="lock_widgets_edit_title">Widgets</string>
     <string name="lock_widgets_in_use">In use (%1$d of %2$d)</string>
-    <string name="lock_widgets_add">Add</string>
+    <string name="lock_widgets_add">Add widgets</string>
     <string name="lock_widgets_remove">Remove</string>
     <string name="lock_widget_battery">Battery</string>
-    <string name="lock_widget_bluetooth">Bluetooth device</string>
+    <string name="lock_widgets_full">The row is full. Remove a widget first</string>
+    <string name="lock_widgets_battery_note">Tap a battery widget in the list to change its device</string>
+    <string name="lock_widgets_pick_device">Show the battery of</string>
+    <string name="lock_widgets_this_phone">This phone</string>
+    <string name="lock_widgets_connected">Connected</string>
+    <string name="lock_widgets_not_connected">Not connected</string>
+    <string name="lock_widgets_device_gone">Unpaired device</string>
+    <string name="lock_widgets_no_devices">No paired Bluetooth devices. Turn Bluetooth on and pair one first</string>
     <string name="lock_widget_alarm">Alarm</string>
     <string name="lock_widget_weather">Weather</string>
     <string name="lock_widget_size_small" translatable="false">1×1</string>

@@ -11,15 +11,29 @@ class LockWidgetSpecTest {
         assertEquals(s, LockWidgetSpec.encode(LockWidgetSpec.parse(s)))
     }
 
-    @Test fun dropsUnknownRepeatsAndOverflow() {
-        val slots = LockWidgetSpec.parse("torch:1,weather:2,weather:1,battery:2,alarm:1")
-        assertEquals(listOf(LockWidgetSlot("weather", true), LockWidgetSlot("battery", true)), slots)
+    @Test fun keepsRepeatsDropsUnknownAndOverflow() {
+        val slots = LockWidgetSpec.parse("torch:1,battery:1,battery:2,battery:1,alarm:1")
+        assertEquals(listOf(LockWidgetSlot("battery", false), LockWidgetSlot("battery", true),
+            LockWidgetSlot("battery", false)), slots)
         assertEquals(4, LockWidgetSpec.units(slots))
     }
 
     @Test fun emptyAndNullAreEmpty() {
         assertEquals(emptyList<LockWidgetSlot>(), LockWidgetSpec.parse(null))
         assertEquals(emptyList<LockWidgetSlot>(), LockWidgetSpec.parse(""))
+    }
+
+    @Test fun aBatteryKeepsItsDevice() {
+        val s = "battery:1,battery:2:0a1b2c3d"
+        val slots = LockWidgetSpec.parse(s)
+        assertEquals(s, LockWidgetSpec.encode(slots))
+        val buds = LockWidgetPower(80, name = "buds")
+        val data = LockWidgetData().apply { bluetooth = mapOf("0a1b2c3d" to buds) }
+        assertEquals(data.phone, data.battery(slots[0]))
+        assertEquals(buds, data.battery(slots[1]))
+        assertEquals(data.noDevice, data.battery(slots[1].copy(device = "ffffffff")))
+        // Only a battery has one, and only a well-formed one is kept.
+        assertEquals("alarm:1,battery:1", LockWidgetSpec.encode(LockWidgetSpec.parse("alarm:1:0a1b2c3d,battery:1:x,y")))
     }
 
     @Test fun picksTheDeviceIcon() {

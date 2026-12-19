@@ -2409,6 +2409,28 @@ final class CoverPush {
         }
     }
 
+    /** The lock screen's wallpaper (the home one when it has none of its own) as a small JPEG, for the app's preview. */
+    @SuppressLint("MissingPermission")
+    static byte[] lockWallpaperThumbnail(Context ctx, int width) throws java.io.IOException {
+        android.app.WallpaperManager wm = (android.app.WallpaperManager)
+                ctx.getSystemService(Context.WALLPAPER_SERVICE);
+        Bitmap b = null;
+        android.os.ParcelFileDescriptor f = wm.getWallpaperFile(android.app.WallpaperManager.FLAG_LOCK);
+        if (f != null) {
+            try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(f)) {
+                b = android.graphics.BitmapFactory.decodeStream(in);
+            }
+        }
+        if (b == null) b = homeWallpaper(wm);
+        if (b == null) return null;
+        float k = Math.min(1f, width / (float) b.getWidth());
+        Bitmap small = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)),
+                Math.max(1, Math.round(b.getHeight() * k)), true);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        small.compress(Bitmap.CompressFormat.JPEG, 85, out);
+        return out.toByteArray();
+    }
+
     /** The home wallpaper, decoded no larger than it needs to be for this screen. */
     // Runs inside com.android.systemui, which holds SET_WALLPAPER and
     // READ_WALLPAPER_INTERNAL. This APK neither has nor needs them - it is a library

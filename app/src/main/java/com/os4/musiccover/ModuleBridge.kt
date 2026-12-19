@@ -696,6 +696,24 @@ object ModuleBridge {
             putExtra("on", on); putExtra("top", top); putExtra("spec", spec); putExtra("bg", backed)
         }
 
+    /** The lock screen's wallpaper, small, read by SystemUI: an app may not. */
+    suspend fun lockWallpaper(context: Context): android.graphics.Bitmap? =
+        ask(context, "lockwallpaper")?.getByteArray("jpg")?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+
+    /** The phone's paired Bluetooth devices, read by SystemUI, for the battery widgets. */
+    suspend fun lockWidgetDevices(context: Context): Map<String, LockWidgetPower> {
+        val b = ask(context, "lockwidgetdevices") ?: return emptyMap()
+        val ids = b.getStringArray("id") ?: return emptyMap()
+        val names = b.getStringArray("name")!!
+        val icons = b.getStringArray("icon")!!
+        val levels = b.getIntArray("level")!!
+        val charging = b.getBooleanArray("charging")!!
+        val connected = b.getBooleanArray("connected")!!
+        return ids.indices.associate {
+            ids[it] to LockWidgets.devicePower(context, levels[it], charging[it], names[it], icons[it], connected[it])
+        }
+    }
+
     fun setClockFullDepth(context: Context, on: Boolean) =
         send(context, "clockfulldepth") { putExtra("on", on) }
 

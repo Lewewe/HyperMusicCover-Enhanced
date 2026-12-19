@@ -761,13 +761,18 @@
     <string name="lock_widgets_position_note">Đặt dưới đồng hồ thì tiện ích vẫn hiện ở trang lời bài hát. Đặt trên các nút thì thông báo và trình phát nhạc được nâng lên để nhường chỗ. Vị trí này cần bật viên nang trên màn hình khóa, nếu tắt thì tiện ích luôn nằm dưới đồng hồ</string>
     <string name="lock_widgets_backed">Nền cho mọi tiện ích</string>
     <string name="lock_widgets_backed_summary">Mọi tiện ích đều có nền kính mềm. Tắt đi thì chỉ báo thức còn nền</string>
-    <string name="lock_widgets_none">Chạm để thêm tiện ích</string>
-    <string name="lock_widgets_edit_title">Tiện ích</string>
     <string name="lock_widgets_in_use">Đang dùng (%1$d/%2$d)</string>
-    <string name="lock_widgets_add">Thêm</string>
+    <string name="lock_widgets_add">Thêm tiện ích</string>
     <string name="lock_widgets_remove">Gỡ</string>
     <string name="lock_widget_battery">Pin</string>
-    <string name="lock_widget_bluetooth">Thiết bị Bluetooth</string>
+    <string name="lock_widgets_full">Đã đủ chỗ, hãy bỏ bớt một tiện ích trước</string>
+    <string name="lock_widgets_battery_note">Nhấn vào tiện ích pin trong danh sách để đổi thiết bị</string>
+    <string name="lock_widgets_pick_device">Hiện pin của</string>
+    <string name="lock_widgets_this_phone">Máy này</string>
+    <string name="lock_widgets_connected">Đã kết nối</string>
+    <string name="lock_widgets_not_connected">Chưa kết nối</string>
+    <string name="lock_widgets_device_gone">Thiết bị đã hủy ghép đôi</string>
+    <string name="lock_widgets_no_devices">Chưa có thiết bị Bluetooth nào được ghép đôi. Hãy bật Bluetooth và ghép đôi trước</string>
     <string name="lock_widget_alarm">Báo thức</string>
     <string name="lock_widget_weather">Thời tiết</string>
 </resources>

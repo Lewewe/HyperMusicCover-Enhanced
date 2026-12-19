@@ -2924,6 +2924,27 @@ public class Main extends XposedModule {
                     } else if ("islandiphonefocusblack".equals(op)) {
                         IslandIphoneGestures.configureFocusBlack(i.getBooleanExtra("on", true));
                         saveStateSoon();
+                    } else if ("lockwidgetdevices".equals(op) || "lockwallpaper".equals(op)) {
+                        final boolean paper = "lockwallpaper".equals(op);
+                        async = true;
+                        final PendingResult reply = goAsync();
+                        new Thread(() -> {
+                            try {
+                                android.os.Bundle out;
+                                if (paper) {
+                                    out = new android.os.Bundle();
+                                    out.putByteArray("jpg", CoverPush.lockWallpaperThumbnail(c, 600));
+                                } else {
+                                    out = LockWidgets.devicesBundle(c);
+                                }
+                                reply.setResultExtras(out);
+                                reply.setResultCode(OP_ACK);
+                            } catch (Throwable t) {
+                                Xp.w(TAG + (paper ? "lock wallpaper: " : "lock widget devices: ") + t);
+                            } finally {
+                                reply.finish();
+                            }
+                        }).start();
                     } else if ("lockwidgetbt".equals(op)) {
                         LockWidgets.fakeBluetooth(c, i.getIntExtra("type", 0x404), i.getIntExtra("level", 80),
                                 i.getBooleanExtra("charging", false), String.valueOf(i.getStringExtra("name")));
