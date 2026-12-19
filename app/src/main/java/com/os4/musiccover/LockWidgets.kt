@@ -293,15 +293,15 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
 /** The row as a view: the cells side by side, centred. [glass]: on the capsule's glass, in SystemUI
  * only; [backed]: every widget has a background. */
 class LockWidgetRow(context: Context, slots: List<LockWidgetSlot>, data: LockWidgetData,
-                    scale: Float = 1f, glass: Boolean = false, backed: Boolean = false) : LinearLayout(context) {
+                    scale: Float, backed: Boolean) : LinearLayout(context) {
     private val glasses = ArrayList<() -> Unit>()
 
     init {
         orientation = HORIZONTAL
         val gap = (LockWidgets.GAP_DP * resources.displayMetrics.density * scale).toInt()
         slots.forEachIndexed { i, s ->
-            val cell = LockWidgetCell(context, s, data, scale, filled = !glass, backed = backed)
-            addView(if (glass && !(cell.bare && s.id == LockWidgetSpec.WEATHER)) onGlass(cell, scale) else cell,
+            val cell = LockWidgetCell(context, s, data, scale, filled = false, backed = backed)
+            addView(if (!(cell.bare && s.id == LockWidgetSpec.WEATHER)) onGlass(cell, scale) else cell,
                 LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
                 .apply { if (i > 0) marginStart = gap })
         }
@@ -523,7 +523,7 @@ object LockWidgets {
             shiftClock(0f, animate = true)
             return
         }
-        val r = LockWidgetRow(parent.context, slots, data, rowScale, glass = true, backed = backed).apply {
+        val r = LockWidgetRow(parent.context, slots, data, rowScale, backed = backed).apply {
             // keyguard_root_view is a ConstraintLayout: ConstraintSet.clone throws on a child without one.
             id = View.generateViewId()
             alpha = 0f

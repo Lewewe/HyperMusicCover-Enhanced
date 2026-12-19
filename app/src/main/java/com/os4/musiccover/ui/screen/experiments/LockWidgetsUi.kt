@@ -17,9 +17,24 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.util.lerp
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.DpSize
+import com.os4.musiccover.LockWidgetCell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.draw.blur
@@ -72,10 +87,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.os4.musiccover.LockWidgetData
 import com.os4.musiccover.LockWidgetPower
-import com.os4.musiccover.LockWidgetRow
 import com.os4.musiccover.LockWidgetSlot
 import com.os4.musiccover.LockWidgetSpec
 import com.os4.musiccover.LockWidgets
@@ -115,26 +128,19 @@ private fun previewData(context: Context, devices: Map<String, LockWidgetPower>)
     low = 19
 }
 
-/** The widgets as SystemUI draws them, at the given scale. */
+/** A widget as SystemUI draws it. Painted, not hosted: a hosted view is gone before its tile has faded out. */
 @Composable
-private fun WidgetRowView(slots: List<LockWidgetSlot>, backed: Boolean, scale: Float, modifier: Modifier = Modifier) {
+private fun WidgetView(slot: LockWidgetSlot, backed: Boolean, scale: Float) {
     val context = LocalContext.current
     val devices = LocalDevices.current
-    val data = remember(devices) { previewData(context, devices) }
-    AndroidView(
-        factory = { LockWidgetRow(it, slots, data, scale, backed = backed) },
-        update = { row ->
-            row.removeAllViews()
-            val fresh = LockWidgetRow(row.context, slots, data, scale, backed = backed)
-            while (fresh.childCount > 0) {
-                val v = fresh.getChildAt(0)
-                val lp = v.layoutParams
-                fresh.removeViewAt(0)
-                row.addView(v, lp)
-            }
-        },
-        modifier = modifier,
-    )
+    val cell = remember(slot, backed, scale, devices) {
+        LockWidgetCell(context, slot, previewData(context, devices), scale, backed = backed).apply {
+            measure(0, 0)
+            layout(0, 0, measuredWidth, measuredHeight)
+        }
+    }
+    val size = with(LocalDensity.current) { DpSize(cell.width.toDp(), cell.height.toDp()) }
+    Canvas(Modifier.size(size).alpha(cell.alpha)) { drawIntoCanvas { cell.draw(it.nativeCanvas) } }
 }
 
 /** The A/B tab's section: the preview, the widgets in use, the switch and the place. */
@@ -149,15 +155,13 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
     var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
     var face by remember { mutableStateOf<ModuleBridge.LockFace?>(null) }
     var editing by remember { mutableStateOf(false) }
-    // The sheet covers the lower half: the preview rises, as iOS's does, till its row is clear of it.
+    // While the sheet is open the row sits under the clock, and the sheet ends below it.
     val windowH = LocalWindowInfo.current.containerSize.height
-    val density = LocalDensity.current
     var previewTop by remember { mutableStateOf(0f) }
     var rowBottom by remember { mutableStateOf(0f) }
-    var sheetH by remember { mutableStateOf(0) }
-    val rise by animateFloatAsState(if (!editing || sheetH == 0) 0f else with(density) {
-        (previewTop + rowBottom.dp.toPx() + 24.dp.toPx() - (windowH - sheetH - SHEET_HEAD.toPx())).coerceAtLeast(0f)
-    })
+    val sheetMax = with(LocalDensity.current) { (windowH - previewTop - rowBottom).toDp() } - SHEET_HEAD
+    val inView = remember { BringIntoViewRequester() }
+    LaunchedEffect(editing) { if (editing) inView.bringIntoView() }
     var pick by remember { mutableStateOf<DevicePick?>(null) }
     // Again as the picker opens: one may have connected since.
     LaunchedEffect(module.alive, pick != null) { devices = ModuleBridge.lockWidgetDevices(context) }
@@ -172,9 +176,8 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
     fun save(next: List<LockWidgetSlot>) = push(module.copy(lockWidgetSpec = LockWidgetSpec.encode(next)))
     SmallTitle(text = stringResource(R.string.lock_widgets_title))
     CompositionLocalProvider(LocalDevices provides devices) {
-        LockScreenPreview(top, slots, module.lockWidgetsBacked, module.lockWidgets, wallpaper, face,
-            Modifier.onGloballyPositioned { previewTop = it.positionInWindow().y }
-                .graphicsLayer { translationY = -rise }
+        LockScreenPreview(top, editing, slots, module.lockWidgetsBacked, module.lockWidgets, wallpaper, face,
+            Modifier.bringIntoViewRequester(inView).onGloballyPositioned { previewTop = it.positionInWindow().y }
                 .padding(horizontal = 12.dp).padding(bottom = 12.dp),
             onRow = { rowBottom = it },
             onEdit = { editing = true },
@@ -191,7 +194,7 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
     ) {
         // The sheet is drawn by the page's popup host, out of reach of the provider above.
         CompositionLocalProvider(LocalDevices provides devices) {
-            WidgetGallery(slots, Modifier.onSizeChanged { sheetH = it.height }, ::save) { pick = it }
+            WidgetGallery(slots, Modifier.heightIn(max = sheetMax.coerceAtLeast(200.dp)), ::save) { pick = it }
         }
     }
     DeviceDialog(pick != null, devices, { pick = null }) { device ->
@@ -234,7 +237,7 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
  * row of buttons, all from SystemUI, with the widgets in their outline to add, change and remove.
  */
 @Composable
-private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed: Boolean, on: Boolean,
+private fun LockScreenPreview(top: Boolean, editing: Boolean, slots: List<LockWidgetSlot>, backed: Boolean, on: Boolean,
                               wallpaper: ImageBitmap?, face: ModuleBridge.LockFace?, modifier: Modifier,
                               onRow: (Float) -> Unit, onEdit: () -> Unit, onRemove: (Int) -> Unit, onDevice: (Int) -> Unit) {
     val context = LocalContext.current
@@ -259,7 +262,9 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed:
             fun dp(px: Float) = maxWidth * (px / w)
             fun place(cx: Float, cy: Float, pw: Float, ph: Float) = Modifier.offset(dp(cx - pw / 2), dp(cy - ph / 2)).size(dp(pw), dp(ph))
 
-            val lift = if (on && top) face?.lift ?: 0f else 0f
+            // 0 over the buttons, 1 under the clock: there too while widgets are added, clear of the sheet.
+            val up by animateFloatAsState(if (top || editing) 1f else 0f, spring(0.85f, 300f))
+            val lift = if (on) (face?.lift ?: 0f) * up else 0f
             val clock = face?.clock
             if (clock != null) Image(clock.bitmap.asImageBitmap(), null, place(clock.l + clock.w / 2f,
                 clock.t + lift + clock.h / 2f, clock.w.toFloat(), clock.h.toFloat()), contentScale = ContentScale.FillBounds)
@@ -291,29 +296,35 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed:
                 val k = if (top || face?.row == null || r[5] == 0f || r[6] == 0f) 1f
                     else ((r[6] - r[5] + r[4]) / full).coerceIn(0.85f, 1.15f)
                 val rowH = LockWidgets.CELL_DP * d * k
-                val y = if (top) (if (clock != null) clock.t + clock.h + lift else h * 0.25f) + LockWidgets.EDGE_DP * d
-                    else buttonsTop - LockWidgets.BUTTONS_DP * d - rowH
+                fun under(lift: Float) = (if (clock != null) clock.t + clock.h + lift else h * 0.25f) + LockWidgets.EDGE_DP * d
+                val y = lerp(buttonsTop - LockWidgets.BUTTONS_DP * d - rowH, under(lift), up)
                 val shape = RoundedCornerShape(9.dp)
-                val density1 = with(density) { 1.dp.toPx() }
-                LaunchedEffect(y) { onRow((y + rowH) * scale / density1) }
-                Box(Modifier.align(Alignment.TopCenter)
-                    .offset(y = dp(y) - OUTLINE_PAD)
-                    .size(dp(full * k) + OUTLINE_PAD * 2, dp(rowH) + OUTLINE_PAD * 2)
-                    .border(1.2.dp, Color.White.copy(alpha = 0.55f), shape)
-                    .clip(shape)
-                    .clickable(onClickLabel = stringResource(R.string.lock_widgets_add), onClick = onEdit),
+                val topBottom = (under(face?.lift ?: 0f) + rowH) * scale
+                LaunchedEffect(topBottom) { onRow(topBottom) }
+                Box(Modifier.offset(y = dp(y) - OUTLINE_PAD).fillMaxWidth().height(dp(rowH) + OUTLINE_PAD * 2)
+                    .clickable(interactionSource = null, indication = null,
+                        onClickLabel = stringResource(R.string.lock_widgets_add), onClick = onEdit),
                     contentAlignment = Alignment.Center) {
-                    if (slots.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.AddCircle, null, Modifier.size(14.dp), tint = Color.White)
-                        MiuixText(stringResource(R.string.lock_widgets_add).uppercase(), color = Color.White,
-                            fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.fillMaxHeight().width(dp(full * k) + OUTLINE_PAD * 2)
+                        .border(1.2.dp, Color.White.copy(alpha = 0.4f), shape))
+                    AnimatedVisibility(slots.isEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                        Row(Modifier.graphicsLayer { alpha = 0.7f }, horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.AddCircle, null, Modifier.size(14.dp), tint = Color.White)
+                            MiuixText(stringResource(R.string.lock_widgets_add).uppercase(), color = Color.White,
+                                fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
-                }
-                Row(Modifier.align(Alignment.TopCenter).offset(y = dp(y) - TILE_PAD),
-                    horizontalArrangement = Arrangement.spacedBy(dp(LockWidgets.GAP_DP * d * k) - TILE_PAD * 2)) {
-                    slots.forEachIndexed { i, s ->
-                        RowTile(s, backed, scale * k, { onRemove(i) },
-                            if (s.id == LockWidgetSpec.BATTERY) ({ onDevice(i) }) else onEdit)
+                    // Lazy for animateItem: a widget fades in or out and the others slide to make room.
+                    // Row and fading item both clip: the badges' overhang is padding in each, evened out here.
+                    LazyRow(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true), userScrollEnabled = false,
+                        contentPadding = PaddingValues(end = BADGE_OUT, bottom = BADGE_OUT), horizontalArrangement = Arrangement.spacedBy(
+                        (dp(LockWidgets.GAP_DP * d * k) - TILE_PAD * 2 - BADGE_OUT).coerceAtLeast(0.dp), Alignment.CenterHorizontally)) {
+                        // The same widget may be there twice, so its place among its equals is in the key.
+                        itemsIndexed(slots, key = { i, s -> "$s#${slots.take(i).count { it == s }}" }) { i, s ->
+                            RowTile(s, backed, scale * k, { onRemove(i) },
+                                if (s.id == LockWidgetSpec.BATTERY) ({ onDevice(i) }) else onEdit, Modifier.animateItem())
+                        }
                     }
                 }
             }
@@ -323,16 +334,18 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed:
 
 private val OUTLINE_PAD = 6.dp
 private val TILE_PAD = 3.dp
+/** How far a tile's badge reaches out of its corner. */
+private val BADGE_OUT = 8.dp
 
 /** A widget in the preview's outline, as iOS has it while editing: on a tile, a minus at its corner. */
 @Composable
-private fun RowTile(slot: LockWidgetSlot, backed: Boolean, scale: Float, onRemove: () -> Unit, onClick: () -> Unit) {
-    Box {
-        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.3f)).padding(TILE_PAD)) {
-            WidgetRowView(listOf(slot), backed, scale)
+private fun RowTile(slot: LockWidgetSlot, backed: Boolean, scale: Float, onRemove: () -> Unit, onClick: () -> Unit,
+                    modifier: Modifier) {
+    Box(modifier.padding(start = BADGE_OUT, top = BADGE_OUT)) {
+        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.3f))
+            .clickable(onClickLabel = stringResource(widgetName(slot.id)), onClick = onClick).padding(TILE_PAD)) {
+            WidgetView(slot, backed, scale)
         }
-        // Over the widget, which is an Android view: the whole tile takes the tap.
-        Box(Modifier.matchParentSize().clickable(onClickLabel = stringResource(widgetName(slot.id)), onClick = onClick))
         // A touch target larger than the badge, reaching out of the tile's corner.
         Box(Modifier.offset((-14).dp, (-14).dp).size(26.dp).clip(CircleShape).clickable(
             onClickLabel = stringResource(R.string.lock_widgets_remove), onClick = onRemove), contentAlignment = Alignment.Center) {
@@ -417,8 +430,8 @@ private fun DeviceDialog(show: Boolean, devices: Map<String, LockWidgetPower>, o
 
 private val TILE_GAP = 12.dp
 
-/** The sheet over its contents: the handle and the title. */
-private val SHEET_HEAD = 84.dp
+/** Between the row and the sheet's contents: a gap, the handle and the title. */
+private val SHEET_HEAD = 96.dp
 
 /** Every widget in both sizes, packed four units to a line as iOS's gallery is. */
 private val ADD_ROWS = listOf(
@@ -435,15 +448,12 @@ private fun AddTile(slot: LockWidgetSlot, tile: Dp, fits: Boolean, onAdd: () -> 
     // One scale for both sizes: the one the 1x2 fits its tile at.
     val scale = (wide - 14.dp).value / (2 * LockWidgets.CELL_DP + LockWidgets.GAP_DP)
     val shape = RoundedCornerShape(tile * 0.17f)
-    Box(Modifier.alpha(if (fits) 1f else 0.4f).clip(shape)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(if (slot.wide) wide else tile, tile).clip(shape).background(Color(0xFF6B7C82)),
-                contentAlignment = Alignment.Center) {
-                WidgetRowView(listOf(slot), false, scale)
-            }
-            MiuixText(stringResource(widgetName(slot.id)), fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
+    Column(Modifier.alpha(if (fits) 1f else 0.4f).clip(shape).clickable(onClick = onAdd),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(if (slot.wide) wide else tile, tile).clip(shape).background(Color(0xFF6B7C82)),
+            contentAlignment = Alignment.Center) {
+            WidgetView(slot, false, scale)
         }
-        // Over the widget, which is an Android view: the whole tile takes the tap.
-        Box(Modifier.matchParentSize().clickable(onClick = onAdd))
+        MiuixText(stringResource(widgetName(slot.id)), fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
     }
 }
