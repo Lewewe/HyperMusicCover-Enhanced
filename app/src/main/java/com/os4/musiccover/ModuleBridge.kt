@@ -1171,6 +1171,8 @@ object ModuleBridge {
      */
     /** After a module update, how long to leave LSPosed before restarting the scopes (UpdateReceiver). */
     const val UPDATE_RESTART_DELAY_MS = 20_000L
+    /** Without root each scope restarts itself; well after the app's go, or the two restart it twice. */
+    const val UPDATE_SELF_RESTART_MS = UPDATE_RESTART_DELAY_MS + 10_000L
 
     val RESTART_SCOPES = listOf("com.android.systemui", "com.miui.miwallpaper", "com.miui.aod", "miui.systemui.plugin")
 

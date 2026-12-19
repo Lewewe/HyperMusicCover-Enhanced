@@ -1068,7 +1068,7 @@ public class Main extends XposedModule {
                     // its own restart, so the root path goes first where there is root.
                     new Handler(Looper.getMainLooper()).postDelayed(
                             () -> android.os.Process.killProcess(android.os.Process.myPid()),
-                            ModuleBridge.UPDATE_RESTART_DELAY_MS + 2000L);
+                            ModuleBridge.UPDATE_SELF_RESTART_MS);
                 }
             }, filter, Context.RECEIVER_EXPORTED);
             sModuleUpdateRegistered = true;
