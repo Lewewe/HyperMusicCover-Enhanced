@@ -37,6 +37,17 @@ class LyricParseTest {
     }
 
     @Test
+    fun sectionHeadersAreDroppedButBackingLyricsStay() {
+        val lrc = "[00:00.12](INTRO)\n[00:08.23](VERSE1)\n" +
+                "[00:09.51]Girl, I'm over you\n[00:16.32](We've heard all about you baby)\n" +
+                "[00:45.71]{Verse 1 }\n[00:46.79](CHORUS)\n[00:47.00]You run your mouth\n" +
+                "[00:50.00]【副歌】\n[00:51.00]Hook line\n"
+        val lines = LyricParse.parse(lrc)
+        assertEquals(listOf("Girl, I'm over you", "(We've heard all about you baby)",
+            "You run your mouth", "Hook line"), lines.map { it.text })
+    }
+
+    @Test
     fun enhancedLrcEchoKeepsWordTimesAndSeparateTranslationAndRoma() {
         val body = "[00:01.00]<00:01.00>Stay <00:02.00>(with <00:03.00>me)<00:04.00>"
         val line = LyricParse.parse(body, "[00:01.00]留下（陪我）",

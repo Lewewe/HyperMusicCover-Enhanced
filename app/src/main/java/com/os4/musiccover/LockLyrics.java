@@ -2422,7 +2422,19 @@ final class LockLyrics {
         // Online translation is preferred when it exists, not a reason to discard a provider's
         // translation. While the online request is warming (or when it fails), the native row is
         // still a useful translation and belongs under the local romaji.
-        return source;
+        // Also drop structural section labels from older disk-cached lyrics, which were parsed
+        // before the parsers started filtering them.
+        ArrayList<LyricLine> out = null;
+        for (int i = 0; i < source.size(); i++) {
+            LyricLine line = source.get(i);
+            boolean drop = line != null && SectionHeader.isHeader(line.text);
+            if (drop && out == null) {
+                out = new ArrayList<>(source.size());
+                for (int k = 0; k < i; k++) out.add(source.get(k));
+            }
+            if (!drop && out != null) out.add(line);
+        }
+        return out == null ? source : out;
     }
 
     /** The session's position is re-read now and then, not per frame: it is a binder call. */
