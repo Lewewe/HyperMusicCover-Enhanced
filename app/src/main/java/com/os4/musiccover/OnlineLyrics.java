@@ -439,8 +439,7 @@ final class OnlineLyrics {
     /** One catalogue's answer for the song, or null. */
     static Found ask(Src src, NcmLyrics.Query q) {
         String cacheKey = src.name() + "|" + q.key();
-        JSONObject cached = LockLyrics.sSearchMode == LockLyrics.SEARCH_EXTENDED
-                ? LyricDiskCache.read("providers", cacheKey) : null;
+        JSONObject cached = LyricDiskCache.read("providers", cacheKey);
         Found cachedFound = fromCache(src, cached);
         if (cachedFound != null) return cachedFound;
         try {
@@ -479,7 +478,6 @@ final class OnlineLyrics {
                 default:
                     return null;
             }
-            if (LockLyrics.sSearchMode != LockLyrics.SEARCH_EXTENDED) return found;
             if (found != null && found.body != null && !found.body.isEmpty()) {
                 JSONObject value = new JSONObject();
                 value.put("id", found.id);
@@ -487,8 +485,7 @@ final class OnlineLyrics {
                 value.put("translation", found.translation);
                 value.put("roma", found.roma);
                 value.put("words", found.words);
-                if (LockLyrics.sSearchMode == LockLyrics.SEARCH_EXTENDED)
-                    LyricDiskCache.write("providers", cacheKey, value);
+                LyricDiskCache.write("providers", cacheKey, value);
             }
             return found;
         } catch (Throwable t) {

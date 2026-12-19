@@ -286,7 +286,7 @@ final class LockLyrics {
                                 setLines(merged, fromCache ? "cached + online translation"
                                         : "online translation");
                                 NextLyrics.persistReady(readyPkg, readyMediaId,
-                                        titleOf(sController), merged,
+                                        titleOf(sController), artistOf(sController), merged,
                                         readySource, true, readyContext);
                             }
                         });
@@ -1519,7 +1519,7 @@ final class LockLyrics {
         // A SystemUI restart empties CACHE; the disk copy saves the network. Never over the
         // session's own lyric, or a file player's local one, which outrank any stored copy.
         final int restoreGen = sGen + 1;
-        if (!LyricSource.usable(LyricSource.infoFor(c)) && LyricSource.streaming(pkgOf(key))
+        if (!LyricSource.usable(LyricSource.infoFor(c))
                 && NextLyrics.restoreCurrent(c, new NextLyrics.LyricsCallback() {
             @Override public void onReady(final NextLyrics.Lyrics result) {
                 if (restoreGen != sGen || !awaitedKey.equals(sKey) || sDemo) return;
@@ -1779,7 +1779,8 @@ final class LockLyrics {
         Main.main().removeCallbacks(LOOKUP_WATCHDOG);
         sSource = ahead.source;
         CACHE.put(want, new Cached(QueuedLyricCache.withoutOnline(ahead.lines), ahead.source));
-        NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController), ahead.lines,
+        NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController),
+                artistOf(sController), ahead.lines,
                 ahead.source, ahead.translated, ahead.context);
         sLoading = false;
         setLines(ahead.lines, ahead.translated ? "prefetched + online translation"
@@ -1894,7 +1895,8 @@ final class LockLyrics {
     }
 
     private static void persistReady(List<LyricLine> lines, int source, boolean translated) {
-        NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController), lines, source,
+        NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController),
+                artistOf(sController), lines, source,
                 translated, NextLyrics.context());
     }
 
@@ -1903,6 +1905,12 @@ final class LockLyrics {
         android.media.MediaMetadata metadata = Main.sessionMetadata(controller);
         return metadata == null ? null
                 : metadata.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
+    }
+
+    private static String artistOf(MediaController controller) {
+        android.media.MediaMetadata metadata = Main.sessionMetadata(controller);
+        return metadata == null ? null
+                : metadata.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST);
     }
 
     /**

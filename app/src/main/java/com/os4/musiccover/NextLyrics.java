@@ -100,10 +100,15 @@ final class NextLyrics {
 
         Lyrics(String pkg, String mediaId, List<LyricLine> lines, int source,
                boolean translated, Context context) {
+            this(pkg, mediaId, null, null, lines, source, translated, context);
+        }
+
+        Lyrics(String pkg, String mediaId, String title, String artist, List<LyricLine> lines,
+               int source, boolean translated, Context context) {
             this.pkg = pkg;
             this.mediaId = mediaId;
-            this.title = null;
-            this.artist = null;
+            this.title = title;
+            this.artist = artist;
             this.lines = lines;
             this.source = source;
             this.translated = translated;
@@ -115,7 +120,9 @@ final class NextLyrics {
             MediaMetadata metadata = controller.getMetadata();
             if (metadata == null) return false;
             String id = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID);
-            if (mediaId != null && id != null) return mediaId.equals(id);
+            if (mediaId != null && !mediaId.isEmpty() && id != null && !id.isEmpty()) {
+                return mediaId.equals(id);
+            }
             return same(title, metadata.getString(MediaMetadata.METADATA_KEY_TITLE))
                     && same(artist, metadata.getString(MediaMetadata.METADATA_KEY_ARTIST));
         }
@@ -172,7 +179,8 @@ final class NextLyrics {
             @Override public void run() {
                 try {
                     if (!isCurrent(context)) return;
-                    QueuedLyricCache.Entry cached = QueuedLyricCache.read(pkg, item.mediaId, context.configuration);
+                    QueuedLyricCache.Entry cached = QueuedLyricCache.read(pkg, item.mediaId,
+                            item.title, item.artist, context.configuration);
                     if (cached != null && cached.sameSong(item.title)) {
                         LocalRomanizer.apply(cached.lines);
                         complete(key, request, context, new Lyrics(pkg, item, cached.lines, cached.source,
@@ -196,7 +204,8 @@ final class NextLyrics {
                                                     List<LyricLine> ready = merged == null
                                                             ? java.util.Collections.<LyricLine>emptyList()
                                                             : merged;
-                                                    QueuedLyricCache.write(pkg, item.mediaId, item.title, ready,
+                                                    QueuedLyricCache.write(pkg, item.mediaId, item.title,
+                                                            item.artist, ready,
                                                             source, translated, context.configuration);
                                                     complete(key, request, context, new Lyrics(pkg, item, ready, source,
                                                             translated, context));
@@ -228,7 +237,7 @@ final class NextLyrics {
     static boolean restoreCurrent(final MediaController controller, final LyricsCallback callback) {
         if (controller == null || callback == null || !LockLyrics.sOfflineCache) return false;
         final Prefetch.Item item = itemOf(controller);
-        if (item == null || item.mediaId == null || item.mediaId.isEmpty()) return false;
+        if (item == null || item.title == null || item.title.isEmpty()) return false;
         final String pkg = controller.getPackageName();
         final Context context = context();
         // Not lyricWork(): a read-ahead holds that thread for the whole of a network search.
@@ -237,7 +246,7 @@ final class NextLyrics {
                 Lyrics restored = null;
                 try {
                     QueuedLyricCache.Entry cached = QueuedLyricCache.read(
-                            pkg, item.mediaId, context.configuration);
+                            pkg, item.mediaId, item.title, item.artist, context.configuration);
                     if (cached != null && !cached.lines.isEmpty() && cached.sameSong(item.title)) {
                         LocalRomanizer.apply(cached.lines);
                         restored = new Lyrics(pkg, item, cached.lines, cached.source,
@@ -283,19 +292,28 @@ final class NextLyrics {
     static void persistReady(final String pkg, final String mediaId, final String title,
                              List<LyricLine> lines, final int source, final boolean translated,
                              final Context context) {
+        persistReady(pkg, mediaId, title, null, lines, source, translated, context);
+    }
+
+    static void persistReady(final String pkg, final String mediaId, final String title,
+                             final String artist, List<LyricLine> lines, final int source,
+                             final boolean translated, final Context context) {
         if (!isCurrent(context)) return;
-        if (pkg == null || pkg.isEmpty() || mediaId == null || mediaId.isEmpty()
+        boolean hasTitle = title != null && !title.isEmpty();
+        boolean hasId = mediaId != null && !mediaId.isEmpty();
+        if (pkg == null || pkg.isEmpty() || (!hasId && !hasTitle)
                 || lines == null || lines.isEmpty()) return;
         // Off SystemUI's main thread, and from a copy: romanization may still change the lines.
         final List<LyricLine> copy = LocalRomanizer.copyLines(lines);
-        diskWork().post(() -> QueuedLyricCache.write(pkg, mediaId, title, copy, source,
+        diskWork().post(() -> QueuedLyricCache.write(pkg, mediaId, title, artist, copy, source,
                 translated, context.configuration));
-        String key = LyricCacheScope.track(context.configuration, pkg, mediaId);
+        String key = QueuedLyricCache.key(pkg, mediaId, title, artist, context.configuration);
         synchronized (READY) {
             if (!isCurrent(context)) return;
             Lyrics old = READY.get(key);
             if (old == null || !LyricSource.words(old.lines) || LyricSource.words(lines)) {
-                READY.put(key, new Lyrics(pkg, mediaId, lines, source, translated, context));
+                READY.put(key, new Lyrics(pkg, mediaId, title, artist, lines, source,
+                        translated, context));
             }
         }
     }

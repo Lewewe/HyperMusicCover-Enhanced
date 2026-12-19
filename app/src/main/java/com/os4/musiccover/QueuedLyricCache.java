@@ -36,7 +36,12 @@ final class QueuedLyricCache {
     }
 
     static Entry read(String pkg, String mediaId, String configuration) {
-        JSONObject root = LyricDiskCache.read("ready-config-v2", key(pkg, mediaId, configuration));
+        return read(pkg, mediaId, null, null, configuration);
+    }
+
+    static Entry read(String pkg, String mediaId, String title, String artist, String configuration) {
+        JSONObject root = LyricDiskCache.read("ready-config-v2",
+                key(pkg, mediaId, title, artist, configuration));
         if (root == null) return null;
         try {
             JSONArray rows = root.optJSONArray("lines");
@@ -55,8 +60,13 @@ final class QueuedLyricCache {
 
     static void write(String pkg, String mediaId, String title, List<LyricLine> lines, int source,
                       boolean translated, String configuration) {
+        write(pkg, mediaId, title, null, lines, source, translated, configuration);
+    }
+
+    static void write(String pkg, String mediaId, String title, String artist, List<LyricLine> lines,
+                      int source, boolean translated, String configuration) {
         if (lines == null || lines.isEmpty()) return;
-        Entry old = read(pkg, mediaId, configuration);
+        Entry old = read(pkg, mediaId, title, artist, configuration);
         // Another song's entry under a reused id is replaced, whatever its quality.
         if (old != null && !old.sameSong(title)) old = null;
         // A live lookup may have richer metadata than queue prefetch, but it must not turn an
@@ -73,13 +83,23 @@ final class QueuedLyricCache {
             JSONArray rows = new JSONArray();
             for (LyricLine line : lines) if (line != null) rows.put(json(line));
             root.put("lines", rows);
-            LyricDiskCache.write("ready-config-v2", key(pkg, mediaId, configuration), root);
+            LyricDiskCache.write("ready-config-v2",
+                    key(pkg, mediaId, title, artist, configuration), root);
         } catch (Throwable ignored) { }
     }
 
+    static String key(String pkg, String mediaId, String title, String artist, String configuration) {
+        if (pkg == null || pkg.isEmpty()) return "";
+        String id = mediaId;
+        if (id == null || id.isEmpty()) {
+            if (title == null || title.isEmpty()) return "";
+            id = "title\u0000" + title + "\u0000" + (artist == null ? "" : artist);
+        }
+        return LyricCacheScope.track(configuration, pkg, id);
+    }
+
     private static String key(String pkg, String mediaId, String configuration) {
-        return pkg == null || mediaId == null || mediaId.isEmpty() ? ""
-                : LyricCacheScope.track(configuration, pkg, mediaId);
+        return key(pkg, mediaId, null, null, configuration);
     }
 
     /** Keep the live source cache independent of an online result stored in the queue cache. */
