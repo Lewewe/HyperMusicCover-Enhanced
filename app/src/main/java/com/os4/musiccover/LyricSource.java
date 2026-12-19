@@ -1571,8 +1571,7 @@ final class LyricSource {
         try {
             OnlineLyrics.Found f = OnlineLyrics.first(pkg, q);
             if (f == null) {
-                r.why = join(before, "no match on " + OnlineLyrics.describe(pkg).split(">")[0]
-                        + " or " + OnlineLyrics.describe(pkg).split(">")[1]);
+                r.why = join(before, "no match on " + OnlineLyrics.describe(pkg).replace(">", ", "));
                 return;
             }
             take(f, r, before);

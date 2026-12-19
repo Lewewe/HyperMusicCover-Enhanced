@@ -209,12 +209,21 @@ final class OnlineLyrics {
         return any;
     }
 
+    /** The player's preference order with disabled providers removed. */
+    private static List<Src> enabledOrder(String pkg) {
+        List<Src> out = new ArrayList<>();
+        for (Src src : order(pkg)) if (enabled(src)) out.add(src);
+        return out;
+    }
+
     /** Legacy fast lookup retained for diagnostics and compatibility. */
     static Found first(final String pkg, final NcmLyrics.Query q) {
-        final List<Src> order = order(pkg);
-        final Found[] got = new Found[2];
+        final List<Src> order = enabledOrder(pkg);
+        if (order.isEmpty()) return null;
+        final int slots = Math.min(2, order.size());
+        final Found[] got = new Found[slots];
         final BlockingQueue<Integer> done = new LinkedBlockingQueue<>();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < slots; i++) {
             final int slot = i;
             new Thread(new Runnable() {
                 @Override
@@ -228,8 +237,8 @@ final class OnlineLyrics {
             }, "MCLyric" + order.get(i)).start();
         }
         long deadline = android.os.SystemClock.uptimeMillis() + BUDGET_MS;
-        boolean[] finished = new boolean[2];
-        for (int n = 0; n < 2; n++) {
+        boolean[] finished = new boolean[slots];
+        for (int n = 0; n < slots; n++) {
             long left = deadline - android.os.SystemClock.uptimeMillis();
             if (left <= 0) break;
             Integer slot;
@@ -244,15 +253,18 @@ final class OnlineLyrics {
             // The first in the order decides as soon as it has answered; the second only once
             // the first has answered with nothing.
             if (finished[0] && got[0] != null) return got[0];
-            if (finished[0] && finished[1]) break;
+            boolean allDone = true;
+            for (boolean f : finished) allDone &= f;
+            if (allDone) break;
         }
-        // Out of time for the first, or both done: whichever has something.
-        return got[0] != null ? got[0] : got[1];
+        // Out of time for the first, or all done: whichever has something.
+        for (Found f : got) if (f != null) return f;
+        return null;
     }
 
     /** Legacy sequential lookup retained for diagnostics and compatibility. */
     static Found rest(String pkg, NcmLyrics.Query q) {
-        List<Src> order = order(pkg);
+        List<Src> order = enabledOrder(pkg);
         for (int i = 2; i < order.size(); i++) {
             Found f = ask(order.get(i), q);
             if (f != null) return f;
@@ -284,11 +296,13 @@ final class OnlineLyrics {
         final boolean needMatch = baseline != null && !baseline.isEmpty();
         final List<Src> sources = new ArrayList<>();
         final List<NcmLyrics.Query> queries = new ArrayList<>();
-        List<Src> catalogues = order(pkg);
+        List<Src> catalogues = enabledOrder(pkg);
+        if (catalogues.isEmpty()) return null;
         // Give every credited artist a turn on the primary two catalogues before spending
         // requests on lower-priority providers. A long credit list must not crowd out its guests.
+        int primary = Math.min(2, catalogues.size());
         for (NcmLyrics.Query alias : q.aliases()) {
-            for (int i = 0; i < 2 && sources.size() < MAX_UPGRADE_REQUESTS; i++) {
+            for (int i = 0; i < primary && sources.size() < MAX_UPGRADE_REQUESTS; i++) {
                 sources.add(catalogues.get(i));
                 queries.add(alias);
             }
@@ -474,7 +488,7 @@ final class OnlineLyrics {
     /** For probes: the order a player's songs are looked for in. */
     static String describe(String pkg) {
         List<String> names = new ArrayList<>();
-        for (Src s : order(pkg)) names.add(s.name().toLowerCase(java.util.Locale.ROOT));
-        return String.join(">", names);
+        for (Src s : enabledOrder(pkg)) names.add(s.name().toLowerCase(java.util.Locale.ROOT));
+        return names.isEmpty() ? "none" : String.join(">", names);
     }
 }
