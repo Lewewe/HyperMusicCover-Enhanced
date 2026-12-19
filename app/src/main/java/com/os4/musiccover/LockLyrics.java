@@ -641,10 +641,14 @@ final class LockLyrics {
         return !Main.aodClockArtworkCompact() && !Main.aodArtworkExpanded() && !sNotificationCompact
                 && Main.coverModeOn()
                 && (foldedArtwork() && hasLyrics()
-                    || !sPlayerChosen && wanted() && hasLyrics()
+                    || !sPlayerChosen && wanted() && hasDisplayContent()
+                    // Lyrics switched away but the cover not up: the companion, not an empty page.
+                    || sEnabled && hasBpmCompanion() && !sPlayerChosen
+                        && compactWithoutLyricsOnEntry()
                     // An explicit face-button choice opens the BPM companion independently of
                     // the player's compact-artwork preference.
-                    || sEnabled && sBpmCompanionChosen && hasBpmCompanion());
+                    || sEnabled && sBpmCompanionChosen
+                        && (hasBpmCompanion() || bpmSearchingLyrics()));
     }
 
     /** The lyrics themselves are on screen, not the companion in their place. */
@@ -654,7 +658,7 @@ final class LockLyrics {
 
     /** The companion keeps the native clock and fits itself into the remaining room. */
     static boolean companionPage() {
-        return sBpmCompanionChosen && (hasBpmCompanion() || bpmSearchingLyrics());
+        return wantsAttached() && (hasBpmCompanion() || bpmSearchingLyrics());
     }
 
     /** The kaomoji companion takes the interlude dots' place, for the players it is on for. */
@@ -662,12 +666,21 @@ final class LockLyrics {
         return sBpmEnabled && Main.bpmPlayerAllowed(sController);
     }
 
-    static boolean hasBpmCompanion() {
+    static boolean bpmCompanionAvailable() {
         return sBpmEnabled && Main.bpmPlayerAllowed(sController) && !sKey.isEmpty() && sLines.isEmpty()
                 && !hiddenLyrics();
     }
+
+    static boolean hasBpmCompanion() {
+        return bpmCompanionAvailable() && !sBpmCompanionOff;
+    }
+
     static boolean bpmSearchingLyrics() {
         return hasBpmCompanion() && sLoading;
+    }
+
+    static boolean bpmCompanionShown() {
+        return hasBpmCompanion() && wantsAttached();
     }
     /** Hidden by the user, the rows are dropped but the song has them: not a song without lyrics. */
     private static boolean hiddenLyrics() {
@@ -686,6 +699,11 @@ final class LockLyrics {
     }
     static String bpmFace() {
         return BpmEstimator.presentationFace(bpmPresentationSeed());
+    }
+    /** Whether a raw screen tap lands on the kaomoji face drawn on the companion page. */
+    static boolean bpmFaceHit(float x, float y) {
+        LyricView v = sView;
+        return v != null && companionPage() && v.isShown() && v.companionFaceHit(x, y);
     }
     static String bpmMessage() {
         return BpmEstimator.presentationMessage(bpmPresentationSeed());
@@ -807,9 +825,13 @@ final class LockLyrics {
 
     static boolean compactWithoutLyricsOnEntry() {
         if (Main.aodClockArtworkCompact()) return true;
+        // With the BPM companion available the lyricless page is the companion over the cover,
+        // not the compact player: a compact preference left by the previous lyric track must
+        // not collapse the cover on the handoff.
         return !Main.aodArtworkExpanded()
                 && (sNotificationCompact || sPlayerChosen
-                    || sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics()));
+                    || !hasBpmCompanion()
+                        && sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics()));
     }
 
     /**
@@ -819,6 +841,8 @@ final class LockLyrics {
      */
     private static boolean sPlayerChosen;
     private static boolean sBpmCompanionChosen;
+    /** The face toggled this lyricless companion off for now. */
+    private static boolean sBpmCompanionOff;
 
     static void setPlayerChosen(boolean chosen) {
         sPlayerChosen = chosen;
@@ -835,11 +859,13 @@ final class LockLyrics {
 
     static void clearBpmCompanionChoice() {
         sBpmCompanionChosen = false;
+        sBpmCompanionOff = false;
     }
 
     /** The player alone by the user's choice: picked, or the lyricless cover folded away. */
     static boolean playerPage() {
-        return sPlayerChosen || sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics());
+        return sPlayerChosen || !hasBpmCompanion()
+                && sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics());
     }
 
     /**
@@ -886,7 +912,8 @@ final class LockLyrics {
         if (SplitLyrics.split()) return false;
         // The player alone is a choice too: without it a notification that came in grew the
         // square back in the doze, and only on the sleeps that had one.
-        return wanted() && hasLyrics() || sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics())
+        return wanted() && hasLyrics()
+                || !hasBpmCompanion() && sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics())
                 || sPlayerChosen;
     }
 
@@ -1420,9 +1447,13 @@ final class LockLyrics {
             return;
         }
         String lastKey = sKey;
+        boolean hadLyrics = hasCurrentLyrics() || sHadLyrics;
         sKey = key;
         sLoading = sEnabled && !key.isEmpty();
         sArtworkPage.onTrackChanged(wantsAttached(), key.isEmpty());
+        // Leaving a lyric track, the page preference it left compact must not turn the next
+        // lyricless song into the player page: the BPM companion opens over the cover instead.
+        if (hadLyrics) sArtworkPage.preferCover();
         requestBpm(key, c);
         long lastChange = sTrackAt;
         sTrackChangedAt = SystemClock.uptimeMillis();
@@ -2076,10 +2107,22 @@ final class LockLyrics {
         Main.saveState();
     }
 
-    /** Select the BPM companion without changing the lyrics visibility or cover page. */
+    /** Toggle the BPM companion on/off; the face button and the kaomoji itself both do this. */
     static void toggleBpmCompanion() {
-        if (!sEnabled || !sBpmCompanionChosen && !hasBpmCompanion()) return;
-        sBpmCompanionChosen = !sBpmCompanionChosen;
+        if (!sEnabled || !bpmCompanionAvailable()) return;
+        boolean showing = bpmCompanionShown() || sBpmCompanionChosen;
+        if (showing) {
+            sBpmCompanionOff = true;
+            sBpmCompanionChosen = false;
+            // Turning the companion off leaves the full cover, not the compact player page.
+            sPlayerChosen = false;
+            sArtworkPage.preferCover();
+        } else {
+            sBpmCompanionOff = false;
+            sBpmCompanionChosen = true;
+            sPlayerChosen = false;
+            sTapHidden = false;
+        }
         refresh();
         Main.refreshLyricsButton();
         Main.saveState();
@@ -2313,7 +2356,7 @@ final class LockLyrics {
         boolean on = wanted() || foldedArtwork();
         boolean want = compactWithoutLyrics()
                 || on && (!sLines.isEmpty() || (sLoading && blurWanted()))
-                || sEnabled && sBpmCompanionChosen && hasBpmCompanion();
+                || sEnabled && wantsAttached() && (hasBpmCompanion() || bpmSearchingLyrics());
         long cur = sBlurSent;
         boolean wasOn = (cur & 1L) != 0L;
         if (!again && cur != 0L && wasOn == want) return;
@@ -2358,6 +2401,7 @@ final class LockLyrics {
             });
         }
         boolean foundLyrics = lines != null && !lines.isEmpty();
+        if (foundLyrics) sBpmCompanionOff = false;
         if (foundLyrics && sBpmCompanionChosen) {
             // A lyric track following an open kaomoji page opens straight into its lyrics:
             // clear the companion mode and any player/hidden page that would mask them.

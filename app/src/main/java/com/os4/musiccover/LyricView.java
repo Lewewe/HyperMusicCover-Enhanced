@@ -2433,6 +2433,7 @@ final class LyricView extends View {
 
     private void drawLyrics(Canvas canvas) {
         drawCount++;
+        faceHitOk = false;
         if (show <= 0.003f) return;
         if (lines.isEmpty()) {
             if (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics() || pageSwapping()) {
@@ -2589,8 +2590,21 @@ final class LyricView extends View {
     private long bpmLastBounceAt;
     private boolean bpmMirror = true;
     private long bpmLastFlipAt;
+    /** The face's drawn rect in view coordinates, for tapping the kaomoji itself. */
+    private float faceHitLeft, faceHitTop, faceHitRight, faceHitBottom;
+    private boolean faceHitOk;
+
+    boolean companionFaceHit(float screenX, float screenY) {
+        if (!faceHitOk) return false;
+        int[] loc = new int[2];
+        getLocationOnScreen(loc);
+        float x = screenX - loc[0];
+        float y = screenY - loc[1];
+        return x >= faceHitLeft && x <= faceHitRight && y >= faceHitTop && y <= faceHitBottom;
+    }
 
     private void drawBpmCompanion(Canvas canvas) {
+        faceHitOk = false;
         if (!bandOk || bandBottom <= bandTop) return;
         long now = now();
         if (!pageSwapping()) companionSearching = LockLyrics.bpmSearchingLyrics();
@@ -2641,6 +2655,12 @@ final class LyricView extends View {
         if (!(fit > 0f)) return;
         float cx = getWidth() * .5f;
         float top = (bandTop + bandBottom - contentHeight * fit) * .5f;
+        float hitPad = 16f * density;
+        faceHitLeft = cx - contentWidth * fit * .5f - hitPad;
+        faceHitRight = cx + contentWidth * fit * .5f + hitPad;
+        faceHitTop = top - hitPad;
+        faceHitBottom = top + contentHeight * fit + hitPad;
+        faceHitOk = true;
         int blockSave = canvas.save();
         // Never let fallback glyphs or a moving beat draw over the media player.
         canvas.clipRect(0f, bandTop, getWidth(), bandBottom);

@@ -9058,17 +9058,21 @@ public class Main extends XposedModule {
                 && !coverMorphCardMode() && !CanvasHostBridge.active()
                 && LockLyrics.sEnabled && LockLyrics.hasLyrics() && !LockLyrics.playerChosen();
         boolean foldedLyrics = onKeyguard && LockLyrics.foldedArtwork();
-        // With the BPM companion active, the media card shows only its face action rather than
-        // bringing the cover thumbnail back beside it, in both compact and full-cover layouts.
-        boolean bpmCardFace = onKeyguard && !sCardForced && sCoverMode
-                && !CanvasHostBridge.active()
+        // The face action belongs to the full-screen cover page only: the compact player keeps
+        // its artwork thumbnail and no face button.
+        boolean fullScreenCover = onKeyguard && !sCardForced && sCoverMode
+                && !coverMorphCardMode() && !CanvasHostBridge.active()
+                && !LockLyrics.wantsCompactArtwork();
+        // With the BPM companion on, the media card shows only its face action instead of the
+        // cover thumbnail; turning the companion off brings the thumbnail back.
+        boolean companionHidesArt = fullScreenCover
                 && !LockLyrics.hasLyrics() && LockLyrics.companionPage();
-        float exc = stepLyricArt(!fullScreenLyrics && !foldedLyrics && !bpmCardFace
+        float exc = stepLyricArt(!fullScreenLyrics && !foldedLyrics && !companionHidesArt
                 && (sMcArtInLyrics || LockLyrics.compactWithoutLyrics()) && sLyricUp
                 && !SplitLyrics.split()); // beside the lyrics the big cover is the artwork
         // Slide both text lines into the thumbnail's freed space as the artwork leaves.
         // Full-screen lyrics always hide it, by the same spring: switched, the title jumped there.
-        float hideP = bpmCardFace || fullScreenLyrics || foldedLyrics || sMcHideArt
+        float hideP = companionHidesArt || fullScreenLyrics || foldedLyrics || sMcHideArt
                 ? p * (1f - exc) : 0f;
         View art = sCardArt;
         if (art != null) {
@@ -9107,9 +9111,8 @@ public class Main extends XposedModule {
             }
         }
         if (!onKeyguard) LyricsButton.release();
-        boolean bpmAction = LockLyrics.sEnabled && !LockLyrics.hasLyrics()
-                && (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics()
-                    || LockLyrics.bpmCompanionChosen());
+        boolean bpmAction = fullScreenCover && LockLyrics.sEnabled && !LockLyrics.hasLyrics()
+                && (LockLyrics.bpmCompanionAvailable() || LockLyrics.bpmCompanionChosen());
         boolean lyricsButton = onKeyguard && !sCardForced && sCoverMode
                 && (bpmAction || fullScreenLyrics || !LockLyrics.wantsCompactArtwork()
                     || LockLyrics.playerChosen() || LockLyrics.wantsAttached())
@@ -9121,7 +9124,7 @@ public class Main extends XposedModule {
         // cover folds away: a long press on the thumbnail switches the lyrics there. Canvas has it
         // beside the controls.
         float lyricsInset = LyricsButton.update(card, lyricsButton || canvasLyrics, canvasLyrics,
-                lyricsButton && !fullScreenLyrics && LockLyrics.wantsCompactArtwork());
+                lyricsButton && !fullScreenLyrics && !bpmAction && LockLyrics.wantsCompactArtwork());
         alignCardTextLeft(card, (TextView) sCardTitle, hideP, lyricsInset);
         alignCardTextLeft(card, (TextView) sCardArtist, hideP, lyricsInset);
         LyricsButton.place(card, (TextView) sCardTitle, (TextView) sCardArtist, sCardArt);
@@ -9590,7 +9593,10 @@ public class Main extends XposedModule {
                 // otherwise send the tap the wrong way.
                 boolean undoLyricsTap = sArtHidLyrics && CoverMorphLayer.active();
                 sArtHidLyrics = false;
-                if (sCoverMode && LockLyrics.compactWithoutLyrics()) {
+                if (LockLyrics.bpmFaceHit(ev.getRawX(), ev.getRawY())) {
+                    LockLyrics.toggleBpmCompanion();
+                    refreshMediaCardForMorph();
+                } else if (sCoverMode && LockLyrics.compactWithoutLyrics()) {
                     boolean resting = coverOnTapResting();
                     beginCompactArtworkMorph(true);
                     LockLyrics.setPlayerChosen(false);
@@ -11645,7 +11651,7 @@ public class Main extends XposedModule {
     static void openLyricsFromButton() {
         if (LockLyrics.foldedArtwork()) return;
         if (sCoverMode && LockLyrics.sEnabled && !LockLyrics.hasLyrics()
-                && (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics())) {
+                && LockLyrics.bpmCompanionAvailable()) {
             LockLyrics.toggleBpmCompanion();
             applyMediaCard();
             return;
@@ -11850,6 +11856,11 @@ public class Main extends XposedModule {
         // maintainer, 2026-10-24). The pill, the card and its thumbnail have their own taps.
         // A full-screen cover is itself the thing, all of it.
         if (!sCoverMode) return;
+        if (LockLyrics.bpmFaceHit(x, y)) {
+            LockLyrics.toggleBpmCompanion();
+            refreshMediaCardForMorph();
+            return;
+        }
         boolean fullScreen = effectiveCoverStyle().mode != CoverCardStyle.CARD;
         if (!fullScreen && (LockLyrics.wantsCompactArtwork() || !CoverCardLayer.artworkAt(x, y))) return;
         if (!sCloseLyriclessCover && LockLyrics.sEnabled && !LockLyrics.hasLyrics()) {
@@ -11859,6 +11870,9 @@ public class Main extends XposedModule {
                 beginCompactArtworkMorph(false);
                 FullCoverPop.play(false);
                 LockLyrics.setArtworkCompact(true);
+                // The collapsed cover is the user's page choice: the next lyric track keeps it
+                // instead of expanding straight back into the full-screen lyrics page.
+                LockLyrics.choosePlayer();
             }
         } else if (SplitLyrics.split()) {
             Xp.log(TAG + "tap at y=" + y + ": side cover into the player, lyrics back");
