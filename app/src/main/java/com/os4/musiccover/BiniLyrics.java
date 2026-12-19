@@ -72,16 +72,36 @@ final class BiniLyrics {
                         NcmLyrics.str(r, "artist_name"), NcmLyrics.str(r, "album_name"),
                         millis(r.optLong("duration", 0L)), null));
             }
-            LyricMatch.Pick pick = LyricMatch.best(candidates, new LyricMatch.Wanted(q));
-            if (!pick.passes()) {
-                Xp.log("[MCBini] no match (best " + pick.score + " " + pick.candidate + ")");
-                return null;
-            }
-            int index;
-            try {
-                index = Integer.parseInt(pick.candidate.id);
-            } catch (Throwable t) {
-                return null;
+            LyricMatch.Wanted wanted = new LyricMatch.Wanted(q);
+            LyricMatch.Pick pick = LyricMatch.best(candidates, wanted);
+            int index = -1;
+            if (pick.passes()) {
+                try {
+                    index = Integer.parseInt(pick.candidate.id);
+                } catch (Throwable t) {
+                    index = -1;
+                }
+            } else {
+                // The player often shortens a brand credit ("League of Legends" against the
+                // catalogue's "League of Legends Music"). Keep the strict match first, then
+                // accept the API's own result when the title and length agree and one artist
+                // name is a whole-word extension of the other.
+                String wantedTitle = LyricMatch.clean(q.title);
+                for (LyricMatch.Candidate c : candidates) {
+                    if (!wantedTitle.equals(LyricMatch.clean(c.title))) continue;
+                    if (q.durationMs > 0 && c.durationMs > 0
+                            && Math.abs(q.durationMs - c.durationMs) > 5000L) continue;
+                    if (!relatedArtist(q.artist, c.artist)) continue;
+                    try {
+                        index = Integer.parseInt(c.id);
+                        break;
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (index < 0) {
+                    Xp.log("[MCBini] no match (best " + pick.score + " " + pick.candidate + ")");
+                    return null;
+                }
             }
             JSONObject best = results.optJSONObject(index);
             if (best == null) return null;
@@ -101,6 +121,22 @@ final class BiniLyrics {
             Xp.w("[MCBini] lookup failed: " + t);
             return null;
         }
+    }
+
+    /** One credited name is a whole-word extension of the other ("X" / "X Music"). */
+    private static boolean relatedArtist(String local, String remote) {
+        List<String> locals = LyricSearchAliases.splitArtists(local);
+        List<String> remotes = LyricSearchAliases.splitArtists(remote);
+        for (String l : locals) {
+            String a = LyricMatch.clean(l);
+            if (a.length() < 2) continue;
+            for (String r : remotes) {
+                String b = LyricMatch.clean(r);
+                if (b.length() < 2) continue;
+                if (a.equals(b) || b.startsWith(a + " ") || a.startsWith(b + " ")) return true;
+            }
+        }
+        return false;
     }
 
     private static long millis(long value) {
