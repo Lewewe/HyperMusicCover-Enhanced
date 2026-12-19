@@ -174,6 +174,12 @@ final class LyricView extends View {
     private static final int EYE_WORD_FLY_MS = 200;
     /** A syllable at least this long is a held note, and glows. */
     private static final int GLOW_MIN_MS = 1000;
+    /** Shorter sung words get a gentler HDR lift, and fade back to normal sooner. */
+    private static final int HDR_WORD_MIN_MS = 350;
+    private static final float HDR_SHORT_GAIN = 1.45f;
+    private static final int HDR_SHORT_TAIL_MS = 280;
+    /** Halo/swell scale for the lighter short-word lift, relative to a held note's glow. */
+    private static final float HDR_SHORT_GLOW = 0.55f;
     private static final float GLOW_DP = 9f;
     private static final float GLOW_ALPHA = 0.55f;
     private static final float GLOW_SWELL = 0.045f;
@@ -1635,7 +1641,7 @@ final class LyricView extends View {
         return dotsFor >= 0 && show > 0f && LockLyrics.playing();
     }
 
-    /** A held note is glowing now, or is about to - the window's HDR mode follows this. */
+    /** A held note (or a short HDR word) is glowing now, or is about to. */
     private boolean originalGlowSoon() {
         if (!LockLyrics.sHdr || focus < 0 || show == 0f || !LockLyrics.playing()) return false;
         for (int i = Math.max(0, focus - 1); i <= focus; i++) {
@@ -1643,7 +1649,8 @@ final class LyricView extends View {
             if (!l.hasWords() || emph[i] <= 0f) continue;
             for (int k = 0; k < l.sylStart.length; k++) {
                 int s = l.sylStart[k], end = l.sylEnd[k];
-                if (end - s >= GLOW_MIN_MS && ms >= s - HDR_ARM_MS && ms < end + GLOW_TAIL_MS) {
+                if (end - s >= HDR_WORD_MIN_MS && ms >= s - HDR_ARM_MS
+                        && ms < end + hdrTailMs(end - s)) {
                     return true;
                 }
             }
@@ -1659,12 +1666,17 @@ final class LyricView extends View {
             if (!l.hasDisplayWords() || emph[i] <= 0f || simultaneousSuppressed(i)) continue;
             for (int k = 0; k < l.sylStart.length; k++) {
                 int s = l.sylStart[k], end = l.sylEnd[k];
-                if (end - s >= GLOW_MIN_MS && ms >= s - HDR_ARM_MS && ms < end + GLOW_TAIL_MS) {
+                if (end - s >= HDR_WORD_MIN_MS && ms >= s - HDR_ARM_MS
+                        && ms < end + hdrTailMs(end - s)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    private static int hdrTailMs(int dur) {
+        return dur >= GLOW_MIN_MS ? GLOW_TAIL_MS : HDR_SHORT_TAIL_MS;
     }
 
     /** A singing line's words are moving: the fill, the lift, a held note's glow. */
@@ -3285,11 +3297,13 @@ final class LyricView extends View {
     }
 
     /**
-     * A held note's brightness: HDR only while it glows, scaled with the glow. Nothing else is
-     * drawn above white - the highlight is the end of a long note lighting up, not the line.
+     * A sung word's brightness: long held notes get the strong HDR glow, shorter words a gentle
+     * lift above white. Both ramp up while sung and smooth back down to ordinary white after.
      */
-    private static float glowGain(float glow) {
-        return LockLyrics.sHdr ? 1f + (HDR_GAIN - 1f) * glow : 1f;
+    private static float glowGain(float glow, int dur) {
+        if (!LockLyrics.sHdr) return 1f;
+        float top = dur >= GLOW_MIN_MS ? HDR_GAIN : HDR_SHORT_GAIN;
+        return 1f + (top - 1f) * clamp01(glow);
     }
 
     private void drawTranslation(Canvas c, int i, float a) {
@@ -3453,10 +3467,12 @@ final class LyricView extends View {
             float rise = ms <= s ? 0f : clamp01((ms - s) / (float) Math.max(dur, LIFT_MIN_MS));
             float lift = liftPx * liftScale * e * (1f - (1f - rise) * (1f - rise));
             float glow = 0f;
-            if (glowOn && dur >= GLOW_MIN_MS && ms > s) {
-                glow = ms < end ? clamp01((ms - s) / (dur * 0.3f))
-                        : 1f - clamp01((ms - end) / (float) GLOW_TAIL_MS);
-                glow *= e;
+            float hdr = 0f;
+            if (glowOn && dur >= HDR_WORD_MIN_MS && ms > s) {
+                hdr = ms < end ? clamp01((ms - s) / (dur * 0.3f))
+                        : 1f - clamp01((ms - end) / (float) hdrTailMs(dur));
+                hdr *= e;
+                glow = dur >= GLOW_MIN_MS ? hdr : hdr * HDR_SHORT_GLOW;
             }
             float x0 = xs[cs];
             if (glow > 0.01f) {
@@ -3464,7 +3480,7 @@ final class LyricView extends View {
                 int save = c.save();
                 float swell = 1f + GLOW_SWELL * glow;
                 c.scale(swell, swell, (x0 + x1) / 2f, baseline);
-                float g = glowGain(glow);
+                float g = glowGain(hdr, dur);
                 p.setShadowLayer(glowPx * glow, 0f, 0f, white(GLOW_ALPHA * glow, g));
                 // The glowing syllable itself goes above white with its halo: its sung part
                 // through this row's gradient re-coloured, or all of it once the row is sung.
@@ -3522,29 +3538,27 @@ final class LyricView extends View {
                 // Alive motion is part of the lyric effect and is layered on this shared rise.
                 lift = liftPx * liftScale * e * letterRise(syllableProgress, end);
             }
-            // The visual tail is allowed on every completed token, but HDR is deliberately
-            // reserved for a held note. Coupling the two made every short word flash above
-            // white as its tail began, especially on character-timed lyrics.
+            // Lighting a word as it is sung and letting it settle back to white afterwards: short
+            // tokens get a gentle lift, long held notes the stronger glow.
             float sustainedGlow = 0f;
+            float hdrGlow = 0f;
             boolean syllableStarted = sungChars > cs;
             if (LockLyrics.sHdr && glowOn && syllableStarted
-                    && dur >= GLOW_MIN_MS) {
-                sustainedGlow = ms < end ? clamp01((ms - s) / (dur * 0.3f))
-                        : 1f - clamp01((ms - end) / (float) GLOW_TAIL_MS);
-                sustainedGlow *= e;
+                    && dur >= HDR_WORD_MIN_MS) {
+                hdrGlow = ms < end ? clamp01((ms - s) / (dur * 0.3f))
+                        : 1f - clamp01((ms - end) / (float) hdrTailMs(dur));
+                hdrGlow *= e;
+                sustainedGlow = dur >= GLOW_MIN_MS ? hdrGlow : hdrGlow * HDR_SHORT_GLOW;
             }
             float glow = sustainedGlow;
             if (aliveEffects && glowOn) {
                 float trail = AliveLyricsEffects.wordTrailIntensity(fx, ms, end, dur, GLOW_MIN_MS);
                 if (trail > 0f) glow = Math.max(glow, trail * e);
             }
-            float hdrGlow = 0f;
             if (glow > 0f) {
                 float multiplier = AliveLyricsEffects.glowMultiplier(fx);
                 glow = clamp01(glow * multiplier);
-                // Never let a short-token trail change the canvas' HDR brightness. It is an
-                // SDR halo only; a long, still-held note is the one intentional HDR event.
-                hdrGlow = clamp01(sustainedGlow * multiplier);
+                hdrGlow = clamp01(hdrGlow * multiplier);
             }
             float x0 = xs[cs];
             if (glow > 0.01f) {
@@ -3553,7 +3567,7 @@ final class LyricView extends View {
                 float widthScale = AliveLyricsEffects.glowWidthScale(fx, dur, GLOW_MIN_MS, glow);
                 float swell = 1f + GLOW_SWELL * glow * widthScale;
                 c.scale(swell, swell, (x0 + x1) / 2f, baseline);
-                float g = glowGain(hdrGlow);
+                float g = glowGain(hdrGlow, dur);
                 long halo = white(GLOW_ALPHA * glow, g);
                 p.setShadowLayer(glowPx * glow * widthScale, 0f, 0f, halo);
                 // The glowing syllable itself goes above white with its halo: its sung part
