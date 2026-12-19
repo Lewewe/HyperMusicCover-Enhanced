@@ -13,7 +13,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -268,14 +267,14 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed:
             // The pill's centre and size, the discs' diameter and centres; about right with the capsule off.
             val r = face?.row ?: floatArrayOf(w / 2, h - 55 * d, 0f, 0f, 43 * d, w * 0.14f, w * 0.86f, 0f)
             val buttonsTop = r[1] - maxOf(r[3], r[4]) / 2
-            // Only their shapes, in glass over the blurred wallpaper.
+            // Only their shapes, the wallpaper blurred in them.
             val shapes = listOf(floatArrayOf(r[0], r[2], r[3]), floatArrayOf(r[5], r[4], r[4]), floatArrayOf(r[6], r[4], r[4]))
                 .filter { it[0] > 0f && it[1] > 0f }
             if (wallpaper != null) Image(wallpaper, null, Modifier.fillMaxSize().clip(GenericShape { _, _ ->
                 for ((cx, sw, sh) in shapes) addRoundRect(RoundRect((cx - sw / 2) * scale, (r[1] - sh / 2) * scale,
                     (cx + sw / 2) * scale, (r[1] + sh / 2) * scale, CornerRadius(sh / 2 * scale)))
             }).blur(8.dp), contentScale = ContentScale.Crop)
-            for ((cx, sw, sh) in shapes) Box(place(cx, r[1], sw, sh).clearGlass(CircleShape, 0.6.dp))
+            for ((cx, sw, sh) in shapes) Box(place(cx, r[1], sw, sh).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)))
             if (r[7] == 1f) Canvas(Modifier.fillMaxSize()) {
                 // ColorOS's brackets, round the pill's ends.
                 val radius = (r[3] / 2 + 6.5f * d) * scale
@@ -300,7 +299,8 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed:
                 Box(Modifier.align(Alignment.TopCenter)
                     .offset(y = dp(y) - OUTLINE_PAD)
                     .size(dp(full * k) + OUTLINE_PAD * 2, dp(rowH) + OUTLINE_PAD * 2)
-                    .clearGlass(shape, 1.dp)
+                    .border(1.2.dp, Color.White.copy(alpha = 0.55f), shape)
+                    .clip(shape)
                     .clickable(onClickLabel = stringResource(R.string.lock_widgets_add), onClick = onEdit),
                     contentAlignment = Alignment.Center) {
                     if (slots.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -324,17 +324,11 @@ private fun LockScreenPreview(top: Boolean, slots: List<LockWidgetSlot>, backed:
 private val OUTLINE_PAD = 6.dp
 private val TILE_PAD = 3.dp
 
-/** iOS 26's clear glass: the wallpaper stays in sight, the rim catches the light at two corners. */
-private fun Modifier.clearGlass(shape: Shape, rim: Dp) = clip(shape)
-    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.07f))))
-    .border(rim, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.22f),
-        Color.White.copy(alpha = 0.55f))), shape)
-
 /** A widget in the preview's outline, as iOS has it while editing: on a tile, a minus at its corner. */
 @Composable
 private fun RowTile(slot: LockWidgetSlot, backed: Boolean, scale: Float, onRemove: () -> Unit, onClick: () -> Unit) {
     Box {
-        Box(Modifier.clearGlass(RoundedCornerShape(6.dp), 0.5.dp).padding(TILE_PAD)) {
+        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.3f)).padding(TILE_PAD)) {
             WidgetRowView(listOf(slot), backed, scale)
         }
         // Over the widget, which is an Android view: the whole tile takes the tap.
