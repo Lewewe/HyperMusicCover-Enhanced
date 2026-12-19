@@ -128,15 +128,34 @@ final class BiniLyrics {
         List<String> locals = LyricSearchAliases.splitArtists(local);
         List<String> remotes = LyricSearchAliases.splitArtists(remote);
         for (String l : locals) {
-            String a = LyricMatch.clean(l);
+            String a = artistWords(l);
             if (a.length() < 2) continue;
             for (String r : remotes) {
-                String b = LyricMatch.clean(r);
+                String b = artistWords(r);
                 if (b.length() < 2) continue;
                 if (a.equals(b) || b.startsWith(a + " ") || a.startsWith(b + " ")) return true;
             }
         }
         return false;
+    }
+
+    /** Folded, lower-case, letters/digits with single spaces kept between words. */
+    private static String artistWords(String value) {
+        String s = NcmLyrics.folded(value == null ? "" : value).toLowerCase(Locale.ROOT);
+        StringBuilder out = new StringBuilder(s.length());
+        boolean gap = false;
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isLetterOrDigit(cp)) {
+                if (gap && out.length() > 0) out.append(' ');
+                out.appendCodePoint(cp);
+                gap = false;
+            } else {
+                gap = true;
+            }
+        }
+        return out.toString();
     }
 
     private static long millis(long value) {
