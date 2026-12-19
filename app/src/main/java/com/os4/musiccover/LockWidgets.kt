@@ -285,6 +285,12 @@ object LockWidgets {
 
     // ------------------------------------------------------------------ hooks
 
+    /** Widgets on top: the clock sits still above them, unsqueezed and unmoved by the OEM. */
+    @JvmStatic fun anchorsClock(): Boolean = enabled && top && slots.isNotEmpty()
+
+    /** The lift is on the clock now, so its resting place is the anchor. */
+    @JvmStatic fun clockLifted(): Boolean = anchorsClock() && clockShift < 0f
+
     /** The container's clock bottom is where SystemUI starts the notifications: the row's room is added. */
     @JvmStatic fun install(containerCls: Class<*>, cl: ClassLoader) {
         runCatching {
@@ -311,7 +317,7 @@ object LockWidgets {
             // cover's exit, and the lift, one frame behind each, showed the clock drop then jump.
             Xp.hookAll(Xp.findClass("com.android.keyguard.clock.animation.ClockTranslationAnimator", cl),
                 "computeTranslationY") { chain ->
-                if (enabled && top && slots.isNotEmpty()) 0f else chain.proceed()
+                if (anchorsClock()) 0f else chain.proceed()
             }
         }.onFailure { Xp.w("LockWidgets: no clock translation: $it") }
     }
@@ -387,7 +393,8 @@ object LockWidgets {
         val dens = parent.resources.displayMetrics.density
         val rowH = r.measuredHeight.takeIf { it > 0 } ?: (CELL_DP * dens).toInt()
         val coverOn = Main.coverModeOn()
-        val modeShow = if (!coverOn) true else LockLyrics.wantsAttached() && top
+        // The player alone, blurred backdrop or not, has the room the big cover would take.
+        val modeShow = !coverOn || top && (LockLyrics.wantsAttached() || LockLyrics.playerPage())
         val want = modeShow && !MiniPlayerScene.aodActive && Main.keyguardLocked()
         val room = rowH + (2 * EDGE_DP * dens).toInt()
         setReserve(if (want && top) room else 0, if (want && !top) room else 0)
@@ -430,7 +437,7 @@ object LockWidgets {
      * Back to the OEM's place with the row off or at the bottom.
      */
     private fun anchorClock(want: Boolean) {
-        if (!(enabled && top && slots.isNotEmpty())) {
+        if (!anchorsClock()) {
             shiftClock(0f, animate = true)
             return
         }
@@ -441,6 +448,9 @@ object LockWidgets {
         if (roots.isEmpty()) return
         // A rebuilt keyguard brings fresh containers at 0: put the lift back on them first.
         for (v in roots) if (v.translationY != clockShift) v.translationY = clockShift
+        // Unlocking drops the cover's hold with the clock still squeezed: measured then, the lift was
+        // 122px off, and the first cover exit after the next wake landed there and jumped.
+        if (clockShift != 0f && (Main.coverModeOn() || !Main.keyguardLocked())) return
         val drawn = ClockCollapse.clockTopDrawn()
         if (drawn.isNaN()) return
         val native = drawn - clockShift

@@ -1298,6 +1298,12 @@ final class ClockCollapse {
                     } else if (h > min + 0.5f && h < max - 0.5f) {
                         derived = y - h + min;
                         how = "height";
+                        // Read at our own held y it is exact: kept, or every cover walks the OEM
+                        // down to it again after landing and the date hops for the whole walk.
+                        if (held != null && key != null) {
+                            sExactFloor = derived;
+                            sExactKey = key;
+                        }
                     } else if (tr < -0.5f && Math.abs(h - min) <= 0.5f) {
                         derived = y - tr;
                         how = "translation";
@@ -2915,6 +2921,13 @@ final class ClockCollapse {
             float toTop = in ? coverTop : m.inkTop;
             float toUnit = in ? coverUnit : m.unit;
             float toDate = in ? coverDate : m.dateTop;
+            // Anchored over the widgets, the clock lands with its date on the line. The OEM's own
+            // place on the way there is squeezed up, and under the lift that is off the screen.
+            if (!in && !sExitToAod && m.anchored && !Float.isNaN(toDate) && LockWidgets.clockLifted()) {
+                float off = coverDateY(m.date) - toDate;
+                toTop += off;
+                toDate += off;
+            }
             sLastToUnit = toUnit;
             top = sFromTop + (toTop - sFromTop) * t;
             unit = sFromUnit + (toUnit - sFromUnit) * t;
@@ -3013,7 +3026,9 @@ final class ClockCollapse {
         float pageInline = m.inlineDate ? ClockPageSize.inlineProgress() : 0f;
         float inline = pageInline * sCenterK;
         float gap = INLINE_CLOCK_GAP_DP * Main.density();
-        float timeW = m.box.width() * scaleX;
+        // The time's width once beside the date, not as drawn: centred on the width of a clock still
+        // shrinking, the date swung out to the right and back on every way in and out.
+        float timeW = m.inlineDate ? m.box.width() * inlineUnit(m) / m.unit : 0f;
         float inlineLeft = m.inlineDate ? midX - (timeW + gap + m.dateInk.width()) / 2f : 0f;
         for (View root : Main.clockRoots()) {
             View g = Main.clockTarget(root);

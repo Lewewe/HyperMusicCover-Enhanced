@@ -2086,6 +2086,12 @@ public class Main extends XposedModule {
             Xp.hookAll(interactor, "setNotifY", chain -> {
                 Object[] args = chain.getArgs().toArray();
                 float requested = (Float) args[0];
+                // Anchored under the widgets, the clock keeps its size: the stack starts below
+                // the row, and a squeeze it does not need moved the glyphs on every cover exit.
+                if (!sSelfDriving && LockWidgets.anchorsClock()) {
+                    requested = Math.max(requested, (float) screenHeight());
+                    args[0] = requested;
+                }
                 // Only the system's own emissions tell us where the clock really
                 // belongs; our own frames must not be mistaken for that.
                 if (!sSelfDriving) sLastSystemY = requested;
