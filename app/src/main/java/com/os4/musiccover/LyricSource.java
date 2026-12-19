@@ -900,13 +900,16 @@ final class LyricSource {
                         lyricon(controller, r);
                     }
                     if (r.lines.isEmpty() && (id != null || q != null)) {
-                        race(gen, pkg, ctx, id, dir, q, r, true);
+                        race(gen, pkg, ctx, id, dir, q, r, true, cb);
                     }
 
                     // A player/session or local file may provide usable line timing before the
-                    // online route runs. Still search every provider for a word-timed replacement.
+                    // online route runs. Show it now, then search every provider for a word-timed
+                    // replacement and publish that if one arrives.
                     if (q != null && !r.lines.isEmpty() && !words(r.lines) && !superseded(gen)) {
-                        OnlineLyrics.Lookup lookup = OnlineLyrics.wordFirst(pkg, q);
+                        onMainCurrent(gen, cb, r.lines, r.why, r.source);
+                        OnlineLyrics.Lookup lookup = OnlineLyrics.wordFirst(pkg, q,
+                                onlineProgress(gen, cb, true, null));
                         if (lookup != null && words(lookup.lines) && !superseded(gen)) {
                             r.lines = lookup.lines;
                             r.source = lookup.found.source();
@@ -964,7 +967,7 @@ final class LyricSource {
                         lyricon(controller, r);
                     }
                     if (r.lines.isEmpty() && (id != null || q != null)) {
-                        race(gen, pkg, ctx, id, dir, q, r, false);
+                        race(gen, pkg, ctx, id, dir, q, r, false, cb);
                     }
                     // A catalogue that places the song and answers that it is instrumental has
                     // answered: the song has no words, and the next catalogue is not asked for some.
@@ -1242,7 +1245,7 @@ final class LyricSource {
     // The online route now spends its own budget checking all provider/title variants. Leave
     // enough outer time for that worker to publish its result instead of treating an exact-budget
     // completion as a miss.
-    private static final long RACE_BUDGET_MS = 12000L;
+    private static final long RACE_BUDGET_MS = 20000L;
 
     /**
      * How long NetEase's answer waits for the database's, once it has one of its own.
@@ -1265,7 +1268,8 @@ final class LyricSource {
      */
     private static void race(final int gen, final String pkg, final android.content.Context ctx,
                              final String id, final String dir,
-                             final NcmLyrics.Query q, Rows out, final boolean extended) {
+                             final NcmLyrics.Query q, Rows out, final boolean extended,
+                             final Callback cb) {
         final Rows db = new Rows();
         final Rows ncm = new Rows();
         final Rows hub = new Rows();
@@ -1300,13 +1304,17 @@ final class LyricSource {
                 }
             }, "MCLyricHub").start();
         }
+        final Object progressGuard = new Object();
+        final java.util.concurrent.atomic.AtomicBoolean cancelled =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
         if (q != null) {
             pending++;
             new Thread(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        online(pkg, q, ncm, extended);
+                        online(pkg, q, ncm, extended,
+                                extended ? onlineProgress(gen, cb, false, cancelled, progressGuard) : null);
                     } finally {
                         done.offer(2);
                     }
@@ -1332,12 +1340,14 @@ final class LyricSource {
             }
             pending--;
             if (tag == 1 && !db.lines.isEmpty()) {
+                synchronized (progressGuard) { cancelled.set(true); }
                 out.lines = db.lines;
                 out.why = join(out.why, db.why);
                 out.source = db.source;
                 return;
             }
             if (tag == 3 && !hub.lines.isEmpty()) {
+                synchronized (progressGuard) { cancelled.set(true); }
                 out.lines = hub.lines;
                 out.why = join(out.why, hub.why);
                 out.source = hub.source;
@@ -1352,6 +1362,7 @@ final class LyricSource {
                 }
             }
         }
+        synchronized (progressGuard) { cancelled.set(true); }
         if (haveNcm) {
             out.lines = ncm.lines;
             out.why = join(out.why, ncm.why);
@@ -1582,13 +1593,18 @@ final class LyricSource {
     }
 
     private static void online(String pkg, NcmLyrics.Query q, Rows r, boolean extended) {
+        online(pkg, q, r, extended, null);
+    }
+
+    private static void online(String pkg, NcmLyrics.Query q, Rows r, boolean extended,
+                               OnlineLyrics.Progress progress) {
         if (!extended) {
             onlineOriginal(pkg, q, r);
             return;
         }
         String before = r.why;
         try {
-            OnlineLyrics.Lookup lookup = OnlineLyrics.wordFirst(pkg, q);
+            OnlineLyrics.Lookup lookup = OnlineLyrics.wordFirst(pkg, q, progress);
             if (lookup == null) {
                 r.why = join(before, "no match on " + OnlineLyrics.describe(pkg));
                 return;
@@ -1618,6 +1634,40 @@ final class LyricSource {
             Xp.w("[MCLyric] the second net failed: " + t);
             r.why = join(before, "second net error");
         }
+    }
+
+    private static OnlineLyrics.Progress onlineProgress(final int gen, final Callback cb,
+            final boolean wordsOnly, final java.util.concurrent.atomic.AtomicBoolean cancelled) {
+        return onlineProgress(gen, cb, wordsOnly, cancelled, null);
+    }
+
+    private static OnlineLyrics.Progress onlineProgress(final int gen, final Callback cb,
+            final boolean wordsOnly, final java.util.concurrent.atomic.AtomicBoolean cancelled,
+            final Object guard) {
+        return new OnlineLyrics.Progress() {
+            @Override public void onLookup(OnlineLyrics.Lookup lookup) {
+                if (lookup == null || superseded(gen)) return;
+                if (wordsOnly && !words(lookup.lines)) return;
+                Runnable publish = new Runnable() {
+                    @Override public void run() {
+                        String why = lookup.lines.size() + " lines from " + lookup.found.who()
+                                + " " + lookup.found.id + " ("
+                                + (words(lookup.lines) ? "word-timed" : "line-timed")
+                                + "; early result)";
+                        onMainCurrent(gen, cb, lookup.lines, why, lookup.found.source());
+                    }
+                };
+                if (guard != null) {
+                    synchronized (guard) {
+                        if (cancelled != null && cancelled.get()) return;
+                        publish.run();
+                    }
+                } else {
+                    if (cancelled != null && cancelled.get()) return;
+                    publish.run();
+                }
+            }
+        };
     }
 
     private static void take(OnlineLyrics.Found f, Rows r, String before) {

@@ -118,8 +118,8 @@ final class OnlineLyrics {
     }
 
     /** The whole lookup's budget, the same as the race it runs in. */
-    private static final long BUDGET_MS = 8000L;
-    private static final int SEARCH_WORKERS = 5;
+    private static final long BUDGET_MS = 15000L;
+    private static final int SEARCH_WORKERS = 8;
 
     static final class Lookup {
         final Found found;
@@ -131,6 +131,11 @@ final class OnlineLyrics {
         }
     }
 
+    /** Receives the first result, and then a word-timed replacement if one turns up. */
+    interface Progress {
+        void onLookup(Lookup lookup);
+    }
+
     /**
      * Search every provider with every bounded name variant before settling for line timing.
      *
@@ -139,6 +144,10 @@ final class OnlineLyrics {
      * response to prevent a slower word-timed catalogue from being considered.
      */
     static Lookup wordFirst(String pkg, final NcmLyrics.Query q) {
+        return wordFirst(pkg, q, null);
+    }
+
+    static Lookup wordFirst(String pkg, final NcmLyrics.Query q, final Progress progress) {
         if (q == null) return null;
         final List<Src> catalogues = new ArrayList<>();
         for (Src src : order(pkg)) if (enabled(src)) catalogues.add(src);
@@ -151,6 +160,10 @@ final class OnlineLyrics {
         final AtomicInteger running = new AtomicInteger(SEARCH_WORKERS);
         final BlockingQueue<Integer> done = new LinkedBlockingQueue<>();
         final long deadline = android.os.SystemClock.uptimeMillis() + BUDGET_MS;
+        final java.util.concurrent.atomic.AtomicBoolean finished =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        final boolean[] announced = new boolean[2];
+        final Object announceLock = new Object();
         Thread[] workers = new Thread[SEARCH_WORKERS];
         for (int i = 0; i < workers.length; i++) {
             workers[i] = new Thread(new Runnable() {
@@ -166,7 +179,10 @@ final class OnlineLyrics {
                             List<LyricLine> lines = LyricParse.parse(
                                     found.body, found.translation, found.roma);
                             if (!lines.isEmpty() && !placeholderLines(lines)) {
-                                results[slot] = new Lookup(found, lines);
+                                Lookup lookup = new Lookup(found, lines);
+                                results[slot] = lookup;
+                                if (progress != null) announce(progress, lookup, finished,
+                                        announced, announceLock);
                             }
                         }
                     } finally {
@@ -186,6 +202,7 @@ final class OnlineLyrics {
                 break;
             }
         }
+        finished.set(true);
         for (Thread worker : workers) worker.interrupt();
 
         Lookup lineFallback = null;
@@ -195,6 +212,31 @@ final class OnlineLyrics {
             if (lineFallback == null) lineFallback = result;
         }
         return lineFallback;
+    }
+
+    private static void announce(Progress progress, Lookup lookup,
+                                 java.util.concurrent.atomic.AtomicBoolean finished,
+                                 boolean[] announced, Object lock) {
+        if (finished.get()) return;
+        boolean word = timedLeadOrBacking(lookup.lines);
+        Lookup show = null;
+        synchronized (lock) {
+            if (finished.get()) return;
+            if (!announced[0]) {
+                announced[0] = true;
+                show = lookup;
+                if (word) announced[1] = true;
+            } else if (word && !announced[1]) {
+                announced[1] = true;
+                show = lookup;
+            }
+        }
+        if (show == null) return;
+        try {
+            progress.onLookup(show);
+        } catch (Throwable t) {
+            Xp.w("[MCLyric] early lyric result failed: " + t);
+        }
     }
 
     private static boolean placeholderLines(List<LyricLine> lines) {
