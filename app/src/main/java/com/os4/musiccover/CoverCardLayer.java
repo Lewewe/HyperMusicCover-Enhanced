@@ -1101,8 +1101,9 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
                 rise = 1f;
             }
         }
-        // Lyrics and the lyricless compact page both keep artwork in the media player.
-        boolean compactArtwork = LockLyrics.wantsCompactArtwork();
+        // Lyrics and the lyricless compact page both keep artwork in the media player; the
+        // BPM companion also gets the band to itself, so the square is hidden while it is up.
+        boolean compactArtwork = LockLyrics.wantsCompactArtwork() || LockLyrics.companionPage();
         syncPosture();
         float foldTarget = posture.halfOpen() ? 1f : 0f;
         fold.step(foldTarget, dt, Math.max(0.18f, Main.sClockResponse));
