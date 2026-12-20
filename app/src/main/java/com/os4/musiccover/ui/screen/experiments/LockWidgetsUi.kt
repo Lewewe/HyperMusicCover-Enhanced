@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -165,7 +166,8 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
     var pick by remember { mutableStateOf<DevicePick?>(null) }
     // Again as the picker opens: one may have connected since.
     LaunchedEffect(module.alive, pick != null) { devices = ModuleBridge.lockWidgetDevices(context) }
-    LaunchedEffect(module.alive) {
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(module.alive, configuration.orientation, configuration.screenWidthDp, configuration.screenHeightDp) {
         wallpaper = ModuleBridge.lockWallpaper(context)?.asImageBitmap()
         face = ModuleBridge.lockFace(context)
     }
@@ -241,7 +243,11 @@ private fun LockScreenPreview(top: Boolean, editing: Boolean, slots: List<LockWi
                               wallpaper: ImageBitmap?, face: ModuleBridge.LockFace?, modifier: Modifier,
                               onRow: (Float) -> Unit, onEdit: () -> Unit, onRemove: (Int) -> Unit, onDevice: (Int) -> Unit) {
     val context = LocalContext.current
-    val screen = remember {
+    val configuration = LocalConfiguration.current
+    val tablet = remember {
+        com.os4.musiccover.ui.screen.home.SystemVersion.prop("ro.build.characteristics").contains("tablet")
+    }
+    val screen = remember(context, configuration.orientation, configuration.screenWidthDp, configuration.screenHeightDp) {
         context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
     }
     val w = screen.width().toFloat()
@@ -250,7 +256,7 @@ private fun LockScreenPreview(top: Boolean, editing: Boolean, slots: List<LockWi
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
             Modifier
-                .width(220.dp)
+                .width(if (tablet) 600.dp else 220.dp)
                 .aspectRatio(w / h)
                 .clip(RoundedCornerShape(28.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF3A4E7A), Color(0xFF7A5C8E), Color(0xFFD39A7A)))),

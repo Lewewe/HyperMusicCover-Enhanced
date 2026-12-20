@@ -6915,7 +6915,8 @@ public class Main extends XposedModule {
         java.util.Calendar noon = java.util.Calendar.getInstance();
         noon.set(2026, java.util.Calendar.SEPTEMBER, 11, 12, 0, 0);
         float k = 0.5f;
-        int w = clocks.get(0).getWidth(), h = clocks.get(0).getRootView().getHeight() / 2;
+        int w = clocks.get(0).getWidth(), h = clocks.get(0).getRootView().getHeight();
+        for (View clock : clocks) h = Math.max(h, clock.getHeight());
         Bitmap b = Bitmap.createBitmap(Math.round(w * k), Math.round(h * k), Bitmap.Config.ARGB_8888);
         int dateTop;
         // Unlocked, the keyguard's window is away and updateTime does nothing in it.
@@ -7682,6 +7683,9 @@ public class Main extends XposedModule {
     private static void exitCoverMode(boolean animate) {
         CoverCardLayer.leaving();
         sCoverMode = false;
+        sCoverWanted = false;
+        // The legacy image overlay is outside the wallpaper texture's off/fade path.
+        if (!sVideoWallpaper) detachCover();
         TinyTemplate.sync();
         LockLyrics.setPlayerChosen(false);
         LockLyrics.clearBpmCompanionChoice();
@@ -10646,6 +10650,7 @@ public class Main extends XposedModule {
         v.post(new Runnable() {
             @Override
             public void run() {
+                if (!sCoverWanted || !sLockCover) return;
                 try {
                     Context ctx = v.getContext();
                     int id = ctx.getResources().getIdentifier(

@@ -2415,7 +2415,16 @@ final class CoverPush {
         android.app.WallpaperManager wm = (android.app.WallpaperManager)
                 ctx.getSystemService(Context.WALLPAPER_SERVICE);
         Bitmap b = null;
-        android.os.ParcelFileDescriptor f = wm.getWallpaperFile(android.app.WallpaperManager.FLAG_LOCK);
+        // HyperOS themes keep their current lock image outside WallpaperManager's fallback file.
+        if (Main.sKgWallpaperMgr != null) try {
+            Object miui = Xp.getObjectField(Main.sKgWallpaperMgr, "mMiuiWallpaperManager");
+            if (miui != null) b = (Bitmap) Xp.callMethod(miui, "getFitScreenWallpaperPreview",
+                    miuiWhich(miui.getClass(), true), ctx);
+        } catch (Throwable t) {
+            Xp.w(Main.TAG + "MIUI lock wallpaper preview unavailable: " + t);
+        }
+        android.os.ParcelFileDescriptor f = b == null
+                ? wm.getWallpaperFile(android.app.WallpaperManager.FLAG_LOCK) : null;
         if (f != null) {
             try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(f)) {
                 b = android.graphics.BitmapFactory.decodeStream(in);

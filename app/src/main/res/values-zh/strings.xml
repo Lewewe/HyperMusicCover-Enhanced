@@ -315,6 +315,7 @@
     <string name="extras_provider_kugou">酷狗音乐</string>
     <string name="extras_provider_kuwo">酷我音乐</string>
     <string name="extras_provider_lrclib">LrcLib</string>
+    <string name="extras_provider_binilyrics">BiniLyrics</string>
     <string name="extras_provider_netease">网易云音乐</string>
     <string name="extras_provider_qq">QQ 音乐</string>
     <string name="extras_provider_variants">尝试不同的歌曲和歌手名称</string>

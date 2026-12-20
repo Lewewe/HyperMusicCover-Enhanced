@@ -309,6 +309,7 @@
     <string name="extras_provider_kugou">KuGou</string>
     <string name="extras_provider_kuwo">Kuwo</string>
     <string name="extras_provider_lrclib">LrcLib</string>
+    <string name="extras_provider_binilyrics">BiniLyrics</string>
     <string name="extras_provider_netease">NetEase</string>
     <string name="extras_provider_qq">QQ Music</string>
     <string name="extras_provider_variants">Thử cách viết khác của tên bài hát và nghệ sĩ</string>
