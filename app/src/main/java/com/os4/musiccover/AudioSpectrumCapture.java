@@ -6,9 +6,7 @@ package com.os4.musiccover;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.AudioPlaybackConfiguration;
-import android.media.audiofx.Visualizer;
 import android.media.session.MediaController;
-import android.os.PowerManager;
 import android.media.session.PlaybackState;
 import android.os.SystemClock;
 import java.util.ArrayList;
@@ -18,12 +16,10 @@ final class AudioSpectrumCapture {
     /** power: unrounded power per bin from the internal capture, null from the output mix. */
     interface Listener { void onFft(Lease source, byte[] fft, int rate, float[] power); }
     private static final ArrayList<Lease> clients = new ArrayList<>();
-    private static Visualizer effect;
     private static InternalAudioCapture playback;
     private static int fftPeak;
     private static long nonzeroSamples;
-    private static long lastFftMs, lastSignalMs, lastRestartMs, epoch, lastSignalEpoch;
-    private static long playbackSignature = Long.MIN_VALUE;
+    private static long lastRestartMs;
     private static int recoveries;
     /** A media player playing on the phone, as AudioWaveSync's playback callback last said. */
     private static volatile boolean activeMedia;
@@ -120,15 +116,10 @@ final class AudioSpectrumCapture {
                 closed = true;
                 clients.remove(this);
                 retune();
-                // The capture outlives its last client while music plays on the lit screen:
-                // registering it again re-routes media, which hitches screen recordings.
-                // checkHealth() closes it once the music stops. Meanwhile it idles: nothing is
-                // transformed or sent while no wave is there to show it. The output-mix fallback
-                // re-routes nothing, so it goes at once, as before.
-                if (clients.isEmpty()) {
-                    if (!interactive() || playback == null) shutdown();
-                    else playback.setIdle(true);
-                }
+                // Keep the playback capture registered while music plays: stopping and
+                // re-registering the policy re-routes media, which stutters the audio.
+                // Idle it (no transforms) and let checkHealth() release it once music stops.
+                if (clients.isEmpty() && playback != null) playback.setIdle(true);
             }
         }
     }
@@ -144,21 +135,11 @@ final class AudioSpectrumCapture {
         InternalAudioCapture oldPlayback = playback;
         playback = null;
         if (oldPlayback != null) oldPlayback.stop();
-        Visualizer old = effect;
-        effect = null;
-        if (old != null) {
-            try { old.setEnabled(false); } catch (Throwable ignored) { }
-            try { old.release(); } catch (Throwable ignored) { }
-        }
         fftPeak = 0;
         idleSince = 0L;
         AudioWaveSync.stop();
     }
 
-    private static boolean interactive() {
-        PowerManager power = Main.appContext() == null ? null : Main.appContext().getSystemService(PowerManager.class);
-        return power != null && power.isInteractive();
-    }
 
     /** Call off the UI thread; samples are ephemeral and never recorded to disk. */
     static synchronized Lease acquire(Listener listener) {
@@ -166,15 +147,10 @@ final class AudioSpectrumCapture {
     }
 
     static synchronized Lease acquire(boolean visual, Listener listener) {
-        if (effect == null && playback == null) {
+        if (playback == null) {
             try { playback = InternalAudioCapture.start(Main.appContext(), AudioSpectrumCapture::dispatch); }
-            catch (Throwable t) { Xp.w("Using output-mix spectrum fallback: " + t); }
-            if (playback == null) openOutputMix();
-            lastFftMs = lastSignalMs = SystemClock.uptimeMillis();
-            playbackSignature = Long.MIN_VALUE;
-        } else if (playback != null && playback.isIdle()) {
-            // Awake again: its quiet spell is no stall, or checkHealth() would re-register it.
-            lastFftMs = lastSignalMs = SystemClock.uptimeMillis();
+            catch (Throwable t) { Xp.w("Playback capture unavailable: " + t); }
+        } else if (playback.isIdle()) {
             playback.setIdle(false);
         }
         idleSince = 0L;
@@ -185,39 +161,16 @@ final class AudioSpectrumCapture {
         return client;
     }
 
-    private static void openOutputMix() {
-        Visualizer created = new Visualizer(0);
-        try {
-            check(created.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED));
-            check(created.setCaptureSize(Visualizer.getCaptureSizeRange()[1]));
-            check(created.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
-                public void onWaveFormDataCapture(Visualizer source, byte[] data, int rate) { }
-                public void onFftDataCapture(Visualizer source, byte[] data, int rate) { dispatch(source, data, rate, null); }
-            }, Visualizer.getMaxCaptureRate(), false, true));
-            effect = created;
-            check(created.setEnabled(true));
-        } catch (Throwable t) {
-            effect = null;
-            created.release();
-            throw t;
-        }
-    }
-
     private static void dispatch(Object source, byte[] data, int rate, float[] power) {
         Lease[] targets;
-        boolean internal;
         synchronized (AudioSpectrumCapture.class) {
-            if (source != effect && source != playback) return;
-            internal = source == playback;
-            lastFftMs = SystemClock.uptimeMillis();
+            if (source != playback) return;
             fftPeak = 0;
             for (int bin = 2; bin < data.length; bin++) fftPeak = Math.max(fftPeak, Math.abs((int) data[bin]));
-            if (fftPeak > 0) {
-                nonzeroSamples++; lastSignalMs = lastFftMs; lastSignalEpoch = epoch;
-            }
+            if (fftPeak > 0) nonzeroSamples++;
             targets = clients.toArray(new Lease[0]);
         }
-        boolean delayed = internal && AudioWaveSync.enqueue(source, data, rate, power);
+        boolean delayed = AudioWaveSync.enqueue(source, data, rate, power);
         for (Lease client : targets) if (!client.closed && (!delayed || !client.visual)) {
             try { client.listener.onFft(client, data, rate, power); }
             catch (Throwable t) { Xp.w("Audio spectrum consumer failed: " + t); }
@@ -238,52 +191,42 @@ final class AudioSpectrumCapture {
     }
 
     static synchronized void notePlaybackEpoch(long signature) {
-        if (playbackSignature != Long.MIN_VALUE && playbackSignature != signature) epoch++;
-        playbackSignature = signature;
         activeMedia = signature != 0;
     }
 
     static synchronized void checkHealth() {
-        if (playback == null && effect == null) return;
+        if (playback == null) return;
         long now = SystemClock.uptimeMillis();
         if (clients.isEmpty()) {
-            boolean screenOn = interactive();
-            if (screenOn && activeMedia) idleSince = 0L;
+            // Stay registered (idle) for as long as a media player is playing, even with the
+            // screen off, so waking the screen or showing AOD waves does not re-route audio.
+            if (activeMedia) idleSince = 0L;
             else if (idleSince == 0L) idleSince = now;
-            if (idleSince != 0L && (!screenOn || now - idleSince >= LINGER_MS)) shutdown();
+            if (idleSince != 0L && now - idleSince >= LINGER_MS) shutdown();
             return;
         }
         idleSince = 0L;
-        if (playback == null) return;
+        // Only rebuild the capture when its read thread has actually died. Silence after a
+        // player/session change is not a failure, and restarting the policy would hitch audio.
+        if (playback.isRunning()) return;
         if (now - lastRestartMs < 3000L) return;
-        boolean stalled = !playback.isRunning() || now - lastFftMs > 1500L;
-        boolean lostAfterTransition = epoch != lastSignalEpoch && now - lastSignalMs > 2500L;
-        if (!stalled && !lostAfterTransition) return;
-        if (!stalled) {
-            MediaController controller = Main.miniPlayerSession();
-            PlaybackState state = controller == null ? null : controller.getPlaybackState();
-            if (!activeMedia && (state == null || state.getState() != PlaybackState.STATE_PLAYING)) return;
-        }
         lastRestartMs = now;
-        lastSignalEpoch = epoch; // One recovery per playback transition, not repeated retries during silence.
         InternalAudioCapture old = playback;
-        playback = null; old.stop();
-        try { playback = InternalAudioCapture.start(Main.appContext(), AudioSpectrumCapture::dispatch); recoveries++; retune(); }
-        catch (Throwable t) {
+        playback = null;
+        old.stop();
+        try {
+            playback = InternalAudioCapture.start(Main.appContext(), AudioSpectrumCapture::dispatch);
+            recoveries++;
+            retune();
+        } catch (Throwable t) {
             Xp.w("Playback capture recovery failed: " + t);
-            try { openOutputMix(); } catch (Throwable fallback) { Xp.w("Spectrum fallback failed: " + fallback); }
         }
-        lastFftMs = lastSignalMs = now;
     }
 
     static synchronized String describe() {
-        return "audioCapture source=" + (playback != null ? "internal-playback" : effect != null ? "output-mix" : "none")
+        return "audioCapture source=" + (playback != null ? "internal-playback" : "none")
                 + " fftPeak=" + fftPeak + " nonzeroSamples=" + nonzeroSamples + " clients=" + clients.size()
                 + " recoveries=" + recoveries + " session=" + (stateController == null ? "none" : stateController.getPackageName())
                 + " state=" + (liveState == null ? -1 : liveState.getState()) + "\n" + AudioWaveSync.describe();
-    }
-
-    private static void check(int status) {
-        if (status != Visualizer.SUCCESS) throw new IllegalStateException("Audio spectrum status " + status);
     }
 }

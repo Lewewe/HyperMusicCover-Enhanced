@@ -12,6 +12,8 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.ColorDrawable
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -81,18 +83,35 @@ internal object MediaOutputVisualizer {
         refresh()
     }
 
+    /** The AOD can go dark on its own (Display.STATE_OFF) while the doze carries on. */
+    private fun aodDisplayLit(): Boolean = runCatching {
+        val dm = Main.sAppCtx?.getSystemService(DisplayManager::class.java) ?: return false
+        val d = dm.getDisplay(Display.DEFAULT_DISPLAY) ?: return false
+        d.state == Display.STATE_ON || d.state == Display.STATE_DOZE || d.state == Display.STATE_DOZE_SUSPEND
+    }.getOrDefault(false)
+
+    private fun computeAod(): Boolean = !awake && Main.fullAodOn() && aodDisplayLit()
+
+    private fun applyAod(next: Boolean) {
+        if (next == aod) return
+        aod = next
+        lease?.every(if (aod) 200L else 0L)
+        settleUntil = SystemClock.uptimeMillis() + 2500L
+        main.removeCallbacks(watch); watching = false
+        refresh(); scheduleWatch()
+    }
+
     private fun installReceiver(context: Context) {
         if (receiverInstalled) return
         val app = context.applicationContext ?: context
         awake = app.getSystemService(PowerManager::class.java)?.isInteractive == true
-        aod = !awake && Main.fullAodOn()
+        aod = computeAod()
         settleUntil = SystemClock.uptimeMillis() + 2500L
         runCatching {
             app.registerReceiver(object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
                     awake = intent.action != Intent.ACTION_SCREEN_OFF
-                    aod = !awake && Main.fullAodOn()
-                    lease?.every(if (aod) 200L else 0L)
+                    applyAod(computeAod())
                     settleUntil = SystemClock.uptimeMillis() + 2500L
                     main.removeCallbacks(watch); watching = false
                     refresh(); scheduleWatch()
@@ -100,6 +119,16 @@ internal object MediaOutputVisualizer {
             }, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }, Context.RECEIVER_NOT_EXPORTED)
             receiverInstalled = true
         }.onFailure { Xp.w("Media audio screen receiver failed: $it") }
+        runCatching {
+            app.getSystemService(DisplayManager::class.java)?.registerDisplayListener(
+                object : DisplayManager.DisplayListener {
+                    override fun onDisplayAdded(displayId: Int) { }
+                    override fun onDisplayRemoved(displayId: Int) { }
+                    override fun onDisplayChanged(displayId: Int) {
+                        if (displayId == Display.DEFAULT_DISPLAY) applyAod(computeAod())
+                    }
+                }, main)
+        }.onFailure { Xp.w("Media audio display listener failed: $it") }
     }
 
     private val watch = object : Runnable {
