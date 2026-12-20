@@ -38,6 +38,9 @@ final class BpmEstimator {
     private static float previousHigh, highBaseline;
     private static volatile long bounceAt, lastBounceAt, lastKickAt;
     private static volatile float bounceStrength, lastBounceVolume;
+    /** Strong low-band hits (kicks, bass drops) only; high-band hits do not move this. */
+    private static volatile long lowBounceAt;
+    private static volatile float lowBounceStrength;
     /** 16ms for lyric/kaomoji pages, 32ms on plain cover pages. */
     private static volatile long preferredIntervalMs = 16L;
     /** Slow-held recent low-band loudness and a decaying boost for sudden drops. */
@@ -166,6 +169,8 @@ final class BpmEstimator {
         energy = 0f;
         bounceAt = lastBounceAt = lastKickAt = 0L;
         bounceStrength = lastBounceVolume = 0f;
+        lowBounceAt = 0L;
+        lowBounceStrength = 0f;
         lowHold = dropBoost = 0f;
         lastLowAt = 0L;
         previousHigh = highBaseline = 0f;
@@ -311,6 +316,8 @@ final class BpmEstimator {
             beatCount = 0L;
             bounceAt = lastBounceAt = lastKickAt = 0L;
             bounceStrength = lastBounceVolume = 0f;
+            lowBounceAt = 0L;
+            lowBounceStrength = 0f;
             lowHold = dropBoost = 0f;
             lastLowAt = 0L;
             previousHigh = highBaseline = 0f;
@@ -406,6 +413,8 @@ final class BpmEstimator {
             lastBounceAt = now;
             lastKickAt = now;
             lastBounceVolume = lowVolume;
+            lowBounceAt = now;
+            lowBounceStrength = bounceStrength;
             notifyBeat();
         } else if ((flux > threshold || highNorm > highThreshold)
                 && now - lastBounceAt >= hitGap) {
@@ -426,6 +435,8 @@ final class BpmEstimator {
                         .40f + .40f * rel + .25f * dropBoost));
                 bounceAt = now;
                 lastBounceAt = now;
+                lowBounceAt = now;
+                lowBounceStrength = bounceStrength;
                 notifyBeat();
             }
             // A hit close behind the last flip only bounces the face, so it bops instead of
@@ -465,6 +476,8 @@ final class BpmEstimator {
 
     static long bounceAt() { return capturing() ? bounceAt : 0L; }
     static float bounceStrength() { return capturing() ? bounceStrength : 0f; }
+    static long lowBounceAt() { return capturing() ? lowBounceAt : 0L; }
+    static float lowBounceStrength() { return capturing() ? lowBounceStrength : 0f; }
 
     static long beatAt() { return capturing() ? beatAt : 0L; }
     static long beatCount() { return capturing() ? beatCount : 0L; }

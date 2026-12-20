@@ -68,8 +68,10 @@ final class CoverGlow {
                 && Main.screenOnCached() && Main.keyguardLocked()
                 && ClockCollapse.phase() != ClockCollapse.Phase.AOD
                 && !LockLyrics.underList() && !Main.coverFlowOccluded();
-        long bounceAt = LockLyrics.bpmBounceAt();
-        float bounceStrength = LockLyrics.bpmBounceStrength();
+        // The background reacts to kicks, bass drops and strong low hits only; high-frequency
+        // hits are left to the kaomoji's small bounce.
+        long bounceAt = LockLyrics.bpmLowBounceAt();
+        float bounceStrength = LockLyrics.bpmLowBounceStrength();
         boolean beatEvent = bounceAt != 0L && bounceStrength > 0f && bounceAt != sSentBeatAt;
         boolean beat = beatEvent && (on || flowOn);
         boolean changed = on != sSentOn || drift != sSentDrift || sSpec != sSentSpec;

@@ -185,6 +185,10 @@ final class WallpaperGlow {
     private static long sLastTick, sLastRequest;
     private static float sBeatStrength, sBeatSmooth;
     private static long sBeatAt;
+    private static long sLastPushBeatAt;
+    private static float sPushKick;
+    private static final float PUSH_GAIN = 3.2f;
+    private static final float PUSH_DECAY_S = 0.085f;
 
     // Read by the GL thread.
     private static volatile float sLevel, sFlowLevel;
@@ -194,7 +198,7 @@ final class WallpaperGlow {
     private static volatile boolean sDrawDrift;
     private static volatile float[] sSpec;
     private static volatile long sLastDraw;
-    private static volatile float sAnimTime, sBeatLevel;
+    private static volatile float sAnimTime, sBeatLevel, sBeatPush;
 
     // GL thread.
     private static volatile boolean sBroken;
@@ -323,7 +327,22 @@ final class WallpaperGlow {
         // Typical kicks arrive around 0.5 strength; curve up so normals read as clearly as drops.
         float beatLevel = Math.min(1f, beat * 1.8f);
         sBeatLevel = sFlowAnimate ? beatLevel : 0f;
-        if (sFlowAnimate) sAnimTime += dt * (1f + 2.2f * beat);
+        if (sFlowAnimate) {
+            sAnimTime += dt * (1f + 1.8f * beat);
+            // Each beat is a short forward impulse rather than a sustained speed-up. The phase
+            // only advances, so after the push the flow settles to normal drift without reversing.
+            if (sBeatAt == 0L) {
+                sLastPushBeatAt = 0L;
+            } else if (sBeatAt != sLastPushBeatAt) {
+                sLastPushBeatAt = sBeatAt;
+                sPushKick = Math.max(sPushKick, sBeatStrength);
+            }
+            if (dt > 0f) {
+                sBeatPush += dt * sPushKick * PUSH_GAIN;
+                sPushKick *= (float) Math.exp(-dt / PUSH_DECAY_S);
+                if (sPushKick < 0.001f) sPushKick = 0f;
+            }
+        }
         boolean crossfading = sFlowMixUntil != 0L && nowMs < sFlowMixUntil;
         boolean more = level != want || flowLevel != flowWant || moving
                 || (level > 0f && (sDrift || beat > 0f))
@@ -483,22 +502,20 @@ final class WallpaperGlow {
         GLES20.glUniform2f(uFlowBand, WallpaperProbe.flowCutTop(), WallpaperProbe.flowCutBottom());
         double flowT = sAnimTime;
         double turn = 2.0 * Math.PI;
-        // A beat pushes the layers ahead along the direction they are already drifting, then
-        // eases back as sBeatLevel decays.
-        double beat = sBeatLevel;
-        double push = 0.45 * beat;
+        // A beat advances the layers along the direction they are already drifting; the push
+        // phase is accumulated so the layers never travel backwards when the beat fades.
+        double push = sBeatPush;
         double a0 = flowT * turn / 42.0 + push * 0.55;
         double a1 = -flowT * turn / 25.0 + 1.7 - push * 1.05;
         double a2 = -flowT * turn / 15.0 + 3.8 - push * 1.50;
         GLES20.glUniform3f(uFlowCos, (float) Math.cos(a0), (float) Math.cos(a1), (float) Math.cos(a2));
         GLES20.glUniform3f(uFlowSin, (float) Math.sin(a0), (float) Math.sin(a1), (float) Math.sin(a2));
-        float pushOff = 0.055f * (float) beat;
         GLES20.glUniform2f(uFlowOff1,
-                -0.13f + 0.10f * (float) Math.sin(flowT * 0.17) + pushOff * (float) Math.cos(flowT * 0.17),
-                -0.10f + 0.10f * (float) Math.cos(flowT * 0.13) - pushOff * (float) Math.sin(flowT * 0.13));
+                -0.13f + 0.10f * (float) Math.sin(flowT * 0.17),
+                -0.10f + 0.10f * (float) Math.cos(flowT * 0.13));
         GLES20.glUniform2f(uFlowOff2,
-                0.12f + 0.10f * (float) Math.sin(flowT * 0.13 + 1.3) + pushOff * 0.8f * (float) Math.cos(flowT * 0.13 + 1.3),
-                0.13f + 0.10f * (float) Math.cos(flowT * 0.16 + 2.1) - pushOff * 0.8f * (float) Math.sin(flowT * 0.16 + 2.1));
+                0.12f + 0.10f * (float) Math.sin(flowT * 0.13 + 1.3),
+                0.13f + 0.10f * (float) Math.cos(flowT * 0.16 + 2.1));
 
         one[0] = 0;
         GLES20.glGetIntegerv(GLES30.GL_VERTEX_ARRAY_BINDING, one, 0);

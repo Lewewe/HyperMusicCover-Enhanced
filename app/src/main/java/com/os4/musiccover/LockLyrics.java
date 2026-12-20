@@ -698,6 +698,8 @@ final class LockLyrics {
     static float bpmPulse() { return BpmEstimator.pulse(); }
     static long bpmBounceAt() { return BpmEstimator.bounceAt(); }
     static float bpmBounceStrength() { return BpmEstimator.bounceStrength(); }
+    static long bpmLowBounceAt() { return BpmEstimator.lowBounceAt(); }
+    static float bpmLowBounceStrength() { return BpmEstimator.lowBounceStrength(); }
     static long bpmBeatAt() { return BpmEstimator.beatAt(); }
     static long bpmBeatCount() { return BpmEstimator.beatCount(); }
     static int bpmBeatDirection() { return BpmEstimator.beatDirection(); }
