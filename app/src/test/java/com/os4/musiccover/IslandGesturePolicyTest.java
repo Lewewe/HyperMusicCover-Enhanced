@@ -108,4 +108,19 @@ public class IslandGesturePolicyTest {
         // Half-way through the morph a small radius is half-way from the pill.
         assertEquals(46.5f, IslandGesturePolicy.clipRadius(353f, 106f, 600f, 40f), 0.001f);
     }
+
+    @Test
+    public void artworkMovesAsMeasuredOnIphone() {
+        assertEquals(0f, IslandGesturePolicy.artPause(0), 0f);
+        assertEquals(0.76f, IslandGesturePolicy.artPause(122), 0.03f);
+        assertEquals(1.06f, IslandGesturePolicy.artPause(255), 0.01f);
+        assertEquals(1f, IslandGesturePolicy.artPause(IslandGesturePolicy.ART_PAUSE_MS), 0.01f);
+        assertEquals(0f, IslandGesturePolicy.flipTurn(0), 0f);
+        assertEquals(90f, IslandGesturePolicy.flipTurn(167), 0.5f);
+        assertEquals(180f, IslandGesturePolicy.flipTurn(IslandGesturePolicy.FLIP_MS), 0f);
+        for (long ms = 1; ms <= IslandGesturePolicy.FLIP_MS; ms++)
+            assertTrue(IslandGesturePolicy.flipTurn(ms) >= IslandGesturePolicy.flipTurn(ms - 1));
+        assertEquals(0f, IslandGesturePolicy.flipBlur(IslandGesturePolicy.FLIP_MS, true), 0f);
+        assertEquals(0f, IslandGesturePolicy.flipLift(IslandGesturePolicy.FLIP_MS), 0f);
+    }
 }

@@ -61,10 +61,11 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     /** From the parting of a closing card to that of two islands under a landed app. */
     private const val LAND_PART_MS = 330L
     // iPhone's artwork while paused, measured frame by frame from a recording.
-    private const val PAUSED_SCALE = 0.87f
-    private const val PAUSED_DIM = 0.49f
-    private const val PAUSE_MS = 400L
-    private const val PLAY_MS = 350L
+    private const val PAUSED_SCALE = 0.798f
+    private const val PAUSED_DIM = 0.5f
+    private const val SKIP_SETTLE_MS = 2000L
+    /** Far enough that a turning artwork keeps its height. */
+    private const val FLIP_CAMERA = 13000f
     // ConstraintLayout.LayoutParams.UNSET and PARENT_ID.
     private const val UNSET = -1
     private const val PARENT = 0
@@ -79,6 +80,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private const val WAVE_DROP = 29.5f / 1161f
     // The 60 px iPhone keeps under the artwork, less the 9 left under it on a 1161 px card.
     private const val CARD_EXTRA = 51f / 1161f
+    private const val ALBUM_FLIP =
+        "com.android.systemui.statusbar.notification.mediacontrol.MiuiMediaAlbumAnimationUtils"
     private const val MEDIA_CARD =
         "com.android.systemui.statusbar.notification.mediaisland.PlayerIslandConstraintLayout"
     private const val ANIM = "com.android.systemui.statusbar.notification.DynamicIslandWindowAnimController"
@@ -1147,6 +1150,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 chain.proceed()
             }
         }.onFailure { Xp.w("Island media card width unavailable: $it") }
+        installArtFlip(loader)
         val binder = runCatching { Xp.findClass(MEDIA_BINDER, loader) }.getOrNull() ?: return
         if (!declares(binder, "bindMediaData")) return
         runCatching {
@@ -1157,7 +1161,9 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                     val image = field(holder, "albumImageView") as? android.widget.ImageView
                         ?: return@runCatching
                     val paused = field(chain.args.firstOrNull() ?: return@runCatching, "isPlaying") == false
-                    artPaused(image, paused && top)
+                    val buttons = field(chain.thisObject!!, "miuiMediaActionButtonUtils")
+                    val skipped = buttons?.let { field(it, "prevNextTouchTime") } as? Long ?: 0L
+                    artPaused(image, paused && top, skipped + SKIP_SETTLE_MS - SystemClock.elapsedRealtime())
                 }.onFailure { Xp.w("Island artwork state failed: $it") }
                 result
             }
@@ -1228,6 +1234,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         val barBottom = (bar.layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin
         val titleSize = title.textSize
         val artistSize = artist.textSize
+        val artCamera = art.cameraDistance
         val artOutline = art.outlineProvider
         val imageOutline = image.outlineProvider
         val imageClip = image.clipToOutline
@@ -1286,6 +1293,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             shape.title.includeFontPadding = true
             shape.artist.includeFontPadding = true
             shape.art.outlineProvider = shape.artOutline
+            artFlips[shape.art]?.animator?.end()
+            shape.art.cameraDistance = shape.artCamera
             artPaused(shape.image as android.widget.ImageView, false)
             shape.image.outlineProvider = shape.imageOutline
             shape.image.clipToOutline = shape.imageClip
@@ -1350,44 +1359,135 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
 
     private fun cardExtra(width: Int): Int = Math.round(width * CARD_EXTRA)
 
-    private class ArtMotion(val paused: Boolean, val animator: ValueAnimator?, val level: () -> Float)
+    /** One card artwork's look: how paused it is, and the white over a picture just turned in. */
+    private class ArtLook {
+        var paused: Boolean? = null
+        var level = 0f
+        var lift = 0f
+        var later: Runnable? = null
+        var animator: ValueAnimator? = null
+    }
 
-    private val artMotions = WeakHashMap<View, ArtMotion>()
+    private val artLooks = WeakHashMap<View, ArtLook>()
 
-    /**
-     * iPhone's artwork steps back and dims while paused; the first state seen is just placed. On
-     * the image, not albumView: HyperOS's song-change flip keeps that at scaleX -1 once turned.
-     */
-    private fun artPaused(image: android.widget.ImageView, paused: Boolean) {
-        val motion = artMotions[image]
-        if (motion?.paused == paused) return
-        motion?.animator?.cancel()
-        val to = if (paused) 1f else 0f
-        var level = motion?.level?.invoke() ?: to
-        fun apply() {
-            val scale = 1f - (1f - PAUSED_SCALE) * level
-            if (scale < 1f) cardShapes.values.firstOrNull { it.image === image }?.let(::roundImage)
-            image.scaleX = scale
-            image.scaleY = scale
-            if (level == 0f) image.clearColorFilter()
-            else image.setColorFilter(Math.round(255 * PAUSED_DIM * level) shl 24,
+    private fun linear(ms: Long, step: (Long) -> Unit): ValueAnimator = ValueAnimator.ofInt(0, ms.toInt()).apply {
+        duration = ms
+        interpolator = null
+        addUpdateListener { step((it.animatedValue as Int).toLong()) }
+    }
+
+    private fun showArt(image: android.widget.ImageView, look: ArtLook) {
+        val shape = cardShapes.values.firstOrNull { it.image === image }
+        val scale = 1f - (1f - PAUSED_SCALE) * look.level
+        if (scale < 1f) shape?.let(::roundImage)
+        image.scaleX = minOf(scale, 1f)
+        image.scaleY = minOf(scale, 1f)
+        // Past full size the artwork's own clip would cut the image, so the artwork itself grows.
+        shape?.art?.let {
+            it.scaleX = if (it.scaleX < 0f) -maxOf(scale, 1f) else maxOf(scale, 1f)
+            it.scaleY = maxOf(scale, 1f)
+        }
+        val dim = PAUSED_DIM * look.level.coerceIn(0f, 1f)
+        val cover = 1f - (1f - dim) * (1f - look.lift)
+        if (cover <= 0f) image.clearColorFilter()
+        else {
+            val grey = Math.round(255 * look.lift / cover)
+            image.setColorFilter(android.graphics.Color.argb(Math.round(255 * cover), grey, grey, grey),
                 android.graphics.PorterDuff.Mode.SRC_ATOP)
         }
-        if (motion == null) {
-            apply()
-            artMotions[image] = ArtMotion(paused, null) { level }
+    }
+
+    /**
+     * iPhone's artwork steps back and dims while paused, with a small bounce; the first state seen
+     * is just placed. Players also report a pause between two songs, so one right after a skip is
+     * only believed once it outlasts [wait], as HyperOS does for the play button.
+     */
+    private fun artPaused(image: android.widget.ImageView, paused: Boolean, wait: Long = 0L) {
+        val look = artLooks.getOrPut(image) { ArtLook() }
+        look.later?.let(main::removeCallbacks)
+        look.later = null
+        if (paused && look.paused == false && wait > 0) {
+            look.later = Runnable { artPaused(image, true) }.also { main.postDelayed(it, wait) }
             return
         }
-        val animator = ValueAnimator.ofFloat(level, to).apply {
-            duration = if (paused) PAUSE_MS else PLAY_MS
-            interpolator = PathInterpolator(0.25f, 0.1f, 0.25f, 1f)
-            addUpdateListener {
-                level = it.animatedValue as Float
-                apply()
-            }
-            start()
+        if (look.paused == paused) return
+        val first = look.paused == null
+        look.paused = paused
+        look.animator?.cancel()
+        val from = look.level
+        val to = if (paused) 1f else 0f
+        if (first) {
+            look.level = to
+            showArt(image, look)
+            return
         }
-        artMotions[image] = ArtMotion(paused, animator) { level }
+        look.animator = linear(IslandGesturePolicy.ART_PAUSE_MS) { ms ->
+            look.level = if (ms >= IslandGesturePolicy.ART_PAUSE_MS) to
+                else from + (to - from) * IslandGesturePolicy.artPause(ms)
+            showArt(image, look)
+        }.apply { start() }
+    }
+
+    private class ArtFlip(var swap: (() -> Unit)?, val animator: ValueAnimator) {
+        var turn = 0f
+    }
+
+    private val artFlips = WeakHashMap<View, ArtFlip>()
+
+    /** HyperOS turns the artwork on a song change by a deep, quick, bouncing flip; iPhone's is flat and calm. */
+    private fun installArtFlip(loader: ClassLoader) {
+        val flips = runCatching { Xp.findClass(ALBUM_FLIP, loader) }.getOrNull() ?: return
+        if (!declares(flips, "startFlipAnimation")) return
+        runCatching {
+            Xp.hookAll(flips, "startFlipAnimation") { chain ->
+                val art = chain.args.getOrNull(0) as? View
+                val forward = chain.args.getOrNull(1) as? Boolean
+                val listener = chain.args.getOrNull(3)
+                val shape = cardShapes.values.firstOrNull { it.art === art }
+                if (shape == null || forward == null || listener == null || chain.args[2] != true)
+                    return@hookAll chain.proceed()
+                runCatching { flipArt(shape, forward) { call(listener, "onFlip") } }.getOrElse {
+                    Xp.w("Island artwork flip failed: $it")
+                    chain.proceed()
+                }
+            }
+        }.onFailure { Xp.w("Island artwork flip unavailable: $it") }
+    }
+
+    private fun flipArt(shape: CardShape, forward: Boolean, swap: () -> Unit) {
+        val art = shape.art
+        val image = shape.image as android.widget.ImageView
+        val running = artFlips[art]
+        if (running?.swap != null) {
+            // Still showing the old picture: it turns to the newest one instead.
+            running.swap = swap
+            return
+        }
+        running?.animator?.cancel()
+        // A turned picture is drawn as its mirror, so a flip cut short goes on from where it leans.
+        val from = running?.let { minOf(0f, it.turn - 180f) } ?: 0f
+        val look = artLooks.getOrPut(image) { ArtLook() }
+        art.scaleX = Math.abs(art.scaleX)
+        art.cameraDistance = FLIP_CAMERA * art.resources.displayMetrics.density
+        lateinit var flip: ArtFlip
+        flip = ArtFlip(swap, linear(IslandGesturePolicy.FLIP_MS) { ms ->
+            flip.turn = from + (180f - from) * IslandGesturePolicy.flipTurn(ms) / 180f
+            if (flip.turn >= 90f) flip.swap?.let { flip.swap = null; it() }
+            val turned = flip.swap == null
+            val lean = if (turned) flip.turn - 180f else flip.turn
+            art.rotationY = if (forward) lean else -lean
+            look.lift = if (turned) IslandGesturePolicy.flipLift(ms) else 0f
+            showArt(image, look)
+            val blur = IslandGesturePolicy.flipBlur(ms, turned) * image.width
+            // Only the picture blurs, so its corners are left to the artwork's own crisp clip.
+            if (look.level <= 0f) image.clipToOutline = blur < 0.5f
+            image.setRenderEffect(if (blur < 0.5f) null
+                else android.graphics.RenderEffect.createBlurEffect(blur, blur,
+                    android.graphics.Shader.TileMode.CLAMP))
+            if (ms >= IslandGesturePolicy.FLIP_MS) artFlips.remove(art)
+        })
+        artFlips[art] = flip
+        flip.animator.start()
     }
 
     private fun rememberLaunch(owner: Any, pkg: String?) {

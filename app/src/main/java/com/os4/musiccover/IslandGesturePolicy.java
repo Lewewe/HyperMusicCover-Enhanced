@@ -229,6 +229,34 @@ public final class IslandGesturePolicy {
         return 1f - 0.75f * ease((ms - 215) / 120f);
     }
 
+    // iOS 27's artwork in the card, measured frame by frame.
+    static final long ART_PAUSE_MS = 520L;
+    static final long FLIP_MS = 830L;
+    /** Degrees turned, one every 30th of a second. */
+    private static final float[] FLIP_TURN =
+        {0f, 10f, 27f, 47f, 70f, 90f, 111f, 130f, 146f, 159f, 169.5f, 175f, 178f, 180f};
+
+    /** How far the artwork is on its way into or out of its paused look; passes the end and returns. */
+    static float artPause(long ms) {
+        return spring(ms / 1000.0, 0.667, 16.5);
+    }
+
+    static float flipTurn(long ms) {
+        float at = Math.max(0f, ms * 30f / 1000f);
+        int i = (int) at;
+        return i >= FLIP_TURN.length - 1 ? 180f : FLIP_TURN[i] + (FLIP_TURN[i + 1] - FLIP_TURN[i]) * (at - i);
+    }
+
+    /** The picture's blur out of its width: the old one softens, the new one comes in far softer and clears. */
+    static float flipBlur(long ms, boolean turned) {
+        return turned ? 0.1f * (1f - ease((ms - 230) / 570f)) : 0.035f * ease(ms / 130f);
+    }
+
+    /** How much white lies over the new picture as it comes round. */
+    static float flipLift(long ms) {
+        return 0.3f * (1f - ease((ms - 200) / 270f));
+    }
+
     static float flightProgress(long ms) {
         float left = 1f - Math.max(0f, Math.min(1f, ms / (float) FLIGHT_MS));
         return 1f - left * left;
