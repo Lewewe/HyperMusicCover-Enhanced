@@ -12377,6 +12377,15 @@ public class Main extends XposedModule {
         // inked anything with its own palette. The capture is only ever taken for a held doze, so
         // this also says whether the reading below is the lock screen's or a dead one.
         boolean cover = ClockCollapse.aodHeld() && sAodCoverGlassSet;
+        if (!writeAodColour(cover)) return false;
+        pushGlassFill(cover ? sAodCoverGlass[3] : 1f);
+        // The push inks the OEM's palette back into the same fields: left there, the next frame
+        // found them wrong and pushed again, which drew another - every frame the doze could draw.
+        writeAodColour(cover);
+        return true;
+    }
+
+    private static boolean writeAodColour(boolean cover) {
         boolean wrote = false;
         for (View root : clockRoots()) {
             if (sAodGlyphIds == null) sAodGlyphIds = new int[]{sysId(root, "hour_view"),
@@ -12431,7 +12440,6 @@ public class Main extends XposedModule {
                 }
             }
         }
-        if (wrote) pushGlassFill(cover ? sAodCoverGlass[3] : 1f);
         return wrote;
     }
 
