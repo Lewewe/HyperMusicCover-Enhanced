@@ -1032,6 +1032,7 @@ object MiniPlayerRuntime {
         fun anchor(side: String): View = parent.findViewWithTag("hmc_tablet_$side")
             ?: View(parent.context).also {
                 it.tag = "hmc_tablet_$side"
+                it.id = View.generateViewId() // ConstraintSet.clone throws on a child without one
                 it.visibility = View.GONE
                 parent.addView(it, ViewGroup.LayoutParams(0, 0))
             }
