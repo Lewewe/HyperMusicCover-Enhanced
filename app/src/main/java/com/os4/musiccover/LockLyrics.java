@@ -707,6 +707,10 @@ final class LockLyrics {
     static String bpmFace() {
         return BpmEstimator.presentationFace(bpmPresentationSeed());
     }
+
+    static String bpmFace(int index) {
+        return BpmEstimator.presentationFace(bpmPresentationSeed() + index);
+    }
     /** Whether a raw screen tap lands on the kaomoji face drawn on the companion page. */
     static boolean bpmFaceHit(float x, float y) {
         LyricView v = sView;

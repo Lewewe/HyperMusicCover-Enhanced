@@ -63,9 +63,12 @@ final class BpmEstimator {
     private static int challengerObservations;
     private static boolean publishedTempo;
     private static final String[] FACES = {
-            // Face-only glyphs for the lyricless companion and interlude kaomoji.
-            "(•ω•)", "(◕ω◕)", "(˘ω˘)", "(≧ω≦)",
-            "(•‿•)", "(◕‿◕)", "(´•ω•)", "(•ᴗ•)"
+            // Face-only glyphs, all about the width of (≧ω≦) so they size evenly.
+            "(≧ω≦)", "(≦ω≧)", "(≧▽≦)", "(＞ω＜)",
+            "(☆ω☆)", "(☆▽☆)", "(◕‿◕)", "(◠‿◠)",
+            "(◡‿◡)", "(¬‿¬)", "(・ω・)",
+            "(´ω｀)", "(°▽°)", "(^▽^)", "(＾ω＾)",
+            "(￣▽￣)", "(✿ω✿)"
     };
     private static final String[] MESSAGES_EN = {
             "we have no lyrics, but here's a friend",
@@ -82,7 +85,7 @@ final class BpmEstimator {
             "没有歌词.."
     };
     private static final String[] SEARCH_FACES = {
-            "(•ω•)?", "(◕ω◕)?", "(๑•ω•)…", "(｡•ω•｡)"
+            "(・ω・)?", "(☆ω☆)?", "(¬‿¬)?", "(￣ω￣)?"
     };
     private static final String[] SEARCH_MESSAGES_EN = {
             "looking for your lyrics…", "checking for lyrics…", "searching for lyrics…"
@@ -380,23 +383,25 @@ final class BpmEstimator {
         // passage stands out from the normal beat, while continuous kicks still bounce.
         float lowVolume = bands[0] + bands[1] + bands[2];
         lastLowAt = now;
-        float held = lowHold * (float) Math.exp(-dt / 2200f);
+        float held = lowHold * (float) Math.exp(-dt / 1500f);
         float drop = held <= .001f ? 1f : lowVolume / held;
         lowHold = Math.max(lowVolume, held);
         dropBoost *= (float) Math.exp(-dt / 1200f);
+        boolean dropHit = drop > 1.20f;
+        if (dropHit) dropBoost = Math.max(dropBoost, Math.min(1f, (drop - 1f) * 1.1f));
         // Low-band onsets are kicks and hop big; upper-band transients (snare/hat/vocal hits)
         // hop small. A kick wins over a nearby small hit so the big hop is never swallowed.
-        long kickGap = stableBpm > 0
-                ? Math.max(90L, Math.round(60000f / stableBpm * .32f)) : 140L;
-        long hitGap = stableBpm > 0
-                ? Math.max(85L, Math.round(60000f / stableBpm * .24f)) : 110L;
+        // Short fixed gaps only to dedupe one onset spanning frames: a half-time tempo estimate
+        // must not swallow every other kick.
+        long kickGap = 90L;
+        long hitGap = 75L;
         boolean kickNow = kickFlux > kickThreshold && now - lastKickAt >= kickGap;
-        if (kickNow) {
+        boolean dropNow = dropHit && now - lastBounceAt >= hitGap;
+        if (kickNow || dropNow) {
             float ratio = lastBounceVolume <= .001f ? 1f : lowVolume / lastBounceVolume;
-            if (drop > 1.15f) dropBoost = Math.max(dropBoost, Math.min(1f, (drop - 1f) * .9f));
             float bump = Math.max(0f, ratio - 1f);
-            bounceStrength = Math.max(.45f, Math.min(1f,
-                    .45f + .20f * bump + .45f * dropBoost));
+            bounceStrength = Math.max(dropNow ? .60f : .50f, Math.min(1f,
+                    .50f + .22f * bump + .45f * dropBoost));
             bounceAt = now;
             lastBounceAt = now;
             lastKickAt = now;
@@ -414,6 +419,15 @@ final class BpmEstimator {
             lastBeatAt = now;
             beatAt = now;
             beatCount++;
+            // The face's beat test can catch a kick the tighter bounce test passed over.
+            if (lastBounceAt != now) {
+                float rel = fluxPeak > .001f ? flux / fluxPeak : 0f;
+                bounceStrength = Math.max(.50f, Math.min(.95f,
+                        .40f + .40f * rel + .25f * dropBoost));
+                bounceAt = now;
+                lastBounceAt = now;
+                notifyBeat();
+            }
             // A hit close behind the last flip only bounces the face, so it bops instead of
             // turning back and forth.
             if (flips(now - lastFlipAt, stableBpm)) {
