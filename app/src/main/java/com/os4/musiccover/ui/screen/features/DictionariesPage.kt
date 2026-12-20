@@ -81,6 +81,40 @@ internal fun DictionariesPageView(isBlurEnabled: Boolean, refreshKey: Int, onBac
                 Icon(Icons.Rounded.Add, stringResource(R.string.lyrics_dictionary_add),
                     tint = MiuixTheme.colorScheme.onBackground)
             }
+            // Popups inherit the Scaffold host here, also in DictionaryActivity.
+            if (showAdd) {
+                var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
+                GlassDialog(backdrop = LocalPopupBackdrop.current,
+                    show = open,
+                    title = stringResource(R.string.lyrics_dictionary_add),
+                    onDismissRequest = { open = false },
+                    onDismissFinished = { showAdd = false },
+                ) {
+                    val dismiss = LocalDismissState.current
+                    if (module.onDeviceTransliterationState == DICT_ABSENT) ArrowPreference(
+                        title = stringResource(R.string.lyrics_dictionary_japanese),
+                        summary = stringResource(R.string.lyrics_dictionary_japanese_summary),
+                        enabled = module.alive && module.onDeviceTransliterationState != DICT_DOWNLOADING,
+                        onClick = {
+                            dismiss?.invoke()
+                            module = module.copy(localJapanese = true, onDeviceTransliterationState = DICT_DOWNLOADING,
+                                onDeviceTransliterationProgress = 0, onDeviceTransliterationError = "")
+                            ModuleBridge.manageJapaneseDictionary(context, "download")
+                        },
+                    )
+                    if (module.localChineseState == DICT_ABSENT) ArrowPreference(
+                        title = stringResource(R.string.lyrics_dictionary_chinese),
+                        summary = stringResource(R.string.lyrics_dictionary_chinese_summary),
+                        enabled = module.alive,
+                        onClick = {
+                            dismiss?.invoke()
+                            module = module.copy(localChinese = true, localChineseState = DICT_DOWNLOADING,
+                                localChineseProgress = 0, localChineseError = "")
+                            ModuleBridge.manageChineseDictionary(context, "download")
+                        },
+                    )
+                }
+            }
         },
     ) {
         item {
@@ -143,40 +177,6 @@ internal fun DictionariesPageView(isBlurEnabled: Boolean, refreshKey: Int, onBac
                         enabled = module.alive, onCheckedChange = { on -> module = module.copy(localGreek = on); ModuleBridge.setLocalRomanizer(context, "greek", on) })
                 }
             }
-        }
-    }
-
-    if (showAdd) {
-        var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-        GlassDialog(backdrop = LocalPopupBackdrop.current,
-            show = open,
-            title = stringResource(R.string.lyrics_dictionary_add),
-            onDismissRequest = { open = false },
-            onDismissFinished = { showAdd = false },
-        ) {
-            val dismiss = LocalDismissState.current
-            if (module.onDeviceTransliterationState == DICT_ABSENT) ArrowPreference(
-                title = stringResource(R.string.lyrics_dictionary_japanese),
-                summary = stringResource(R.string.lyrics_dictionary_japanese_summary),
-                enabled = module.alive && module.onDeviceTransliterationState != DICT_DOWNLOADING,
-                onClick = {
-                    dismiss?.invoke()
-                    module = module.copy(localJapanese = true, onDeviceTransliterationState = DICT_DOWNLOADING,
-                        onDeviceTransliterationProgress = 0, onDeviceTransliterationError = "")
-                    ModuleBridge.manageJapaneseDictionary(context, "download")
-                },
-            )
-            if (module.localChineseState == DICT_ABSENT) ArrowPreference(
-                title = stringResource(R.string.lyrics_dictionary_chinese),
-                summary = stringResource(R.string.lyrics_dictionary_chinese_summary),
-                enabled = module.alive,
-                onClick = {
-                    dismiss?.invoke()
-                    module = module.copy(localChinese = true, localChineseState = DICT_DOWNLOADING,
-                        localChineseProgress = 0, localChineseError = "")
-                    ModuleBridge.manageChineseDictionary(context, "download")
-                },
-            )
         }
     }
 }
