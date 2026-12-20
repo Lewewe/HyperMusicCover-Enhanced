@@ -38,6 +38,9 @@ final class BpmEstimator {
     private static float previousHigh, highBaseline;
     private static volatile long bounceAt, lastBounceAt, lastKickAt;
     private static volatile float bounceStrength, lastBounceVolume;
+    /** Strong low-band hits (kicks, bass drops) only; high-band hits do not move this. */
+    private static volatile long lowBounceAt;
+    private static volatile float lowBounceStrength;
     /** 16ms for lyric/kaomoji pages, 32ms on plain cover pages. */
     private static volatile long preferredIntervalMs = 16L;
     /** Slow-held recent low-band loudness and a decaying boost for sudden drops. */
@@ -63,9 +66,12 @@ final class BpmEstimator {
     private static int challengerObservations;
     private static boolean publishedTempo;
     private static final String[] FACES = {
-            // Face-only glyphs for the lyricless companion and interlude kaomoji.
-            "(•ω•)", "(◕ω◕)", "(˘ω˘)", "(≧ω≦)",
-            "(•‿•)", "(◕‿◕)", "(´•ω•)", "(•ᴗ•)"
+            // Face-only glyphs, all about the width of (≧ω≦) so they size evenly.
+            "(≧ω≦)", "(≦ω≧)", "(≧▽≦)", "(＞ω＜)",
+            "(☆ω☆)", "(☆▽☆)", "(◕‿◕)", "(◠‿◠)",
+            "(◡‿◡)", "(¬‿¬)", "(・ω・)",
+            "(´ω｀)", "(°▽°)", "(^▽^)", "(＾ω＾)",
+            "(￣▽￣)", "(✿ω✿)"
     };
     private static final String[] MESSAGES_EN = {
             "we have no lyrics, but here's a friend",
@@ -82,7 +88,7 @@ final class BpmEstimator {
             "没有歌词.."
     };
     private static final String[] SEARCH_FACES = {
-            "(•ω•)?", "(◕ω◕)?", "(๑•ω•)…", "(｡•ω•｡)"
+            "(・ω・)?", "(☆ω☆)?", "(¬‿¬)?", "(￣ω￣)?"
     };
     private static final String[] SEARCH_MESSAGES_EN = {
             "looking for your lyrics…", "checking for lyrics…", "searching for lyrics…"
@@ -163,6 +169,8 @@ final class BpmEstimator {
         energy = 0f;
         bounceAt = lastBounceAt = lastKickAt = 0L;
         bounceStrength = lastBounceVolume = 0f;
+        lowBounceAt = 0L;
+        lowBounceStrength = 0f;
         lowHold = dropBoost = 0f;
         lastLowAt = 0L;
         previousHigh = highBaseline = 0f;
@@ -308,6 +316,8 @@ final class BpmEstimator {
             beatCount = 0L;
             bounceAt = lastBounceAt = lastKickAt = 0L;
             bounceStrength = lastBounceVolume = 0f;
+            lowBounceAt = 0L;
+            lowBounceStrength = 0f;
             lowHold = dropBoost = 0f;
             lastLowAt = 0L;
             previousHigh = highBaseline = 0f;
@@ -380,27 +390,31 @@ final class BpmEstimator {
         // passage stands out from the normal beat, while continuous kicks still bounce.
         float lowVolume = bands[0] + bands[1] + bands[2];
         lastLowAt = now;
-        float held = lowHold * (float) Math.exp(-dt / 2200f);
+        float held = lowHold * (float) Math.exp(-dt / 1500f);
         float drop = held <= .001f ? 1f : lowVolume / held;
         lowHold = Math.max(lowVolume, held);
         dropBoost *= (float) Math.exp(-dt / 1200f);
+        boolean dropHit = drop > 1.20f;
+        if (dropHit) dropBoost = Math.max(dropBoost, Math.min(1f, (drop - 1f) * 1.1f));
         // Low-band onsets are kicks and hop big; upper-band transients (snare/hat/vocal hits)
         // hop small. A kick wins over a nearby small hit so the big hop is never swallowed.
-        long kickGap = stableBpm > 0
-                ? Math.max(90L, Math.round(60000f / stableBpm * .32f)) : 140L;
-        long hitGap = stableBpm > 0
-                ? Math.max(85L, Math.round(60000f / stableBpm * .24f)) : 110L;
+        // Short fixed gaps only to dedupe one onset spanning frames: a half-time tempo estimate
+        // must not swallow every other kick.
+        long kickGap = 90L;
+        long hitGap = 75L;
         boolean kickNow = kickFlux > kickThreshold && now - lastKickAt >= kickGap;
-        if (kickNow) {
+        boolean dropNow = dropHit && now - lastBounceAt >= hitGap;
+        if (kickNow || dropNow) {
             float ratio = lastBounceVolume <= .001f ? 1f : lowVolume / lastBounceVolume;
-            if (drop > 1.15f) dropBoost = Math.max(dropBoost, Math.min(1f, (drop - 1f) * .9f));
             float bump = Math.max(0f, ratio - 1f);
-            bounceStrength = Math.max(.45f, Math.min(1f,
-                    .45f + .20f * bump + .45f * dropBoost));
+            bounceStrength = Math.max(dropNow ? .60f : .50f, Math.min(1f,
+                    .50f + .22f * bump + .45f * dropBoost));
             bounceAt = now;
             lastBounceAt = now;
             lastKickAt = now;
             lastBounceVolume = lowVolume;
+            lowBounceAt = now;
+            lowBounceStrength = bounceStrength;
             notifyBeat();
         } else if ((flux > threshold || highNorm > highThreshold)
                 && now - lastBounceAt >= hitGap) {
@@ -414,6 +428,17 @@ final class BpmEstimator {
             lastBeatAt = now;
             beatAt = now;
             beatCount++;
+            // The face's beat test can catch a kick the tighter bounce test passed over.
+            if (lastBounceAt != now) {
+                float rel = fluxPeak > .001f ? flux / fluxPeak : 0f;
+                bounceStrength = Math.max(.50f, Math.min(.95f,
+                        .40f + .40f * rel + .25f * dropBoost));
+                bounceAt = now;
+                lastBounceAt = now;
+                lowBounceAt = now;
+                lowBounceStrength = bounceStrength;
+                notifyBeat();
+            }
             // A hit close behind the last flip only bounces the face, so it bops instead of
             // turning back and forth.
             if (flips(now - lastFlipAt, stableBpm)) {
@@ -451,6 +476,8 @@ final class BpmEstimator {
 
     static long bounceAt() { return capturing() ? bounceAt : 0L; }
     static float bounceStrength() { return capturing() ? bounceStrength : 0f; }
+    static long lowBounceAt() { return capturing() ? lowBounceAt : 0L; }
+    static float lowBounceStrength() { return capturing() ? lowBounceStrength : 0f; }
 
     static long beatAt() { return capturing() ? beatAt : 0L; }
     static long beatCount() { return capturing() ? beatCount : 0L; }

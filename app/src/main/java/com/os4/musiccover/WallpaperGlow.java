@@ -147,31 +147,30 @@ final class WallpaperGlow {
             + "  float w1 = sin(p.y * 2.4 + t * 0.23 + 1.2 * p.x);\n"
             + "  float w2 = cos(p.x * 2.7 - t * 0.19 + 1.1 * p.y);\n"
             + "  vec2 q = clamp(uv + vec2(w1, w2) * 0.09, vec2(0.002), vec2(0.998));\n"
-            + "  vec3 l0 = sampleArt(layerUv(q, uCos.x, uSin.x, 1.28, vec2(0.0)));\n"
+            + "  vec3 l0 = sampleArt(layerUv(q, uCos.x, uSin.x, 1.04, vec2(0.0)));\n"
             + "  vec3 l1 = sampleArt(layerUv(q, uCos.y, uSin.y, 1.68, uOff1));\n"
             + "  vec3 l2 = sampleArt(layerUv(q, uCos.z, uSin.z, 2.08, uOff2));\n"
             + "  float s1 = sin(dot(uv, vec2(2.4, 1.5)) * 3.14159 + t * 0.09 + w1 * 1.4);\n"
-            + "  float b1 = 0.45 + 0.30 * (0.5 + 0.5 * s1);\n"
-            + "  float b2 = 0.30 + 0.30 * (0.5 + 0.5 * cos(dot(uv, vec2(-1.4, 2.7)) * 3.14159 - t * 0.08 + w2 * 1.4));\n"
-            + "  b2 = min(0.78, b2 + 0.12 * uBeat);\n"
+            + "  float b1 = 0.22 + 0.20 * (0.5 + 0.5 * s1);\n"
+            + "  float b2 = 0.12 + 0.14 * (0.5 + 0.5 * cos(dot(uv, vec2(-1.4, 2.7)) * 3.14159 - t * 0.08 + w2 * 1.4));\n"
+            + "  b2 = min(0.55, b2 + 0.25 * uBeat);\n"
             + "  vec3 c = mix(mix(l0, l1, b1), l2, b2);\n"
             + "  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));\n"
-            + "  c = mix(vec3(lum), c, 1.8);\n"
-            + "  c = pow(max(c, vec3(0.0)), vec3(1.12));\n"
+            + "  c = mix(vec3(lum), c, 1.10);\n"
             + "  float light = 0.5 + 0.5 * s1;\n"
-            + "  c *= (0.82 + 0.18 * light) * uDim;\n"
+            + "  c *= (0.96 + 0.04 * light) * uDim;\n"
             + "  float line = uv.y - (uSweep + (uv.x - 0.5) * 0.30);\n"
             + "  float beam = exp(-line * line * 36.0);\n"
             + "  float halo = exp(-line * line * 8.0);\n"
             + "  vec3 lit = mix(c, vec3(1.0), 0.35);\n"
-            + "  c = c * (1.0 + 0.008 * uBeat) + lit * (beam * (0.002 + 0.012 * uBeat) + halo * 0.005 * uBeat);\n"
+            + "  c = c * (1.0 + 0.03 * uBeat) + lit * (beam * (0.002 + 0.035 * uBeat) + halo * 0.015 * uBeat);\n"
             + "  float band = 0.0;\n"
             + "  if (uBand.y > uBand.x) {\n"
             + "    float f = 0.025;\n"
             + "    band = smoothstep(uBand.x - f, uBand.x + f, uv.y) * (1.0 - smoothstep(uBand.y - f, uBand.y + f, uv.y));\n"
             + "  }\n"
-            + "  float vis = 1.0 - band;\n"
-            + "  gl_FragColor = vec4(clamp(c, 0.0, 1.0) * uLevel * vis, uLevel * vis);\n"
+            + "  float vis = (1.0 - band) * uLevel;\n"
+            + "  gl_FragColor = vec4(clamp(c, 0.0, 1.0) * vis, vis);\n"
             + "}\n";
 
     private static final String BLIT_FRAGMENT =
@@ -186,6 +185,10 @@ final class WallpaperGlow {
     private static long sLastTick, sLastRequest;
     private static float sBeatStrength, sBeatSmooth;
     private static long sBeatAt;
+    private static long sLastPushBeatAt;
+    private static float sPushKick;
+    private static final float PUSH_GAIN = 3.2f;
+    private static final float PUSH_DECAY_S = 0.085f;
 
     // Read by the GL thread.
     private static volatile float sLevel, sFlowLevel;
@@ -195,7 +198,7 @@ final class WallpaperGlow {
     private static volatile boolean sDrawDrift;
     private static volatile float[] sSpec;
     private static volatile long sLastDraw;
-    private static volatile float sAnimTime, sBeatLevel;
+    private static volatile float sAnimTime, sBeatLevel, sBeatPush;
 
     // GL thread.
     private static volatile boolean sBroken;
@@ -309,20 +312,37 @@ final class WallpaperGlow {
         float rawBeat = 0f;
         if (sBeatAt != 0L && sBeatStrength > 0f) {
             long since = Math.max(0L, nowMs - sBeatAt);
-            rawBeat = sBeatStrength * (float) Math.exp(-since / 320.0);
+            rawBeat = sBeatStrength * (float) Math.exp(-since / 160.0);
             if (rawBeat < 0.002f) rawBeat = 0f;
         }
         if (dt > 0f) {
             float rate = rawBeat > sBeatSmooth
                     ? (float) (1.0 - Math.exp(-dt / 0.07))
-                    : (float) (1.0 - Math.exp(-dt / 0.32));
+                    : (float) (1.0 - Math.exp(-dt / 0.18));
             sBeatSmooth += (rawBeat - sBeatSmooth) * rate;
         }
         if (sBeatSmooth < 0.002f) sBeatSmooth = 0f;
         if (flowLevel <= 0f && flowWant <= 0f) sFlowRestart = true;
         float beat = sBeatSmooth;
-        sBeatLevel = sFlowAnimate ? beat : 0f;
-        if (sFlowAnimate) sAnimTime += dt * (1f + 1.25f * beat);
+        // Typical kicks arrive around 0.5 strength; curve up so normals read as clearly as drops.
+        float beatLevel = Math.min(1f, beat * 1.8f);
+        sBeatLevel = sFlowAnimate ? beatLevel : 0f;
+        if (sFlowAnimate) {
+            sAnimTime += dt * (1f + 1.8f * beat);
+            // Each beat is a short forward impulse rather than a sustained speed-up. The phase
+            // only advances, so after the push the flow settles to normal drift without reversing.
+            if (sBeatAt == 0L) {
+                sLastPushBeatAt = 0L;
+            } else if (sBeatAt != sLastPushBeatAt) {
+                sLastPushBeatAt = sBeatAt;
+                sPushKick = Math.max(sPushKick, sBeatStrength);
+            }
+            if (dt > 0f) {
+                sBeatPush += dt * sPushKick * PUSH_GAIN;
+                sPushKick *= (float) Math.exp(-dt / PUSH_DECAY_S);
+                if (sPushKick < 0.001f) sPushKick = 0f;
+            }
+        }
         boolean crossfading = sFlowMixUntil != 0L && nowMs < sFlowMixUntil;
         boolean more = level != want || flowLevel != flowWant || moving
                 || (level > 0f && (sDrift || beat > 0f))
@@ -482,9 +502,12 @@ final class WallpaperGlow {
         GLES20.glUniform2f(uFlowBand, WallpaperProbe.flowCutTop(), WallpaperProbe.flowCutBottom());
         double flowT = sAnimTime;
         double turn = 2.0 * Math.PI;
-        double a0 = flowT * turn / 42.0;
-        double a1 = -flowT * turn / 25.0 + 1.7;
-        double a2 = -flowT * turn / 15.0 + 3.8;
+        // A beat advances the layers along the direction they are already drifting; the push
+        // phase is accumulated so the layers never travel backwards when the beat fades.
+        double push = sBeatPush;
+        double a0 = flowT * turn / 42.0 + push * 0.55;
+        double a1 = -flowT * turn / 25.0 + 1.7 - push * 1.05;
+        double a2 = -flowT * turn / 15.0 + 3.8 - push * 1.50;
         GLES20.glUniform3f(uFlowCos, (float) Math.cos(a0), (float) Math.cos(a1), (float) Math.cos(a2));
         GLES20.glUniform3f(uFlowSin, (float) Math.sin(a0), (float) Math.sin(a1), (float) Math.sin(a2));
         GLES20.glUniform2f(uFlowOff1,

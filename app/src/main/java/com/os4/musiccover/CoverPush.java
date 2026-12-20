@@ -1280,6 +1280,16 @@ final class CoverPush {
         ProbeGuard.send(c, out);
     }
 
+    static void sendBlurToWallpaper(boolean on, boolean dim, long decidedAt) {
+        Context c = Main.sAppCtx;
+        if (c == null) return;
+        Intent out = wallpaperIntent("lyricblur");
+        out.putExtra("on", on);
+        out.putExtra("blurdim", dim);
+        if (decidedAt > 0L) out.putExtra("blurseq", decidedAt);
+        ProbeGuard.send(c, out);
+    }
+
     static Intent wallpaperIntent(String op) {
         Intent out = new Intent("com.os4.musiccover.WPROBE");
         out.setPackage("com.miui.miwallpaper");

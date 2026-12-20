@@ -268,8 +268,6 @@ final class LyricView extends View {
     private static final int FACE_LULL_MS = 2500;
 
     // ---- interlude dots, in text sizes and milliseconds (see drawDots)
-    /** With the kaomoji companion on, the interlude holds this face instead (drawInterludeFace). */
-    private static final String INTERLUDE_FACE = "( ・ω・ )";
     private static final long FACE_EXIT_MS = 720L;
     private static final float DOT_EM = 0.25f;
     private static final float DOT_GAP_EM = 0.43f;
@@ -2595,7 +2593,7 @@ final class LyricView extends View {
     private static final Typeface COMPANION_TYPEFACE = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL);
 
     /** The face the companion dozes off to when the beat stops for a while. */
-    private static final String CALM_FACE = "(˘ω˘)";
+    private static final String CALM_FACE = "(￣ω￣)";
     private static final long CALM_AFTER_MS = 4000L;
     private static final float BPM_BOUNCE_SCALE = .38f;
     private float calm;
@@ -2632,7 +2630,7 @@ final class LyricView extends View {
         long bounceAt = searchingLyrics ? 0L : LockLyrics.bpmBounceAt();
         float bounceStrength = searchingLyrics ? 0f : LockLyrics.bpmBounceStrength();
         float bounce = bounceAt == 0L ? 0f
-                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 260f);
+                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 170f);
         boolean animating = LockLyrics.companionAnimating();
         if (bounceAt != 0L && bounceAt != bpmLastBounceAt) {
             bpmLastBounceAt = bounceAt;
@@ -2668,8 +2666,8 @@ final class LyricView extends View {
         float faceBaseline = faceCenterY - (faceTop + faceBottom) * .5f;
         float labelBaseline = faceHeight * peak + lineGap - companionMetrics.top;
         float contentHeight = labelBaseline + companionMetrics.bottom;
-        float contentWidth = Math.max(Math.max(faceWidth, calmWidth) * peak + textPx * 1.35f,
-                p.measureText(label));
+        float contentWidth = Math.max(Math.max(faceWidth, calmWidth) * peak
+                + textPx * 1.35f, p.measureText(label));
         float fit = CompanionLayout.fitScale(getWidth() - 2f * CoverCardStyle.GAP_DP * density,
                 bandBottom - bandTop, contentWidth, contentHeight);
         if (!(fit > 0f)) return;
@@ -2732,7 +2730,7 @@ final class LyricView extends View {
         long bounceAt = LockLyrics.bpmBounceAt();
         float bounceStrength = LockLyrics.bpmBounceStrength();
         float bounce = bounceAt == 0L ? 0f
-                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 260f);
+                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 170f);
         if (bounceAt != 0L && bounceAt != bpmLastBounceAt) {
             bpmLastBounceAt = bounceAt;
             if (now - bpmLastFlipAt >= 320L) {
@@ -2740,7 +2738,7 @@ final class LyricView extends View {
                 bpmLastFlipAt = now;
             }
         }
-        String face = LockLyrics.bpmFace();
+        String face = LockLyrics.bpmFace(d);
         String timer = Math.max(1, (int) Math.ceil((sw - ms) / 1000f)) + "s";
         TextPaint p = companionPaint;
         p.set(paint);
@@ -2817,7 +2815,7 @@ final class LyricView extends View {
         float hop = sinceBeat == Long.MAX_VALUE ? 0f
                 : (float) Math.exp(-sinceBeat / 190f);
         long until = sw - ms;
-        String face = INTERLUDE_FACE;
+        String face = LockLyrics.bpmFace(d);
         TextPaint p = companionPaint;
         p.set(paint);
         float faceTextScale = AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx) ? 1.18f : .85f;

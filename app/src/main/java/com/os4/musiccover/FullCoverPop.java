@@ -33,9 +33,9 @@ final class FullCoverPop {
     private static final float BLUR_DP = 16f;
     private static final long GROW_MS = 420L;
     private static final long FROST_MS = 500L;
-    // shortcut: the frosted copy came out darker than the wallpaper's own, by 24 against 26 of 255
-    // on one cover, and short of it would step at the hand-over. Find why if another cover steps.
-    private static final float FROST_ALPHA = 0.87f;
+    // The soft blur is the picture the wallpaper itself shows while compact, so the overlay meets
+    // it at full strength and there is no brightness step at the hand-over.
+    private static final float FROST_ALPHA = 1f;
     private static final long SHRINK_MS = 360L;
     /** From the tap: when the wallpaper has finished its crossfade. */
     private static final long HAND_OVER_AT_MS = 640L;
@@ -64,7 +64,10 @@ final class FullCoverPop {
         // Opaque from the first frame. Over the wallpaper itself the band's feathered edges were
         // laid on the same edges in the wallpaper, stronger than either, and those flashed.
         backdrop(host, CoverCompose.composedBackdrop(art, backW, backH, Main.sBias, Main.sFullBlur));
-        ImageView frost = backdrop(host, CoverCompose.frostedFor(art, backW, backH, Main.sBias, false));
+        Bitmap composed = CoverCompose.composeWallpaper(art, backW, backH, Main.sBias, Main.sFullBlur);
+        Bitmap soft = CoverCompose.soft(composed);
+        composed.recycle();
+        ImageView frost = backdrop(host, soft);
         frost.setAlpha(grow ? FROST_ALPHA : 0f);
 
         int w = Math.round(box.w * WALLPAPER_ZOOM), h = Math.round(box.h * WALLPAPER_ZOOM);

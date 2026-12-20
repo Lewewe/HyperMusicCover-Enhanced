@@ -397,10 +397,11 @@ final class LockLyrics {
      * Volatile because every cover push reads it off the push thread: a track change carries the
      * answer with it, which is what settles a switch the other process missed.
      *
-     * The answer and its time are one long - bit 0 the answer, the rest the uptime it was decided
-     * at - because they are read as a pair by a push that is built on another thread. As two
-     * fields a decision landing between the reads would send one answer with another's time, and
-     * the time is what the wallpaper process uses to drop an answer older than the one in hand.
+     * The answer and its time are one long - bit 0 the answer, bit 1 the darker lyric frosting,
+     * the rest the uptime it was decided at - because they are read as a pair by a push that is
+     * built on another thread. As two fields a decision landing between the reads would send one
+     * answer with another's time, and the time is what the wallpaper process uses to drop an
+     * answer older than the one in hand.
      */
     private static volatile long sBlurSent;
 
@@ -507,12 +508,13 @@ final class LockLyrics {
     static void putBlurOn(Intent out) {
         long state = sBlurSent;      // one read: the answer and its time travel together
         out.putExtra("lyricblur", (state & 1L) != 0L);
-        out.putExtra("blurseq", state >>> 1);
+        out.putExtra("blurdim", (state & 2L) != 0L);
+        out.putExtra("blurseq", state >>> 2);
     }
 
     /** Writes an answer down, timed on the clock both processes share, and answers with it. */
-    private static long setBlurSent(boolean on) {
-        sBlurSent = SystemClock.uptimeMillis() << 1 | (on ? 1L : 0L);
+    private static long setBlurSent(boolean on, boolean dim) {
+        sBlurSent = SystemClock.uptimeMillis() << 2 | (dim ? 2L : 0L) | (on ? 1L : 0L);
         return sBlurSent;
     }
 
@@ -696,6 +698,8 @@ final class LockLyrics {
     static float bpmPulse() { return BpmEstimator.pulse(); }
     static long bpmBounceAt() { return BpmEstimator.bounceAt(); }
     static float bpmBounceStrength() { return BpmEstimator.bounceStrength(); }
+    static long bpmLowBounceAt() { return BpmEstimator.lowBounceAt(); }
+    static float bpmLowBounceStrength() { return BpmEstimator.lowBounceStrength(); }
     static long bpmBeatAt() { return BpmEstimator.beatAt(); }
     static long bpmBeatCount() { return BpmEstimator.beatCount(); }
     static int bpmBeatDirection() { return BpmEstimator.beatDirection(); }
@@ -704,6 +708,10 @@ final class LockLyrics {
     }
     static String bpmFace() {
         return BpmEstimator.presentationFace(bpmPresentationSeed());
+    }
+
+    static String bpmFace(int index) {
+        return BpmEstimator.presentationFace(bpmPresentationSeed() + index);
     }
     /** Whether a raw screen tap lands on the kaomoji face drawn on the companion page. */
     static boolean bpmFaceHit(float x, float y) {
@@ -2281,7 +2289,7 @@ final class LockLyrics {
                 // What the wallpaper process was last told, and when: the other side prints the
                 // answer it holds and when it was decided, so the two readings side by side say
                 // whether a switch was lost on the way rather than guessing at the cover.
-                + " blur=" + (blurWanted() ? "on" : "off") + "@" + (sBlurSent >>> 1)
+                + " blur=" + (blurWanted() ? "on" : "off") + "@" + (sBlurSent >>> 2)
                 + " phase=" + ClockCollapse.phase()
                 + " inAod=" + inHeldAod() + " held=" + ClockCollapse.aodHeld()
                 + " still=" + sStill + " display=" + displayState()
@@ -2359,29 +2367,36 @@ final class LockLyrics {
         updateBlur(false);
     }
 
+    /** Whether the blur is under lyric/companion content and should use the darker frosting. */
+    static boolean blurDimmed() {
+        boolean on = wanted() || foldedArtwork();
+        return on && (!sLines.isEmpty() || (sLoading && blurWanted()))
+                || sEnabled && wantsAttached() && (hasBpmCompanion() || bpmSearchingLyrics());
+    }
+
     /** again = tell the other side even when the answer has not changed. */
     private static void updateBlur(boolean again) {
         CoverBackdrop.sync(again);
         if (!Main.coverModeOn()) {
-            setBlurSent(false);
+            setBlurSent(false, false);
             return;
         }
-        boolean on = wanted() || foldedArtwork();
-        boolean want = compactWithoutLyrics()
-                || on && (!sLines.isEmpty() || (sLoading && blurWanted()))
-                || sEnabled && wantsAttached() && (hasBpmCompanion() || bpmSearchingLyrics());
+        boolean dimWant = blurDimmed();
+        boolean want = compactWithoutLyrics() || dimWant;
+        boolean dim = want && dimWant;
         long cur = sBlurSent;
         boolean wasOn = (cur & 1L) != 0L;
-        if (!again && cur != 0L && wasOn == want) return;
+        boolean wasDim = (cur & 2L) != 0L;
+        if (!again && cur != 0L && wasOn == want && (!want || wasDim == dim)) return;
         boolean turningOn = want && !wasOn;
-        long state = setBlurSent(want);
+        long state = setBlurSent(want, dim);
         // Video wallpaper needs a moment to reload and cross-fade before the band lands over it;
         // arm the settle timer when blur turns on, and clear it when it turns off. blurSettled()
         // reads these to hold wantsShown() back through the transition.
         if (turningOn) {
             sBlurStartedAt = SystemClock.uptimeMillis();
             sBlurVideoReloaded = false;
-            sBlurOnSeq = state >>> 1;
+            sBlurOnSeq = state >>> 2;
             sBlurShown = false;
             scheduleBlurKick((Main.sVideoWallpaper ? BLUR_ENTER_DELAY_MS : STILL_BLUR_WAIT_MS) + 16L);
         } else if (!want) {
@@ -2390,9 +2405,10 @@ final class LockLyrics {
             sTrackChangedAt = 0L;
             sBlurVideoReloaded = false;
         }
-        CoverPush.sendToWallpaper("lyricblur", want, state >>> 1);
+        CoverPush.sendBlurToWallpaper(want, dim, state >>> 2);
         CoverPush.updateVideoCoverBlur(want);
-        Xp.log(TAG + "cover blur " + (want ? "on" : "off") + (again ? " (told again)" : ""));
+        Xp.log(TAG + "cover blur " + (want ? (dim ? "on" : "soft") : "off")
+                + (again ? " (told again)" : ""));
     }
 
     // ------------------------------------------------------------------ internals

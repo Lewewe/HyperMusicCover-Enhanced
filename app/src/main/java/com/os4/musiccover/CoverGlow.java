@@ -61,14 +61,17 @@ final class CoverGlow {
             sSpecDrift = drift;
             sSpecMesh = mesh;
         }
-        // The blurred artwork backdrop flows on its own everywhere it is shown - cover and lyrics.
-        // "Moving background colours" off freezes it: no flow, the backdrop and regions stay still.
+        // The flow belongs to the lyrics/companion page; the cover and compact player keep the
+        // static artwork backdrop, and the flow fades in over it when the page opens.
         boolean flowOn = drift && Main.coverModeOn() && !CoverBackdrop.hidden()
+                && (LockLyrics.lyricsShowing() || LockLyrics.companionPage())
                 && Main.screenOnCached() && Main.keyguardLocked()
                 && ClockCollapse.phase() != ClockCollapse.Phase.AOD
                 && !LockLyrics.underList() && !Main.coverFlowOccluded();
-        long bounceAt = LockLyrics.bpmBounceAt();
-        float bounceStrength = LockLyrics.bpmBounceStrength();
+        // The background reacts to kicks, bass drops and strong low hits only; high-frequency
+        // hits are left to the kaomoji's small bounce.
+        long bounceAt = LockLyrics.bpmLowBounceAt();
+        float bounceStrength = LockLyrics.bpmLowBounceStrength();
         boolean beatEvent = bounceAt != 0L && bounceStrength > 0f && bounceAt != sSentBeatAt;
         boolean beat = beatEvent && (on || flowOn);
         boolean changed = on != sSentOn || drift != sSentDrift || sSpec != sSentSpec;

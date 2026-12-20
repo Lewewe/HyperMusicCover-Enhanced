@@ -86,11 +86,16 @@ final class InternalAudioCapture {
                 if (count == 0) continue;
                 filled += count;
                 if (filled == hop.length) {
+                    filled = 0;
+                    if (idle) {
+                        // Nobody is listening: just drain the mixer without windowing.
+                        primed = 0;
+                        continue;
+                    }
                     // Slide by one hop so transforms overlap instead of waiting for a full window.
                     System.arraycopy(window, hop.length, window, 0, PcmSpectrum.SIZE - hop.length);
                     System.arraycopy(hop, 0, window, PcmSpectrum.SIZE - hop.length, hop.length);
                     primed = Math.min(PcmSpectrum.SIZE, primed + hop.length);
-                    filled = 0;
                     if (primed == PcmSpectrum.SIZE) {
                         long now = android.os.SystemClock.uptimeMillis();
                         if (!idle && now - lastMs >= intervalMs) {

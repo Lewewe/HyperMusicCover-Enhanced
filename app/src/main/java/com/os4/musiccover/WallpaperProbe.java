@@ -128,6 +128,9 @@ public class WallpaperProbe {
      * leave the cover sharp for the rest of the song, both sides believing it was blurred.
      */
     private static volatile boolean sLyricBlurWant;
+    /** The current blur is the darker lyric frosting; compact player keeps un-dimmed cover colours. */
+    private static volatile boolean sLyricBlurDim = true;
+    private static volatile boolean sLyricBlurDimWant = true;
     /** The sharp cover band's normalized top and bottom in the FULL layout (-1 = none). */
     private static volatile float sSharpTop = -1f, sSharpBottom = -1f;
     /** A tiny blurred colour snapshot of the current track, shared by cover and lyrics flow. */
@@ -164,6 +167,8 @@ public class WallpaperProbe {
     private static volatile int sMsgSeq, sArtSeq;
     private static Bitmap sFrosted, sFrostedOf;
     private static Bitmap sFrosted2, sFrostedOf2;
+    private static Bitmap sSoft, sSoftOf;
+    private static Bitmap sSoft2, sSoftOf2;
 
     /**
      * One track change, segment by segment, read back with `op timing`.
@@ -1044,7 +1049,8 @@ public class WallpaperProbe {
     }
 
     private static Bitmap frostedIfWanted(Bitmap sharp) {
-        return sharp == null || !sLyricBlur ? sharp : frostedOf(sharp);
+        if (sharp == null || !sLyricBlur) return sharp;
+        return sLyricBlurDim ? frostedOf(sharp) : softOf(sharp);
     }
 
     /** The artwork or colour snapshot for the backdrop flow overlay. */
@@ -1059,7 +1065,11 @@ public class WallpaperProbe {
 
     static boolean flowFrosted() { return sLyricBlur; }
     static float flowDim() {
-        return sFlowSnapshot != null ? 0.70f : (sLyricBlur ? 1f : 0.62f);
+        // The snapshot already carries the static backdrop's own shade, so with no lyrics the
+        // flow must keep that colour to meet the cover's feathered edges; the frosted pass under
+        // lyrics still needs the deeper shade for the text.
+        if (sFlowSnapshot != null) return sLyricBlur ? 0.70f : 1f;
+        return sLyricBlur ? 1f : 0.62f;
     }
 
     private static Bitmap snapshotFromBitmap(Bitmap src) {
@@ -1143,6 +1153,24 @@ public class WallpaperProbe {
         return f;
     }
 
+    /** The same blur without the lyric darkening, for the compact player. */
+    private static synchronized Bitmap softOf(Bitmap sharp) {
+        if (sSoft != null && sSoftOf == sharp && !sSoft.isRecycled()) return sSoft;
+        if (sSoft2 != null && sSoftOf2 == sharp && !sSoft2.isRecycled()) {
+            Bitmap f = sSoft2, of = sSoftOf2;
+            sSoft2 = sSoft;
+            sSoftOf2 = sSoftOf;
+            sSoft = f;
+            sSoftOf = of;
+            return f;
+        }
+        long t0 = SystemClock.uptimeMillis();
+        Bitmap f = CoverCompose.soft(sharp);
+        cacheSoft(sharp, f);
+        Xp.log(TAG + "soft " + describe(sharp) + " in " + (SystemClock.uptimeMillis() - t0) + "ms");
+        return f;
+    }
+
     /** Puts a frosted copy in the newer slot, keyed on the sharp picture it stands in for. */
     private static synchronized void cacheFrosted(Bitmap sharp, Bitmap frosted) {
         if (frosted == null) return;
@@ -1150,6 +1178,14 @@ public class WallpaperProbe {
         sFrostedOf2 = sFrostedOf;
         sFrosted = frosted;
         sFrostedOf = sharp;
+    }
+
+    private static synchronized void cacheSoft(Bitmap sharp, Bitmap soft) {
+        if (soft == null) return;
+        sSoft2 = sSoft;
+        sSoftOf2 = sSoftOf;
+        sSoft = soft;
+        sSoftOf = sharp;
     }
 
     /**
@@ -1162,6 +1198,10 @@ public class WallpaperProbe {
         sFrostedOf = null;
         sFrosted2 = null;
         sFrostedOf2 = null;
+        sSoft = null;
+        sSoftOf = null;
+        sSoft2 = null;
+        sSoftOf2 = null;
     }
 
     private static Bitmap sharpFittedArt() {
@@ -1884,11 +1924,13 @@ public class WallpaperProbe {
                         // SystemUI sends the answer without its place in line.
                         takeBackdropDecision(i);
                         boolean blurMine = true;
+                        boolean dim = i.getBooleanExtra("blurdim", true);
                         if (i.hasExtra("blurseq")) {
                             blurMine = takeBlurDecision(i.getLongExtra("blurseq", 0L),
-                                    i.getBooleanExtra("lyricblur", false), "cover");
+                                    i.getBooleanExtra("lyricblur", false), dim, "cover");
                         } else if (i.hasExtra("lyricblur")) {
                             sLyricBlurWant = i.getBooleanExtra("lyricblur", false);
+                            sLyricBlurDimWant = dim;
                         }
                         if (i.hasExtra("tsent")) {
                             sTmT0 = i.getLongExtra("t0", 0L);
@@ -1914,6 +1956,7 @@ public class WallpaperProbe {
                                 sFittedOf = null;
                                 sLyricBlur = false;
                                 sLyricBlurWant = false;
+                                sLyricBlurDimWant = false;
                                 dropFrosted();
                                 new File(c.getFilesDir(), ART_FILE).delete();
                                 new File(c.getFilesDir(), SRC_FILE).delete();
@@ -1951,6 +1994,7 @@ public class WallpaperProbe {
                                         if (blurStillMine && msgSeq == sMsgSeq) {
                                             sLyricBlur = false;
                                             sLyricBlurWant = false;
+                                            sLyricBlurDimWant = false;
                                             dropFrosted();
                                         } else {
                                             Xp.log(TAG + "the lyrics were switched while the cover"
@@ -1978,6 +2022,7 @@ public class WallpaperProbe {
                             if (blurStillMine) {
                                 sLyricBlur = false;
                                 sLyricBlurWant = false;
+                                sLyricBlurDimWant = false;
                                 dropFrosted();
                             }
                             new File(c.getFilesDir(), ART_FILE).delete();
@@ -2035,10 +2080,11 @@ public class WallpaperProbe {
                         takeBackdropDecision(i);
                     } else if ("lyricblur".equals(op)) {
                         final boolean on = i.getBooleanExtra("on", false);
+                        final boolean dim = i.getBooleanExtra("blurdim", true);
                         sMsgSeq++;
                         if (!i.hasExtra("blurseq")
-                                || takeBlurDecision(i.getLongExtra("blurseq", 0L), on, "lyrics")) {
-                            setLyricBlur(on);
+                                || takeBlurDecision(i.getLongExtra("blurseq", 0L), on, dim, "lyrics")) {
+                            setLyricBlur(on, dim);
                         }
                     } else if ("reload".equals(op)) {
                         reloadTexture();
@@ -2210,17 +2256,18 @@ public class WallpaperProbe {
         }
     }
 
-    private static boolean takeBlurDecision(long seq, boolean on, String via) {
+    private static boolean takeBlurDecision(long seq, boolean on, boolean dim, String via) {
         if (seq != 0L && seq < sBlurSeq) {
             Xp.log(TAG + "the " + via + " carried an answer made before the one in hand ("
                     + seq + " against " + sBlurSeq + "), leaving the cover "
-                    + (sLyricBlurWant ? "frosted" : "sharp"));
+                    + (sLyricBlurWant ? (sLyricBlurDimWant ? "frosted" : "soft") : "sharp"));
             return false;
         }
         if (seq > sBlurSeq) sBlurSeq = seq;
-        if (sLyricBlurWant != on) {
+        if (sLyricBlurWant != on || (on && sLyricBlurDimWant != dim)) {
             sLyricBlurWant = on;
-            Xp.log(TAG + "the " + via + " asks for a " + (on ? "frosted" : "sharp")
+            sLyricBlurDimWant = dim;
+            Xp.log(TAG + "the " + via + " asks for a " + (!on ? "sharp" : dim ? "frosted" : "soft")
                     + " cover (decided at " + seq + ")");
         }
         return true;
@@ -2231,16 +2278,21 @@ public class WallpaperProbe {
      * fade waits for one already in the air - the cover arriving, a track changing - to land
      * first, because a new fade starts from the picture it is handed, not from what is on screen.
      */
-    private static void setLyricBlur(final boolean on) {
+    private static void setLyricBlur(final boolean on, final boolean dim) {
         sLyricBlurWant = on;
+        sLyricBlurDimWant = on && dim;
+        final boolean wantDim = sLyricBlurDimWant;
         composer().post(new Runnable() {
             @Override
             public void run() {
-                // Warming the still path's frosted copy. A live wallpaper's cover is frosted by
+                // Warming the still path's blurred copy. A live wallpaper's cover is blurred by
                 // the video worker instead, and this was 110-150ms on the composer - the thread
                 // the next cover's decode waits on - for a picture nothing reads.
                 Bitmap sharp = videoPath() ? null : sharpFittedArt();
-                if (on && sharp != null) frostedOf(sharp);
+                if (on && sharp != null) {
+                    if (wantDim) frostedOf(sharp);
+                    else softOf(sharp);
+                }
                 final long t0 = SystemClock.uptimeMillis();
                 final Handler h = new Handler(Looper.getMainLooper());
                 h.post(new Runnable() {
@@ -2249,10 +2301,10 @@ public class WallpaperProbe {
                         // Overtaken while this one was waiting out a fade. The wait re-posts,
                         // so a newer switch reaches the main thread first and this one would
                         // otherwise land afterwards and undo it.
-                        if (on != sLyricBlurWant) return;
+                        if (on != sLyricBlurWant || (on && sLyricBlurDimWant != wantDim)) return;
                         boolean video = videoPath();
-                        if (on == sLyricBlur) {
-                            // Already frosted - carried in on the cover itself.
+                        if (on == sLyricBlur && (!on || sLyricBlurDim == sLyricBlurDimWant)) {
+                            // Already in the asked-for look - carried in on the cover itself.
                             if (on && !video) tellBlurShown("already frosted");
                             return;
                         }
@@ -2272,9 +2324,10 @@ public class WallpaperProbe {
                         // nothing.
                         Bitmap from = video && !sVideoFade ? null : fittedArt();
                         sLyricBlur = on;
+                        sLyricBlurDim = sLyricBlurDimWant;
                         Bitmap to = video ? null : fittedArt();
-                        Xp.log(TAG + "lyric blur " + (on ? "on" : "off") + " (waited "
-                                + (SystemClock.uptimeMillis() - t0) + "ms)");
+                        Xp.log(TAG + "lyric blur " + (on ? (sLyricBlurDim ? "on" : "soft") : "off")
+                                + " (waited " + (SystemClock.uptimeMillis() - t0) + "ms)");
                         if (sArt == null) return;
                         if (video) {
                             sFadeFrom = from;
@@ -2345,9 +2398,11 @@ public class WallpaperProbe {
         // also where the two processes settle any disagreement: a lost broadcast, or a switch
         // that never landed. Applied after `from` and before `to`, so the new cover simply
         // arrives with the right finish instead of fading in sharp and frosting a beat later.
-        if (sLyricBlur != sLyricBlurWant) {
+        if (sLyricBlur != sLyricBlurWant || (sLyricBlur && sLyricBlurDim != sLyricBlurDimWant)) {
             sLyricBlur = sLyricBlurWant;
-            Xp.log(TAG + "lyric blur " + (sLyricBlur ? "on" : "off") + " with the new cover");
+            sLyricBlurDim = sLyricBlurDimWant;
+            Xp.log(TAG + "lyric blur " + (sLyricBlur ? (sLyricBlurDim ? "on" : "soft") : "off")
+                    + " with the new cover");
         }
         sArt = b;
         // The JPEG path and older senders carry no source snapshot: build one from the art.
@@ -2451,8 +2506,12 @@ public class WallpaperProbe {
                         // Built from the source and the layout, not from `b` - see
                         // CoverCompose.frostedFor() - but cached under `b`, which is what every
                         // reader asks with once this becomes the art.
-                        cacheFrosted(b, CoverCompose.frostedFor(s.src, s.w, s.h,
-                                cardMode ? 0.5f : s.bias, cardMode));
+                        if (sLyricBlurDimWant) {
+                            cacheFrosted(b, CoverCompose.frostedFor(s.src, s.w, s.h,
+                                    cardMode ? 0.5f : s.bias, cardMode));
+                        } else {
+                            cacheSoft(b, CoverCompose.soft(b));
+                        }
                     }
                     sTmFrosted = SystemClock.uptimeMillis();
                     saveSourceLater(c, s, cardMode);
