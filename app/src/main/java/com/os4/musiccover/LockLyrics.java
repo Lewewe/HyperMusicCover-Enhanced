@@ -1428,6 +1428,12 @@ final class LockLyrics {
         return s != null && s.getState() == PlaybackState.STATE_PLAYING;
     }
 
+    /** Waiting on the network mid-song: not a pause, and no reason to let the screen go. */
+    private static boolean buffering() {
+        PlaybackState s = sState;
+        return s != null && s.getState() == PlaybackState.STATE_BUFFERING;
+    }
+
     // ------------------------------------------------------------------ from Main
 
     /** The card is showing a track. Same key as last time is a no-op. */
@@ -2933,7 +2939,7 @@ final class LockLyrics {
         // fired within a second of the screen going off.
         boolean bpmDancerVisible = hasBpmCompanion();
         boolean asked = BpmCompanionPolicy.keepAwake(sKeepOn, wantsShown(), inHeldAod(),
-                !sLines.isEmpty() || bpmDancerVisible, playing());
+                !sLines.isEmpty() || bpmDancerVisible, playing() || buffering());
         // Not in a pocket or face down: with nothing to stop it, a song playing kept the screen
         // lit and the lyrics drawing at 60Hz wherever the phone was put, for as long as it
         // played. Covered, the lock screen's own 10s timeout takes it again.
