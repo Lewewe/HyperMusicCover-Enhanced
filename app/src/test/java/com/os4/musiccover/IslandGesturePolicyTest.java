@@ -74,9 +74,11 @@ public class IslandGesturePolicyTest {
         assertEquals(100, IslandGesturePolicy.extraLength(500));
     }
     @Test public void updatesDoNotGrowTheCardAgain() {
-        assertEquals(201, IslandGesturePolicy.nativeHeight(201, null, null));
-        assertEquals(201, IslandGesturePolicy.nativeHeight(304, 304, 201));
-        assertEquals(350, IslandGesturePolicy.nativeHeight(350, 304, 201));
+        assertEquals(201, IslandGesturePolicy.nativeHeight(201, null));
+        java.util.Map<Integer, Integer> given = java.util.Map.of(304, 201, 281, 201);
+        assertEquals(201, IslandGesturePolicy.nativeHeight(304, given));
+        assertEquals(201, IslandGesturePolicy.nativeHeight(281, given));
+        assertEquals(350, IslandGesturePolicy.nativeHeight(350, given));
     }
     @Test public void cameraPaddingClearsLens() {
         assertEquals(30f, IslandGesturePolicy.cameraPadding(119f, 95f, 6f), 0.001f);

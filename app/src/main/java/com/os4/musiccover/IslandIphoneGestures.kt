@@ -638,17 +638,17 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             if (declares(base, "updateExpandedSize")) Xp.hookAll(base, "updateExpandedSize") { chain ->
                 val owner = chain.thisObject as? View
                 val args = chain.args.toTypedArray()
+                val content = call(chain.args.getOrNull(2), "getView") as? View
                 if (owner != null) runCatching {
                     (args.getOrNull(0) as? Int)?.let { askedWidth[owner] = it }
                     (args.getOrNull(1) as? Int)?.let {
-                        val native = IslandGesturePolicy.nativeHeight(it, givenHeight[owner], askedHeight[owner])
+                        val native = IslandGesturePolicy.nativeHeight(it, givenHeights[content])
                         askedHeight[owner] = native
                         args[1] = native
                     }
                     // Every card at the camera takes the even width, as on iPhone, whatever it asked.
                     if (evenMargins(owner) != null) args[0] = field(owner, "expandedViewMaxWidth")
                 }.onFailure { Xp.w("Island expanded width failed: $it") }
-                val content = call(chain.args.getOrNull(2), "getView") as? View
                 if (owner != null && content != null) runCatching {
                     // HyperOS clamps to this maximum; only a music card at the camera passes it.
                     nativeMaxHeight.remove(owner)?.let { Xp.setObjectField(owner, "expandedViewMaxHeight", it) }
@@ -664,8 +664,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                         height = if (lifted) native + (grown[owner] ?: 0) else native
                     }
                     args[1] = height
-                    if (height == native) givenHeight.remove(owner) else {
-                        givenHeight[owner] = height
+                    if (height != native) {
+                        givenHeights.getOrPut(content) { HashMap() }[height] = native
                         nativeMaxHeight[owner] = field(owner, "expandedViewMaxHeight") as Int
                         Xp.setObjectField(owner, "expandedViewMaxHeight", height)
                     }
@@ -891,8 +891,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private val askedWidth = WeakHashMap<View, Int>()
     private val askedHeight = WeakHashMap<View, Int>()
 
-    /** The height this module last made each island, where it is not HyperOS's own. */
-    private val givenHeight = WeakHashMap<View, Int>()
+    /** Every height this module gave each content view, with the one HyperOS had asked for. */
+    private val givenHeights = WeakHashMap<View, HashMap<Int, Int>>()
 
     /** HyperOS's own maximum expanded width of each island this module widened. */
     private val nativeMaxWidth = WeakHashMap<View, Int>()

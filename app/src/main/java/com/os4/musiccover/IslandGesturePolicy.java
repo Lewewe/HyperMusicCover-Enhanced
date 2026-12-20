@@ -55,12 +55,14 @@ public final class IslandGesturePolicy {
     }
 
     /**
-     * HyperOS sizes an updated card by measuring it as it is, with this module's extra height
-     * already in: the [given] height coming back means the one it [asked] for before. Taken as
-     * new, the card grew again on every update (a hotspot's count, a download's progress).
+     * HyperOS sizes an updated card by the height it was last laid out at, which may be one this
+     * module gave it, even after the module took it back: a hidden card lays out late. [given]
+     * maps each height given to the one HyperOS had asked for. Taken as new, the card grew on
+     * every update (a hotspot's count, a download's progress) or stayed tall once switched off.
      */
-    static int nativeHeight(int measured, Integer given, Integer asked) {
-        return given != null && asked != null && measured == given ? asked : measured;
+    static int nativeHeight(int measured, java.util.Map<Integer, Integer> given) {
+        Integer asked = given == null ? null : given.get(measured);
+        return asked != null ? asked : measured;
     }
 
     /** How much a held island has grown, reaching its limit as it expands. */
