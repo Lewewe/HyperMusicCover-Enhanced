@@ -49,21 +49,17 @@ class ColorOsNotificationMotionTest {
         assertEquals(normal, settleFrames(100))
     }
 
-    @Test fun foldingFacesCrossfadeWithALightBlurThatClearsAtBothEnds() {
+    @Test fun foldingFacesCrossfade() {
         var previous = 0f
         for (i in 0..120) {
             val p = i / 120f
             val alpha = ColorOsNotificationMotion.foldContentAlpha(p)
             assertTrue(alpha >= previous)
             assertTrue(alpha in 0f..1f)
-            assertTrue(ColorOsNotificationMotion.foldBlur(p) in 0f..1f)
             previous = alpha
         }
         assertEquals(0f, ColorOsNotificationMotion.foldContentAlpha(0f), 0f)
         assertEquals(1f, ColorOsNotificationMotion.foldContentAlpha(1f), 0f)
-        assertEquals(0f, ColorOsNotificationMotion.foldBlur(0f), 0f)
-        assertEquals(0f, ColorOsNotificationMotion.foldBlur(1f), 0f)
-        assertEquals(1f, ColorOsNotificationMotion.foldBlur(0.5f), 0f)
     }
 
     @Test fun glassNeverFadesAwayBeforeItsNativeReplacementIsReady() {

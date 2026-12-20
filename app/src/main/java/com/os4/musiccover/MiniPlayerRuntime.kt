@@ -2298,6 +2298,7 @@ private class MiniPlayerController(
             position()
             followShortcuts()
         }
+        updateFootBlur()
         updateDiscs()
         lottiesFollowSight()
         true
@@ -2440,6 +2441,7 @@ private class MiniPlayerController(
             matrix.reset()
         }
         fade = unheldInDoze(fade)
+        followFade = fade
         placeSmallIsland(matrix, fade)
         // Into the pill's own frame: conjugated by its slot in the host.
         matrix.preTranslate(view.left.toFloat(), view.top.toFloat())
@@ -2497,6 +2499,31 @@ private class MiniPlayerController(
     private var followBranch = "-"
     private var followRowFade = 1f
     private var followPillFade = 1f
+    /** The row's own fade, whatever holds the pill out of sight. */
+    private var followFade = 1f
+
+    private var footBlur: ColorOsFootBlur? = null
+
+    /**
+     * ColorOS 17 blurs the wallpaper toward the screen's foot while the capsule rests there, and
+     * lets it clear as the cards come out of it. Behind everything in the window: only the
+     * wallpaper is under it.
+     */
+    private fun updateFootBlur() {
+        val onLock = colorOs() && player?.visibility == View.VISIBLE && !MiniPlayerScene.aodActive &&
+            !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked() && !Main.coverSceneActive()
+        if (!onLock && footBlur == null) return
+        val view = footBlur ?: ColorOsFootBlur(context).also {
+            footBlur = it
+            host.addView(it, 0, ViewGroup.LayoutParams(-1, it.footHeight))
+        }
+        val s = spread
+        val out = s?.phase == SPREAD_OPENING || s?.phase == SPREAD_OPEN || pillMorph()?.toNative == true
+        view.place(host.height)
+        view.show(onLock && !out, animate = onLock)
+        // The spread and the pill's morph do not follow the buttons: the row is whole under them.
+        view.follow(if (s != null || pillMorph() != null) 1f else followFade)
+    }
 
     private val hostInverse = Matrix()
     private val discToScreen = Matrix()
@@ -7980,6 +8007,25 @@ private class MiniPlayerController(
         return max * (1f - kotlin.math.exp(-pulled.coerceAtLeast(0f) / max))
     }
 
+    /**
+     * Folded, HyperOS drops every row's own numStateAlpha to 0, which getAlpha() does not show:
+     * the card went out 0.1 s before the pill came in (120fps on a MIX Flip, 2026-12-20). Its
+     * value is given back once the pill has taken over.
+     */
+    private fun keepLeadDrawn(row: View) {
+        runCatching {
+            val injector = Xp.callMethod(row, "getInjector") ?: return
+            val native = Xp.getObjectField(injector, "numStateAlpha") as Float
+            if (native == 1f) return
+            leadNumAlpha = native
+            Xp.setObjectField(injector, "numStateAlpha", 1f)
+            Xp.callMethod(row, "setSuperAlpha", row.alpha)
+            Xp.callMethod(row, "scheduleUpdateProperties")
+        }
+    }
+
+    private var leadNumAlpha = 1f
+
     private fun endSpreadLead(s: Spread) {
         val had = s.lead != null
         // Still up where the finger left it: the pill's own spring takes it home from there. Cut
@@ -8004,7 +8050,12 @@ private class MiniPlayerController(
             // the stack still lays it out above the capsule - it flashed there for 0.1 s (filmed
             // 2026-10-22). Hidden till the stack has put it away; a new spread's lead shows it.
             holdFolded(row)
+            if (leadNumAlpha != 1f) runCatching {
+                Xp.setObjectField(Xp.callMethod(row, "getInjector")!!, "numStateAlpha", leadNumAlpha)
+                Xp.callMethod(row, "scheduleUpdateProperties")
+            }
         } else row?.let(::showRow)
+        leadNumAlpha = 1f
         s.leadRow = null
     }
 
@@ -8223,6 +8274,7 @@ private class MiniPlayerController(
             else if (opening) p else 0f
         spreadReal.target = 0f
         spreadPile.target = if (s.toStack) 1f else 0f
+        if (s.phase == SPREAD_CLOSING && led) s.leadRow?.let(::keepLeadDrawn)
         spreadCardsTo(target, anchor, s.leadRow?.takeIf { led }, skip, if (opening) null else s.closeFrom,
             pill, opening, dt, p)
         // The first card blurred at most 0.3 of the rear cards' blur (more showed the row's square
@@ -8616,12 +8668,13 @@ private class MiniPlayerController(
                 cy + winH / 2f > 0f && cy - winH / 2f < screenH
             // Blurred while small, behind the capsule, as ColorOS's (blur 70 in the capsule
             // state), clear by the time it is full size: prettier, and a small layer is cheap.
-            val small = ColorOsNotificationMotion.blurRemaining(winW / w)
+            val small = if (opening) ColorOsNotificationMotion.blurRemaining(qw)
+                else 1f - MiniCardMorph.smooth(0.25f, 0.95f, winW / w)
             val closingBlur = if (opening) 0f else
                 (1f - MiniCardMorph.smooth(SPREAD_FADE_END, SPREAD_BLUR_FROM, fold)) * SPREAD_FOLD_BLUR
             val contentScale = (winW / w).coerceAtLeast(0.1f)
             blurSpreadRow(row, if (seen) spreadBlurRadius(
-                maxOf(small * SPREAD_SMALL_BLUR, closingBlur * small) / contentScale) else 0f)
+                (if (opening) small else maxOf(small * SPREAD_SMALL_BLUR, closingBlur * small)) / contentScale) else 0f)
             spreadCards[row] = true
         }
         return rest
@@ -11161,6 +11214,8 @@ private class MiniPlayerController(
         dropFlight()
         spareViews.forEach { runCatching { host.removeView(it) } }
         spareViews.clear()
+        footBlur?.let { runCatching { host.removeView(it) } }
+        footBlur = null
         oldContent?.let { runCatching { host.removeView(it) } }
         oldContent = null
         player?.let { runCatching { host.removeView(it) } }

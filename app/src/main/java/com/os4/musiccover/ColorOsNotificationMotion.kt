@@ -21,12 +21,13 @@ internal object ColorOsNotificationMotion {
     fun rearAlpha(progress: Float) = ease(0f, 0.3f, progress)
     fun rearWidthLimit(anchor: Float, foldedScale: Float, separation: Float) =
         anchor * (foldedScale + (1f - foldedScale) * separation.coerceIn(0f, 1f))
-    fun blurRemaining(size: Float) = 1f - ease(0.25f, 0.95f, size)
+    /**
+     * ColorOS 17 blurs a card's content, never its glass, by 70px at 560dpi in the capsule and
+     * takes it off evenly with the card's own travel.
+     */
+    const val CONTENT_BLUR_DP = 20f
+    fun blurRemaining(progress: Float) = 1f - progress.coerceIn(0f, 1f)
     fun foldContentAlpha(progress: Float) = ease(0f, 1f, progress)
-    fun foldBlur(progress: Float): Float {
-        val p = progress.coerceIn(0f, 1f)
-        return 4f * p * (1f - p)
-    }
 
     /** Use the unstacked row's destination, not its current folded visibility. */
     fun entersViewport(top: Float, height: Float, remainingScroll: Float,

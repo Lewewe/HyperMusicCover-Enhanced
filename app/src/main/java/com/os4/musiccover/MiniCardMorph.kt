@@ -525,17 +525,16 @@ internal class MiniCardMorph(
             fadeMediaFocus()
         }
         val foldingSummary = summaryFace && !toNative
-        val foldBlur = 2f * mini.resources.displayMetrics.density * ColorOsNotificationMotion.foldBlur(c)
+        val summaryBlurPx = ColorOsNotificationMotion.CONTENT_BLUR_DP * mini.resources.displayMetrics.density
         if (foldingSummary) cardContent.forEachIndexed { i, v ->
             v.alpha = cardContentAlpha[i] * ColorOsNotificationMotion.foldContentAlpha(c)
             cardContentFaded = true
         }
-        blurCard(if (foldingSummary) foldBlur / max(s, 0.05f)
-            else if (summaryFace) blurPx * ColorOsNotificationMotion.blurRemaining(s) / max(s, 0.05f)
+        blurCard(if (summaryFace) summaryBlurPx * ColorOsNotificationMotion.blurRemaining(c) / max(s, 0.05f)
             else if (spreadLed || focusStarted) 0f
             else cardBlurPx * style.cardBlurFactor(c, mediaCard, largeArtwork, toNative, mediaPillTap) / max(s, 0.05f))
-        mini.setMorphContentBlur(if (foldingSummary) foldBlur else
-            blurPx * style.pillBlurFactor(f, mediaCard, largeArtwork, toNative))
+        mini.setMorphContentBlur((if (summaryFace) summaryBlurPx else blurPx) *
+            style.pillBlurFactor(f, mediaCard, largeArtwork, toNative))
         // The pill's own frame carries HyperOS's backdrop blur (blur/frosted glass), which alpha on
         // its material does not lift: left drawn over the first card, it held the card blurred
         // till the morph ended, then the card snapped sharp (filmed 2026-10-22). Led by the list,
