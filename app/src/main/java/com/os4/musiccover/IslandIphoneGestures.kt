@@ -713,15 +713,17 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 result
             }
             // On dark screens HyperOS rims the expanded island: its background is drawn a stroke
-            // width beyond the card and outlined in faint white. iPhone's island has no rim, so
-            // the card at the camera draws its background exactly under the content.
+            // width beyond the card and outlined in faint white, with its own smaller corners.
+            // The card at the camera keeps the rim, so black shows on black (report 33), on the
+            // card's corners.
             if (declares(base, "updateDarkLightMode")) Xp.hookAll(base, "updateDarkLightMode") { chain ->
                 val result = chain.proceed()
                 runCatching {
                     val owner = chain.thisObject as? View ?: return@runCatching
                     val background = call(owner, "getBackgroundView") as? View ?: return@runCatching
                     val expanded = chain.args.getOrNull(0)?.javaClass?.simpleName == "Expanded"
-                    setRim(background, liftedLayout(owner)?.takeIf { expanded }?.radius)
+                    setRim(background, liftedLayout(owner)?.takeIf { expanded }?.radius,
+                        rim = chain.args.getOrNull(2) == false)
                 }.onFailure { Xp.w("Island rim update failed: $it") }
                 result
             }
@@ -861,28 +863,32 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         }
     }
 
+    /** HyperOS's stroke_color on dark screens. */
+    private const val RIM = 0x1FFFFFFF
+
     /** HyperOS's own stroke width of each island background this module flattened. */
     private val nativeRim = WeakHashMap<View, Int>()
 
     /**
-     * [radius] null gives the background back to HyperOS. Otherwise it is drawn exactly under the
-     * card: no stroke width outside it, no outline, and the card's own corners, since this view
-     * sits behind the card's clip and would show its smaller native corners outside the curve.
+     * [radius] null gives the background back to HyperOS. Otherwise it follows the card's own
+     * corners, since this view sits behind the card's clip and would show its smaller native
+     * corners outside the curve: exactly under the card, or with [rim] a stroke width around it.
      */
-    private fun setRim(background: View, radius: Float?) {
+    private fun setRim(background: View, radius: Float?, rim: Boolean) {
         if (radius == null) {
             // The drawable is chosen and stroked afresh on every update; only the width returns.
             nativeRim.remove(background)?.let { Xp.callMethod(background, "setStokeWidth", it) }
             return
         }
         val width = call(background, "getStokeWidth") as? Int ?: return
-        if (background !in nativeRim) nativeRim[background] = width
-        Xp.callMethod(background, "setStokeWidth", 0)
+        val native = nativeRim.getOrPut(background) { width }
+        val stroke = if (rim) native else 0
+        Xp.callMethod(background, "setStokeWidth", stroke)
         (call(background, "getDrawable") as? android.graphics.drawable.GradientDrawable)
             ?.mutate()?.let {
                 val shape = it as android.graphics.drawable.GradientDrawable
-                shape.setStroke(0, 0)
-                shape.cornerRadius = radius
+                shape.setStroke(stroke, RIM)
+                shape.cornerRadius = radius + stroke
             }
         background.invalidate()
     }
