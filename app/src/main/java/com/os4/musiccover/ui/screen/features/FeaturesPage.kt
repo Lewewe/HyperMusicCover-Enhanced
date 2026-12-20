@@ -844,13 +844,13 @@ private fun CoverGroup(
             title = stringResource(R.string.cover_glow_drift),
             summary = stringResource(R.string.cover_glow_drift_summary),
             checked = module.glowDrift,
-            enabled = enabled && module.coverStyle == 1 && !module.hidePlayerBackground,
+            enabled = enabled && !module.hidePlayerBackground,
             onCheckedChange = {
                 onChange(module.copy(glowDrift = it))
                 ModuleBridge.setGlowDrift(context, it)
             },
         )
-        if (module.glowDrift) {
+        if (module.glowDrift && module.coverStyle == 1) {
             GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                 title = stringResource(R.string.cover_glow_style),
                 items = listOf(stringResource(R.string.cover_glow_style_gradient),

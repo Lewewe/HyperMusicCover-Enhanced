@@ -1059,7 +1059,11 @@ public class WallpaperProbe {
 
     static boolean flowFrosted() { return sLyricBlur; }
     static float flowDim() {
-        return sFlowSnapshot != null ? 0.70f : (sLyricBlur ? 1f : 0.62f);
+        // The snapshot already carries the static backdrop's own shade, so with no lyrics the
+        // flow must keep that colour to meet the cover's feathered edges; the frosted pass under
+        // lyrics still needs the deeper shade for the text.
+        if (sFlowSnapshot != null) return sLyricBlur ? 0.70f : 1f;
+        return sLyricBlur ? 1f : 0.62f;
     }
 
     private static Bitmap snapshotFromBitmap(Bitmap src) {
