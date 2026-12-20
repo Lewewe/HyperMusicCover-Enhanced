@@ -31,7 +31,7 @@ final class OnlineLyrics {
     private OnlineLyrics() {
     }
 
-    enum Src { QQ, NETEASE, KUWO, KUGOU, LRCLIB }
+    enum Src { QQ, NETEASE, KUWO, KUGOU, LRCLIB, BINILYRICS }
 
     /** One catalogue's answer, in the shape LyricSource parses. */
     static final class Found {
@@ -61,6 +61,8 @@ final class OnlineLyrics {
                     return LyricSource.SRC_KUWO;
                 case KUGOU:
                     return LyricSource.SRC_KUGOU;
+                case BINILYRICS:
+                    return LyricSource.SRC_BINILYRICS;
                 default:
                     return LyricSource.SRC_LRCLIB;
             }
@@ -76,6 +78,8 @@ final class OnlineLyrics {
                     return "Kuwo";
                 case KUGOU:
                     return "KuGou";
+                case BINILYRICS:
+                    return "BiniLyrics";
                 default:
                     return "LrcLib";
             }
@@ -85,17 +89,20 @@ final class OnlineLyrics {
     /** The order for a player; it also determines which equally good result wins. */
     static List<Src> order(String pkg) {
         if ("com.netease.cloudmusic".equals(pkg)) {
-            return Arrays.asList(Src.NETEASE, Src.QQ, Src.KUWO, Src.KUGOU, Src.LRCLIB);
+            return Arrays.asList(Src.NETEASE, Src.BINILYRICS, Src.QQ, Src.KUWO, Src.KUGOU, Src.LRCLIB);
         }
-
         if ("com.kugou.android".equals(pkg) || "com.kugou.android.lite".equals(pkg)) {
-            return Arrays.asList(Src.KUGOU, Src.QQ, Src.NETEASE, Src.KUWO, Src.LRCLIB);
+            return Arrays.asList(Src.KUGOU, Src.BINILYRICS, Src.QQ, Src.NETEASE, Src.KUWO, Src.LRCLIB);
         }
         if ("cn.kuwo.player".equals(pkg)) {
-            return Arrays.asList(Src.KUWO, Src.QQ, Src.NETEASE, Src.KUGOU, Src.LRCLIB);
+            return Arrays.asList(Src.KUWO, Src.BINILYRICS, Src.QQ, Src.NETEASE, Src.KUGOU, Src.LRCLIB);
         }
-        // QQ Music's own and everyone else's: QQ, then NetEase.
-        return Arrays.asList(Src.QQ, Src.NETEASE, Src.KUWO, Src.KUGOU, Src.LRCLIB);
+        // YouTube Music and the other non-Chinese players have thin catalogue coverage here;
+        // BiniLyrics answers with word-timed TTML for their mostly western catalogue.
+        if (pkg != null && pkg.startsWith("com.tencent.qqmusic")) {
+            return Arrays.asList(Src.QQ, Src.BINILYRICS, Src.NETEASE, Src.KUWO, Src.KUGOU, Src.LRCLIB);
+        }
+        return Arrays.asList(Src.BINILYRICS, Src.QQ, Src.NETEASE, Src.KUWO, Src.KUGOU, Src.LRCLIB);
     }
 
     static boolean enabled(Src src) {
@@ -105,13 +112,14 @@ final class OnlineLyrics {
             case KUWO: return LockLyrics.sProviderKuwo;
             case KUGOU: return LockLyrics.sProviderKugou;
             case LRCLIB: return LockLyrics.sProviderLrcLib;
+            case BINILYRICS: return LockLyrics.sProviderBiniLyrics;
             default: return true;
         }
     }
 
     /** The whole lookup's budget, the same as the race it runs in. */
-    private static final long BUDGET_MS = 8000L;
-    private static final int SEARCH_WORKERS = 5;
+    private static final long BUDGET_MS = 15000L;
+    private static final int SEARCH_WORKERS = 8;
 
     static final class Lookup {
         final Found found;
@@ -123,6 +131,11 @@ final class OnlineLyrics {
         }
     }
 
+    /** Receives the first result, and then a word-timed replacement if one turns up. */
+    interface Progress {
+        void onLookup(Lookup lookup);
+    }
+
     /**
      * Search every provider with every bounded name variant before settling for line timing.
      *
@@ -131,6 +144,10 @@ final class OnlineLyrics {
      * response to prevent a slower word-timed catalogue from being considered.
      */
     static Lookup wordFirst(String pkg, final NcmLyrics.Query q) {
+        return wordFirst(pkg, q, null);
+    }
+
+    static Lookup wordFirst(String pkg, final NcmLyrics.Query q, final Progress progress) {
         if (q == null) return null;
         final List<Src> catalogues = new ArrayList<>();
         for (Src src : order(pkg)) if (enabled(src)) catalogues.add(src);
@@ -143,6 +160,10 @@ final class OnlineLyrics {
         final AtomicInteger running = new AtomicInteger(SEARCH_WORKERS);
         final BlockingQueue<Integer> done = new LinkedBlockingQueue<>();
         final long deadline = android.os.SystemClock.uptimeMillis() + BUDGET_MS;
+        final java.util.concurrent.atomic.AtomicBoolean finished =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        final boolean[] announced = new boolean[2];
+        final Object announceLock = new Object();
         Thread[] workers = new Thread[SEARCH_WORKERS];
         for (int i = 0; i < workers.length; i++) {
             workers[i] = new Thread(new Runnable() {
@@ -158,7 +179,10 @@ final class OnlineLyrics {
                             List<LyricLine> lines = LyricParse.parse(
                                     found.body, found.translation, found.roma);
                             if (!lines.isEmpty() && !placeholderLines(lines)) {
-                                results[slot] = new Lookup(found, lines);
+                                Lookup lookup = new Lookup(found, lines);
+                                results[slot] = lookup;
+                                if (progress != null) announce(progress, lookup, finished,
+                                        announced, announceLock);
                             }
                         }
                     } finally {
@@ -178,6 +202,7 @@ final class OnlineLyrics {
                 break;
             }
         }
+        finished.set(true);
         for (Thread worker : workers) worker.interrupt();
 
         Lookup lineFallback = null;
@@ -187,6 +212,31 @@ final class OnlineLyrics {
             if (lineFallback == null) lineFallback = result;
         }
         return lineFallback;
+    }
+
+    private static void announce(Progress progress, Lookup lookup,
+                                 java.util.concurrent.atomic.AtomicBoolean finished,
+                                 boolean[] announced, Object lock) {
+        if (finished.get()) return;
+        boolean word = timedLeadOrBacking(lookup.lines);
+        Lookup show = null;
+        synchronized (lock) {
+            if (finished.get()) return;
+            if (!announced[0]) {
+                announced[0] = true;
+                show = lookup;
+                if (word) announced[1] = true;
+            } else if (word && !announced[1]) {
+                announced[1] = true;
+                show = lookup;
+            }
+        }
+        if (show == null) return;
+        try {
+            progress.onLookup(show);
+        } catch (Throwable t) {
+            Xp.w("[MCLyric] early lyric result failed: " + t);
+        }
     }
 
     private static boolean placeholderLines(List<LyricLine> lines) {
@@ -201,12 +251,21 @@ final class OnlineLyrics {
         return any;
     }
 
+    /** The player's preference order with disabled providers removed. */
+    private static List<Src> enabledOrder(String pkg) {
+        List<Src> out = new ArrayList<>();
+        for (Src src : order(pkg)) if (enabled(src)) out.add(src);
+        return out;
+    }
+
     /** Legacy fast lookup retained for diagnostics and compatibility. */
     static Found first(final String pkg, final NcmLyrics.Query q) {
-        final List<Src> order = order(pkg);
-        final Found[] got = new Found[2];
+        final List<Src> order = enabledOrder(pkg);
+        if (order.isEmpty()) return null;
+        final int slots = Math.min(2, order.size());
+        final Found[] got = new Found[slots];
         final BlockingQueue<Integer> done = new LinkedBlockingQueue<>();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < slots; i++) {
             final int slot = i;
             new Thread(new Runnable() {
                 @Override
@@ -220,8 +279,8 @@ final class OnlineLyrics {
             }, "MCLyric" + order.get(i)).start();
         }
         long deadline = android.os.SystemClock.uptimeMillis() + BUDGET_MS;
-        boolean[] finished = new boolean[2];
-        for (int n = 0; n < 2; n++) {
+        boolean[] finished = new boolean[slots];
+        for (int n = 0; n < slots; n++) {
             long left = deadline - android.os.SystemClock.uptimeMillis();
             if (left <= 0) break;
             Integer slot;
@@ -236,15 +295,18 @@ final class OnlineLyrics {
             // The first in the order decides as soon as it has answered; the second only once
             // the first has answered with nothing.
             if (finished[0] && got[0] != null) return got[0];
-            if (finished[0] && finished[1]) break;
+            boolean allDone = true;
+            for (boolean f : finished) allDone &= f;
+            if (allDone) break;
         }
-        // Out of time for the first, or both done: whichever has something.
-        return got[0] != null ? got[0] : got[1];
+        // Out of time for the first, or all done: whichever has something.
+        for (Found f : got) if (f != null) return f;
+        return null;
     }
 
     /** Legacy sequential lookup retained for diagnostics and compatibility. */
     static Found rest(String pkg, NcmLyrics.Query q) {
-        List<Src> order = order(pkg);
+        List<Src> order = enabledOrder(pkg);
         for (int i = 2; i < order.size(); i++) {
             Found f = ask(order.get(i), q);
             if (f != null) return f;
@@ -276,11 +338,13 @@ final class OnlineLyrics {
         final boolean needMatch = baseline != null && !baseline.isEmpty();
         final List<Src> sources = new ArrayList<>();
         final List<NcmLyrics.Query> queries = new ArrayList<>();
-        List<Src> catalogues = order(pkg);
+        List<Src> catalogues = enabledOrder(pkg);
+        if (catalogues.isEmpty()) return null;
         // Give every credited artist a turn on the primary two catalogues before spending
         // requests on lower-priority providers. A long credit list must not crowd out its guests.
+        int primary = Math.min(2, catalogues.size());
         for (NcmLyrics.Query alias : q.aliases()) {
-            for (int i = 0; i < 2 && sources.size() < MAX_UPGRADE_REQUESTS; i++) {
+            for (int i = 0; i < primary && sources.size() < MAX_UPGRADE_REQUESTS; i++) {
                 sources.add(catalogues.get(i));
                 queries.add(alias);
             }
@@ -375,8 +439,7 @@ final class OnlineLyrics {
     /** One catalogue's answer for the song, or null. */
     static Found ask(Src src, NcmLyrics.Query q) {
         String cacheKey = src.name() + "|" + q.key();
-        JSONObject cached = LockLyrics.sSearchMode == LockLyrics.SEARCH_EXTENDED
-                ? LyricDiskCache.read("providers", cacheKey) : null;
+        JSONObject cached = LyricDiskCache.read("providers", cacheKey);
         Found cachedFound = fromCache(src, cached);
         if (cachedFound != null) return cachedFound;
         try {
@@ -400,6 +463,11 @@ final class OnlineLyrics {
                             : new Found(src, f.id, f.body, f.translation, f.roma, f.words);
                     break;
                 }
+                case BINILYRICS: {
+                    BiniLyrics.Found f = BiniLyrics.load(q);
+                    found = f == null ? null : new Found(src, f.id, f.body, null, null, f.words);
+                    break;
+                }
                 case KUGOU:
                 case LRCLIB: {
                     // A KRC carries its translation and romanisation inside the body.
@@ -410,7 +478,6 @@ final class OnlineLyrics {
                 default:
                     return null;
             }
-            if (LockLyrics.sSearchMode != LockLyrics.SEARCH_EXTENDED) return found;
             if (found != null && found.body != null && !found.body.isEmpty()) {
                 JSONObject value = new JSONObject();
                 value.put("id", found.id);
@@ -418,8 +485,7 @@ final class OnlineLyrics {
                 value.put("translation", found.translation);
                 value.put("roma", found.roma);
                 value.put("words", found.words);
-                if (LockLyrics.sSearchMode == LockLyrics.SEARCH_EXTENDED)
-                    LyricDiskCache.write("providers", cacheKey, value);
+                LyricDiskCache.write("providers", cacheKey, value);
             }
             return found;
         } catch (Throwable t) {
@@ -461,7 +527,7 @@ final class OnlineLyrics {
     /** For probes: the order a player's songs are looked for in. */
     static String describe(String pkg) {
         List<String> names = new ArrayList<>();
-        for (Src s : order(pkg)) names.add(s.name().toLowerCase(java.util.Locale.ROOT));
-        return String.join(">", names);
+        for (Src s : enabledOrder(pkg)) names.add(s.name().toLowerCase(java.util.Locale.ROOT));
+        return names.isEmpty() ? "none" : String.join(">", names);
     }
 }

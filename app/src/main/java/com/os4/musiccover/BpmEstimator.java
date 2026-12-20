@@ -34,6 +34,15 @@ final class BpmEstimator {
     private static volatile float energy;
     private static final float[] previousBands = new float[3];
     private static final float[] bandBaselines = new float[3];
+    /** Upper-band transient energy for small hit hops between kicks. */
+    private static float previousHigh, highBaseline;
+    private static volatile long bounceAt, lastBounceAt, lastKickAt;
+    private static volatile float bounceStrength, lastBounceVolume;
+    /** 16ms for lyric/kaomoji pages, 32ms on plain cover pages. */
+    private static volatile long preferredIntervalMs = 16L;
+    /** Slow-held recent low-band loudness and a decaying boost for sudden drops. */
+    private static float lowHold, dropBoost;
+    private static long lastLowAt;
     private static volatile long lastBeatAt;
     private static long lastFlipAt;
     private static float fluxPeak;
@@ -54,9 +63,9 @@ final class BpmEstimator {
     private static int challengerObservations;
     private static boolean publishedTempo;
     private static final String[] FACES = {
-            // Lopsided on purpose: the face mirrors on every beat, and that should show.
-            "(•ω•)ﾉ♪", "(っ•ω•)っ", "ヾ(◕ω◕)", "(๑•ω•)ﾉ",
-            "(◕ω◕✿)", "♡(•ω•)", "(ﾉ˘ω˘)ﾉ", "(•ω•)ﾉ✧"
+            // Face-only glyphs for the lyricless companion and interlude kaomoji.
+            "(•ω•)", "(◕ω◕)", "(˘ω˘)", "(≧ω≦)",
+            "(•‿•)", "(◕‿◕)", "(´•ω•)", "(•ᴗ•)"
     };
     private static final String[] MESSAGES_EN = {
             "we have no lyrics, but here's a friend",
@@ -115,6 +124,17 @@ final class BpmEstimator {
     static boolean runningFor(String key) { return key != null && key.equals(requestedTrack); }
     static boolean capturing() { return visualizer != null && captureGeneration == generation && !requestedTrack.isEmpty(); }
 
+    static void setHighRate(boolean high) {
+        long ms = high ? 16L : 32L;
+        preferredIntervalMs = ms;
+        AudioSpectrumCapture.Lease v = visualizer;
+        if (v != null) v.every(ms);
+    }
+
+    private static void notifyBeat() {
+        Main.main().post(CoverGlow::onBeat);
+    }
+
     static void start(String key, final Callback cb) { start(key, 0, cb); }
 
     static void start(String key, int publishedBpm, final Callback cb) {
@@ -141,6 +161,11 @@ final class BpmEstimator {
         }
         envelope.clear();
         energy = 0f;
+        bounceAt = lastBounceAt = lastKickAt = 0L;
+        bounceStrength = lastBounceVolume = 0f;
+        lowHold = dropBoost = 0f;
+        lastLowAt = 0L;
+        previousHigh = highBaseline = 0f;
         lastBeatAt = beatAt = beatCount = 0L;
         fluxPeak = 0f;
         java.util.Arrays.fill(bandBaselines, 0f);
@@ -163,15 +188,19 @@ final class BpmEstimator {
             final AudioSpectrumCapture.Lease v = AudioSpectrumCapture.acquire(true, (source, fft, rate, power) -> {
                 if (!BpmCompanionPolicy.captureCallback(token, generation, source, visualizer)) return;
                 if (android.os.Looper.myLooper() == worker().getLooper()) {
-                    sample(fft, rate);
+                    sample(fft, rate, power);
                 } else if (fft != null) {
                     byte[] owned = fft.clone();
+                    float[] ownedPower = power == null ? null : power.clone();
                     worker().post(() -> {
-                        if (BpmCompanionPolicy.captureCallback(token, generation, source, visualizer)) sample(owned, rate);
+                        if (BpmCompanionPolicy.captureCallback(token, generation, source, visualizer)) {
+                            sample(owned, rate, ownedPower);
+                        }
                     });
                 }
             });
             created = v;
+            v.every(preferredIntervalMs);
             java.util.Arrays.fill(previousBands, 0f);
             lastPlaybackState = PlaybackState.STATE_NONE;
             lastMediaPosition = 0L;
@@ -277,6 +306,11 @@ final class BpmEstimator {
             lastFlipAt = 0L;
             beatAt = 0L;
             beatCount = 0L;
+            bounceAt = lastBounceAt = lastKickAt = 0L;
+            bounceStrength = lastBounceVolume = 0f;
+            lowHold = dropBoost = 0f;
+            lastLowAt = 0L;
+            previousHigh = highBaseline = 0f;
             confidence = 0f;
             analysisReady = next != PlaybackState.STATE_PLAYING;
         }
@@ -285,7 +319,7 @@ final class BpmEstimator {
         lastMediaPositionAt = now;
         lastPlaybackSpeed = state.getPlaybackSpeed();
     }
-    private static void sample(byte[] fft, int rateMilliHz) {
+    private static void sample(byte[] fft, int rateMilliHz, float[] power) {
         if (fft == null || fft.length < 4 || visualizer == null) return;
         int bins = fft.length / 2;
         float sampleRate = rateMilliHz > 0 ? rateMilliHz / 1000f : 44100f;
@@ -295,36 +329,87 @@ final class BpmEstimator {
         if (from > to) return;
 
         float[] bands = new float[3];
-        for (int bin = from; bin <= to; bin++) {
-            int offset = bin * 2;
-            float magnitude = (float) Math.hypot(fft[offset], fft[offset + 1]);
+        float highBand = 0f;
+        for (int bin = 1; bin < bins; bin++) {
             float hz = bin * binWidth;
+            float magnitude = magnitude(fft, power, bin);
             for (int band = 0; band < 3; band++) {
                 if (hz >= BAND_EDGES[band] && hz < BAND_EDGES[band + 1]) {
                     bands[band] += magnitude;
                     break;
                 }
             }
+            if (hz >= HIGH_HZ && hz < 4000f) highBand += magnitude;
         }
+        long now = android.os.SystemClock.uptimeMillis();
+        float dt = lastLowAt == 0L ? 16f : Math.max(1f, Math.min(200f, now - lastLowAt));
+        // Time-based baseline decay keeps the threshold's feel independent of capture frame rate.
+        float baselineDecay = (float) Math.exp(-dt / 1050f);
+        float baselineWeight = 1f - baselineDecay;
         float flux = 0f;
         float lowEnergy = 0f;
+        float kickFlux = 0f, kickThreshold = 0f, threshold = 0f;
+        float kickWeight = BAND_WEIGHTS[0] + BAND_WEIGHTS[1];
         for (int band = 0; band < 3; band++) {
             float normalized = previousBands[band] <= 0f ? 0f
                     : Math.max(0f, bands[band] - previousBands[band])
                     / (previousBands[band] + 8f);
             bandBaselines[band] = bandBaselines[band] == 0f ? normalized
-                    : bandBaselines[band] * .97f + normalized * .03f;
+                    : bandBaselines[band] * baselineDecay + normalized * baselineWeight;
+            float bandThreshold = Math.max(.002f, bandBaselines[band] * 1.8f);
             flux += BAND_WEIGHTS[band] * normalized;
+            threshold += BAND_WEIGHTS[band] * bandThreshold;
+            if (band < 2) {
+                kickFlux += BAND_WEIGHTS[band] * normalized;
+                kickThreshold += BAND_WEIGHTS[band] * bandThreshold;
+            }
             lowEnergy += BAND_WEIGHTS[band] * Math.min(1f, bands[band] / 500f);
             previousBands[band] = bands[band];
         }
-        long now = android.os.SystemClock.uptimeMillis();
-        float threshold = 0f;
-        for (int band = 0; band < 3; band++) {
-            threshold += BAND_WEIGHTS[band] * Math.max(.002f, bandBaselines[band] * 1.8f);
-        }
+        kickFlux /= kickWeight;
+        kickThreshold /= kickWeight;
+        float highNorm = previousHigh <= 0f ? 0f
+                : Math.max(0f, highBand - previousHigh) / (previousHigh + 8f);
+        previousHigh = highBand;
+        highBaseline = highBaseline == 0f ? highNorm
+                : highBaseline * baselineDecay + highNorm * baselineWeight;
+        float highThreshold = Math.max(.002f, highBaseline * 1.8f);
         fluxPeak = Math.max(flux, fluxPeak * (float) Math.exp(-(now - fluxPeakAt) / PEAK_FADE_MS));
         fluxPeakAt = now;
+        // Compare this kick against a slowly fading recent loudness so a drop after a quieter
+        // passage stands out from the normal beat, while continuous kicks still bounce.
+        float lowVolume = bands[0] + bands[1] + bands[2];
+        lastLowAt = now;
+        float held = lowHold * (float) Math.exp(-dt / 2200f);
+        float drop = held <= .001f ? 1f : lowVolume / held;
+        lowHold = Math.max(lowVolume, held);
+        dropBoost *= (float) Math.exp(-dt / 1200f);
+        // Low-band onsets are kicks and hop big; upper-band transients (snare/hat/vocal hits)
+        // hop small. A kick wins over a nearby small hit so the big hop is never swallowed.
+        long kickGap = stableBpm > 0
+                ? Math.max(90L, Math.round(60000f / stableBpm * .32f)) : 140L;
+        long hitGap = stableBpm > 0
+                ? Math.max(85L, Math.round(60000f / stableBpm * .24f)) : 110L;
+        boolean kickNow = kickFlux > kickThreshold && now - lastKickAt >= kickGap;
+        if (kickNow) {
+            float ratio = lastBounceVolume <= .001f ? 1f : lowVolume / lastBounceVolume;
+            if (drop > 1.15f) dropBoost = Math.max(dropBoost, Math.min(1f, (drop - 1f) * .9f));
+            float bump = Math.max(0f, ratio - 1f);
+            bounceStrength = Math.max(.45f, Math.min(1f,
+                    .45f + .20f * bump + .45f * dropBoost));
+            bounceAt = now;
+            lastBounceAt = now;
+            lastKickAt = now;
+            lastBounceVolume = lowVolume;
+            notifyBeat();
+        } else if ((flux > threshold || highNorm > highThreshold)
+                && now - lastBounceAt >= hitGap) {
+            float hit = highNorm / Math.max(.02f, highThreshold * 3f);
+            bounceStrength = .16f + .12f * Math.min(1f, Math.max(0f, hit));
+            bounceAt = now;
+            lastBounceAt = now;
+            notifyBeat();
+        }
         if (showsBeat(flux, threshold, fluxPeak, now - lastBeatAt, stableBpm)) {
             lastBeatAt = now;
             beatAt = now;
@@ -353,6 +438,19 @@ final class BpmEstimator {
     static boolean flips(long sinceFlip, int bpm) {
         return sinceFlip >= (bpm > 0 ? Math.round(60000f / bpm * .75f) : 400L);
     }
+
+    private static float magnitude(byte[] fft, float[] power, int bin) {
+        if (power != null && bin < power.length) {
+            return (float) Math.sqrt(Math.max(0f, power[bin]));
+        }
+        int offset = bin * 2;
+        if (offset + 1 >= fft.length) return 0f;
+        return (float) Math.hypot(fft[offset], fft[offset + 1]);
+    }
+
+
+    static long bounceAt() { return capturing() ? bounceAt : 0L; }
+    static float bounceStrength() { return capturing() ? bounceStrength : 0f; }
 
     static long beatAt() { return capturing() ? beatAt : 0L; }
     static long beatCount() { return capturing() ? beatCount : 0L; }

@@ -120,9 +120,7 @@ final class LockLyrics {
     static volatile String sTranslateApiKey = "";
     static volatile String sTranslateSourceLang = "auto";
     static volatile String sTranslateTargetLang = "en";
-    /** User-supplied Spicy Lyrics API key; never included in exported settings. */
-    static volatile String sSpicyLyricsApiKey = "";
-    static volatile boolean sSpicyLyricsEnabled = true;
+
     /** Optional local output-mix tempo estimate used only by the lyricless beat companion. */
     static volatile boolean sBpmEnabled;
     private static volatile int sBpm;
@@ -135,6 +133,7 @@ final class LockLyrics {
     static volatile boolean sProviderKuwo = true;
     static volatile boolean sProviderKugou = true;
     static volatile boolean sProviderLrcLib = true;
+    static volatile boolean sProviderBiniLyrics = true;
     static volatile boolean sProviderVariants = true;
     static volatile boolean sOfflineCache = true;
     static final int SEARCH_ORIGINAL = 0, SEARCH_EXTENDED = 1;
@@ -287,7 +286,7 @@ final class LockLyrics {
                                 setLines(merged, fromCache ? "cached + online translation"
                                         : "online translation");
                                 NextLyrics.persistReady(readyPkg, readyMediaId,
-                                        titleOf(sController), merged,
+                                        titleOf(sController), artistOf(sController), merged,
                                         readySource, true, readyContext);
                             }
                         });
@@ -644,7 +643,12 @@ final class LockLyrics {
                 && (foldedArtwork() && hasLyrics()
                     || !sPlayerChosen && wanted() && hasDisplayContent()
                     // Lyrics switched away but the cover not up: the companion, not an empty page.
-                    || sEnabled && hasBpmCompanion() && compactWithoutLyricsOnEntry());
+                    || sEnabled && hasBpmCompanion() && !sPlayerChosen
+                        && compactWithoutLyricsOnEntry()
+                    // An explicit face-button choice opens the BPM companion independently of
+                    // the player's compact-artwork preference.
+                    || sEnabled && sBpmCompanionChosen
+                        && (hasBpmCompanion() || bpmSearchingLyrics()));
     }
 
     /** The lyrics themselves are on screen, not the companion in their place. */
@@ -662,12 +666,21 @@ final class LockLyrics {
         return sBpmEnabled && Main.bpmPlayerAllowed(sController);
     }
 
-    static boolean hasBpmCompanion() {
+    static boolean bpmCompanionAvailable() {
         return sBpmEnabled && Main.bpmPlayerAllowed(sController) && !sKey.isEmpty() && sLines.isEmpty()
                 && !hiddenLyrics();
     }
+
+    static boolean hasBpmCompanion() {
+        return bpmCompanionAvailable() && !sBpmCompanionOff;
+    }
+
     static boolean bpmSearchingLyrics() {
         return hasBpmCompanion() && sLoading;
+    }
+
+    static boolean bpmCompanionShown() {
+        return hasBpmCompanion() && wantsAttached();
     }
     /** Hidden by the user, the rows are dropped but the song has them: not a song without lyrics. */
     private static boolean hiddenLyrics() {
@@ -676,6 +689,8 @@ final class LockLyrics {
     }
     static boolean bpmEstimating() { return BpmEstimator.estimating(); }
     static float bpmPulse() { return BpmEstimator.pulse(); }
+    static long bpmBounceAt() { return BpmEstimator.bounceAt(); }
+    static float bpmBounceStrength() { return BpmEstimator.bounceStrength(); }
     static long bpmBeatAt() { return BpmEstimator.beatAt(); }
     static long bpmBeatCount() { return BpmEstimator.beatCount(); }
     static int bpmBeatDirection() { return BpmEstimator.beatDirection(); }
@@ -684,6 +699,11 @@ final class LockLyrics {
     }
     static String bpmFace() {
         return BpmEstimator.presentationFace(bpmPresentationSeed());
+    }
+    /** Whether a raw screen tap lands on the kaomoji face drawn on the companion page. */
+    static boolean bpmFaceHit(float x, float y) {
+        LyricView v = sView;
+        return v != null && companionPage() && v.isShown() && v.companionFaceHit(x, y);
     }
     static String bpmMessage() {
         return BpmEstimator.presentationMessage(bpmPresentationSeed());
@@ -709,10 +729,19 @@ final class LockLyrics {
     /** Reconcile capture when the page, lock screen, display, track or playback changes. */
     static void syncBpmCapture() {
         boolean interlude = kaomojiInterludes() && sView != null && sView.dotsLive();
-        boolean capture = BpmCompanionPolicy.capture(
-                hasBpmCompanion() && !bpmSearchingLyrics() || interlude,
+        // Only beat-reactive pages need the tighter spectrum cadence.
+        BpmEstimator.setHighRate(lyricsShowing() || companionPage() || interlude);
+        // Lyrics and the animated cover backdrop react to the same beats as the kaomoji, and only
+        // where the beat companion is on: listening to the output all the time costs battery.
+        boolean capture = kaomojiInterludes() && (BpmCompanionPolicy.capture(
+                hasBpmCompanion() && !bpmSearchingLyrics() || interlude || lyricsShowing(),
                 wantsShown(), sView != null && sView.isAttachedToWindow(),
-                Main.screenOnCached(), !lockScreenGone(), playing(), still());
+                Main.screenOnCached(), !lockScreenGone(), playing(), still())
+                || Main.coverModeOn() && !CoverBackdrop.hidden()
+                    && sKey != null && !sKey.isEmpty()
+                    && Main.screenOnCached() && Main.keyguardLocked()
+                    && ClockCollapse.phase() != ClockCollapse.Phase.AOD
+                    && !lockScreenGone() && playing() && !still());
         if (!capture) {
             BpmEstimator.stop();
             return;
@@ -797,9 +826,13 @@ final class LockLyrics {
 
     static boolean compactWithoutLyricsOnEntry() {
         if (Main.aodClockArtworkCompact()) return true;
+        // With the BPM companion available the lyricless page is the companion over the cover,
+        // not the compact player: a compact preference left by the previous lyric track must
+        // not collapse the cover on the handoff.
         return !Main.aodArtworkExpanded()
                 && (sNotificationCompact || sPlayerChosen
-                    || sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics()));
+                    || !hasBpmCompanion()
+                        && sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics()));
     }
 
     /**
@@ -808,18 +841,32 @@ final class LockLyrics {
      * cover is left; the next tap on the pill opens the cover as before.
      */
     private static boolean sPlayerChosen;
+    private static boolean sBpmCompanionChosen;
+    /** The face toggled this lyricless companion off for now. */
+    private static boolean sBpmCompanionOff;
 
     static void setPlayerChosen(boolean chosen) {
         sPlayerChosen = chosen;
+        if (chosen) sBpmCompanionChosen = false;
     }
 
     static boolean playerChosen() {
         return sPlayerChosen;
     }
 
+    static boolean bpmCompanionChosen() {
+        return sBpmCompanionChosen;
+    }
+
+    static void clearBpmCompanionChoice() {
+        sBpmCompanionChosen = false;
+        sBpmCompanionOff = false;
+    }
+
     /** The player alone by the user's choice: picked, or the lyricless cover folded away. */
     static boolean playerPage() {
-        return sPlayerChosen || sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics());
+        return sPlayerChosen || !hasBpmCompanion()
+                && sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics());
     }
 
     /**
@@ -866,20 +913,29 @@ final class LockLyrics {
         if (SplitLyrics.split()) return false;
         // The player alone is a choice too: without it a notification that came in grew the
         // square back in the doze, and only on the sleeps that had one.
-        return wanted() && hasLyrics() || sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics())
+        return wanted() && hasLyrics()
+                || !hasBpmCompanion() && sArtworkPage.compactWithoutLyrics(sEnabled, hasLyrics())
                 || sPlayerChosen;
     }
 
     static boolean wantsCompactArtwork() {
         // Side lyrics keep the big cover up beside them (SplitLyrics).
         if (SplitLyrics.split()) return false;
+        // The BPM companion overlays whichever artwork page is already chosen. It must not
+        // turn a full cover into compact artwork merely by being selected.
+        if (!hasLyrics() && (hasBpmCompanion() || bpmSearchingLyrics())) {
+            return !foldedArtwork() && compactWithoutLyrics();
+        }
         return !foldedArtwork() && (wantsAttached() || compactWithoutLyrics());
     }
 
     static void setArtworkCompact(boolean compact) {
         if (!sEnabled || hasLyrics()) return;
-        if (compact) sArtworkPage.preferCompact();
-        else sArtworkPage.preferCover();
+        if (compact) {
+            // Closing the cover with the clock tap also closes an open kaomoji page.
+            sBpmCompanionChosen = false;
+            sArtworkPage.preferCompact();
+        } else sArtworkPage.preferCover();
         // Artwork taps and two-finger toggles must select the same companion page.
         sTapHidden = !compact;
         // Retarget the thumbnail immediately instead of waiting for an unrelated redraw.
@@ -1392,9 +1448,13 @@ final class LockLyrics {
             return;
         }
         String lastKey = sKey;
+        boolean hadLyrics = hasCurrentLyrics() || sHadLyrics;
         sKey = key;
         sLoading = sEnabled && !key.isEmpty();
         sArtworkPage.onTrackChanged(wantsAttached(), key.isEmpty());
+        // Leaving a lyric track, the page preference it left compact must not turn the next
+        // lyricless song into the player page: the BPM companion opens over the cover instead.
+        if (hadLyrics) sArtworkPage.preferCover();
         requestBpm(key, c);
         long lastChange = sTrackAt;
         sTrackChangedAt = SystemClock.uptimeMillis();
@@ -1450,8 +1510,8 @@ final class LockLyrics {
         Cached hit = CACHE.get(key);
         if (hit != null) {
             sSource = hit.source;
-            setLines(hit.lines, "cached");
             sLoading = false;
+            setLines(hit.lines, "cached");
             refresh();
             translateAsync(key, hit.lines, sGen);
             NextLyrics.onLyricsFinal();
@@ -1460,7 +1520,7 @@ final class LockLyrics {
         // A SystemUI restart empties CACHE; the disk copy saves the network. Never over the
         // session's own lyric, or a file player's local one, which outrank any stored copy.
         final int restoreGen = sGen + 1;
-        if (!LyricSource.usable(LyricSource.infoFor(c)) && LyricSource.streaming(pkgOf(key))
+        if (!LyricSource.usable(LyricSource.infoFor(c))
                 && NextLyrics.restoreCurrent(c, new NextLyrics.LyricsCallback() {
             @Override public void onReady(final NextLyrics.Lyrics result) {
                 if (restoreGen != sGen || !awaitedKey.equals(sKey) || sDemo) return;
@@ -1534,8 +1594,8 @@ final class LockLyrics {
             Cached hit = CACHE.get(key);
             if (hit != null) {
                 sSource = hit.source;
-                setLines(hit.lines, "cached");
                 sLoading = false;
+                setLines(hit.lines, "cached");
                 refresh();
                 translateAsync(key, hit.lines, sGen);
                 NextLyrics.onLyricsFinal();
@@ -1706,8 +1766,8 @@ final class LockLyrics {
             CACHE.put(want, new Cached(lines, source));
             persistReady(lines, source, false);
         }
-        setLines(lines, why);
         sLoading = false;
+        setLines(lines, why);
         refresh();
         translateAsync(want, lines, sGen);
         // A payload that turned up while this was looking. See rereadIfNewPayload().
@@ -1720,19 +1780,16 @@ final class LockLyrics {
         Main.main().removeCallbacks(LOOKUP_WATCHDOG);
         sSource = ahead.source;
         CACHE.put(want, new Cached(QueuedLyricCache.withoutOnline(ahead.lines), ahead.source));
-        NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController), ahead.lines,
+        NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController),
+                artistOf(sController), ahead.lines,
                 ahead.source, ahead.translated, ahead.context);
+        sLoading = false;
         setLines(ahead.lines, ahead.translated ? "prefetched + online translation"
                 : "prefetched lyrics");
-        sLoading = false;
         refresh();
         NextLyrics.onLyricsFinal();
         if (!ahead.translated) translateAsync(want, CACHE.get(want).lines, sGen);
-        if (ahead.source == LyricSource.SRC_SPICY && !LyricSource.words(ahead.lines)) {
-            // Spicy identified this Spotify item exactly but supplied line timing. Keep it visible
-            // while the normal live path, with duration/album metadata, looks for word timing.
-            lookup(want, sController, true);
-        }
+
         rereadIfNewPayload(want, sController);
     }
 
@@ -1839,7 +1896,8 @@ final class LockLyrics {
     }
 
     private static void persistReady(List<LyricLine> lines, int source, boolean translated) {
-        NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController), lines, source,
+        NextLyrics.persistReady(sReadyPkg, sReadyMediaId, titleOf(sController),
+                artistOf(sController), lines, source,
                 translated, NextLyrics.context());
     }
 
@@ -1848,6 +1906,12 @@ final class LockLyrics {
         android.media.MediaMetadata metadata = Main.sessionMetadata(controller);
         return metadata == null ? null
                 : metadata.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
+    }
+
+    private static String artistOf(MediaController controller) {
+        android.media.MediaMetadata metadata = Main.sessionMetadata(controller);
+        return metadata == null ? null
+                : metadata.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST);
     }
 
     /**
@@ -2010,6 +2074,7 @@ final class LockLyrics {
         // A new song or a switch in the still AOD: nothing is shown until the display is let up.
         if (sStill) drawStill();
         CoverCardLayer.refresh();
+        CoverGlow.kick();
         int buttonState = (sEnabled ? 1 : 0) | (hasDisplayContent() ? 2 : 0)
                 | (wantsCompactArtwork() ? 4 : 0) | (lyricsShowing() ? 8 : 0);
         if (buttonState != sLyricsButtonState) {
@@ -2048,6 +2113,26 @@ final class LockLyrics {
         if (visible) sArtworkPage.preferCompact();
         else sArtworkPage.preferCover();
         refresh();
+        Main.saveState();
+    }
+
+    /** Toggle the BPM companion on/off; the face button and the kaomoji itself both do this. */
+    static void toggleBpmCompanion() {
+        if (!sEnabled || !bpmCompanionAvailable()) return;
+        boolean showing = bpmCompanionShown() || sBpmCompanionChosen;
+        if (showing) {
+            sBpmCompanionOff = true;
+            sBpmCompanionChosen = false;
+            // Turning the companion off leaves the full cover, unless the player page was chosen.
+            if (!sPlayerChosen) sArtworkPage.preferCover();
+        } else {
+            sBpmCompanionOff = false;
+            sBpmCompanionChosen = true;
+            sPlayerChosen = false;
+            sTapHidden = false;
+        }
+        refresh();
+        Main.refreshLyricsButton();
         Main.saveState();
     }
 
@@ -2167,8 +2252,8 @@ final class LockLyrics {
                 return "kuwo";
             case LyricSource.SRC_HUB:
                 return "ttmlhub";
-            case LyricSource.SRC_SPICY:
-                return "spicy_lyrics";
+            case LyricSource.SRC_BINILYRICS:
+                return "binilyrics";
             default:
                 return "none";
         }
@@ -2278,7 +2363,8 @@ final class LockLyrics {
         }
         boolean on = wanted() || foldedArtwork();
         boolean want = compactWithoutLyrics()
-                || on && (!sLines.isEmpty() || (sLoading && blurWanted()));
+                || on && (!sLines.isEmpty() || (sLoading && blurWanted()))
+                || sEnabled && wantsAttached() && (hasBpmCompanion() || bpmSearchingLyrics());
         long cur = sBlurSent;
         boolean wasOn = (cur & 1L) != 0L;
         if (!again && cur != 0L && wasOn == want) return;
@@ -2322,9 +2408,19 @@ final class LockLyrics {
                 }
             });
         }
+        boolean foundLyrics = lines != null && !lines.isEmpty();
+        if (foundLyrics) sBpmCompanionOff = false;
+        if (foundLyrics && sBpmCompanionChosen) {
+            // A lyric track following an open kaomoji page opens straight into its lyrics:
+            // clear the companion mode and any player/hidden page that would mask them.
+            sBpmCompanionChosen = false;
+            sPlayerChosen = false;
+            sTapHidden = false;
+        }
         // Found while switched away, they wait in the cache and the companion keeps the page.
         sLines = sBpmEnabled && sTapHidden && !sDemo && !foldedArtwork()
                 ? Collections.<LyricLine>emptyList() : displayLines(lines);
+        if (!sLines.isEmpty()) sBpmCompanionChosen = false;
         if (!sLines.isEmpty() && wanted()) sArtworkPage.preferCompact();
         // Only a settled answer: the empty set a track change puts up while it looks is not one.
         if (!sLoading) sHadLyrics = !sLines.isEmpty();
@@ -2378,7 +2474,19 @@ final class LockLyrics {
         // Online translation is preferred when it exists, not a reason to discard a provider's
         // translation. While the online request is warming (or when it fails), the native row is
         // still a useful translation and belongs under the local romaji.
-        return source;
+        // Also drop structural section labels from older disk-cached lyrics, which were parsed
+        // before the parsers started filtering them.
+        ArrayList<LyricLine> out = null;
+        for (int i = 0; i < source.size(); i++) {
+            LyricLine line = source.get(i);
+            boolean drop = line != null && SectionHeader.isHeader(line.text);
+            if (drop && out == null) {
+                out = new ArrayList<>(source.size());
+                for (int k = 0; k < i; k++) out.add(source.get(k));
+            }
+            if (!drop && out != null) out.add(line);
+        }
+        return out == null ? source : out;
     }
 
     /** The session's position is re-read now and then, not per frame: it is a binder call. */

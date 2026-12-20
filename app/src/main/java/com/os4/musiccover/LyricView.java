@@ -174,6 +174,12 @@ final class LyricView extends View {
     private static final int EYE_WORD_FLY_MS = 200;
     /** A syllable at least this long is a held note, and glows. */
     private static final int GLOW_MIN_MS = 1000;
+    /** Shorter sung words get a gentler HDR lift, and fade back to normal sooner. */
+    private static final int HDR_WORD_MIN_MS = 350;
+    private static final float HDR_SHORT_GAIN = 1.45f;
+    private static final int HDR_SHORT_TAIL_MS = 280;
+    /** Halo/swell scale for the lighter short-word lift, relative to a held note's glow. */
+    private static final float HDR_SHORT_GLOW = 0.55f;
     private static final float GLOW_DP = 9f;
     private static final float GLOW_ALPHA = 0.55f;
     private static final float GLOW_SWELL = 0.045f;
@@ -1635,7 +1641,7 @@ final class LyricView extends View {
         return dotsFor >= 0 && show > 0f && LockLyrics.playing();
     }
 
-    /** A held note is glowing now, or is about to - the window's HDR mode follows this. */
+    /** A held note (or a short HDR word) is glowing now, or is about to. */
     private boolean originalGlowSoon() {
         if (!LockLyrics.sHdr || focus < 0 || show == 0f || !LockLyrics.playing()) return false;
         for (int i = Math.max(0, focus - 1); i <= focus; i++) {
@@ -1643,7 +1649,8 @@ final class LyricView extends View {
             if (!l.hasWords() || emph[i] <= 0f) continue;
             for (int k = 0; k < l.sylStart.length; k++) {
                 int s = l.sylStart[k], end = l.sylEnd[k];
-                if (end - s >= GLOW_MIN_MS && ms >= s - HDR_ARM_MS && ms < end + GLOW_TAIL_MS) {
+                if (end - s >= HDR_WORD_MIN_MS && ms >= s - HDR_ARM_MS
+                        && ms < end + hdrTailMs(end - s)) {
                     return true;
                 }
             }
@@ -1659,12 +1666,17 @@ final class LyricView extends View {
             if (!l.hasDisplayWords() || emph[i] <= 0f || simultaneousSuppressed(i)) continue;
             for (int k = 0; k < l.sylStart.length; k++) {
                 int s = l.sylStart[k], end = l.sylEnd[k];
-                if (end - s >= GLOW_MIN_MS && ms >= s - HDR_ARM_MS && ms < end + GLOW_TAIL_MS) {
+                if (end - s >= HDR_WORD_MIN_MS && ms >= s - HDR_ARM_MS
+                        && ms < end + hdrTailMs(end - s)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    private static int hdrTailMs(int dur) {
+        return dur >= GLOW_MIN_MS ? GLOW_TAIL_MS : HDR_SHORT_TAIL_MS;
     }
 
     /** A singing line's words are moving: the fill, the lift, a held note's glow. */
@@ -1958,10 +1970,19 @@ final class LyricView extends View {
     /** Puts a finished layout in, and starts every line's animated state over. UI thread. */
     private void apply(Built b) {
         int oldVersion = version;
+        List<LyricLine> oldLines = lines;
+        boolean sameGeometry = b.width == layoutWidth && b.align == builtAlign
+                && b.faces == builtFaces;
         // The same lines with translations borrowed after they went up (LyricSource
         // .borrowTranslations): nothing to start over, so the lines carry on where they are.
-        boolean reveal = gainsTranslations(lines, b.lines) && b.width == layoutWidth
-                && b.align == builtAlign && focus >= 0 && scroll.length == b.lines.size();
+        boolean reveal = gainsTranslations(oldLines, b.lines) && sameGeometry
+                && focus >= 0 && scroll.length == b.lines.size();
+        // Line-timed rows replaced by the same rows with word timing: keep the page and the
+        // current line exactly where they are, and let the word fill start from this moment.
+        boolean wordInPlace = sameGeometry && upgradesToWords(oldLines, b.lines)
+                && sameLyricRows(oldLines, b.lines) && focus >= 0
+                && scroll.length == b.lines.size();
+        boolean wordUpgrade = upgradesToWords(oldLines, b.lines);
         float[] oldBase = base;
         applyPaintStyle(b.style);
         version = b.version;
@@ -1988,10 +2009,17 @@ final class LyricView extends View {
         clusterEndBg = b.clusterEndBg;
         dotsTop = b.dotsTop;
         blurBmp = new Bitmap[n][BLUR_MAX_ROWS];
-        if (reveal) {
+        if (reveal || wordInPlace) {
+            if (dotsFor >= 0 && Float.isNaN(dotsTop[dotsFor])) setDotsFor(-1);
             readingRange(focus, dotsFor);
-            revealTranslations(oldBase);
-            Xp.log(TAG + "translations borrowed into " + n + " lines, sliding them in");
+            if (reveal) {
+                revealTranslations(oldBase);
+                Xp.log(TAG + "translations borrowed into " + n + " lines, sliding them in");
+            } else {
+                revealWordTiming(oldBase);
+                duetLyrics.setLines(lines);
+                Xp.log(TAG + "word timing upgraded in place at " + ms + "ms");
+            }
             return;
         }
         transRevealAt = 0L;
@@ -2012,11 +2040,44 @@ final class LyricView extends View {
             boolean hasSecondary = b.trans[i] != null || b.roma[i] != null || b.onlineTrans[i] != null;
             transFadeAt[i] = hasSecondary && fxOn ? -1L : 0L;
         }
-        focus = -1;
         duetLyrics.setLines(lines);
-        setDotsFor(-1);
-        readingFirst = readingLast = -1;
-        focusKey = Integer.MIN_VALUE;
+        if (wordUpgrade) {
+            // Different line splits from the word-timed source: still land on the line being
+            // sung now instead of resetting the page to the start.
+            int idx = indexAt(ms);
+            int sf = idx < 0 ? 0 : idx;
+            int dots = -1;
+            if (idx < 0) {
+                if (!Float.isNaN(dotsTop[0]) && ms < switchAt(0)) dots = 0;
+            } else if (idx + 1 < n && ms < switchAt(idx + 1)
+                    && !Float.isNaN(dotsTop[idx + 1]) && ms >= lines.get(idx).end) {
+                sf = idx + 1;
+                dots = idx + 1;
+            }
+            focus = sf;
+            setDotsFor(dots);
+            readingRange(sf, dots);
+            focusKey = dots >= 0 ? -(dots + 1) : sf;
+            float to = dots >= 0 ? dotsTop[dots] : base[readingFirst];
+            long now = now();
+            for (int i = 0; i < n; i++) {
+                scroll[i] = aim[i] = nextAim[i] = to;
+                aimAt[i] = now;
+                vel[i] = 0f;
+            }
+            springK = K_SLOW;
+            springC = C_SLOW;
+            if (bandOk) {
+                anchorFix = anchorFixWant = anchorFixTarget();
+            }
+            prewarmBlur();
+            Xp.log(TAG + "word timing upgrade placed at " + ms + "ms on line " + sf);
+        } else {
+            focus = -1;
+            setDotsFor(-1);
+            readingFirst = readingLast = -1;
+            focusKey = Integer.MIN_VALUE;
+        }
         if (LockLyrics.verbose || n > 0) {
             Xp.log(TAG + "view laid out " + n + " lines at width " + b.w + " in " + b.tookMs
                     + "ms");
@@ -2029,6 +2090,50 @@ final class LyricView extends View {
      */
     private long transRevealAt;
     private static final long TRANS_REVEAL_MS = 450L;
+
+    private static boolean hasAnyWordTiming(List<LyricLine> lines) {
+        if (lines == null) return false;
+        for (LyricLine l : lines) {
+            if (l == null) continue;
+            if (l.hasWords() || l.bg != null && l.bg.hasWords()) return true;
+        }
+        return false;
+    }
+
+    private static boolean upgradesToWords(List<LyricLine> old, List<LyricLine> next) {
+        if (old == null || next == null || old.isEmpty() || next.isEmpty()) return false;
+        return !hasAnyWordTiming(old) && hasAnyWordTiming(next);
+    }
+
+    private static boolean sameLyricRows(List<LyricLine> old, List<LyricLine> next) {
+        if (old.size() != next.size()) return false;
+        for (int i = 0; i < old.size(); i++) {
+            LyricLine a = old.get(i), b = next.get(i);
+            if (a.start != b.start) return false;
+            String at = a.text, bt = b.text;
+            if (at == null ? bt != null : !at.equals(bt)) return false;
+        }
+        return true;
+    }
+
+    /** Hold rows in place when only their timing data changed underneath the same words. */
+    private void revealWordTiming(float[] oldBase) {
+        int n = lines.size();
+        long now = now();
+        float to = dotsFor >= 0 ? dotsTop[dotsFor] : base[readingFirst];
+        springK = K_SLOW;
+        springC = C_SLOW;
+        for (int i = 0; i < n; i++) {
+            float d = base[i] - oldBase[i];
+            scroll[i] += d;
+            aim[i] += d;
+            nextAim[i] = to;
+            aimAt[i] = now;
+        }
+        prewarmBlur();
+        invalidate();
+        kick();
+    }
 
     /** Whether `next` is `now` again, the same words at the same times, with translations added. */
     private static boolean gainsTranslations(List<LyricLine> now, List<LyricLine> next) {
@@ -2340,6 +2445,7 @@ final class LyricView extends View {
 
     private void drawLyrics(Canvas canvas) {
         drawCount++;
+        faceHitOk = false;
         if (show <= 0.003f) return;
         if (lines.isEmpty()) {
             if (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics() || pageSwapping()) {
@@ -2377,6 +2483,12 @@ final class LyricView extends View {
             canvas.scale(sc, sc, getWidth() / 2f, homeY());
         }
         canvas.clipRect(0f, bandTop, getWidth(), bandBottom);
+        if (AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx) && LockLyrics.kaomojiInterludes()
+                && dotsFor >= 0 && dotsFor < n) {
+            drawEyeCandyInterlude(canvas, dotsFor, vis);
+            canvas.restoreToCount(save);
+            return;
+        }
         for (int i = Math.max(0, focus - 12); i < n; i++) {
             if (simultaneousStage && !simultaneousDrawn(i)) continue;
             // The interlude slot above this line, if it has one: its dots move with the line, and
@@ -2484,22 +2596,55 @@ final class LyricView extends View {
     /** The face the companion dozes off to when the beat stops for a while. */
     private static final String CALM_FACE = "(˘ω˘)";
     private static final long CALM_AFTER_MS = 4000L;
+    private static final float BPM_BOUNCE_SCALE = .38f;
     private float calm;
     private long calmAt;
+    private long bpmLastBounceAt;
+    private boolean bpmMirror = true;
+    private long bpmLastFlipAt;
+    /** The face's drawn rect in view coordinates, for tapping the kaomoji itself. */
+    private float faceHitLeft, faceHitTop, faceHitRight, faceHitBottom;
+    private boolean faceHitOk;
+
+    boolean companionFaceHit(float screenX, float screenY) {
+        if (!faceHitOk) return false;
+        int[] loc = new int[2];
+        getLocationOnScreen(loc);
+        float sx = getScaleX(), sy = getScaleY();
+        for (android.view.ViewParent p = getParent(); p instanceof View; p = p.getParent()) {
+            View v = (View) p;
+            sx *= v.getScaleX();
+            sy *= v.getScaleY();
+        }
+        if (sx == 0f || sy == 0f) return false;
+        float x = (screenX - loc[0]) / sx;
+        float y = (screenY - loc[1]) / sy;
+        return x >= faceHitLeft && x <= faceHitRight && y >= faceHitTop && y <= faceHitBottom;
+    }
 
     private void drawBpmCompanion(Canvas canvas) {
+        faceHitOk = false;
         if (!bandOk || bandBottom <= bandTop) return;
-        long beatAt = LockLyrics.bpmBeatAt();
         long now = now();
-        long sinceBeat = beatAt == 0L ? Long.MAX_VALUE : Math.max(0L, now - beatAt);
         if (!pageSwapping()) companionSearching = LockLyrics.bpmSearchingLyrics();
         boolean searchingLyrics = companionSearching;
-        float pulse = searchingLyrics || sinceBeat == Long.MAX_VALUE
-                ? 0f : (float) Math.exp(-sinceBeat / 190f);
+        long bounceAt = searchingLyrics ? 0L : LockLyrics.bpmBounceAt();
+        float bounceStrength = searchingLyrics ? 0f : LockLyrics.bpmBounceStrength();
+        float bounce = bounceAt == 0L ? 0f
+                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 260f);
+        boolean animating = LockLyrics.companionAnimating();
+        if (bounceAt != 0L && bounceAt != bpmLastBounceAt) {
+            bpmLastBounceAt = bounceAt;
+            if (now - bpmLastFlipAt >= 320L) {
+                bpmMirror = !bpmMirror;
+                bpmLastFlipAt = now;
+            }
+        }
         // A quiet stretch (a breakdown, an intro) eases into the calm face; the next hit wakes it.
-        float calmWant = !searchingLyrics && beatAt != 0L && sinceBeat > CALM_AFTER_MS ? 1f : 0f;
+        float calmWant = !searchingLyrics && bounceAt != 0L
+                && now - bounceAt > CALM_AFTER_MS ? 1f : 0f;
         // Eased only while frames keep coming; a still or paused face shows its state outright.
-        calm = !LockLyrics.companionAnimating() ? calmWant
+        calm = !animating ? calmWant
                 : calm + (calmWant - calm) * Math.min(1f, Math.max(0L, now - calmAt) / 350f);
         calmAt = now;
         String face = searchingLyrics ? LockLyrics.bpmSearchingFace() : LockLyrics.bpmFace();
@@ -2513,8 +2658,8 @@ final class LyricView extends View {
         float faceHeight = faceBottom - faceTop;
         float faceWidth = p.measureText(face);
         float calmWidth = p.measureText(CALM_FACE);
-        // Reserve the peak beat size so pulses never enter the clock or the media card.
-        float peak = 1.09f;
+        // Reserve the peak reaction size so pulses never enter the clock or the media card.
+        float peak = 1f + BPM_BOUNCE_SCALE;
         p.setTextSize(textPx * .48f);
         p.getFontMetrics(companionMetrics);
         float lineGap = textPx * .22f;
@@ -2522,12 +2667,19 @@ final class LyricView extends View {
         float faceBaseline = faceCenterY - (faceTop + faceBottom) * .5f;
         float labelBaseline = faceHeight * peak + lineGap - companionMetrics.top;
         float contentHeight = labelBaseline + companionMetrics.bottom;
-        float contentWidth = Math.max(Math.max(faceWidth, calmWidth) * peak, p.measureText(label));
+        float contentWidth = Math.max(Math.max(faceWidth, calmWidth) * peak + textPx * 1.35f,
+                p.measureText(label));
         float fit = CompanionLayout.fitScale(getWidth() - 2f * CoverCardStyle.GAP_DP * density,
                 bandBottom - bandTop, contentWidth, contentHeight);
         if (!(fit > 0f)) return;
         float cx = getWidth() * .5f;
         float top = (bandTop + bandBottom - contentHeight * fit) * .5f;
+        float hitPad = 16f * density;
+        faceHitLeft = cx - contentWidth * fit * .5f - hitPad;
+        faceHitRight = cx + contentWidth * fit * .5f + hitPad;
+        faceHitTop = top - hitPad;
+        faceHitBottom = top + contentHeight * fit + hitPad;
+        faceHitOk = true;
         int blockSave = canvas.save();
         // Never let fallback glyphs or a moving beat draw over the media player.
         canvas.clipRect(0f, bandTop, getWidth(), bandBottom);
@@ -2535,11 +2687,14 @@ final class LyricView extends View {
         canvas.scale(fit, fit);
         p.setTextSize(textPx * 1.18f);
         float faceAlpha = 255 * show * .82f;
-        float mirror = searchingLyrics ? 1f
-                : (LockLyrics.bpmBeatDirection() < 0 ? -1f : 1f);
-        float scale = 1f + pulse * .09f;
+        float mirror = searchingLyrics ? 1f : (bpmMirror ? 1f : -1f);
+        float scaleY = 1f + bounce * BPM_BOUNCE_SCALE;
+        float scaleX = 1f + bounce * BPM_BOUNCE_SCALE * .55f;
         int faceSave = canvas.save();
-        canvas.scale(mirror * scale, scale, 0f, faceCenterY);
+        float bounceTilt = (float) Math.sin(now / 85f) * bounce * 5.5f;
+        canvas.rotate(bounceTilt, 0f, faceCenterY);
+        canvas.scale(mirror * scaleX, scaleY, 0f, faceCenterY);
+        p.setShadowLayer(textPx * .10f, 0f, 0f, 0x55FFFFFF);
         if (calm < .999f) {
             p.setAlpha((int) (faceAlpha * (1f - calm)));
             canvas.drawText(face, -faceWidth * .5f, faceBaseline, p);
@@ -2548,11 +2703,90 @@ final class LyricView extends View {
             p.setAlpha((int) (faceAlpha * calm));
             canvas.drawText(CALM_FACE, -calmWidth * .5f, faceBaseline, p);
         }
+        p.clearShadowLayer();
         canvas.restoreToCount(faceSave);
         p.setTextSize(textPx * .48f);
         p.setAlpha((int) (255 * show * .72f));
         canvas.drawText(label, -p.measureText(label) * .5f, labelBaseline, p);
         canvas.restoreToCount(blockSave);
+    }
+
+    /** Eye-Candy: the interlude takes over the lyric band and hides the surrounding lines. */
+    private void drawEyeCandyInterlude(Canvas c, int d, float alphaMul) {
+        if (!bandOk || bandBottom <= bandTop) return;
+        long gapStart = d == 0 ? 0L : lines.get(d - 1).end;
+        long sw = switchAt(d);
+        long exitStart = Math.max(gapStart, sw - FACE_EXIT_MS);
+        float scaleAnim = 1f, fade = 1f;
+        if (!LockLyrics.still()) {
+            float breath = (float) Math.sin((ms - gapStart) / 1200f);
+            scaleAnim = 1f + .025f * breath;
+            if (ms >= exitStart) {
+                float e = clamp01((ms - exitStart) / (float) Math.max(1L, sw - exitStart));
+                scaleAnim *= 1f - .10f * e;
+                fade = 1f - clamp01((e - .55f) / .45f);
+            }
+        }
+        long now = now();
+        long bounceAt = LockLyrics.bpmBounceAt();
+        float bounceStrength = LockLyrics.bpmBounceStrength();
+        float bounce = bounceAt == 0L ? 0f
+                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 260f);
+        if (bounceAt != 0L && bounceAt != bpmLastBounceAt) {
+            bpmLastBounceAt = bounceAt;
+            if (now - bpmLastFlipAt >= 320L) {
+                bpmMirror = !bpmMirror;
+                bpmLastFlipAt = now;
+            }
+        }
+        String face = LockLyrics.bpmFace();
+        String timer = Math.max(1, (int) Math.ceil((sw - ms) / 1000f)) + "s";
+        TextPaint p = companionPaint;
+        p.set(paint);
+        p.setTypeface(COMPANION_TYPEFACE);
+        p.setTextSize(textPx * 1.18f);
+        p.getFontMetrics(companionMetrics);
+        float faceTop = companionMetrics.top, faceBottom = companionMetrics.bottom;
+        float faceHeight = faceBottom - faceTop;
+        float faceWidth = p.measureText(face);
+        float peak = 1f + BPM_BOUNCE_SCALE;
+        p.setTextSize(textPx * .48f);
+        p.getFontMetrics(companionMetrics);
+        float lineGap = textPx * .22f;
+        float faceCenterY = faceHeight * peak * .5f;
+        float faceBaseline = faceCenterY - (faceTop + faceBottom) * .5f;
+        float labelBaseline = faceHeight * peak + lineGap - companionMetrics.top;
+        float contentHeight = labelBaseline + companionMetrics.bottom;
+        float contentWidth = Math.max(faceWidth * peak, p.measureText(timer));
+        float availW = Math.max(1f, getWidth() - 2f * CoverCardStyle.GAP_DP * density);
+        float availH = Math.max(1f, bandBottom - bandTop);
+        float fit = CompanionLayout.fitScale(availW, availH, contentWidth, contentHeight);
+        if (!(fit > 0f) || !Float.isFinite(fit)) return;
+        float cx = getWidth() * .5f;
+        float cy = (bandTop + bandBottom) * .5f;
+        int blockSave = c.save();
+        c.translate(cx, cy);
+        c.scale(fit * scaleAnim, fit * scaleAnim);
+        c.translate(0f, -contentHeight * .5f);
+        p.setTextSize(textPx * 1.18f);
+        float faceAlpha = 255 * alphaMul * fade * .90f;
+        float mirror = bpmMirror ? 1f : -1f;
+        float scaleY = 1f + bounce * BPM_BOUNCE_SCALE;
+        float scaleX = 1f + bounce * BPM_BOUNCE_SCALE * .55f;
+        int faceSave = c.save();
+        float tilt = (float) Math.sin(now / 85f) * bounce * 5.5f;
+        c.rotate(tilt, 0f, faceCenterY);
+        c.scale(mirror * scaleX, scaleY, 0f, faceCenterY);
+        p.setShadowLayer(textPx * .10f, 0f, 0f, 0x55FFFFFF);
+        p.setAlpha((int) faceAlpha);
+        c.drawText(face, -faceWidth * .5f, faceBaseline, p);
+        p.clearShadowLayer();
+        c.restoreToCount(faceSave);
+        p.setTextSize(textPx * .48f);
+        float timerW = p.measureText(timer);
+        p.setAlpha((int) (255 * alphaMul * fade * .78f));
+        c.drawText(timer, -timerW * .5f, labelBaseline, p);
+        c.restoreToCount(blockSave);
     }
 
     /** The kaomoji rests centered in a long lyric pause, then fades before the next line arrives. */
@@ -3063,11 +3297,13 @@ final class LyricView extends View {
     }
 
     /**
-     * A held note's brightness: HDR only while it glows, scaled with the glow. Nothing else is
-     * drawn above white - the highlight is the end of a long note lighting up, not the line.
+     * A sung word's brightness: long held notes get the strong HDR glow, shorter words a gentle
+     * lift above white. Both ramp up while sung and smooth back down to ordinary white after.
      */
-    private static float glowGain(float glow) {
-        return LockLyrics.sHdr ? 1f + (HDR_GAIN - 1f) * glow : 1f;
+    private static float glowGain(float glow, int dur) {
+        if (!LockLyrics.sHdr) return 1f;
+        float top = dur >= GLOW_MIN_MS ? HDR_GAIN : HDR_SHORT_GAIN;
+        return 1f + (top - 1f) * clamp01(glow);
     }
 
     private void drawTranslation(Canvas c, int i, float a) {
@@ -3231,10 +3467,12 @@ final class LyricView extends View {
             float rise = ms <= s ? 0f : clamp01((ms - s) / (float) Math.max(dur, LIFT_MIN_MS));
             float lift = liftPx * liftScale * e * (1f - (1f - rise) * (1f - rise));
             float glow = 0f;
-            if (glowOn && dur >= GLOW_MIN_MS && ms > s) {
-                glow = ms < end ? clamp01((ms - s) / (dur * 0.3f))
-                        : 1f - clamp01((ms - end) / (float) GLOW_TAIL_MS);
-                glow *= e;
+            float hdr = 0f;
+            if (glowOn && dur >= HDR_WORD_MIN_MS && ms > s) {
+                hdr = ms < end ? clamp01((ms - s) / (dur * 0.3f))
+                        : 1f - clamp01((ms - end) / (float) hdrTailMs(dur));
+                hdr *= e;
+                glow = dur >= GLOW_MIN_MS ? hdr : hdr * HDR_SHORT_GLOW;
             }
             float x0 = xs[cs];
             if (glow > 0.01f) {
@@ -3242,7 +3480,7 @@ final class LyricView extends View {
                 int save = c.save();
                 float swell = 1f + GLOW_SWELL * glow;
                 c.scale(swell, swell, (x0 + x1) / 2f, baseline);
-                float g = glowGain(glow);
+                float g = glowGain(hdr, dur);
                 p.setShadowLayer(glowPx * glow, 0f, 0f, white(GLOW_ALPHA * glow, g));
                 // The glowing syllable itself goes above white with its halo: its sung part
                 // through this row's gradient re-coloured, or all of it once the row is sung.
@@ -3300,29 +3538,27 @@ final class LyricView extends View {
                 // Alive motion is part of the lyric effect and is layered on this shared rise.
                 lift = liftPx * liftScale * e * letterRise(syllableProgress, end);
             }
-            // The visual tail is allowed on every completed token, but HDR is deliberately
-            // reserved for a held note. Coupling the two made every short word flash above
-            // white as its tail began, especially on character-timed lyrics.
+            // Lighting a word as it is sung and letting it settle back to white afterwards: short
+            // tokens get a gentle lift, long held notes the stronger glow.
             float sustainedGlow = 0f;
+            float hdrGlow = 0f;
             boolean syllableStarted = sungChars > cs;
             if (LockLyrics.sHdr && glowOn && syllableStarted
-                    && dur >= GLOW_MIN_MS) {
-                sustainedGlow = ms < end ? clamp01((ms - s) / (dur * 0.3f))
-                        : 1f - clamp01((ms - end) / (float) GLOW_TAIL_MS);
-                sustainedGlow *= e;
+                    && dur >= HDR_WORD_MIN_MS) {
+                hdrGlow = ms < end ? clamp01((ms - s) / (dur * 0.3f))
+                        : 1f - clamp01((ms - end) / (float) hdrTailMs(dur));
+                hdrGlow *= e;
+                sustainedGlow = dur >= GLOW_MIN_MS ? hdrGlow : hdrGlow * HDR_SHORT_GLOW;
             }
             float glow = sustainedGlow;
             if (aliveEffects && glowOn) {
                 float trail = AliveLyricsEffects.wordTrailIntensity(fx, ms, end, dur, GLOW_MIN_MS);
                 if (trail > 0f) glow = Math.max(glow, trail * e);
             }
-            float hdrGlow = 0f;
             if (glow > 0f) {
                 float multiplier = AliveLyricsEffects.glowMultiplier(fx);
                 glow = clamp01(glow * multiplier);
-                // Never let a short-token trail change the canvas' HDR brightness. It is an
-                // SDR halo only; a long, still-held note is the one intentional HDR event.
-                hdrGlow = clamp01(sustainedGlow * multiplier);
+                hdrGlow = clamp01(hdrGlow * multiplier);
             }
             float x0 = xs[cs];
             if (glow > 0.01f) {
@@ -3331,7 +3567,7 @@ final class LyricView extends View {
                 float widthScale = AliveLyricsEffects.glowWidthScale(fx, dur, GLOW_MIN_MS, glow);
                 float swell = 1f + GLOW_SWELL * glow * widthScale;
                 c.scale(swell, swell, (x0 + x1) / 2f, baseline);
-                float g = glowGain(hdrGlow);
+                float g = glowGain(hdrGlow, dur);
                 long halo = white(GLOW_ALPHA * glow, g);
                 p.setShadowLayer(glowPx * glow * widthScale, 0f, 0f, halo);
                 // The glowing syllable itself goes above white with its halo: its sung part
@@ -3451,7 +3687,7 @@ final class LyricView extends View {
         boolean backing = !lead;
         int entranceStart = backing ? Math.min(start, l.start + syllable * 55) : start;
         int previousToken = previousEyeTokenOnset(l, syllable);
-        // QQ/Spicy provide English syllables at word boundaries. Treating each grapheme inside
+        // QQ provides English syllables at word boundaries. Treating each grapheme inside
         // one of those words as a separate preview made "hi" reveal "i" rather than staging
         // "there". CJK has no such whitespace boundary, so it deliberately keeps the more
         // useful character-by-character behavior below.

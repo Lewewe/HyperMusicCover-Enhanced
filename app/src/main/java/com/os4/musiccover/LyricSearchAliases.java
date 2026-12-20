@@ -33,6 +33,7 @@ final class LyricSearchAliases {
                     + "edit|mix|take|session)(?![\\p{L}\\p{N}])");
     private static final Pattern ARTIST_SEPARATOR = Pattern.compile(
             "(?iu)\\s+" + FEATURE + "\\s+|[&,，、/／;；]");
+    private static final Pattern DASH = Pattern.compile("\\s+[-\u2013\u2014]\\s+");
     private static final Pattern RECORDING = Pattern.compile(
             "(?iu)(?<![\\p{L}\\p{N}])(?:live|remix(?:ed)?|acoustic|remaster(?:ed)?|"
                     + "cover|instrumental|demo|unplugged|radio\\s+edit)(?![\\p{L}\\p{N}])"
@@ -48,18 +49,70 @@ final class LyricSearchAliases {
         if (q == null) return Collections.emptyList();
         Map<String, NcmLyrics.Query> out = new LinkedHashMap<>();
         out.put(q.key(), q);
-        String title = coreTitle(q.title);
+        String fullTitle = q.rawTitle != null && !q.rawTitle.isEmpty() ? q.rawTitle : q.title;
+        String title = coreTitle(fullTitle);
+        List<String> bilingual = bilingualTitles(title);
         List<String> artists = splitArtists(q.artist);
-        for (String guest : splitArtists(String.join(" / ", titleFeatures(q.title)))) {
+        for (String guest : splitArtists(String.join(" / ", titleFeatures(fullTitle)))) {
             if (!containsArtist(artists, guest)) artists.add(guest);
         }
         add(out, q, title, q.artist);
-        if (artists.size() > 1) add(out, q, title, canonicalArtists(artists));
-        for (String artist : artists) add(out, q, title, artist);
-        // Some catalogues index the feature title as the song's name, but only one primary
-        // artist at a time. Keep these exact-title hints after the safer core-title searches.
-        for (String artist : splitArtists(q.artist)) add(out, q, q.title, artist);
+        if (bilingual.isEmpty()) {
+            if (artists.size() > 1) add(out, q, title, canonicalArtists(artists));
+            for (String artist : artists) add(out, q, title, artist);
+            // Some catalogues index the feature title as the song's name, but only one primary
+            // artist at a time. Keep these exact-title hints after the safer core-title searches.
+            for (String artist : splitArtists(q.artist)) add(out, q, fullTitle, artist);
+            return Collections.unmodifiableList(new ArrayList<>(out.values()));
+        }
+        // Titles published as "日本語タイトル - English Title" were searched only as the
+        // combined string, which catalogues do not index. Try each side with the full credit
+        // and then with individual artists; the CJK side goes first because the Chinese and
+        // Japanese catalogues are the ones that key on it.
+        for (String part : bilingual) add(out, q, part, q.artist);
+        for (String part : bilingual) {
+            for (String artist : artists) add(out, q, part, artist);
+        }
+        if (artists.size() > 1) {
+            add(out, q, title, canonicalArtists(artists));
+            for (String part : bilingual) add(out, q, part, canonicalArtists(artists));
+        }
         return Collections.unmodifiableList(new ArrayList<>(out.values()));
+    }
+
+    /**
+     * The two sides of a bilingual dash title such as "残酷な天使のテーゼ - A Cruel Angel's
+     * Thesis", CJK side first. Empty when the title is not such a pair.
+     */
+    private static List<String> bilingualTitles(String title) {
+        Matcher m = DASH.matcher(title);
+        while (m.find()) {
+            String left = text(title.substring(0, m.start()));
+            String right = text(title.substring(m.end()));
+            if (left.isEmpty() || right.isEmpty()) continue;
+            if (versionLabel(left) || versionLabel(right)) continue;
+            boolean leftCjk = hasCjk(left);
+            boolean rightCjk = hasCjk(right);
+            boolean leftLatin = hasLatin(left);
+            boolean rightLatin = hasLatin(right);
+            String cjk = null, latin = null;
+            if (leftCjk && !rightCjk && rightLatin) {
+                cjk = left;
+                latin = right;
+            } else if (rightCjk && !leftCjk && leftLatin) {
+                cjk = right;
+                latin = left;
+            }
+            if (cjk == null) continue;
+            String cjkCore = coreTitle(cjk);
+            String latinCore = coreTitle(latin);
+            if (cjkCore.isEmpty() || latinCore.isEmpty()) continue;
+            List<String> out = new ArrayList<>(2);
+            out.add(cjkCore);
+            if (!latinCore.equals(cjkCore)) out.add(latinCore);
+            return out;
+        }
+        return Collections.emptyList();
     }
 
     private static void add(Map<String, NcmLyrics.Query> out, NcmLyrics.Query q,

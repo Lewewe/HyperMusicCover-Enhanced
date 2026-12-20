@@ -60,17 +60,28 @@ final class NcmLyrics {
          * by the id, no search: the search is where QQ's renamed songs got lost (QqLyrics).
          */
         final String qqId;
+        /**
+         * The title before storefront feature credits were stripped, when it differs. Keeps
+         * guests named only in the title ("Song (feat. Guest)") available as search hints.
+         */
+        final String rawTitle;
 
         Query(String title, String artist, String album, long durationMs) {
-            this(title, artist, album, durationMs, null);
+            this(title, artist, album, durationMs, null, null);
         }
 
         Query(String title, String artist, String album, long durationMs, String qqId) {
+            this(title, artist, album, durationMs, qqId, null);
+        }
+
+        Query(String title, String artist, String album, long durationMs, String qqId,
+              String rawTitle) {
             this.title = title;
             this.artist = artist;
             this.album = album;
             this.durationMs = durationMs;
             this.qqId = qqId;
+            this.rawTitle = rawTitle;
         }
 
         /** A search alias changes names only, never the recording's other evidence. */
@@ -145,7 +156,7 @@ final class NcmLyrics {
         Query q = build(title, artist, album, dur);
         String qqId = qq ? LyricSource.idOf(c) : null;
         return q == null || qqId == null ? q
-                : new Query(q.title, q.artist, q.album, q.durationMs, qqId);
+                : new Query(q.title, q.artist, q.album, q.durationMs, qqId, q.rawTitle);
     }
 
     /** What QQ 音乐 publishes as a song's duration when it is not saying. */
@@ -162,13 +173,16 @@ final class NcmLyrics {
         title = title == null ? "" : title.trim();
         artist = artist == null ? "" : artist.trim();
         album = album == null ? "" : album.trim();
+        String rawTitle = title;
         title = TrackName.undecorated(title);
+        if (rawTitle.equals(title)) rawTitle = null;
         // 汽水 sings into TITLE as well, with "歌名 — 歌手" in ARTIST - the song first, an em dash
         // between. Searched as published, it asked for a song called "作曲：AKA时空恋人" (#56).
         java.util.List<TrackName.Split> em = TrackName.splits(artist);
         if (!em.isEmpty() && artist.contains(TrackName.EM)) {
             title = em.get(0).song;
             artist = em.get(0).singer;
+            rawTitle = null;
         }
         // Salt Player publishes "Artist - Song" in ARTIST, so the song name is in there as well
         // as - or instead of - TITLE. The first " - " splits it: a dash inside the song name
@@ -182,6 +196,7 @@ final class NcmLyrics {
                 if (title.isEmpty()) {
                     title = tail;
                     artist = head;
+                    rawTitle = null;
                 } else if (tail.equals(title)) {
                     // The tail is only repeating what we already know; drop it so the search
                     // gets a clean artist. An artist whose own name contains a dash and whose
@@ -197,6 +212,7 @@ final class NcmLyrics {
                     // and the two that agree are the two that hold still through a song.
                     title = tail;
                     artist = head;
+                    rawTitle = null;
                 }
             }
         }
@@ -206,11 +222,12 @@ final class NcmLyrics {
         // for a song called 世界 and found nothing.
         if (title.isEmpty()) {
             title = album;
+            rawTitle = null;
         }
         if (title.isEmpty() && artist.isEmpty()) {
             return null;
         }
-        return new Query(title, artist, album, dur);
+        return new Query(title, artist, album, dur, null, rawTitle);
     }
 
     private static String str(MediaMetadata md, String key) {

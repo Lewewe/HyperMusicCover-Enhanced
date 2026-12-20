@@ -10,15 +10,15 @@ import static org.junit.Assert.*;
 
 public class LyricCacheScopeTest {
     private int mode, translationMode;
-    private boolean qq, netease, kuwo, kugou, lrcLib, variants, spicy;
-    private String provider, endpoint, source, target, apiKey, spicyKey;
+    private boolean qq, netease, kuwo, kugou, lrcLib, bini, variants;
+    private String provider, endpoint, source, target, apiKey;
 
     @Before public void rememberSettings() {
         mode = LockLyrics.sSearchMode;
         qq = LockLyrics.sProviderQq; netease = LockLyrics.sProviderNetease;
         kuwo = LockLyrics.sProviderKuwo; kugou = LockLyrics.sProviderKugou;
-        lrcLib = LockLyrics.sProviderLrcLib; variants = LockLyrics.sProviderVariants;
-        spicy = LockLyrics.sSpicyLyricsEnabled; spicyKey = LockLyrics.sSpicyLyricsApiKey;
+        lrcLib = LockLyrics.sProviderLrcLib; bini = LockLyrics.sProviderBiniLyrics;
+        variants = LockLyrics.sProviderVariants;
         provider = LockLyrics.sTranslateProvider; endpoint = LockLyrics.sTranslateEndpoint;
         source = LockLyrics.sTranslateSourceLang; target = LockLyrics.sTranslateTargetLang;
         apiKey = LockLyrics.sTranslateApiKey; translationMode = LockLyrics.sOnlineTranslateMode;
@@ -28,8 +28,8 @@ public class LyricCacheScopeTest {
         LockLyrics.sSearchMode = mode;
         LockLyrics.sProviderQq = qq; LockLyrics.sProviderNetease = netease;
         LockLyrics.sProviderKuwo = kuwo; LockLyrics.sProviderKugou = kugou;
-        LockLyrics.sProviderLrcLib = lrcLib; LockLyrics.sProviderVariants = variants;
-        LockLyrics.sSpicyLyricsEnabled = spicy; LockLyrics.sSpicyLyricsApiKey = spicyKey;
+        LockLyrics.sProviderLrcLib = lrcLib; LockLyrics.sProviderBiniLyrics = bini;
+        LockLyrics.sProviderVariants = variants;
         LockLyrics.sTranslateProvider = provider; LockLyrics.sTranslateEndpoint = endpoint;
         LockLyrics.sTranslateSourceLang = source; LockLyrics.sTranslateTargetLang = target;
         LockLyrics.sTranslateApiKey = apiKey; LockLyrics.sOnlineTranslateMode = translationMode;
@@ -58,10 +58,10 @@ public class LyricCacheScopeTest {
         assertNotEquals(initial, NextLyrics.configurationKey()); LockLyrics.sProviderKugou = kugou;
         LockLyrics.sProviderLrcLib = !lrcLib;
         assertNotEquals(initial, NextLyrics.configurationKey()); LockLyrics.sProviderLrcLib = lrcLib;
+        LockLyrics.sProviderBiniLyrics = !bini;
+        assertNotEquals(initial, NextLyrics.configurationKey()); LockLyrics.sProviderBiniLyrics = bini;
         LockLyrics.sProviderVariants = !variants;
         assertNotEquals(initial, NextLyrics.configurationKey()); LockLyrics.sProviderVariants = variants;
-        LockLyrics.sSpicyLyricsEnabled = !spicy;
-        assertNotEquals(initial, NextLyrics.configurationKey());
     }
 
     @Test public void sourceTargetServiceEndpointAndModeAreIndependent() {
@@ -84,11 +84,9 @@ public class LyricCacheScopeTest {
 
     @Test public void secretsNeverAppearInCacheIdentity() {
         LockLyrics.sTranslateApiKey = "test-secret-translation-credential";
-        LockLyrics.sSpicyLyricsApiKey = "test-secret-spicy-credential";
         String key = NextLyrics.configurationKey();
         assertTrue(key.matches("[0-9a-f]{64}"));
         assertFalse(key.contains(LockLyrics.sTranslateApiKey));
-        assertFalse(key.contains(LockLyrics.sSpicyLyricsApiKey));
         LockLyrics.sTranslateApiKey += "changed";
         assertNotEquals(key, NextLyrics.configurationKey());
     }

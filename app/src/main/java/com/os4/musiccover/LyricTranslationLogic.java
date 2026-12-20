@@ -77,8 +77,6 @@ final class LyricTranslationLogic {
         for (int i = 0; i < lines.size(); i++) {
             LyricLine line = lines.get(i);
             // Always translate the original lyric, never romanisation or a source translation.
-            // Spicy lines are already assembled from syllable fragments by SpicyLyrics; use the
-            // complete line so providers receive words/phrases, never individual syllables.
             if (line == null || line.text == null) continue;
             String text = line.text.trim();
             if (text.isEmpty()) continue;

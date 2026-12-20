@@ -372,7 +372,7 @@ object OriginalLyricParse {
                 }
                 is KaraokeLine -> {
                     val main = karaoke(line, nextStart)
-                    if (main != null) {
+                    if (main != null && !SectionHeader.isHeader(main.text)) {
                         out.add(main)
                         // Where the accompaniment actually arrives. The branch above is written
                         // for a parser that hands background vocals back as lines of their own,
@@ -392,7 +392,7 @@ object OriginalLyricParse {
                 is SyncedLine -> {
                     // Instrumental breaks arrive as empty lines; a row of nothing would take a
                     // slot in the stack for its whole duration.
-                    if (line.content.isBlank()) continue
+                    if (line.content.isBlank() || SectionHeader.isHeader(line.content)) continue
                     out.add(LyricLine(line.content.trim(), line.translation,
                         line.start, line.end, false, null, null, null))
                 }

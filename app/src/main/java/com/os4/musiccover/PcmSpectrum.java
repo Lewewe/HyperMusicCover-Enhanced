@@ -5,6 +5,8 @@ package com.os4.musiccover;
 /** Reusable windowed FFT for the system's mono playback capture; no samples are retained. */
 final class PcmSpectrum {
     static final int SIZE = 512;
+    /** Samples between transforms: a quarter window keeps the same resolution but reacts in ~8ms. */
+    static final int HOP = 128;
     private final double[] real = new double[SIZE], imaginary = new double[SIZE];
     private final double[] window = new double[SIZE];
     private final double[] cosine = new double[SIZE / 2], sine = new double[SIZE / 2];

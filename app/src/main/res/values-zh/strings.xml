@@ -83,7 +83,7 @@
     <string name="credits_group_lyrics">锁屏</string>
     <string name="credits_group_tools">运行与分发</string>
     <string name="credits_lewewe">维护面向 HyperOS 4 的 Enhanced 分支，改进封面、歌词、状态栏图标、通知手势、息屏显示和播放器自定义。</string>
-    <string name="credits_puhboo">贡献了基于 LibreTranslate、Google Cloud 和 DeepL 的歌词在线翻译，支持歌曲名和歌手别名的 Extended 歌词搜索，以及 Spicy Lyrics 接入和歌词源缓存。还贡献了歌词解析与逐字时间轴改进、原生翻译与罗马音整合，以及可选的 Alive 歌词效果，包括 Eye-Candy 暂停时保留已显示文字的修复。</string>
+    <string name="credits_puhboo">贡献了基于 LibreTranslate、Google Cloud 和 DeepL 的歌词在线翻译，支持歌曲名和歌手别名的 Extended 歌词搜索，以及 BiniLyrics 接入和歌词源缓存。还贡献了歌词解析与逐字时间轴改进、原生翻译与罗马音整合，以及可选的 Alive 歌词效果，包括 Eye-Candy 暂停时保留已显示文字的修复。</string>
     <string name="credits_hypernavbar">整套界面骨架：主题、悬浮导航栏、液态玻璃、背景模糊、关于页和多语言</string>
     <string name="credits_miuix">这个界面用到的全部组件</string>
     <string name="credits_liquid_glass">液态玻璃的透镜、内阴影和鲜艳度</string>
@@ -317,13 +317,7 @@
     <string name="extras_provider_qq">QQ 音乐</string>
     <string name="extras_provider_variants">尝试不同的歌曲和歌手名称</string>
     <string name="extras_provider_variants_summary">搜索不同的合作歌手组合和歌曲名称，以提高匹配率。</string>
-    <string name="extras_spicy_lyrics">Spicy Lyrics</string>
-    <string name="extras_spicy_lyrics_key">Spicy Lyrics API 密钥</string>
-    <string name="extras_spicy_lyrics_key_hint">API 密钥</string>
-    <string name="extras_spicy_lyrics_key_summary">密钥仅保存在本机，不会包含在备份中。</string>
-    <string name="extras_spicy_lyrics_ready">已在本机保存 API 密钥</string>
-    <string name="extras_spicy_lyrics_summary">配置 API 密钥后，还会从 Spicy Lyrics 获取逐字歌词。</string>
-    <string name="extras_spicy_lyrics_unset">尚未配置 API 密钥</string>
+
     <string name="lyrics_alive">歌词动效</string>
     <string name="lyrics_alive_dramatic">鲜明</string>
     <string name="lyrics_alive_dramatic_summary">更明显的歌词位移、发光和译文动画，让每一句都更醒目。</string>

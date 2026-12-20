@@ -23,8 +23,8 @@ final class CoverGlow {
      */
     private static final float RADIUS_SCALE = 0.65f;
     private static final float ALPHA_SCALE = 2.0f;
-    /** Going to the AOD is seen a few frames late at most; no need to look on every vsync. */
-    private static final long POLL_MS = 66L;
+    /** Beats arrive event-driven; this only watches slow scene changes. */
+    private static final long POLL_MS = 250L;
 
     private static Bitmap sArt;
     private static float[][] sRegions;
@@ -33,8 +33,12 @@ final class CoverGlow {
     private static boolean sSpecDrift, sSpecMesh;
     private static int[] sSample;
     private static boolean sPolling;
-    private static boolean sSentOn, sSentDrift;
+    private static boolean sSentOn, sSentDrift, sSentFlowOn, sSentFlowAnimate;
     private static float[] sSentSpec;
+    private static long sSentBeatAt;
+
+    /** BpmEstimator found a beat: send it right away instead of waiting for a poll. */
+    static void onBeat() { kick(); }
 
     /** Something it goes by may have changed. Main thread. */
     static void kick() {
@@ -49,21 +53,53 @@ final class CoverGlow {
         boolean drift = Main.sGlowDrift;
         // The mesh is a way of moving the colours; standing still they are always the regions.
         boolean mesh = drift && Main.sMeshBackdrop;
-        boolean on = base && (!drift || (Main.screenOnCached() && Main.coverCardVisible()
+        // Stay on whenever the blurred artwork backdrop is visible, including while lyrics play.
+        boolean on = base && (!drift || (Main.screenOnCached() && Main.keyguardLocked()
                 && ClockCollapse.phase() != ClockCollapse.Phase.AOD));
         if (sRegions != null && (sSpec == null || sSpecDrift != drift || sSpecMesh != mesh)) {
             sSpec = mesh ? meshSpec() : spec();
             sSpecDrift = drift;
             sSpecMesh = mesh;
         }
-        if (on != sSentOn || drift != sSentDrift || sSpec != sSentSpec) {
-            sSentOn = on;
-            sSentDrift = drift;
-            sSentSpec = sSpec;
-            send(on, drift, sSpec);
+        // The blurred artwork backdrop flows on its own everywhere it is shown - cover and lyrics.
+        // "Moving background colours" off freezes it: no flow, the backdrop and regions stay still.
+        boolean flowOn = drift && Main.coverModeOn() && !CoverBackdrop.hidden()
+                && Main.screenOnCached() && Main.keyguardLocked()
+                && ClockCollapse.phase() != ClockCollapse.Phase.AOD
+                && !LockLyrics.underList() && !Main.coverFlowOccluded();
+        long bounceAt = LockLyrics.bpmBounceAt();
+        float bounceStrength = LockLyrics.bpmBounceStrength();
+        boolean beatEvent = bounceAt != 0L && bounceStrength > 0f && bounceAt != sSentBeatAt;
+        boolean beat = beatEvent && (on || flowOn);
+        boolean changed = on != sSentOn || drift != sSentDrift || sSpec != sSentSpec;
+        boolean glowBeat = beat && on;
+        if (changed || glowBeat) {
+            if (changed) {
+                sSentOn = on;
+                sSentDrift = drift;
+                sSentSpec = sSpec;
+            }
+            if (beat) sSentBeatAt = bounceAt;
+            send("glow", on, drift, changed ? sSpec : null,
+                    glowBeat ? bounceStrength : 0f, glowBeat ? bounceAt : 0L);
         }
-        // Only a drifting glow has anything to notice by itself; a held-off one is kicked back.
-        if (on && drift && !sPolling) {
+        // Full-screen cover without lyrics or the companion is a still frame; lyrics and the
+        // companion bring the motion back. Song changes still crossfade the colours.
+        boolean animate = Main.effectiveCoverStyle().mode != CoverCardStyle.FULL
+                || LockLyrics.lyricsShowing() || LockLyrics.companionPage();
+        boolean flowChanged = flowOn != sSentFlowOn || animate != sSentFlowAnimate;
+        boolean flowBeat = beat && flowOn && animate && !glowBeat;
+        if (flowChanged || flowBeat) {
+            if (flowChanged) {
+                sSentFlowOn = flowOn;
+                sSentFlowAnimate = animate;
+            }
+            if (flowBeat) sSentBeatAt = bounceAt;
+            sendFlow(flowOn, drift, animate,
+                    flowBeat ? bounceStrength : 0f, flowBeat ? bounceAt : 0L);
+        }
+        // A beat can arrive at any time: poll while the glow or flow is on.
+        if ((on || flowOn) && !sPolling) {
             sPolling = true;
             Choreographer.getInstance().postFrameCallbackDelayed(frame -> {
                 sPolling = false;
@@ -75,6 +111,8 @@ final class CoverGlow {
     /** A restarted wallpaper process has forgotten all of it. */
     static void resend() {
         sSentSpec = null;
+        sSentFlowOn = !sSentFlowOn;
+        sSentFlowAnimate = !sSentFlowAnimate;
         kick();
     }
 
@@ -152,13 +190,31 @@ final class CoverGlow {
         return Color.HSVToColor(hsv);
     }
 
-    private static void send(boolean on, boolean drift, float[] spec) {
+    private static void sendFlow(boolean on, boolean drift, boolean animate, float beat, long beatAt) {
         Context c = Main.sAppCtx;
         if (c == null) return;
-        Intent out = CoverPush.wallpaperIntent("glow");
+        Intent out = CoverPush.wallpaperIntent("flow");
+        out.putExtra("on", on);
+        out.putExtra("drift", drift);
+        out.putExtra("animate", animate);
+        if (beatAt != 0L) {
+            out.putExtra("beat", beat);
+            out.putExtra("beatAt", beatAt);
+        }
+        ProbeGuard.send(c, out);
+    }
+
+    private static void send(String op, boolean on, boolean drift, float[] spec, float beat, long beatAt) {
+        Context c = Main.sAppCtx;
+        if (c == null) return;
+        Intent out = CoverPush.wallpaperIntent(op);
         out.putExtra("on", on);
         out.putExtra("drift", drift);
         if (spec != null) out.putExtra("spec", spec);
+        if (beatAt != 0L) {
+            out.putExtra("beat", beat);
+            out.putExtra("beatAt", beatAt);
+        }
         ProbeGuard.send(c, out);
     }
 }
