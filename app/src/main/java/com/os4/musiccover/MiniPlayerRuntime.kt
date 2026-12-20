@@ -5432,6 +5432,7 @@ private class MiniPlayerController(
 
     /** The shared glass as [path] (screen pixels), laid over a band twice the capsule's height. */
     private fun showGoo(path: Path, rest: CoverMorphMotion.Box) {
+        hintsDrawn = null
         placeGlass(glassView(merge = false), path, rest)
     }
 
@@ -5485,6 +5486,7 @@ private class MiniPlayerController(
     }
 
     private fun hideGoo() {
+        hintsDrawn = null
         hideMerge()
         gooGlass?.let {
             if (it.visibility == View.GONE) return
@@ -5559,7 +5561,8 @@ private class MiniPlayerController(
                 gooFollowMatrix.postTranslate(view.left.toFloat(), view.top.toFloat())
                 gooFollowMatrix.preTranslate(glass.left.toFloat(), glass.top.toFloat())
                 gooFollowMatrix.postTranslate(-glass.left.toFloat(), -glass.top.toFloat())
-                glass.setAnimationMatrix(gooFollowMatrix)
+                // Set again unchanged it still asks for a frame, and this runs on every one.
+                if (glass.animationMatrix != gooFollowMatrix) glass.setAnimationMatrix(gooFollowMatrix)
             }
             // At rest the brackets stand about the rest frame; a nudge carries the pill off it.
             // With the list's lead as the capsule they go with the lead: the hidden pill still
@@ -5884,6 +5887,9 @@ private class MiniPlayerController(
     /** The lift the brackets were last drawn for (bracketLift). */
     private var hintsLift = 0f
 
+    /** What the brackets stand drawn for. Setting the same outline again asks for another frame, for ever. */
+    private var hintsDrawn: List<Any>? = null
+
     /** The row's islands can be swiped through: not with the stack out as its list. */
     // Only while it is open: opening and folding, the brackets go and come with the capsule (bracketLift).
     private fun rowPages(): Boolean = spread?.phase != SPREAD_OPEN
@@ -5899,13 +5905,16 @@ private class MiniPlayerController(
             hideGoo()
             return
         }
-        gooShape.reset()
         val grow = 1f - BRACKET_LIFT_SHRINK * hintsLift
+        val now = listOf(rest.x, rest.y, rest.w, rest.h, grow, host.width, MiniPlayerRuntime.materialGeneration)
+        if (now == hintsDrawn) return
+        gooShape.reset()
         ColorOsPill.neighbourPath(rest, right = false, grow = grow, out = gooOut(),
             stroke = gooStroke(), into = gooShape)
         ColorOsPill.neighbourPath(rest, right = true, grow = grow, out = gooOut(),
             stroke = gooStroke(), into = gooShape)
         showGoo(gooShape, rest)
+        hintsDrawn = now
     }
 
     // ------------------------------------------------------------ one island out as its card
