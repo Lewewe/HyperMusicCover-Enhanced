@@ -411,7 +411,13 @@ final class LockLyrics {
      * and TransitionDrawable / crossfade takes ~300ms-370ms.
      */
     private static final long BLUR_ENTER_DELAY_MS = 280L;
-    private static final long BLUR_ENTER_MIN_MS = 200L;
+    private static final long BLUR_ENTER_MIN_MS = 96L;
+    private static volatile long sLocalFrostAt;
+    static void videoFrostReady() {
+        if (!Main.sVideoWallpaper || !blurWanted()) return;
+        sLocalFrostAt = SystemClock.uptimeMillis();
+        scheduleBlurKick(BLUR_ENTER_MIN_MS);
+    }
 
     private static volatile long sBlurStartedAt;
     private static volatile long sTrackChangedAt;
@@ -422,6 +428,10 @@ final class LockLyrics {
         public void run() {
             LyricView v = sView;
             if (v != null) v.kick();
+            if (Main.sVideoWallpaper && !blurSettled()) {
+                long remaining=BLUR_ENTER_DELAY_MS-(SystemClock.uptimeMillis()-Math.max(sBlurStartedAt,sTrackChangedAt));
+                if (remaining>0 && remaining<=BLUR_ENTER_DELAY_MS) scheduleBlurKick(remaining+16L);
+            }
         }
     };
 
@@ -432,6 +442,7 @@ final class LockLyrics {
 
     static void onVideoReload() {
         sBlurVideoReloaded = true;
+        if (Main.sVideoWallpaper && blurWanted()) scheduleBlurKick(Math.max(16L, BLUR_ENTER_MIN_MS - (SystemClock.uptimeMillis()-Math.max(sBlurStartedAt,sTrackChangedAt))));
         LyricView v = sView;
         if (v != null) v.kick();
     }
@@ -469,6 +480,14 @@ final class LockLyrics {
             long e = now - sBlurStartedAt;
             return sBlurShown || sBlurStartedAt <= 0L || e < 0 || e >= STILL_BLUR_WAIT_MS;
         }
+        long ready = sLocalFrostAt;
+        android.widget.ImageView layer = Main.sCover;
+        android.graphics.Bitmap blurred = Main.sCoverBlurBitmap;
+        if (ready > 0 && ready >= Math.max(sBlurStartedAt,sTrackChangedAt)
+                && now-ready >= BLUR_ENTER_MIN_MS && Main.sVideoCoverBlurred
+                && blurred != null && !blurred.isRecycled() && layer != null
+                && layer.isShown() && layer.getAlpha() >= .35f
+                && CoverPush.sOwedSwap == null && !CoverPush.sCoverFadeWaiting) return true;
         long blurElapsed = now - sBlurStartedAt;
         if (sBlurStartedAt > 0L && blurElapsed >= 0 && blurElapsed < BLUR_ENTER_DELAY_MS) {
             return sBlurVideoReloaded && blurElapsed >= BLUR_ENTER_MIN_MS;

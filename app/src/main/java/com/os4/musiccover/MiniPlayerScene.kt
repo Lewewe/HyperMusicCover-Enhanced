@@ -112,6 +112,7 @@ internal object MiniPlayerScene {
         if (aodActive == active && fullScreenAod == fullScreen && !keyguardExitReset) return
         fullScreenAod = fullScreen
         aodActive = active
+        if (Main.sVideoWallpaper) CoverPush.videoKeyguardChanged()
         StatusBarArtwork.refresh()
         if (!active) MiniPlayerRuntime.aodEnded()
         MiniPlayerRuntime.refresh()
@@ -120,6 +121,7 @@ internal object MiniPlayerScene {
     private fun setKeyguardGoingAway(goingAway: Boolean) {
         if (keyguardGoingAway == goingAway) return
         keyguardGoingAway = goingAway
+        if (Main.sVideoWallpaper) CoverPush.videoKeyguardChanged()
         StatusBarArtwork.refresh()
         if (goingAway) MiniPlayerRuntime.forgetRestoreScene()
         MiniPlayerRuntime.refresh()

@@ -31,6 +31,7 @@ final class CoverCompose {
         final int w, h;
         final float bias;
         final int fullBlur;
+        long videoKey;
 
         Source(Bitmap src, int w, int h, float bias, int fullBlur) {
             this.src = src;
@@ -96,6 +97,10 @@ final class CoverCompose {
 
     /** The source a hand-over file holds, or null if it is not one this build wrote. */
     static Source readSource(java.io.File f) throws java.io.IOException {
+        return readSource(f, false);
+    }
+
+    static Source readSource(java.io.File f, boolean video) throws java.io.IOException {
         java.io.FileInputStream in = new java.io.FileInputStream(f);
         try {
             java.nio.channels.FileChannel ch = in.getChannel();
@@ -117,7 +122,14 @@ final class CoverCompose {
             Bitmap src = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888, true,
                     colorSpaceAt(cs));
             src.copyPixelsFromBuffer(buf);
-            return new Source(src, w, h, bias, fullBlur);
+            Source source = new Source(src, w, h, bias, fullBlur);
+            if (video) {
+                java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+                buf.rewind();
+                crc.update(buf);
+                source.videoKey = (1L << 40) | crc.getValue();
+            }
+            return source;
         } finally {
             in.close();
         }

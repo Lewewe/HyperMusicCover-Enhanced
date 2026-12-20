@@ -1194,6 +1194,7 @@ public class WallpaperProbe {
      * Called when the cover goes, where two screen-sized bitmaps are pure cost.
      */
     private static synchronized void dropFrosted() {
+        videoInput = null;
         sFrosted = null;
         sFrostedOf = null;
         sFrosted2 = null;
@@ -2053,6 +2054,7 @@ public class WallpaperProbe {
                             sayHello(c);
                             if (jpg == null && file != null) jpg = readBytes(file);
                             Bitmap b = null;
+                            videoInput = null;
                             if (jpg != null) {
                                 b = decodeToTextureSize(jpg);
                                 java.util.zip.CRC32 crc = new java.util.zip.CRC32();
@@ -2243,7 +2245,7 @@ public class WallpaperProbe {
         sBackdropSeq = seq;
         boolean hide = intent.getBooleanExtra("backdrophidden", false);
         if (hide == sBackdropHidden) return;
-        Bitmap from = fittedArt();
+        Bitmap from = videoPath() ? null : fittedArt();
         if (from == null) from = sOrig;
         cancelFade();
         sMsgSeq++;
@@ -2364,7 +2366,7 @@ public class WallpaperProbe {
         sTmMain = SystemClock.uptimeMillis();
         // Read before sArt moves: on the way into cover mode this is the lock wallpaper, and on
         // a track change it is the album that is on screen right now.
-        Bitmap from = fittedArt();
+        Bitmap from = videoPath() ? sArt : fittedArt();
         // Already showing a cover means this picture replaces another one: a track change, which
         // is the fade that has nothing to keep company with and gets the short duration. With no
         // cover yet, what it fades from is the lock wallpaper - that is cover mode opening, and
@@ -2449,6 +2451,9 @@ public class WallpaperProbe {
     /** Where this process keeps the last source, to compose again after its own restart. */
     private static final String SRC_FILE = "mc_src.raw";
 
+    // Composer thread only. Do not pin a full resolution bitmap after leaving the cover.
+    private static long sLastVideoKey;
+    private static java.lang.ref.WeakReference<Bitmap> sLastVideoFrame = new java.lang.ref.WeakReference<>(null);
     private static Handler sComposer;
     /** The newest source asked for; a composition overtaken by a newer one is dropped. */
     private static volatile int sSrcSeq;
@@ -2479,19 +2484,31 @@ public class WallpaperProbe {
             public void run() {
                 if (seq != sSrcSeq) return;
                 final Bitmap b;
-                final long read, composed;
+                final long read, composed, videoKey;
+                final CoverCompose.Source input;
                 try {
-                    CoverCompose.Source s = CoverCompose.readSource(new File(path));
+                    CoverCompose.Source s = CoverCompose.readSource(new File(path), videoPath());
                     if (s == null) {
                         Xp.log(TAG + "source at " + path + " is not one this build reads");
                         return;
                     }
+                    input = s;
+                    videoKey = s.videoKey == 0 ? 0 : s.videoKey | (cardMode ? 1L << 41 : 0L);
                     read = SystemClock.uptimeMillis();
                     sTmRead = read;
                     if (seq != sSrcSeq) return;
                     noteBand(s, cardMode);
-                    b = cardMode ? CoverCompose.cardBackground(s.src, s.w, s.h, s.fullBlur)
-                            : CoverCompose.composeWallpaper(s.src, s.w, s.h, s.bias, s.fullBlur);
+                    Bitmap cached = videoKey != 0 && videoKey == sLastVideoKey ? sLastVideoFrame.get() : null;
+                    if (cached != null && !cached.isRecycled()) {
+                        b = cached;
+                    } else {
+                        b = cardMode ? CoverCompose.cardBackground(s.src, s.w, s.h, s.fullBlur)
+                                : CoverCompose.composeWallpaper(s.src, s.w, s.h, s.bias, s.fullBlur);
+                        if (videoKey != 0 && seq == sSrcSeq) {
+                            sLastVideoFrame = new java.lang.ref.WeakReference<>(b);
+                            sLastVideoKey = videoKey;
+                        }
+                    }
                     sFlowSnapshot = flowSnapshot(s, cardMode);
                     sFlowSnapshotOf = b;
                     composed = SystemClock.uptimeMillis();
@@ -2502,7 +2519,7 @@ public class WallpaperProbe {
                     // on. Made here it is already in the cache by the time that asks - keyed on
                     // this very bitmap, so it only hits when the composition is texture-sized,
                     // which is the normal case (the texture is composed to the screen).
-                    if (sLyricBlurWant && b.getWidth() == sReportedW && b.getHeight() == sReportedH) {
+                    if (!videoPath() && sLyricBlurWant && b.getWidth() == sReportedW && b.getHeight() == sReportedH) {
                         // Built from the source and the layout, not from `b` - see
                         // CoverCompose.frostedFor() - but cached under `b`, which is what every
                         // reader asks with once this becomes the art.
@@ -2514,7 +2531,7 @@ public class WallpaperProbe {
                         }
                     }
                     sTmFrosted = SystemClock.uptimeMillis();
-                    saveSourceLater(c, s, cardMode);
+                    if (seq == sSrcSeq && (cached != b || !new File(c.getFilesDir(), SRC_FILE).exists())) saveSourceLater(c, s, cardMode);
                 } catch (Throwable t) {
                     Xp.w(TAG + "composing from the source failed: " + t);
                     return;
@@ -2529,6 +2546,8 @@ public class WallpaperProbe {
                         Xp.log(TAG + "composed from the source: read " + (read - t0)
                                 + "ms, compose " + (composed - read) + "ms, to the main thread "
                                 + (SystemClock.uptimeMillis() - composed) + "ms");
+                        videoInput = videoKey != 0 && videoPath() ? input : null;
+                        sCurrentArtChecksum = videoKey;
                         applyArt(b, reload, fade);
                         // The JPEG from the old path is now older than what is on screen.
                         new File(c.getFilesDir(), ART_FILE).delete();
@@ -2972,6 +2991,9 @@ public class WallpaperProbe {
     private static volatile String sCoverVideoPath;
     /** CRC32 of the pushed JPEG, the cover video's cache key. 0 means "work it out". */
     private static volatile long sCurrentArtChecksum;
+    // Keep only the current small input while a video cover is active. No second
+    // full-screen bitmap cache. Snapshot it before the encoder leaves the main thread.
+    private static volatile CoverCompose.Source videoInput;
     private static final String COVER_VIDEO_FILE = "mc_cover.mp4";
     private static final String COVER_VIDEO_BLUR_FILE = "mc_cover_blur.mp4";
     private static final java.util.concurrent.ExecutorService sVideoWorker =
@@ -3433,6 +3455,7 @@ public class WallpaperProbe {
         if (sKeyguardUp == showing) return;
         sKeyguardUp = showing;
         new Handler(Looper.getMainLooper()).post(() -> {
+            if (showing != sKeyguardUp) return;
             if (!showing) {
                 Object active = sActiveEngine;
                 if (sCoverVideoActive && active != null && active == sDesktopVideoEngine) {
@@ -3713,10 +3736,7 @@ public class WallpaperProbe {
             sSavedVideoAtMs = SystemClock.uptimeMillis();
             Xp.log(TAG + "videoWindowTakeover: the wallpaper's video was at "
                     + sSavedVideoPosMs + "ms");
-            // The way out in reverse: the reload drops the user's video in one frame, so it waits
-            // under SystemUI's cover until that has faded in over the video. Reloaded at once it
-            // landed 40ms into the fade and the background cut instead of dissolving (2026-11-14).
-            sReloadHoldUntil = SystemClock.uptimeMillis() + sFadeMs;
+
         }
         final boolean lyricBlur = sLyricBlur;
         final long checksum = sCurrentArtChecksum != 0
@@ -3728,8 +3748,13 @@ public class WallpaperProbe {
         final String lockPath = sLockVideoPath;
         final long savedPos = sSavedVideoPosMs;
 
+        final CoverCompose.Source input = videoInput;
+        final boolean sourceCard = (sCurrentArtChecksum & (1L << 41)) != 0L;
+        final boolean useSource = lyricBlur && input != null && input.videoKey != 0L
+                && (input.videoKey | (sourceCard ? 1L << 41 : 0L)) == sCurrentArtChecksum;
         sVideoWorker.submit(() -> {
             try {
+                if (gen != sTakeoverGen.get()) return;
                 File videoFile = new File(ctx.getFilesDir(),
                         lyricBlur ? COVER_VIDEO_BLUR_FILE : COVER_VIDEO_FILE);
                 int w = sReportedW > 0 ? sReportedW : ctx.getResources().getDisplayMetrics().widthPixels;
@@ -3742,12 +3767,16 @@ public class WallpaperProbe {
                 boolean fadeWanted = sVideoFade;
                 if (!fadeWanted && CoverVideoEncoder.isCached(videoFile, checksum, isDepthEngine(eng))) {
                     Xp.log(TAG + "videoWindowTakeover: " + videoFile.getName() + " is already this cover");
-                    putCoverVideo(eng, gen, videoFile.getAbsolutePath(), lyricBlur);
+                    // Start the cached player while the pill still covers the card.
+                    putCoverVideo(eng, gen, videoFile.getAbsolutePath(), lyricBlur, true);
                     return;
                 }
                 // centerCrop always allocates, so this end is ours to give back.
-                Bitmap to = centerCrop(art, ew, eh);
-                if (lyricBlur) {
+                boolean sameLayout = useSource && input.w == ew && input.h == eh;
+                Bitmap to = sameLayout
+                        ? CoverCompose.frostedFor(input.src, ew, eh, sourceCard ? 0.5f : input.bias, sourceCard)
+                        : centerCrop(art, ew, eh);
+                if (lyricBlur && !sameLayout) {
                     Bitmap blurred = CoverCompose.frosted(to);
                     if (blurred != to) {
                         to.recycle();
@@ -3765,6 +3794,7 @@ public class WallpaperProbe {
                         }
                         ownFrom = from != null;
                     }
+                    if (gen != sTakeoverGen.get()) return;
                     boolean ok = CoverVideoEncoder.encodeToMp4(from, to, videoFile, checksum,
                             from == null ? 0L : fadeMs, isDepthEngine(eng));
                     if (gen != sTakeoverGen.get()) {
@@ -3778,7 +3808,7 @@ public class WallpaperProbe {
                         tellSystemUi("videoreload", "the cover video could not be encoded");
                         return;
                     }
-                    putCoverVideo(eng, gen, videoFile.getAbsolutePath(), lyricBlur);
+                    putCoverVideo(eng, gen, videoFile.getAbsolutePath(), lyricBlur, false);
                 } finally {
                     to.recycle();
                     if (ownFrom && from != null) from.recycle();
@@ -3795,7 +3825,11 @@ public class WallpaperProbe {
 
     /** The encoded cover goes into the engine's window. From the video worker. */
     private static void putCoverVideo(final Object eng, final int gen, final String path,
-                                      final boolean lyricBlur) {
+                                      final boolean lyricBlur, final boolean cached) {
+        // The native player needs time to present its first frame. Only a cold
+        // composition needs extra lead time for the local cover.
+        long readyAt = cached || sCoverVideoActive || sVideoFade ? 0L :
+                sSavedVideoAtMs + Math.min(145L, sFadeMs * 2L / 5L);
         new Handler(Looper.getMainLooper()).postAtTime(() -> {
             if (gen != sTakeoverGen.get()) return;
             if (isDesktopEngine(eng) && !lockScreenUp()) {
@@ -3820,11 +3854,8 @@ public class WallpaperProbe {
                 new Handler(Looper.getMainLooper()).postDelayed(
                         WallpaperProbe::clearTakeoverMark, TAKEOVER_SURVIVE_MS);
             });
-        }, Math.max(SystemClock.uptimeMillis(), sReloadHoldUntil));
+        }, Math.max(SystemClock.uptimeMillis(), readyAt));
     }
-
-    /** Until when a cover entering over the user's own video holds its reload. See above. */
-    private static volatile long sReloadHoldUntil;
 
     /**
      * Takes the cover off the engine it is on and gives that engine's window back to its own
