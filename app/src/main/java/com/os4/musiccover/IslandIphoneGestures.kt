@@ -639,7 +639,11 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 val args = chain.args.toTypedArray()
                 if (owner != null) runCatching {
                     (args.getOrNull(0) as? Int)?.let { askedWidth[owner] = it }
-                    (args.getOrNull(1) as? Int)?.let { askedHeight[owner] = it }
+                    (args.getOrNull(1) as? Int)?.let {
+                        val native = IslandGesturePolicy.nativeHeight(it, givenHeight[owner], askedHeight[owner])
+                        askedHeight[owner] = native
+                        args[1] = native
+                    }
                     // Every card at the camera takes the even width, as on iPhone, whatever it asked.
                     if (evenMargins(owner) != null) args[0] = field(owner, "expandedViewMaxWidth")
                 }.onFailure { Xp.w("Island expanded width failed: $it") }
@@ -659,7 +663,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                         height = if (lifted) native + (grown[owner] ?: 0) else native
                     }
                     args[1] = height
-                    if (height != native) {
+                    if (height == native) givenHeight.remove(owner) else {
+                        givenHeight[owner] = height
                         nativeMaxHeight[owner] = field(owner, "expandedViewMaxHeight") as Int
                         Xp.setObjectField(owner, "expandedViewMaxHeight", height)
                     }
@@ -884,6 +889,9 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     /** The size each island last asked HyperOS for, before this module's change. */
     private val askedWidth = WeakHashMap<View, Int>()
     private val askedHeight = WeakHashMap<View, Int>()
+
+    /** The height this module last made each island, where it is not HyperOS's own. */
+    private val givenHeight = WeakHashMap<View, Int>()
 
     /** HyperOS's own maximum expanded width of each island this module widened. */
     private val nativeMaxWidth = WeakHashMap<View, Int>()

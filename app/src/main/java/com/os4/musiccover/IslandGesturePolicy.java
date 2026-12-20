@@ -48,6 +48,15 @@ public final class IslandGesturePolicy {
         return Math.max(0f, lensBottom + gap - contentTop);
     }
 
+    /**
+     * HyperOS sizes an updated card by measuring it as it is, with this module's extra height
+     * already in: the [given] height coming back means the one it [asked] for before. Taken as
+     * new, the card grew again on every update (a hotspot's count, a download's progress).
+     */
+    static int nativeHeight(int measured, Integer given, Integer asked) {
+        return given != null && asked != null && measured == given ? asked : measured;
+    }
+
     /** How much a held island has grown, reaching its limit as it expands. */
     static float holdScale(long ms, long holdMs) {
         return 1f + HOLD_GROW * Math.max(0f, Math.min(1f, ms / (float) holdMs));
