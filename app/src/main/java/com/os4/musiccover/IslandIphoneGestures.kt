@@ -80,8 +80,9 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private const val WAVE_DROP = 29.5f / 1161f
     // The 60 px iPhone keeps under the artwork, less the 9 left under it on a 1161 px card.
     private const val CARD_EXTRA = 51f / 1161f
-    /** How far the progress row and the buttons each move towards the other. */
-    private const val ROWS_CLOSER = 7f / 1161f
+    /** How far the progress row and the buttons move up, closing in on the artwork and each other. */
+    private const val BAR_UP = 2f / 1161f
+    private const val BUTTONS_UP = 16f / 1161f
     private const val ALBUM_FLIP =
         "com.android.systemui.statusbar.notification.mediacontrol.MiuiMediaAlbumAnimationUtils"
     private const val MEDIA_CARD =
@@ -1329,17 +1330,18 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             val bar = shape.barBox
             val barTop = (bottom + buttons.top + buttons.height + bar.top + height - shape.barBottom - bar.height) / 2
             val swapped = shape.bar.visibility != View.GONE
-            val closer = Math.round(w * ROWS_CLOSER)
             fun mirror(top: Int, size: Int) = inset + shape.art.layoutParams.height + height - top - size
             shape.controls.forEachIndexed { i, control ->
                 val box = shape.controlBoxes[i]
-                val top = if (swapped) mirror(bottom + buttons.top, buttons.height) - buttons.top - closer
+                val top = if (swapped) mirror(bottom + buttons.top, buttons.height) - buttons.top -
+                    Math.round(w * BUTTONS_UP)
                     else bottom
                 changed = hang(control, UNSET) or
                     place(control, Box(box.width, box.height, top + box.top, box.start)) or changed
             }
             changed = (if (swapped) hangBar(shape, UNSET) or
-                place(shape.bar, Box(bar.width, bar.height, mirror(barTop, bar.height) + closer, bar.start))
+                place(shape.bar, Box(bar.width, bar.height, mirror(barTop, bar.height) - Math.round(w * BAR_UP),
+                    bar.start))
                 else hangBar(shape, shape.barAnchor) or place(shape.bar, bar)) or changed
             shape.radius = size * ART_RADIUS
             roundImage(shape)
