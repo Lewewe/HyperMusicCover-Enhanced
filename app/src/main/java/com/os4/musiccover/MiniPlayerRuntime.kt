@@ -972,10 +972,19 @@ object MiniPlayerRuntime {
     }
 
     private var stackLimit = Int.MAX_VALUE
+    private var capsuleLimit = Int.MAX_VALUE
 
     /** The stack ends at [end] (screen px) at the lowest, for the widget row under it; null lifts the limit. */
     internal fun limitStackEnd(end: Int?, res: android.content.res.Resources) {
         stackLimit = if (end == null) Int.MAX_VALUE else end + stackEndPadding(res)
+        pushStackEnd()
+    }
+
+    /** The same for a capsule lifted off the fingerprint sensor: the player goes above it (report 30). */
+    internal fun limitStackEndAboveCapsule(end: Int?, res: android.content.res.Resources) {
+        val limit = if (end == null) Int.MAX_VALUE else end + stackEndPadding(res)
+        if (limit == capsuleLimit) return
+        capsuleLimit = limit
         pushStackEnd()
     }
 
@@ -997,7 +1006,7 @@ object MiniPlayerRuntime {
         val wanted = wantedIndicationTop
         // Only lower, and only in the orientation it was worked out for: a rotation recomputes it.
         val end = if (wantedScreenH == indicationScreenH && wanted > nativeIndicationTop) wanted else nativeIndicationTop
-        val top = minOf(end, stackLimit)
+        val top = minOf(end, stackLimit, capsuleLimit)
         if (Xp.callMethod(flow, "getValue") != top) {
             Xp.callMethod(flow, "setValue", top)
             Xp.log("MCMini: stack end at $top (native $nativeIndicationTop, screen $indicationScreenH)")
@@ -13014,6 +13023,8 @@ private class MiniPlayerController(
         discsWanted = enabled && !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked() && !Main.flipOuterScreen(context)
         rowWanted = keyguardOwned || discsWanted && LockIslands.releasedKeys().isNotEmpty()
         if (left.tag == "hmc_tablet_left") tabletStackEnd(if (rowWanted) pillRest(smallKey != null) else null)
+        capsuleWanted = rowWanted
+        liftedStackEnd()
         // The control centre stands in for the lock screen's scene block, not for the row being
         // presentable at all. Tapped into the cover, the music is still the pill's choice - the
         // scene only borrows the card - so pulling the centre down put the pill up beside the
@@ -13254,6 +13265,17 @@ private class MiniPlayerController(
         MiniPlayerRuntime.wantStackEnd((y - rest.height / 2f - below).roundToInt() + MiniPlayerRuntime.stackEndPadding(res), screenH)
     }
 
+    private var capsuleWanted = false
+
+    /** The player ends over a capsule lifted off the sensor, while one stays under it: not for the music alone. */
+    private fun liftedStackEnd() {
+        val rest = if (capsuleWanted && compactTarget == 0f && islandKeys.any { it != MUSIC_ISLAND })
+            pillRest(smallKey != null) else null
+        MiniPlayerRuntime.limitStackEndAboveCapsule(if (rest == null || fingerprintLift == 0f) null
+            else (IntArray(2).also(host::getLocationOnScreen)[1] + rest.centerY - rest.height / 2f).roundToInt() -
+                dp(COLOROS_FINGERPRINT_GAP_DP), host.resources)
+    }
+
     /**
      * Where the pill rests with a small island beside it ([small]) or alone - the row's own
      * layout (position), asked for another row than the one showing: an island landing in the
@@ -13362,7 +13384,9 @@ private class MiniPlayerController(
      */
     private fun clearOfFingerprint(centerY: Float, height: Int): Float {
         fingerprintLift = 0f
-        if (!MiniPlayerConfig.fullSizeButtons(config) || MiniPlayerScene.canDismissLockScreen) return centerY
+        // A rect given by `op fod` stands in for a print that is what unlocks.
+        if (!MiniPlayerConfig.fullSizeButtons(config) ||
+            MiniPlayerScene.canDismissLockScreen && MiniPlayerRuntime.fodProbe == null) return centerY
         val fod = fingerprintInHost() ?: return centerY
         if (fod.bottom <= centerY - height / 2f) return centerY
         val lifted = fod.top - dp(COLOROS_FINGERPRINT_GAP_DP) - height / 2f
@@ -13474,6 +13498,7 @@ private class MiniPlayerController(
 
     private fun position() {
         updateNotificationCompacting()
+        liftedStackEnd()
         val view = player ?: return
         if (view.visibility != View.VISIBLE || spread != null && spread?.rowSeats == null) return
         val small = smallKey != null
