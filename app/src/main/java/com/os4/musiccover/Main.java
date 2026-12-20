@@ -319,8 +319,6 @@ public class Main extends XposedModule {
 
     /** The full-bleed album cover we add behind the clock. */
     static volatile ImageView sCover;
-    /** Survives keyguard rebuilds: re-attach whenever a fresh clock container shows up. */
-    private static volatile boolean sCoverWanted;
     /**
      * While true, the wallpaper's subject cut-out stays hidden. HyperOS composites it in
      * SystemUI (KeyguardDepthInteractor -> deducted_image_view) on top of the hour clock, so
@@ -1205,12 +1203,6 @@ public class Main extends XposedModule {
                     LyriconSource.attach(sContainer.getContext().getApplicationContext());
                 } catch (Throwable t) {
                     Xp.w(TAG + "Lyricon attach failed: " + t);
-                }
-                // The keyguard is rebuilt on some transitions, taking our cover with it, so
-                // re-attach rather than assume the view is still in the tree.
-                if (sCoverWanted) {
-                    sCover = null;
-                    attachCover();
                 }
                 // The video path's cover is a view, so a keyguard rebuild takes it - and the
                 // wallpaper it was covering is hidden, so losing it without putting it back
@@ -3456,21 +3448,9 @@ public class Main extends XposedModule {
                             }
                         });
                     } else if ("cover".equals(op)) {
-                        if (i.getBooleanExtra("on", true)) {
-                            sCoverWanted = true;
-                            attachCover();
-                        } else {
-                            // Through setCoverEnabled, exactly like a tap, and NOT detachCover()
-                            // directly. detachCover() only takes our own keyguard view away; the
-                            // cover itself is a texture in the wallpaper process, and handing
-                            // that back is pushArtAsync(false) inside setCoverEnabled. Calling
-                            // the short one leaves the album art on the lock screen for good -
-                            // seen on device, after a measurement session that toggled cover mode
-                            // with this probe and then could not get the wallpaper back.
-                            sCoverWanted = false;
-                            setCoverEnabled(false, false, false);
-                        }
-
+                        // Through setCoverEnabled, exactly like a tap: the cover is a texture in the
+                        // wallpaper process, and only its push takes it there and back.
+                        setCoverEnabled(i.getBooleanExtra("on", true), false, false);
                     } else if ("callclock".equals(op)) {
                         callOnClockViews(i.getStringExtra("m"), i.getStringExtra("kind"),
                                 i.getFloatExtra("f", 0f), i.getIntExtra("n", 0),
@@ -7683,9 +7663,6 @@ public class Main extends XposedModule {
     private static void exitCoverMode(boolean animate) {
         CoverCardLayer.leaving();
         sCoverMode = false;
-        sCoverWanted = false;
-        // The legacy image overlay is outside the wallpaper texture's off/fade path.
-        if (!sVideoWallpaper) detachCover();
         TinyTemplate.sync();
         LockLyrics.setPlayerChosen(false);
         LockLyrics.clearBpmCompanionChoice();
@@ -10640,52 +10617,6 @@ public class Main extends XposedModule {
         return id == 0 ? null : v.getRootView().findViewById(id);
     }
 
-    /** Adds the cover into keyguard_background_layer, which sits behind the whole clock stack. */
-    private static void attachCover() {
-        final View v = sContainer;
-        if (v == null) {
-            Xp.log(TAG + "no clock container");
-            return;
-        }
-        v.post(new Runnable() {
-            @Override
-            public void run() {
-                if (!sCoverWanted || !sLockCover) return;
-                try {
-                    Context ctx = v.getContext();
-                    int id = ctx.getResources().getIdentifier(
-                            "keyguard_background_layer", "id", "com.android.systemui");
-                    View layer = id == 0 ? null : v.getRootView().findViewById(id);
-                    if (!(layer instanceof ViewGroup)) {
-                        Xp.log(TAG + "keyguard_background_layer not found");
-                        return;
-                    }
-                    Bitmap art = albumArt(ctx);
-                    if (art == null) {
-                        Xp.log(TAG + "no album art available");
-                        return;
-                    }
-                    ImageView iv = sCover;
-                    if (iv == null || iv.getParent() != layer) {
-                        detachCover();
-                        iv = new ImageView(ctx);
-                        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                        ((ViewGroup) layer).addView(iv, new ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT));
-                        sCover = iv;
-                    }
-                    iv.setImageBitmap(art);
-                    rebindSession();
-                    Xp.log(TAG + "cover attached, layer "
-                            + layer.getWidth() + "x" + layer.getHeight());
-                } catch (Throwable t) {
-                    Xp.w(TAG + "attachCover failed: " + Log.getStackTraceString(t));
-                }
-            }
-        });
-    }
-
     /**
      * Turns the automatic mode on or off. On, cover mode is a consequence of what is playing;
      * off, it stays exactly where a pushart broadcast left it.
@@ -11163,7 +11094,6 @@ public class Main extends XposedModule {
                         // last callback of a skip was the one that says where it ended up.
                         MediaController w = sWatched;
                         if (w != null) updateCoverCardPlayback(w.getPlaybackState());
-                        if (sCoverWanted) attachCover();
                         onMediaUpdate();
                         CoverPush.watchMetadataArtwork();
                     }
