@@ -8,6 +8,10 @@
 //
 // Each report's caption and log is also kept in KV (REPORTS) for 30 days, so pull.py can fetch
 // them: GET /reports lists, GET /reports/<key> reads, both with "Authorization: Bearer <READ_TOKEN>".
+// Its photos and videos are kept as long, under "media:<report>:<file>:<part>-<parts>:<name>", in parts
+// because a KV value holds 25 MiB: GET /media lists them, GET /reports/<key> reads a part, and
+// DELETE /media/<n> removes report n's once it is fixed. Same token; they are never public.
+// shortcut: KV's free plan holds 1 GB in all; past that new media only reaches Telegram. Move to R2 then.
 //
 // Every report sent as a form (reason, name, ...) is public at once, like an issue: a summary goes to
 // "public:<n>" (no log, no photos or videos, no time zone). The site's Reports page
@@ -25,6 +29,7 @@
 const MAX_BYTES = 20 * 1024 * 1024; // a module log is a few MB at most
 const MAX_MEDIA = 48 * 1024 * 1024; // Telegram's bots upload up to 50 MB a file; the app caps the total at 45 MB
 const KEEP_SECONDS = 30 * 24 * 3600;
+const PART = 20 * 1024 * 1024;
 
 export default { fetch: async (request, env) => cors(await handle(request, env)) };
 
@@ -33,6 +38,7 @@ async function handle(request, env) {
     const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
     if (path.startsWith("/public")) return pub(request, env, path);
+    if (path === "/media" || path.startsWith("/media/")) return mediaStore(request, env, path);
     if (request.method === "POST" && path.startsWith("/reports/") && path.endsWith("/publish")) return publish(request, env, path);
     if (request.method === "GET" && path.startsWith("/reports")) return read(request, env);
     if (request.method !== "POST") return new Response("POST a log", { status: 405 });
@@ -76,6 +82,7 @@ async function handle(request, env) {
     // (daily write limit, outage) must not stop the report reaching Telegram.
     await env.REPORTS.put(name, await new Blob([caption, "\n\n", log]).arrayBuffer(), { expirationTtl: KEEP_SECONDS })
       .catch(() => {});
+    await keepMedia(env, name, media).catch(() => {});
     // Old text/plain reports have no reason section, so their log never goes public.
     if (reason !== null && n) await save(env, summary(`${caption}\n\n${await log.slice(0, 64 * 1024).text()}`)).catch(() => {});
     const first = await telegram(env, { caption: caption.slice(0, 1000) }, log, name);
@@ -114,12 +121,43 @@ async function nextNumber(env) {
   }
 }
 
+const isReport = (key) => !/^(meta|public|comments|media):/.test(key);
+
+// Streamed, one part at a time: the whole form is already in memory, and a Worker has 128 MB.
+async function keepMedia(env, report, media) {
+  for (const [i, m] of media.entries()) {
+    const parts = Math.ceil(m.size / PART);
+    // The end of the name, so a long one keeps its extension.
+    const file = (m.name || "media").replace(/[^\w.\- ]/g, "_").slice(-40);
+    for (let p = 0; p < parts; p++) {
+      await env.REPORTS.put(`media:${report}:${i}:${p}-${parts}:${file}`,
+        m.slice(p * PART, (p + 1) * PART).stream(), { expirationTtl: KEEP_SECONDS });
+    }
+  }
+}
+
+async function mediaStore(request, env, path) {
+  if (!allowed(request, env)) return new Response("no", { status: 401 });
+  const n = path.slice("/media/".length);
+  const remove = request.method === "DELETE";
+  if (remove ? !/^\d+$/.test(n) : n || request.method !== "GET") return new Response("no such thing", { status: 405 });
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.REPORTS.list({ prefix: remove ? `media:hmce_${n}_` : "media:", cursor });
+    keys.push(...page.keys.map((k) => k.name));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  if (remove) for (const k of keys) await env.REPORTS.delete(k);
+  return Response.json(keys);
+}
+
 async function reportKeys(env) {
   const keys = [];
   let cursor;
   do {
     const page = await env.REPORTS.list({ cursor });
-    keys.push(...page.keys.map((k) => k.name).filter((k) => !k.startsWith("meta:") && !k.startsWith("public:") && !k.startsWith("comments:")));
+    keys.push(...page.keys.map((k) => k.name).filter(isReport));
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   return keys;
@@ -186,7 +224,7 @@ async function publish(request, env, path) {
   if (!allowed(request, env)) return new Response("no", { status: 401 });
   const key = decodeURIComponent(path.slice("/reports/".length, -"/publish".length));
   const text = await env.REPORTS.get(key);
-  if (!text || key.startsWith("meta:") || key.startsWith("public:") || key.startsWith("comments:")) return new Response("gone", { status: 404 });
+  if (!text || !isReport(key)) return new Response("gone", { status: 404 });
   const s = summary(text);
   if (!s.n) return new Response("report has no number", { status: 400 });
   const old = await env.REPORTS.get(`public:${pad(s.n)}`, "json");
