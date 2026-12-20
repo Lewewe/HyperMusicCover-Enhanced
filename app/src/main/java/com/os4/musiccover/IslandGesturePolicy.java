@@ -11,8 +11,8 @@ public final class IslandGesturePolicy {
     public static final int DEFAULT_RADIUS_DP = 50;
     public static final int MIN_RADIUS_DP = 12;
     public static final int MAX_RADIUS_DP = 64;
-    /** A held island grows steadily until it expands; the reference clip starts too late to measure. */
-    private static final float HOLD_GROW = 0.12f;
+    /** A held island grows steadily until it expands, as measured on iOS 27. */
+    private static final float HOLD_GROW = 0.15f;
 
     private IslandGesturePolicy() {
     }
@@ -102,9 +102,13 @@ public final class IslandGesturePolicy {
     }
 
     private static float spring(double seconds) {
+        return spring(seconds, OPEN_DAMPING, OPEN_SPEED);
+    }
+
+    private static float spring(double seconds, double damping, double speed) {
         if (seconds <= 0) return 0f;
-        double swing = OPEN_SPEED * Math.sqrt(1 - OPEN_DAMPING * OPEN_DAMPING);
-        double decay = OPEN_DAMPING * OPEN_SPEED;
+        double swing = speed * Math.sqrt(1 - damping * damping);
+        double decay = damping * speed;
         return (float) (1 - Math.exp(-decay * seconds)
             * (Math.cos(swing * seconds) + decay / swing * Math.sin(swing * seconds)));
     }
@@ -117,6 +121,74 @@ public final class IslandGesturePolicy {
 
     static float landHeight(long ms, float hole) {
         return keyed(ms, hole, LAND_HEIGHT);
+    }
+
+    // iOS 27, measured frame by frame: a card closing, and two islands running together.
+    static final long CLOSE_END_MS = 760L;
+    static final long OPEN_END_MS = 720L;
+    /** A card closes to this much of its pill's width before it opens out to it. */
+    static final float CLOSE_PAST = 0.74f;
+    /** How far it rises meanwhile, out of the screen's width. */
+    static final float CLOSE_LIFT = 7f / 720f;
+    /** Two islands become one this wide, out of the wider one, before it bursts open. */
+    static final float MERGED = 0.9f;
+    /** How far two islands reach for each other, out of the height of the lower one. */
+    static final float NECK = 0.48f;
+    private static final long REOPEN_MS = 290L;
+    private static final long BURST_MS = 140L;
+
+    /** How much of the way from card to pill is left. */
+    static float closeLeft(long ms) {
+        return 1f - spring(ms / 1000.0, 0.8, 12.5);
+    }
+
+    static float reopen(long ms) {
+        return spring((ms - REOPEN_MS) / 1000.0);
+    }
+
+    static float cardOut(long ms) {
+        return 1f - ease(ms / 150f);
+    }
+
+    /** The pill's own content: only as it opens out when alone, as the card leaves beside another. */
+    static float pillIn(long ms, boolean alone) {
+        return ease((ms - (alone ? REOPEN_MS + 40 : 130)) / 200f);
+    }
+
+    static float merge(long ms) {
+        return ease(ms / 190f);
+    }
+
+    static float burst(long ms) {
+        return spring((ms - BURST_MS) / 1000.0);
+    }
+
+    static float cardIn(long ms) {
+        return ease((ms - BURST_MS - 50) / 200f);
+    }
+
+    /** How far towards a closing card the other island still is: it barely moves, the card leaves it. */
+    static float apart(long ms) {
+        return 0.12f * (1f - spring((ms - 180) / 1000.0));
+    }
+
+    /** How far an island is drawn into the camera while an app lands there. */
+    static float landPull(long ms) {
+        return ease((ms - 60) / 260f) * (1f - landOpen(ms));
+    }
+
+    static float landOpen(long ms) {
+        return spring((ms - LAND_OPEN_MS) / 1000.0);
+    }
+
+    /** How strongly two islands that part still hold together. */
+    static float neckLeft(long ms) {
+        return 1f - ease((ms - 260) / 200f);
+    }
+
+    /** How much more than its height the island swells as its app leaves from under it. */
+    static float launchSwell(float p) {
+        return 0.45f * (p < 0.3f ? ease(p / 0.3f) : 1f - ease((p - 0.3f) / 0.5f));
     }
 
     /** How much of the island's cover and waveform shows. */
@@ -150,6 +222,11 @@ public final class IslandGesturePolicy {
     /** The window comes in upright, and small enough to end up behind the swollen camera. */
     static float flightWidth(float islandHeight) {
         return islandHeight * 0.95f;
+    }
+
+    /** How much of the window is left beside another island: gone into the camera before it turns see-through. */
+    static float flightSwallow(long ms) {
+        return 1f - 0.75f * ease((ms - 215) / 120f);
     }
 
     static float flightProgress(long ms) {

@@ -8,9 +8,9 @@ import static org.junit.Assert.*;
 public class IslandGesturePolicyTest {
     @Test public void holdGrowsToItsLimitAndStays() {
         assertEquals(1f, IslandGesturePolicy.holdScale(0L, 400L), 0.001f);
-        assertEquals(1.06f, IslandGesturePolicy.holdScale(200L, 400L), 0.001f);
-        assertEquals(1.12f, IslandGesturePolicy.holdScale(400L, 400L), 0.001f);
-        assertEquals(1.12f, IslandGesturePolicy.holdScale(5000L, 400L), 0.001f);
+        assertEquals(1.075f, IslandGesturePolicy.holdScale(200L, 400L), 0.001f);
+        assertEquals(1.15f, IslandGesturePolicy.holdScale(400L, 400L), 0.001f);
+        assertEquals(1.15f, IslandGesturePolicy.holdScale(5000L, 400L), 0.001f);
     }
     @Test public void cameraSwellsShrinksToIslandHeightThenShootsSideways() {
         long end = IslandGesturePolicy.LAND_END_MS;
@@ -24,6 +24,20 @@ public class IslandGesturePolicyTest {
         assertEquals(1f, IslandGesturePolicy.landWidth(end, 0.2f, 0.3f), 0.002f);
         assertEquals(0f, IslandGesturePolicy.landContent(560L), 0.001f);
         assertEquals(1f, IslandGesturePolicy.landContent(end), 0.001f);
+    }
+    @Test public void cardClosesAsMeasuredOnIphone() {
+        // Width left to go, out of the whole, at 100, 167, 233 and 300 ms.
+        assertEquals(0.608f, IslandGesturePolicy.closeLeft(100L), 0.03f);
+        assertEquals(0.307f, IslandGesturePolicy.closeLeft(167L), 0.03f);
+        assertEquals(0.131f, IslandGesturePolicy.closeLeft(233L), 0.03f);
+        assertEquals(0.023f, IslandGesturePolicy.closeLeft(300L), 0.03f);
+        long end = IslandGesturePolicy.CLOSE_END_MS;
+        assertEquals(0f, IslandGesturePolicy.closeLeft(end), 0.002f);
+        assertEquals(1f, IslandGesturePolicy.reopen(end), 0.01f);
+        assertEquals(0f, IslandGesturePolicy.pillIn(300L, true), 0f);
+        assertEquals(1f, IslandGesturePolicy.pillIn(end, true), 0f);
+        assertEquals(0f, IslandGesturePolicy.apart(end), 0.002f);
+        assertEquals(1f, IslandGesturePolicy.burst(IslandGesturePolicy.OPEN_END_MS), 0.01f);
     }
     @Test public void thrownWindowLeansIntoTheCamera() {
         assertEquals(0f, IslandGesturePolicy.flightDegrees(140f, 1200), 0.001f);

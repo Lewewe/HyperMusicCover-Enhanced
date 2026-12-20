@@ -83,7 +83,8 @@ internal object IslandFlight {
         if (rect.width() < 2 || rect.height() < 2 || rect.height() >= rect.width() * 2) return
         island = rect
         val width = IslandGesturePolicy.flightWidth(rect.height().toFloat())
-        val x = rect.exactCenterX()
+        // Beside another island, both run together at the camera first.
+        val x = IslandIphoneGestures.cameraOnScreen() ?: rect.exactCenterX()
         Xp.callMethod(info, "setRect", Rect((x - width / 2).toInt(), rect.top - rect.height() / 10,
             (x + width / 2).toInt(), rect.bottom + rect.height() / 10))
         Xp.callMethod(info, "setRoundCorner", width * 0.4f)
@@ -148,12 +149,16 @@ internal object IslandFlight {
     private val values = FloatArray(9)
     private val matrix = Matrix()
 
-    fun frame(flight: Flight, ms: Long) {
+    /** [drawnIn]: another island waits at the camera, and the window must be gone under it before it turns see-through. */
+    fun frame(flight: Flight, ms: Long, drawnIn: Boolean) {
         runCatching {
             val p = IslandGesturePolicy.flightProgress(ms)
             matrix.setRotate(flight.degrees * IslandGesturePolicy.flightTilt(ms),
                 flight.fromX + (flight.camera.exactCenterX() - flight.fromX) * p,
                 flight.fromY + (flight.camera.exactCenterY() - flight.fromY) * p)
+            if (drawnIn) IslandGesturePolicy.flightSwallow(ms).let {
+                matrix.postScale(it, it, flight.camera.exactCenterX(), flight.camera.exactCenterY())
+            }
             SurfaceControl.Transaction().use { t ->
                 Xp.callMethod(t, "setMatrix", flight.layer, matrix, values)
                 flight.blur?.let { Xp.callMethod(t, "setBackgroundBlurRadius", it, IslandGesturePolicy.flightBlur(ms)) }

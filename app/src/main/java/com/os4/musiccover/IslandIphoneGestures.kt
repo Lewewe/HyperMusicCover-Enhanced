@@ -58,6 +58,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private const val FAKE_ANIMATOR = "miui.systemui.dynamicisland.anim.ui.animator.FakeViewAnimator"
     private const val HOLD_LIMIT_MS = 3000L
     private const val HOLD_SETTLE_MS = 220f
+    /** From the parting of a closing card to that of two islands under a landed app. */
+    private const val LAND_PART_MS = 330L
     // iPhone's artwork while paused, measured frame by frame from a recording.
     private const val PAUSED_SCALE = 0.87f
     private const val PAUSED_DIM = 0.49f
@@ -83,7 +85,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private const val PIN = "com.android.systemui.statusbar.notification.utils.DynamicIslandMiniWindowHelper"
     /** Long enough for SystemUI's open-app callback, short enough not to style a later launch. */
     private const val LAUNCH_WINDOW_MS = 1500L
-    private const val GHOST_MS = 380L
+    private const val GHOST_MS = 430L
     /** Above HyperOS's big pill at 3 and its glow one above that. */
     private const val CARD_Z = 5f
     private const val OTHERS_OUT_MS = 120L
@@ -291,6 +293,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             installMiniWindowDrag(loader)
             installHold(loader)
             installLanding(loader)
+            IslandMorph.install(loader)
             TabletIslandLeft.install(loader)
             Xp.log("Island gestures installed")
         }.onFailure { Xp.w("Island gestures hooks unavailable: $it") }
@@ -300,6 +303,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private class Hold(val view: View, val start: Long, val duration: Long) {
         var released = 0L
         var animator: ValueAnimator? = null
+        var mate: View? = null
     }
 
     private val holds = WeakHashMap<View, Hold>()
@@ -307,8 +311,11 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private var opensAt = 0L
     private var landingTouch = false
 
+    /** iPhone's shapes for an island opening, closing and parting: with its gestures, on a phone. */
+    @JvmStatic fun iphoneMotion(): Boolean = active && !tablet && !MediaCardRuntime.colorOs()
+
     /**
-     * A held compact island grows steadily from its top edge until it bursts open, as on iPhone,
+     * A held compact island grows steadily about its middle until it bursts open, as on iPhone,
      * in place of the shrink HyperOS plays on press. Released or expanding, it settles back.
      */
     private fun installHold(loader: ClassLoader) {
@@ -333,9 +340,10 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         val hold = Hold(view, SystemClock.uptimeMillis(),
             android.view.ViewConfiguration.getLongPressTimeout().toLong())
         holds[view] = hold
+        if (iphoneMotion()) hold.mate = IslandMorph.mate(view)
         islandBounds(view)?.let {
             view.pivotX = it.exactCenterX()
-            view.pivotY = it.top.toFloat()
+            view.pivotY = it.exactCenterY()
         }
         hold.animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 1000L
@@ -371,6 +379,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         // Still as small as the camera here: HyperOS widens it while the app comes in.
         var bounds = islandBounds(view) ?: return
         val small = call(view, "getState")?.javaClass?.simpleName == "SmallIsland"
+        // Beside another island both run together at the camera and part again, as on iPhone.
+        val mate = if (iphoneMotion()) IslandMorph.mate(view) else null
         val content = call(view, if (small) "getSmallIslandView" else "getBigIslandView") as? View
         val copy = call(view, "getFakeView") as? View
         holds[view]?.animator?.cancel()
@@ -378,7 +388,13 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         holds[view] = hold
         opensAt = hold.start + IslandGesturePolicy.LAND_OPEN_MS
         val at = IntArray(2).also(view::getLocationOnScreen)
+        val lens = if (mate == null) null
+            else cutout(view.rootView, Rect(0, bounds.top, view.width, bounds.bottom)).exactCenterX()
         val camera = cutout(view, bounds)
+        // A small island is its whole view moved aside, which HyperOS may still be animating.
+        fun cameraX() = lens?.let { it - view.translationX } ?: camera.exactCenterX()
+        if (lens != null) camera.offsetTo((cameraX() - camera.width() / 2f).toInt(), camera.top)
+        mate?.let { IslandMorph.landing(it, lens!!, hold.start) }
         val flight = IslandFlight.start(call(view, "getPkgName") as? String,
             Rect(camera).apply { offset(at[0], at[1]) }, view.rootView.width)
         view.pivotY = bounds.exactCenterY()
@@ -391,7 +407,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 native?.getOutline(v, o)
                 islandBounds(v)?.let { bounds = it }
                 val r = bounds.height() / 2f
-                val cx = camera.exactCenterX()
+                val cx = cameraX()
                 o.setRoundRect((cx - r + (bounds.left - cx + r) * open).toInt(), bounds.top,
                     (cx + r + (bounds.right - cx - r) * open).toInt(), bounds.bottom, r)
             }
@@ -424,7 +440,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             duration = IslandGesturePolicy.LAND_END_MS
             repeatCount = ValueAnimator.INFINITE
             addUpdateListener {
-                val ms = SystemClock.uptimeMillis() - hold.start
+                val ms = android.view.animation.AnimationUtils.currentAnimationTimeMillis() - hold.start
                 // Reopened, or swiped again on its way, which makes HyperOS cut the close short.
                 if (ms >= IslandGesturePolicy.LAND_END_MS || !landsHere(view) || !view.isAttachedToWindow ||
                     !shown && call(delegate, "getIslandWindowAnimRunning") != true) {
@@ -432,7 +448,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                     return@addUpdateListener
                 }
                 islandBounds(view)?.let { bounds = it }
-                if (ms < IslandGesturePolicy.FLIGHT_MS) flight?.let { IslandFlight.frame(it, ms) }
+                if (ms < IslandGesturePolicy.FLIGHT_MS) flight?.let { IslandFlight.frame(it, ms, mate != null) }
                 else if (!swallowed) {
                     swallowed = true
                     flight?.let(IslandFlight::hide)
@@ -450,21 +466,24 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 val width = IslandGesturePolicy.landWidth(ms, camera.width() / full.width().toFloat(),
                     full.height() / full.width().toFloat()) * full.width() / bounds.width() / height
                 val round = bounds.height() / bounds.width().toFloat()
-                open = ((width - round) / (1f - round)).coerceIn(0f, 1f)
+                open = if (small) IslandGesturePolicy.landOpen(ms) else ((width - round) / (1f - round)).coerceIn(0f, 1f)
                 val shut = 1f - open
-                val cx = camera.exactCenterX()
+                val cx = cameraX()
                 val half = bounds.height() / 2f
                 // Not their translation, which HyperOS animates itself.
                 left?.setAnimationMatrix(ride.apply { setTranslate(shut * (cx - half - bounds.left), 0f) })
                 right?.setAnimationMatrix(ride.apply { setTranslate(shut * (cx + half - bounds.right), 0f) })
                 view.pivotX = cx
-                view.scaleX = height * maxOf(1f, width)
+                view.scaleX = height * if (small) 1f else maxOf(1f, width)
                 view.scaleY = height
                 val sharp = IslandGesturePolicy.landContent(ms)
                 content?.transitionAlpha = sharp
                 val blur = (1f - sharp) * bounds.height() / 8f
                 content?.setRenderEffect(if (blur < 0.5f) null else
                     android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.DECAL))
+                if (mate != null) IslandMorph.join(view, mate, IslandGesturePolicy.neckLeft(ms - LAND_PART_MS), RectF(
+                    cx - half + (bounds.left - cx + half) * open, bounds.top.toFloat(),
+                    cx + half + (bounds.right - cx - half) * open, bounds.bottom.toFloat()))
             }
             // Cancelled too when a press or the next close takes over the same island.
             addListener(object : android.animation.AnimatorListenerAdapter() {
@@ -472,6 +491,10 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                     opensAt = 0L
                     if (tree.isAlive) tree.removeOnPreDrawListener(clip)
                     flight?.let(IslandFlight::end)
+                    if (mate != null) {
+                        IslandMorph.cancel(mate)
+                        IslandMorph.drop(view)
+                    }
                     if (shown) {
                         if (view.outlineProvider === opening) view.outlineProvider = native
                         content?.setRenderEffect(null)
@@ -504,12 +527,17 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             holds.remove(hold.view)
             hold.view.scaleX = 1f
             hold.view.scaleY = 1f
+            hold.mate?.let { IslandMorph.drop(hold.view) }
             return
         }
         val left = (1f - settled) * (1f - settled)
         val scale = 1f + (IslandGesturePolicy.holdScale(ms, hold.duration) - 1f) * left
         hold.view.scaleX = scale
         hold.view.scaleY = scale
+        // Opening, the two are already running together in IslandMorph.
+        hold.mate?.takeIf { compact(hold.view) }?.let {
+            IslandMorph.join(hold.view, it, (ms / hold.duration.toFloat()).coerceIn(0f, 1f) * left, null)
+        }
     }
 
     /**
@@ -833,7 +861,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private val hiddenIslands = WeakHashMap<View, Float>()
     private val islandWindows = java.util.Collections.newSetFromMap(WeakHashMap<View, Boolean>())
 
-    private fun windowOf(view: View): View? {
+    internal fun windowOf(view: View): View? {
         var parent = view.parent as? View
         while (parent != null && parent.javaClass.name != WINDOW) parent = parent.parent as? View
         return parent?.also { islandWindows.add(it) }
@@ -1400,7 +1428,10 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         ValueAnimator.ofFloat(0f, 1f).apply {
             duration = GHOST_MS
             interpolator = PathInterpolator(0.3f, 0f, 0.1f, 1f)
-            addUpdateListener { drawable.progress = it.animatedValue as Float }
+            addUpdateListener {
+                drawable.swell = IslandGesturePolicy.launchSwell(it.currentPlayTime / GHOST_MS.toFloat())
+                drawable.progress = it.animatedValue as Float
+            }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
                     runCatching { root.overlay.remove(drawable) }
@@ -1424,6 +1455,12 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             ?.takeIf { it.left < pill.right && it.right > pill.left }
     }
 
+    /** The camera's centre across the screen, while iPhone's motions are on. */
+    internal fun cameraOnScreen(): Float? = if (!iphoneMotion()) null else runCatching {
+        islandWindows.strongCopy().firstOrNull { it.isAttachedToWindow }?.rootWindowInsets?.displayCutout
+            ?.boundingRectTop?.takeIf { !it.isEmpty }?.exactCenterX()
+    }.getOrNull()
+
     private fun cutout(root: View, pill: Rect): Rect {
         val hole = topHole(root, pill)
         val cx = hole?.exactCenterX() ?: pill.exactCenterX()
@@ -1444,7 +1481,10 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         private val clip = RectF()
         private val path = Path()
 
-        init { bounds = Rect(from).apply { union(to) } }
+        init { bounds = Rect(from).apply { union(to); inset(0, -from.height()) } }
+
+        /** On iPhone the island swells, mostly downwards, as its app comes out from under it. */
+        var swell = 0f
 
         var progress = 0f
             set(value) { field = value; invalidateSelf() }
@@ -1453,7 +1493,9 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             val t = progress
             clip.set(lerp(from.left, to.left, t), lerp(from.top, to.top, t),
                 lerp(from.right, to.right, t), lerp(from.bottom, to.bottom, t))
-            val radius = clip.height() / 2f
+            clip.top -= from.height() * swell * 0.1f
+            clip.bottom += from.height() * swell * 0.9f
+            val radius = minOf(clip.height(), clip.width()) / 2f
             // The last of it melts into the lens rather than popping off.
             fill.alpha = (255 * ((1f - t) / 0.2f).coerceIn(0f, 1f)).toInt()
             canvas.drawRoundRect(clip, radius, radius, fill)
@@ -1521,10 +1563,10 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private fun setFlag(owner: Any, name: String, value: Boolean): Boolean =
         runCatching { Xp.setBooleanField(owner, name, value) }.isSuccess
 
-    private fun field(owner: Any, name: String): Any? =
+    internal fun field(owner: Any, name: String): Any? =
         runCatching { Xp.getObjectField(owner, name) }.getOrNull()
 
-    private fun compact(owner: Any): Boolean = IslandGesturePolicy.remap(active,
+    internal fun compact(owner: Any): Boolean = IslandGesturePolicy.remap(active,
         call(owner, "getState")?.javaClass?.simpleName)
 
     private fun landsHere(view: View): Boolean = IslandGesturePolicy.remap(landingEnabled(),
@@ -1537,7 +1579,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         return allowed && call(pinning, "getValue") != true
     }
 
-    private fun call(owner: Any?, method: String): Any? = owner?.let {
+    internal fun call(owner: Any?, method: String): Any? = owner?.let {
         runCatching { Xp.callMethod(it, method) }.getOrNull()
     }
 }
