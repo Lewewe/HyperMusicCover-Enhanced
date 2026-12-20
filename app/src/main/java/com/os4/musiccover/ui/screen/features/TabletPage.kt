@@ -44,7 +44,7 @@ internal fun TabletPageView(
                         title = stringResource(R.string.tablet_split_lyrics),
                         summary = stringResource(R.string.tablet_split_lyrics_summary),
                         checked = module.splitLyrics,
-                        enabled = module.alive,
+                        enabled = module.alive && module.lockCover,
                         onCheckedChange = {
                             module = module.copy(splitLyrics = it)
                             ModuleBridge.setSplitLyrics(context, it)

@@ -149,7 +149,9 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                     SwitchPreference(title = stringResource(R.string.mini_widen),
                         summary = stringResource(R.string.mini_widen_summary),
                         checked = config.optBoolean(MiniPlayerConfig.ADAPTIVE_WIDTH),
-                        enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
+                        // A tablet's capsule is always as wide as its media card.
+                        enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED) && !com.os4.musiccover.ui.screen.home.SystemVersion
+                            .prop("ro.build.characteristics").contains("tablet"),
                         onCheckedChange = { push(MiniPlayerConfig.ADAPTIVE_WIDTH, it) })
                     SwitchPreference(title = stringResource(R.string.mini_status_at_date),
                         summary = stringResource(R.string.mini_status_at_date_summary),

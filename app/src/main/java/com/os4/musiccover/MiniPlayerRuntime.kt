@@ -1150,7 +1150,7 @@ object MiniPlayerRuntime {
 
     internal fun restoreScenePending(): Boolean = restoreScene
 
-    internal fun takeRestoreScene(): Boolean = restoreScene.also {
+    internal fun takeRestoreScene(): Boolean = (restoreScene && Main.sLockCover).also {
         if (it && restorePlayer) LockLyrics.setPlayerChosen(true)
         restoreScene = false
         restorePlayer = false
@@ -7320,7 +7320,7 @@ private class MiniPlayerController(
     }
 
     private fun openCoverFromTap() {
-        if (CanvasHostBridge.hasBackgroundScene() && !MiniPlayerRuntime.restoreScenePending()) {
+        if (!Main.sLockCover || CanvasHostBridge.hasBackgroundScene() && !MiniPlayerRuntime.restoreScenePending()) {
             // Use the island flight so notifications reseat while music leaves the pill.
             if (othersBesideMusic()) expandNote(MUSIC_ISLAND)
             else controller?.sessionToken?.let(MiniPlayerRuntime::selectNative)
@@ -10279,7 +10279,7 @@ private class MiniPlayerController(
         // super island's releaseDrag does: entered as the pull began, the card jumped up with
         // the finger still on it (2026-10-24). Canvas keeps its own player.
         if (toRow && drag.opening && drag.key == MUSIC_ISLAND && !CanvasHostBridge.hasBackgroundScene() &&
-            Main.miniPlayerCanShow()) {
+            Main.sLockCover && Main.miniPlayerCanShow()) {
             if (!MiniPlayerRuntime.takeRestoreScene()) LockLyrics.setPlayerChosen(true)
             handler.post { Main.miniPlayerEnterCover() }
         }
@@ -11659,7 +11659,7 @@ private class MiniPlayerController(
         // Pulled up with no scene to go back to: the player alone, over the cover's blurred
         // artwork - as the native card it stood on the plain wallpaper (the user, 2026-10-22).
         val backIntoScene = toNative && (MiniPlayerRuntime.takeRestoreScene() ||
-            Main.miniPlayerCanShow().also { if (it) LockLyrics.setPlayerChosen(true) })
+            (Main.sLockCover && Main.miniPlayerCanShow()).also { if (it) LockLyrics.setPlayerChosen(true) })
         if (!backIntoScene && token != null) {
             if (toNative) MiniPlayerRuntime.chooseNative(token) else MiniPlayerRuntime.chooseMini(token)
         }

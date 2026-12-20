@@ -467,8 +467,16 @@ public class Main extends XposedModule {
      */
     static volatile boolean sHidePlayerBackground;
     static volatile boolean sCoverOnTap;
+    /** Off, the lock screen never goes into the cover: the player or the capsule over the wallpaper. */
+    static volatile boolean sLockCover = true;
     /** Set by a tap into the cover, read once by the next enterCoverMode. */
     private static boolean sKeepPageOnEntry;
+
+    /** Anything on the phone that shows lyrics: the big cover, the Flip's outer screen, a rear extension. */
+    static boolean lyricsUsed() {
+        return sLockCover || "ruyi".equals(android.os.Build.DEVICE) || "bixi".equals(android.os.Build.DEVICE)
+                || ExtensionSpectrum.connected();
+    }
 
     /** Cover on tap: the player alone, at entry or folded back to, sits on the native wallpaper. */
     static boolean coverOnTapResting() {
@@ -2187,6 +2195,7 @@ public class Main extends XposedModule {
                     + "\ncovergap=" + CoverPush.sCoverFadeGapMs
                     + "\nwallpaperdim=" + sWallpaperDim
                     + "\nhideplayerbackground=" + (sHidePlayerBackground ? 1 : 0)
+                    + "\nlockcover=" + (sLockCover ? 1 : 0)
                     + "\ncoverontap=" + (sCoverOnTap ? 1 : 0)
                     + "\nsplitlyrics=" + (SplitLyrics.sEnabled ? 1 : 0)
                     + "\ntabletislandleft=" + (TabletIslandLeft.sEnabled ? 1 : 0)
@@ -2240,6 +2249,7 @@ public class Main extends XposedModule {
                     + "\nislandiphoneradius=" + IslandIphoneGestures.radiusDp()
                     + "\nislandiphonefocusblack=" + (IslandIphoneGestures.focusBlack() ? 1 : 0)
                 + "\nislandroundends=" + (IslandRoundEnds.wanted() ? 1 : 0)
+                + "\nislandlength=" + IslandLength.extraDp()
                 + "\nclockfulldepth=" + (ClockFullDepth.wanted() ? 1 : 0)
                     + "\nproviderqq=" + (LockLyrics.sProviderQq ? 1 : 0)
                     + "\nprovidernetease=" + (LockLyrics.sProviderNetease ? 1 : 0)
@@ -2382,6 +2392,7 @@ public class Main extends XposedModule {
                         else if ("covergap".equals(k)) CoverPush.sCoverFadeGapMs = Long.parseLong(v);
                         else if ("wallpaperdim".equals(k)) sWallpaperDim = Math.max(0, Math.min(80, Integer.parseInt(v)));
                         else if ("hideplayerbackground".equals(k)) sHidePlayerBackground = "1".equals(v);
+                        else if ("lockcover".equals(k)) sLockCover = "1".equals(v);
                         else if ("coverontap".equals(k)) sCoverOnTap = "1".equals(v);
                         else if ("splitlyrics".equals(k)) SplitLyrics.sEnabled = "1".equals(v);
                         else if ("tabletislandleft".equals(k)) TabletIslandLeft.sEnabled = "1".equals(v);
@@ -2423,6 +2434,7 @@ public class Main extends XposedModule {
                         else if ("islandiphoneradius".equals(k)) IslandIphoneGestures.configureRadius(Integer.parseInt(v));
                         else if ("islandiphonefocusblack".equals(k)) IslandIphoneGestures.configureFocusBlack("1".equals(v));
         else if ("islandroundends".equals(k)) IslandRoundEnds.configure("1".equals(v));
+                        else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
             else if ("clockfulldepth".equals(k)) ClockFullDepth.configure("1".equals(v));
                         else if ("providerqq".equals(k)) LockLyrics.sProviderQq = "1".equals(v);
                         else if ("providernetease".equals(k)) LockLyrics.sProviderNetease = "1".equals(v);
@@ -2484,7 +2496,7 @@ public class Main extends XposedModule {
             sLoading = false;
         }
         Xp.log(TAG + "state restored: cover=" + cover + " bias=" + sBias);
-        if (cover) {
+        if (cover && sLockCover) {
             enterCoverMode(false);
             // The composed cover the shade reveals does not survive a restart, and the wallpaper
             // process has no reason to ask for art again - it kept its own texture on disk and
@@ -2773,6 +2785,8 @@ public class Main extends XposedModule {
                         // The view notices the switch itself and lays the lines out again around
                         // it; refresh only has to start the frames that let it.
                         LockLyrics.refresh();
+                        // Online translation stops and starts with it.
+                        if (LockLyrics.sOnlineTranslateMode != LockLyrics.TR_MODE_OFF) LockLyrics.translationConfigChanged();
                         saveState();
                     } else if ("lyrictrcfg".equals(op)) {
                         if (LockLyrics.setTranslateConfig(
@@ -2893,6 +2907,9 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("clockfulldepth".equals(op)) {
                         ClockFullDepth.configure(i.getBooleanExtra("on", false));
+                        saveStateSoon();
+                    } else if ("islandlength".equals(op)) {
+                        IslandLength.configure(i.getIntExtra("v", IslandLength.extraDp()));
                         saveStateSoon();
                     } else if ("islandroundends".equals(op)) {
                         IslandRoundEnds.configure(i.getBooleanExtra("on", false));
@@ -3165,6 +3182,16 @@ public class Main extends XposedModule {
                         SplitLyrics.sEnabled = i.getBooleanExtra("on", false);
                         saveState();
                         LockLyrics.refresh();
+                    } else if ("lockcover".equals(op)) {
+                        sLockCover = i.getBooleanExtra("on", true);
+                        saveState();
+                        sTapSuppressed = false;
+                        sTrackKey = "";
+                        if (sLockCover) onMediaUpdate();
+                        else {
+                            MiniPlayerRuntime.forgetRestoreScene();
+                            if (sCoverMode) setCoverEnabled(false, true);
+                        }
                     } else if ("coverontap".equals(op)) {
                         boolean resting = coverOnTapResting();
                         sCoverOnTap = i.getBooleanExtra("on", false);
@@ -3460,6 +3487,8 @@ public class Main extends XposedModule {
                         out.putInt("fullBlur", sFullBlur);
                         out.putInt("coverstyle", sCoverCardStyle.mode);
                         out.putBoolean("hideplayerbackground", sHidePlayerBackground);
+                        out.putBoolean("lockcover", sLockCover);
+                        out.putBoolean("lyricsused", lyricsUsed());
                         out.putBoolean("coverontap", sCoverOnTap);
                         out.putBoolean("splitlyrics", SplitLyrics.sEnabled);
                         out.putBoolean("tabletislandleft", TabletIslandLeft.sEnabled);
@@ -3545,6 +3574,7 @@ public class Main extends XposedModule {
                         out.putInt("islandiphoneradius", IslandIphoneGestures.radiusDp());
                         out.putBoolean("islandiphonefocusblack", IslandIphoneGestures.focusBlack());
         out.putBoolean("islandroundends", IslandRoundEnds.wanted());
+                        out.putInt("islandlength", IslandLength.extraDp());
         out.putBoolean("clockfulldepth", ClockFullDepth.wanted());
                         out.putBoolean("providerqq", LockLyrics.sProviderQq);
                         out.putBoolean("providernetease", LockLyrics.sProviderNetease);
@@ -9532,7 +9562,7 @@ public class Main extends XposedModule {
 
     private static boolean singleCoverTapEnabled() {
         // The user's tap switch also governs lyricless and compact-artwork gestures.
-        return sTapToggle;
+        return sTapToggle && sLockCover;
     }
 
     /**
@@ -9561,7 +9591,8 @@ public class Main extends XposedModule {
     private static boolean swallowArtTap(MotionEvent ev) {
         int action = ev.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            boolean onCard = (wantsArtTap() || MiniPlayerRuntime.wantsNativeArtworkGesture())
+            boolean onCard = sLockCover
+                    && (wantsArtTap() || MiniPlayerRuntime.wantsNativeArtworkGesture())
                     && screenOn() && keyguardShowing() && onKeyguardNow()
                     && !bouncerUp() && !sGestureOnCentre && !sGestureOnCharge;
             sArtSwallow = onCard
@@ -10329,6 +10360,7 @@ public class Main extends XposedModule {
      * composed: the track may well have moved on while the cover was off.
      */
     private static void enterFromTapNow(String why) {
+        if (!sLockCover) return;
         // Guarded on the two questions onMediaUpdate asks before it does anything.
         // Over an open list the cover comes in compact: the artwork flew to the big cover first,
         // then jumped to the card's thumbnail as the list read compact (filmed 2026-11-18).
@@ -10991,7 +11023,7 @@ public class Main extends XposedModule {
                         }
                         // Spotify can reshuffle without changing the current metadata. Its queue
                         // callback is still enough to refresh and warm the newly adjacent track.
-                        Prefetch.onTrack(watched);
+                        if (sLockCover) Prefetch.onTrack(watched);
                     }
 
                     @Override
@@ -11209,6 +11241,12 @@ public class Main extends XposedModule {
         // that answered it was the media card's small thumbnail, so the cover came up soft on the
         // second lock and every lock after it. Same track means same package and same title - the
         // two fields all three shapes agree on - and then there is nothing for the cover to do.
+        if (!sLockCover) {
+            // No cover to prepare for; the outer and rear screens can still be showing lyrics.
+            sTrackKey = key;
+            if (lyricsUsed()) LockLyrics.onTrack(key, sWatched);
+            return;
+        }
         if (sCoverMode && (key.equals(sTrackKey) || sameTrack(key, sTrackKey))) {
             // The lyric is not so sure. A provider module cannot write its lyric until the
             // player has told it what is playing, so the payload lands on a session this has
@@ -11254,7 +11292,7 @@ public class Main extends XposedModule {
             return;
         }
         if (sCoverMode) CoverPush.pushArtAsync(true, true);
-        else if (explicitEntry || !MiniPlayerRuntime.mediaCollapsedByDefault(sAppCtx))
+        else if (sLockCover && (explicitEntry || !MiniPlayerRuntime.mediaCollapsedByDefault(sAppCtx)))
             setCoverEnabled(true, true);
     }
 
@@ -11273,6 +11311,7 @@ public class Main extends XposedModule {
      */
     private static void setCoverEnabled(final boolean on, final boolean animate,
                                         final boolean fresh) {
+        if (on && !sLockCover) return;
         CoverPush.pushArtAsync(on, on && fresh);
         Runnable r = new Runnable() {
             @Override
@@ -11629,7 +11668,7 @@ public class Main extends XposedModule {
     static void refreshCanvasControls() { applyMediaCard(); }
 
     static void toggleCanvasLyrics() {
-        if (!CanvasHostBridge.active() || !LockLyrics.sEnabled || !LockLyrics.hasLyrics()
+        if (!sLockCover || !CanvasHostBridge.active() || !LockLyrics.sEnabled || !LockLyrics.hasLyrics()
                 || !keyguardShowing() || bouncerUp()) return;
         MiniPlayerRuntime.keepCanvasPlayerExpanded();
         String key = trackKey(sWatched);

@@ -68,6 +68,11 @@ public class IslandGesturePolicyTest {
         // The right-hand label is measured from the right edge.
         assertEquals(lift, IslandGesturePolicy.bottomCornerLift(208f, 1131f, 522f, 951f, 1045f, 494f), 0.001f);
     }
+    @Test public void extraLengthStaysInRange() {
+        assertEquals(0, IslandGesturePolicy.extraLength(-20));
+        assertEquals(40, IslandGesturePolicy.extraLength(40));
+        assertEquals(100, IslandGesturePolicy.extraLength(500));
+    }
     @Test public void updatesDoNotGrowTheCardAgain() {
         assertEquals(201, IslandGesturePolicy.nativeHeight(201, null, null));
         assertEquals(201, IslandGesturePolicy.nativeHeight(304, 304, 201));

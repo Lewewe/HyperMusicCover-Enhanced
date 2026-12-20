@@ -46,7 +46,7 @@ final class NextLyrics {
                 String.valueOf(LockLyrics.sProviderBiniLyrics), String.valueOf(LockLyrics.sProviderVariants),
                 LockLyrics.sTranslateProvider, LockLyrics.sTranslateEndpoint,
                 LockLyrics.sTranslateSourceLang, LockLyrics.sTranslateTargetLang,
-                String.valueOf(LockLyrics.sOnlineTranslateMode), LockLyrics.sTranslateApiKey,
+                String.valueOf(LockLyrics.onlineMode()), LockLyrics.sTranslateApiKey,
                 String.valueOf(LockLyrics.sOnDeviceTransliteration),
                 String.valueOf(LockLyrics.sLocalJapanese), String.valueOf(LockLyrics.sLocalChinese), String.valueOf(LockLyrics.sLocalKorean),
                 String.valueOf(LockLyrics.sLocalCyrillic), String.valueOf(LockLyrics.sLocalGreek),

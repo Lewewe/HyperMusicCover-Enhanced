@@ -117,7 +117,10 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                         MediaChoice(scope, "cover", R.string.media_style_cover,
                             listOf(R.string.media_style_native, R.string.media_style_circle, R.string.media_style_rotating, R.string.media_style_hidden), values, module.alive, push)
                         MediaSwitch(scope, "hideSource", R.string.media_hide_source, values, module.alive && !colorOs, push)
-                        MediaSwitch(scope, "hideDevice", R.string.media_hide_device, values, module.alive, push)
+                        // The live wave already takes that button's place, on both lock screen and panel for this card.
+                    val waveThere = values.getValue("island.visualizer") != 0 && values.getValue("$scope.outputWave") != 0 &&
+                        (scope == "island" || values.getValue("notification.lockOutputWave") != 0)
+                    MediaSwitch(scope, "hideDevice", R.string.media_hide_device, values, module.alive && !waveThere, push)
                     }
                 }
                 // The ColorOS card has its own background: of the HyperOS options only the motion applies to it.

@@ -95,7 +95,9 @@ internal fun FlipPageView(
                         title = stringResource(R.string.flip_hinge_art),
                         summary = stringResource(R.string.flip_hinge_art_summary),
                         checked = module.flipHingeArt,
-                        enabled = module.alive,
+                        // Only the square cover moves off the crease.
+                        enabled = module.alive && module.lockCover &&
+                            (module.coverStyle == 1 || module.hidePlayerBackground),
                         onCheckedChange = {
                             module = module.copy(flipHingeArt = it)
                             ModuleBridge.setFlip(context, "hingeart", it)

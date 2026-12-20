@@ -201,9 +201,14 @@ final class LockLyrics {
         return changed;
     }
 
+    /** Online translation, off with the translation line it fills: nobody would see the result. */
+    static int onlineMode() {
+        return sTrans ? sOnlineTranslateMode : TR_MODE_OFF;
+    }
+
     private static LyricTranslator.Config translationConfig() {
         return new LyricTranslator.Config(sTranslateProvider, sTranslateEndpoint, sTranslateApiKey,
-                sTranslateSourceLang, sTranslateTargetLang, sOnlineTranslateMode);
+                sTranslateSourceLang, sTranslateTargetLang, onlineMode());
     }
 
     interface AheadTranslationCallback {

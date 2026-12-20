@@ -50,6 +50,9 @@ object ModuleBridge {
         val fullBlur: Int = 50,
         val coverStyle: Int = 0,
         val hidePlayerBackground: Boolean = false,
+        val lockCover: Boolean = true,
+        /** Something can show lyrics: the big cover, the Flip's outer screen or a rear extension. */
+        val lyricsUsed: Boolean = true,
         val coverOnTap: Boolean = false,
         val splitLyrics: Boolean = false,
         val tabletIslandLeft: Boolean = false,
@@ -200,6 +203,7 @@ object ModuleBridge {
         val islandIphoneRadius: Int = IslandGesturePolicy.DEFAULT_RADIUS_DP,
         val islandIphoneFocusBlack: Boolean = true,
         val islandRoundEnds: Boolean = false,
+        val islandLength: Int = 0,
     val clockFullDepth: Boolean = false,
         val providerQq: Boolean = true,
         val providerNetease: Boolean = true,
@@ -485,6 +489,9 @@ object ModuleBridge {
     fun setHidePlayerBackground(context: Context, on: Boolean) =
         send(context, "hideplayerbackground") { putExtra("on", on) }
 
+    fun setLockCover(context: Context, on: Boolean) =
+        send(context, "lockcover") { putExtra("on", on) }
+
     fun setCoverOnTap(context: Context, on: Boolean) =
         send(context, "coverontap") { putExtra("on", on) }
 
@@ -682,6 +689,9 @@ object ModuleBridge {
 
     fun setClockFullDepth(context: Context, on: Boolean) =
         send(context, "clockfulldepth") { putExtra("on", on) }
+
+    fun setIslandLength(context: Context, dp: Int) =
+        send(context, "islandlength") { putExtra("v", IslandGesturePolicy.extraLength(dp)) }
 
     fun setIslandRoundEnds(context: Context, on: Boolean) =
         send(context, "islandroundends") { putExtra("on", on) }
@@ -989,6 +999,8 @@ object ModuleBridge {
             fullBlur = b.getInt("fullBlur", 50),
             coverStyle = b.getInt("coverstyle", 0),
             hidePlayerBackground = b.getBoolean("hideplayerbackground", false),
+            lockCover = b.getBoolean("lockcover", true),
+            lyricsUsed = b.getBoolean("lyricsused", true),
             coverOnTap = b.getBoolean("coverontap", false),
             splitLyrics = b.getBoolean("splitlyrics", false),
             tabletIslandLeft = b.getBoolean("tabletislandleft", false),
@@ -1068,6 +1080,7 @@ object ModuleBridge {
                 b.getInt("islandiphoneradius", IslandGesturePolicy.DEFAULT_RADIUS_DP)),
             islandIphoneFocusBlack = b.getBoolean("islandiphonefocusblack", true),
             islandRoundEnds = b.getBoolean("islandroundends", false),
+            islandLength = IslandGesturePolicy.extraLength(b.getInt("islandlength", 0)),
             clockFullDepth = b.getBoolean("clockfulldepth", false),
             providerQq = b.getBoolean("providerqq", true),
             providerNetease = b.getBoolean("providernetease", true),

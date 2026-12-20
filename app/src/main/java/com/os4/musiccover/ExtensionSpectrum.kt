@@ -63,6 +63,8 @@ object ExtensionSpectrum {
     private val spectrum = IslandSpectrum()
     private val levels = FloatArray(5)
     @Volatile private var sink: IBinder? = null
+
+    @JvmStatic fun connected(): Boolean = sink != null
     private var lease: AudioSpectrumCapture.Lease? = null
     private val verified = HashMap<String, Boolean>()
     private var frames = 0L

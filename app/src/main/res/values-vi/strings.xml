@@ -466,6 +466,10 @@
     <string name="hypercanvas_scope_failed">Yêu cầu phạm vi áp dụng chưa được duyệt. Hãy tắt rồi bật lại để gửi lại yêu cầu.</string>
     <string name="cover_hide_player_background">Dùng hình nền hệ thống</string>
     <string name="cover_hide_player_background_summary">Hiện hình nền hệ thống phía sau ảnh bìa nổi và lời bài hát thay cho nền ảnh bìa làm mờ. Tùy chọn này khóa mục nền Spotify Canvas trong HyperCanvas. Nếu nền Spotify Canvas đang bật, thay đổi này sẽ khởi động lại Spotify và Giao diện hệ thống.</string>
+    <string name="lock_cover">Ảnh bìa lớn</string>
+    <string name="lock_cover_summary">Khi phát nhạc, ảnh bìa lớn phủ lên màn hình khóa. Tắt đi để giữ hình nền, chỉ còn trình phát nhạc hoặc viên nang màn hình khóa. Lời bài hát hiện trên ảnh bìa nên cũng tắt theo.</string>
+    <string name="lyrics_online_needs_trans">Bật Hiện bản dịch trong thẻ Hiển thị trước đã</string>
+    <string name="lyrics_need_cover">Lời bài hát đang tắt. Bật Ảnh bìa lớn trong trang ảnh bìa màn hình khóa để dùng lại</string>
     <string name="cover_on_tap">Chạm để mở ảnh bìa lớn</string>
     <string name="cover_on_tap_summary">Khi phát nhạc, màn hình khóa chỉ hiện trình phát trên hình nền. Chạm vào ảnh bìa để mở ảnh bìa lớn.</string>
     <string name="hypercanvas_background_blocked">Trước tiên, hãy tắt “Dùng hình nền hệ thống”.</string>
@@ -518,6 +522,8 @@
     <string name="island_iphone_focus_black_summary">Các thẻ quanh camera dùng nền đen. Viên nang phát nhạc luôn có nền đen. Tắt tùy chọn này để dùng nền HyperOS.</string>
     <string name="clock_full_depth">Cả đồng hồ nằm sau chủ thể</string>
     <string name="clock_full_depth_summary">Khi bật depth, HyperOS để một phần của vài kiểu đồng hồ, như số giờ, nằm trước chủ thể. Bật lên để cả đồng hồ nằm phía sau, như trên iPhone</string>
+    <string name="island_length">Kéo dài viên nang</string>
+    <string name="island_length_summary">Kéo viên nang dài ra hai bên. Viên nang vẫn dừng trước đồng hồ và pin.</string>
     <string name="island_round_ends">Hai đầu viên nang tròn hẳn</string>
     <string name="island_round_ends_summary">HyperOS làm hai đầu viên nang hơi bẹt. Bật lên để hai đầu là nửa hình tròn, như trên iPhone. Thẻ mở rộng vẫn giữ nguyên hình dạng.</string>
     <string name="island_iphone_radius">Bo góc viên nang mở rộng</string>

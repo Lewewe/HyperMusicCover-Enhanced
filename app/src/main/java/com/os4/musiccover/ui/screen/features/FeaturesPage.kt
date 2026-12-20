@@ -334,6 +334,21 @@ internal fun TweaksPageView(
                             ModuleBridge.setIslandRoundEnds(context, it)
                         },
                     )
+                    ValueSlider(
+                        title = stringResource(R.string.island_length),
+                        summary = stringResource(R.string.island_length_summary),
+                        value = module.islandLength.toFloat(),
+                        valueRange = 0f..com.os4.musiccover.IslandGesturePolicy.MAX_EXTRA_LENGTH_DP.toFloat(),
+                        enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
+                            .prop("ro.build.characteristics").contains("tablet"),
+                        detent = 0f,
+                        unit = " dp",
+                        onValueChange = {
+                            val dp = it.toInt()
+                            module = module.copy(islandLength = dp)
+                            ModuleBridge.setIslandLength(context, dp)
+                        },
+                    )
                 }
                 }
                 if (t == 2) {
@@ -655,28 +670,35 @@ internal fun ExtrasPageView(
         },
     ) {
         item {
+            val lyricsOn = module.alive && module.lyricsUsed
             TabContent(tab) { t ->
-                if (t == 0) LyricSearchControls(module.alive, module) { module = it }
+                if (!module.lyricsUsed) MiuixText(
+                    text = stringResource(R.string.lyrics_need_cover),
+                    fontSize = 13.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 28.dp).padding(top = 12.dp),
+                )
+                if (t == 0) LyricSearchControls(lyricsOn, module) { module = it }
                 if (t == 1) {
                 SmallTitle(text = stringResource(R.string.lyrics_display_section))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     LyricDisplayControls(
-                        enabled = module.alive,
+                        enabled = lyricsOn,
                         module = module,
                         onChange = { module = it },
                     )
                 }
                 LyricEffectsControls(
-                    enabled = module.alive,
+                    enabled = lyricsOn,
                     module = module,
                     onChange = { module = it },
                 )
                 }
-                if (t == 0) OnlineTranslationControls(module.alive, module) { module = it }
+                if (t == 0) OnlineTranslationControls(lyricsOn, module) { module = it }
                 if (t == 1) {
-                LyricBehaviorControls(module.alive, module) { module = it }
+                LyricBehaviorControls(lyricsOn, module) { module = it }
                 MiuixText(
                     text = stringResource(R.string.lyrics_two_finger_tap),
                     fontSize = 13.sp,
@@ -691,14 +713,26 @@ internal fun ExtrasPageView(
 
 @Composable
 private fun CoverGroup(
-    enabled: Boolean,
+    alive: Boolean,
     module: ModuleBridge.State,
     onChange: (ModuleBridge.State) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var changingBackdrop by remember { mutableStateOf(false) }
+    // Everything below is the cover's own.
+    val enabled = alive && module.lockCover
     Column {
+        SwitchPreference(
+            title = stringResource(R.string.lock_cover),
+            summary = stringResource(R.string.lock_cover_summary),
+            checked = module.lockCover,
+            enabled = alive,
+            onCheckedChange = {
+                onChange(module.copy(lockCover = it))
+                ModuleBridge.setLockCover(context, it)
+            },
+        )
         GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
             title = stringResource(R.string.cover_style),
             items = listOf(stringResource(R.string.cover_style_full),
@@ -862,7 +896,7 @@ private fun ClockGroup(
                 .coerceIn(CLOCK_SIZE_MIN, 0.55f),
             valueRange = CLOCK_SIZE_MIN..0.55f,
             detent = DEFAULT_CLOCK_SIZE,
-            enabled = enabled,
+            enabled = enabled && module.lockCover,
             unit = "%",
             displayScale = 100f,
             onValueChange = {
@@ -875,7 +909,7 @@ private fun ClockGroup(
             title = stringResource(R.string.clock_beside_date),
             summary = stringResource(R.string.clock_beside_date_summary),
             checked = module.clockBesideDate,
-            enabled = enabled,
+            enabled = enabled && module.lockCover,
             onCheckedChange = {
                 onChange(module.copy(clockBesideDate = it))
                 ModuleBridge.setClockBesideDate(context, it)
@@ -1091,11 +1125,13 @@ private fun LyricDisplayControls(
 
 @Composable
 private fun OnlineTranslationControls(
-    enabled: Boolean,
+    lyricsOn: Boolean,
     module: ModuleBridge.State,
     onChange: (ModuleBridge.State) -> Unit,
 ) {
     val context = LocalContext.current
+    // It fills the translation line, so it goes with it.
+    val enabled = lyricsOn && module.lyricsTrans
     var showCredentials by remember { mutableStateOf(false) }
     SmallTitle(text = stringResource(R.string.extras_online_translation))
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -1105,7 +1141,8 @@ private fun OnlineTranslationControls(
         )
         GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
             title = stringResource(R.string.lyrics_online_mode),
-            summary = stringResource(R.string.lyrics_online_mode_summary),
+            summary = stringResource(if (module.lyricsTrans) R.string.lyrics_online_mode_summary
+                else R.string.lyrics_online_needs_trans),
             items = modes,
             selectedIndex = if (module.lyricOnlineMode <= 0) 0 else 1,
             enabled = enabled,
@@ -1599,7 +1636,7 @@ private fun CardGroup(
         SwitchPreference(
             title = stringResource(R.string.card_title_tap),
             checked = module.mcTitleTap,
-            enabled = enabled,
+            enabled = enabled && module.lockCover,
             onCheckedChange = {
                 onChange(module.copy(mcTitleTap = it))
                 ModuleBridge.setCardTitleTap(context, it)
@@ -1610,7 +1647,9 @@ private fun CardGroup(
         SwitchPreference(
             title = stringResource(R.string.media_bar_glow),
             checked = module.mediaBarGlow,
-            enabled = enabled,
+            // ColorOS 17's card draws a bar of its own.
+            enabled = enabled && com.os4.musiccover.MediaCardConfig.parse(module.mediaCardConfig)
+                .getValue("notification.style") != com.os4.musiccover.MediaCardConfig.STYLE_COLOROS,
             onCheckedChange = {
                 onChange(module.copy(mediaBarGlow = it))
                 ModuleBridge.setMediaBarGlow(context, it)

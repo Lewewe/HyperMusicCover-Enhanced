@@ -474,6 +474,10 @@
     <string name="hypercanvas_scope_failed">作用域授权尚未完成，关闭后重新开启此选项可再次申请。</string>
     <string name="cover_hide_player_background">使用锁屏壁纸背景</string>
     <string name="cover_hide_player_background_summary">使用锁屏壁纸代替封面模糊背景，搭配悬浮封面和歌词，并可调节壁纸暗度。会锁定 HyperCanvas 的 Spotify Canvas 锁屏背景开关；若该背景已开启，更改此选项会重启 Spotify 和系统界面。</string>
+    <string name="lock_cover">锁屏大封面</string>
+    <string name="lock_cover_summary">播放音乐时，大封面会铺满锁屏。关闭后保留你的壁纸，只显示播放器或锁屏胶囊。歌词显示在封面上，也会一起关闭</string>
+    <string name="lyrics_online_needs_trans">请先在“显示”页打开“显示翻译”</string>
+    <string name="lyrics_need_cover">歌词已暂停，在“锁屏封面”里打开“锁屏大封面”即可恢复</string>
     <string name="cover_on_tap">点按显示封面</string>
     <string name="cover_on_tap_summary">播放音乐时只在壁纸上显示播放器，锁屏更简洁。点按封面才会打开大封面</string>
     <string name="hypercanvas_background_blocked">请先关闭“使用锁屏壁纸背景”。</string>
@@ -526,6 +530,8 @@
     <string name="island_iphone_focus_black_summary">摄像头处的卡片使用黑色背景，音乐卡片始终是黑色。关闭后使用 HyperOS 原本的背景</string>
     <string name="clock_full_depth">整个时钟放到主体后面</string>
     <string name="clock_full_depth_summary">开启景深后，HyperOS 会把部分时钟（比如小时）留在主体前面。打开后整个时钟都在主体后面，和 iPhone 一样</string>
+    <string name="island_length">胶囊加长</string>
+    <string name="island_length_summary">让超级岛向两侧加长，到时钟和电量前会自动停下</string>
     <string name="island_round_ends">胶囊两端完全圆润</string>
     <string name="island_round_ends_summary">HyperOS 会把胶囊两端压得有点扁，打开后两端是标准的半圆，和 iPhone 一样。展开的卡片保持原样</string>
     <string name="island_iphone_radius">展开胶囊圆角</string>
