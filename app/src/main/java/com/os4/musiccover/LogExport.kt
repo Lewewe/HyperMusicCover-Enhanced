@@ -81,6 +81,8 @@ object LogExport {
             -e com.miui.miwallpaper -e com.miui.aod -e com.xiaomi.subscreencenter || continue
           echo "-- ${'$'}{f##*/}"
           ${'$'}t "${'$'}f" 2>/dev/null | head -n 150
+          # An ANR opens with pages of statistics: the stack that was stuck comes long after them.
+          case "${'$'}f" in *anr*) ${'$'}t "${'$'}f" 2>/dev/null | awk '/^"main" /{p=1} p{print} p&&/^${'$'}/{exit}' | head -n 120;; esac
         done
         echo "== module log"
         for f in ${'$'}(ls -tr /data/adb/lspd/log.old/modules_* /data/adb/lspd/log/modules_* 2>/dev/null); do
