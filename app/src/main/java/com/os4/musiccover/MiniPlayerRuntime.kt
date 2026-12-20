@@ -1922,6 +1922,10 @@ object MiniPlayerRuntime {
     @JvmStatic @JvmName("artworkRestBox") internal fun artworkRestBox(): CoverMorphMotion.Box? =
         live().firstNotNullOfOrNull { it.artworkRestBox() }
 
+    /** The same, while the pill is ColorOS's capsule. */
+    @JvmStatic @JvmName("capsuleArtworkBox") internal fun capsuleArtworkBox(): CoverMorphMotion.Box? =
+        live().firstNotNullOfOrNull { if (it.colorOs()) it.artworkRestBox() else null }
+
     @JvmStatic fun artworkRadius(): Float =
         live().firstNotNullOfOrNull { it.artworkRadius() } ?: 0f
 
@@ -2510,8 +2514,9 @@ private class MiniPlayerController(
      * wallpaper is under it.
      */
     private fun updateFootBlur() {
-        val onLock = colorOs() && player?.visibility == View.VISIBLE && !MiniPlayerScene.aodActive &&
-            !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked() && !Main.coverSceneActive()
+        val locked = colorOs() && player?.visibility == View.VISIBLE && !MiniPlayerScene.aodActive &&
+            !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked()
+        val onLock = locked && !Main.coverSceneActive()
         if (!onLock && footBlur == null) return
         val view = footBlur ?: ColorOsFootBlur(context).also {
             footBlur = it
@@ -2520,7 +2525,7 @@ private class MiniPlayerController(
         val s = spread
         val out = s?.phase == SPREAD_OPENING || s?.phase == SPREAD_OPEN || pillMorph()?.toNative == true
         view.place(host.height)
-        view.show(onLock && !out, animate = onLock)
+        view.show(onLock && !out, animate = locked)
         // The spread and the pill's morph do not follow the buttons: the row is whole under them.
         view.follow(if (s != null || pillMorph() != null) 1f else followFade)
     }
@@ -5267,7 +5272,7 @@ private class MiniPlayerController(
     // ------------------------------------------------------------ ColorOS: one island at a time
 
     /** MiniPlayerConfig.PILL_STYLE: ColorOS's capsule, or HyperOS's big and small islands. */
-    private fun colorOs(): Boolean = MiniPlayerConfig.colorOs(config)
+    fun colorOs(): Boolean = MiniPlayerConfig.colorOs(config)
 
     /** The pill-to-card choreography of the row's style; the morph's engine is shared. */
     private fun pillMorphStyle(): PillMorphStyle = PillMorphStyle.of(colorOs())
@@ -7187,7 +7192,7 @@ private class MiniPlayerController(
             else -> null
         }
         // Only once its end has got to the place: the place's island is at rest there.
-        val landing = home && !hiding && p < FLIGHT_HANDOFF && holder == m.key && m.endT.atRest()
+        val landing = home && !hiding && p < handoff(m.place == LAND_PILL) && holder == m.key && m.endT.atRest()
         if (landing != m.landed) {
             if (landing) {
                 m.landed = true
@@ -7198,7 +7203,8 @@ private class MiniPlayerController(
             followShortcuts()
         }
         if (m.landed) morph.containerBox()?.let { if (m.place == LAND_PILL) landOnPill(it) else landOn(it) }
-        val a = if (m.landed || hiding) MiniCardMorph.smooth(0f, FLIGHT_HANDOFF, p) else 1f
+        val a = if (m.landed && m.place == LAND_PILL && colorOs()) 0f
+            else if (m.landed || hiding) MiniCardMorph.smooth(0f, FLIGHT_HANDOFF, p) else 1f
         if (kotlin.math.abs(m.view.alpha - a) > 0.002f) m.view.alpha = a
         traced("MC xTrace") {
             // Only as it changes: a tenth of the way, a turn, the stack's target moving. Every
@@ -10006,7 +10012,7 @@ private class MiniPlayerController(
                 trace("f c=${"%.3f".format(progress)} box=${b.cx().toInt()},${b.w.toInt()}x${b.h.toInt()} " +
                     "fa=${"%.2f".format(f.alpha)} land=$flightLanding " + smallState())
             }
-            val landing = !morph.toNative && progress < FLIGHT_HANDOFF
+            val landing = !morph.toNative && progress < handoff(flightHome == HOME_PILL)
             if (landing != flightLanding) {
                 flightLanding = landing
                 // Shown at once, whole, with its own picture: it is what the flight becomes.
@@ -10023,7 +10029,8 @@ private class MiniPlayerController(
                 smallIsland?.iconAtStart = false
                 restoreSmallIslandShape()
             }
-            val a = if (landing) MiniCardMorph.smooth(0f, FLIGHT_HANDOFF, progress) else 1f
+            val a = if (landing && flightHome == HOME_PILL && colorOs()) 0f
+                else if (landing) MiniCardMorph.smooth(0f, FLIGHT_HANDOFF, progress) else 1f
             if (kotlin.math.abs(f.alpha - a) > 0.002f) f.alpha = a
         }
         override fun onSettled(morph: MiniCardMorph, toNative: Boolean, completed: Boolean) {
@@ -10097,6 +10104,14 @@ private class MiniPlayerController(
         if (first) view.setSecondShown(smallKey == null, animate = false)
         if (first) followShortcuts()
     }
+
+    /**
+     * How far from its end a flight gives way to the real island. The ColorOS capsule only at the
+     * end itself, where the two are the same picture: laid out at rest over a flight still opening,
+     * it was a second capsule in one frame, in and out as a held finger crossed the line
+     * (120fps on a MIX Flip, 2026-12-20).
+     */
+    private fun handoff(ontoPill: Boolean) = if (ontoPill && colorOs()) 0.01f else FLIGHT_HANDOFF
 
     /** The flight has landed, or turned back: the pill's frame is its own again. */
     private fun endPillLanding() {
@@ -12797,6 +12812,9 @@ private class MiniPlayerController(
                 val ready = shown(scaled)
                 if (selectedIsland == MUSIC_ISLAND) player?.showArtwork(ready)
                 else if (smallKey == MUSIC_ISLAND) refresh()
+                // A pill on its way was bound before it was ready: an empty plate all the way home.
+                if (noteMorphKey == MUSIC_ISLAND) flight?.showArtwork(ready)
+                exchange?.movers?.get(MUSIC_ISLAND)?.view?.showArtwork(ready)
             }
         }
         return shown(null)

@@ -312,6 +312,11 @@ final class CoverMorphLayer extends View implements Choreographer.FrameCallback 
             CoverMorphMotion.Box live = Main.coverMorphThumbnail();
             if (live != null) thumb = live;
         }
+        // Chasing the capsule on its way down, the cover stood out above its top edge.
+        if (mini && motion.target == 0f) {
+            CoverMorphMotion.Box live = MiniPlayerRuntime.capsuleArtworkBox();
+            if (live != null) thumb = live;
+        }
         float density = getResources().getDisplayMetrics().density;
         CoverMorphMotion.Box box = CoverMorphMotion.frame(thumb, cover, motion.value, density);
         int[] root = tmpLoc;

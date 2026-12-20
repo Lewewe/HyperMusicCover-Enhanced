@@ -502,6 +502,12 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
      * round. A notification island has no track to skip: its picture stays still (2026-09-25).
      */
     var skippable = true
+        set(value) {
+            // Another kind of content: its play state is not the last one's to animate from. Run while
+            // the capsule was out of sight, the play-to-pause animation stuck on its first face.
+            if (field != value) lastPlaying = null
+            field = value
+        }
 
     /** Whether a line too long for the pill scrolls (marquee) or is cut with an ellipsis. */
     fun setTextScrolls(scroll: Boolean) {

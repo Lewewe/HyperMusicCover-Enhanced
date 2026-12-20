@@ -632,6 +632,14 @@ internal class MiniCardMorph(
                         }
                     }
                 }
+                // The card's cover is hidden as its lines are, till the pill's leaves it: both
+                // drawn, two covers lay side by side all the way (120fps on a MIX Flip,
+                // 2026-12-20). Out of the big cover, the pill's is the only one.
+                if (piece.art && style === ColorOsPillMorph && mediaCard) {
+                    if (bridged || artFlown) piece.native?.transitionAlpha = 0f
+                    else if (piece.paired) piece.native?.transitionAlpha = piece.nativeTransitionAlpha *
+                        min(1f, style.nativeTextLead * (1f - style.pairedOut(f)))
+                }
                 v.pivotX = 0f
                 v.pivotY = 0f
                 v.scaleX = kx
@@ -795,7 +803,7 @@ internal class MiniCardMorph(
             v.translationX = piece.baseTx
             v.translationY = piece.baseTy
             v.alpha = 1f
-            if (piece.paired && piece.text) piece.native?.transitionAlpha = piece.nativeTransitionAlpha
+            if (piece.paired && piece.text || piece.art) piece.native?.transitionAlpha = piece.nativeTransitionAlpha
             (v as? TextView)?.let { tv ->
                 if (tv.currentTextColor != piece.ownColor) tv.setTextColor(piece.ownColor)
                 if (piece.tookText) tv.text = piece.ownText
