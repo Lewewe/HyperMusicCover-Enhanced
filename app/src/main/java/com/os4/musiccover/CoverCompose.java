@@ -338,7 +338,12 @@ final class CoverCompose {
     }
 
     private static Bitmap frosted(Bitmap src, int w, int h) {
-        return frostedOf(blur(src, 36, 3, 3), src, w, h);
+        return blurredOf(blur(src, 36, 3, 3), src, w, h, true);
+    }
+
+    /** The same blur without the lyric darkening, for the compact player over cover colours. */
+    static Bitmap soft(Bitmap src) {
+        return blurredOf(blur(src, 36, 3, 3), src, src.getWidth(), src.getHeight(), false);
     }
 
     /**
@@ -359,8 +364,8 @@ final class CoverCompose {
         if (cardMode) {
             Bitmap backdrop = cardBackdrop(src, w, h, 50);
             try {
-                // Reuse the same crop, colors and shade underneath the lyrics.
-                return frosted(backdrop, w, h);
+                // Reuse the same crop, colors and shade underneath the content.
+                return blurredOf(blur(backdrop, 36, 3, 3), backdrop, w, h, true);
             } finally {
                 backdrop.recycle();
             }
@@ -368,8 +373,7 @@ final class CoverCompose {
         Bitmap bg = mirroredBackground(src, w, h, bias);
         Bitmap soft = blur(bg, 36, 3, 3);
         if (soft != bg) bg.recycle();
-        Bitmap out = frostedOf(soft, null, w, h);
-        return out;
+        return blurredOf(soft, null, w, h, true);
     }
 
     /**
@@ -377,7 +381,7 @@ final class CoverCompose {
      * because darkening alone turns a bright cover grey, and then darkened so white text reads
      * over any of it. `keep` is the caller's own bitmap, never recycled here.
      */
-    private static Bitmap frostedOf(Bitmap soft, Bitmap keep, int w, int h) {
+    private static Bitmap blurredOf(Bitmap soft, Bitmap keep, int w, int h, boolean dim) {
         // Coloured at the blur's own size, then stretched once.
         //
         // Saturating and darkening are per-pixel linear operations and so is the stretch, so the
@@ -389,14 +393,16 @@ final class CoverCompose {
         android.graphics.Canvas sc = new android.graphics.Canvas(small);
         android.graphics.Paint sp = new android.graphics.Paint(
                 android.graphics.Paint.FILTER_BITMAP_FLAG);
-        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
-        cm.setSaturation(1.3f);
-        sp.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+        if (dim) {
+            android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+            cm.setSaturation(1.3f);
+            sp.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+        }
         sc.drawBitmap(soft, 0f, 0f, sp);
         // 0x14 is the wash composeWallpaper() lays over its own backdrop; 0x61 is the frosting.
         // Both, so a cover frosted from the layout matches one frosted from the composition.
         if (keep == null) sc.drawColor(0x14000000);
-        sc.drawColor(0x61000000);
+        if (dim) sc.drawColor(0x61000000);
         if (soft != keep) soft.recycle();
 
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
