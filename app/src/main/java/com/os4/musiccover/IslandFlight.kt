@@ -1,9 +1,9 @@
 package com.os4.musiccover
 
 import android.graphics.Matrix
-import android.graphics.PointF
 import android.graphics.Rect
-import android.util.SparseArray
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.SurfaceControl
 import java.lang.ref.WeakReference
 
@@ -16,7 +16,7 @@ import java.lang.ref.WeakReference
 internal object IslandFlight {
     private const val TRANSITIONS = "com.android.wm.shell.shared.TransitionUtil"
     private const val TOUCHES =
-        "com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinSwitchEventController"
+        "com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinSwitchEventController\$EventReceiver"
     private const val ANIM = "com.android.systemui.statusbar.notification.DynamicIslandWindowAnimController"
     private const val END = "com.android.systemui.statusbar.notification.utils." +
         "ElementSurfaceModel\$getElementSurfaceTransitionInfo\$1"
@@ -24,27 +24,37 @@ internal object IslandFlight {
     private const val COPIES = 10
     /** Above home and the wallpaper, the only other layers left in a closing transition. */
     private const val LAYER = 1_000_000
+    /** How soon after the finger lifts a flight still belongs to its swipe. */
+    private const val SWIPE_MS = 600L
 
-    private class App(val pkg: String, val task: SurfaceControl, val leash: SurfaceControl, val root: SurfaceControl, val startX: Float?)
+    private class App(val task: SurfaceControl, val leash: SurfaceControl, val root: SurfaceControl)
     class Flight internal constructor(val layer: SurfaceControl, val moved: List<SurfaceControl>,
         val blur: SurfaceControl?, val copies: List<SurfaceControl>, val root: SurfaceControl, val degrees: Float, val fromX: Float, val fromY: Float, val camera: Rect)
 
-    @Volatile private var app: App? = null
+    /** The layer of each app last opened or closed. */
+    private val apps = android.util.LruCache<String, App>(4)
     /** The island the window was last sent to, in screen pixels. */
     @Volatile var island: Rect? = null
         private set
     /** The copy of the island HyperOS lays under the closing app, by package. */
     private val copies = java.util.concurrent.ConcurrentHashMap<String, WeakReference<Any>>()
-    private var touches: Any? = null
+    /** The last touch: where it went down, where it is or was lifted, and when that was. */
+    @Volatile private var downX = 0f
+    @Volatile private var lastX = 0f
+    @Volatile private var lastY = 0f
+    @Volatile private var liftedAt = 0L
     private var installed = false
 
     fun install(loader: ClassLoader) {
         if (installed) return
         val util = runCatching { Xp.findClass(TRANSITIONS, loader) }.getOrNull() ?: return
         installed = true
-        touches = runCatching {
-            Xp.findClass(TOUCHES, loader).getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null)
-        }.getOrNull()
+        runCatching {
+            Xp.hookAll(Xp.findClass(TOUCHES, loader), "onInputEvent") { chain ->
+                (chain.args[0] as? MotionEvent)?.let(::follow)
+                chain.proceed()
+            }
+        }.onFailure { Xp.w("Island flight cannot lean: $it") }
         runCatching {
             Xp.hookAll(util, "createLeash") { chain ->
                 val leash = chain.proceed()
@@ -64,7 +74,7 @@ internal object IslandFlight {
                     .onFailure { Xp.w("Island flight has no target: $it") }
                 result
             }
-            Xp.log("Island flight installed, touches=${touches != null}")
+            Xp.log("Island flight installed")
         }.onFailure { Xp.w("Island flight unavailable: $it") }
     }
 
@@ -81,26 +91,30 @@ internal object IslandFlight {
 
     private fun remember(info: Any, change: Any, leash: Any?) {
         val mode = Xp.callMethod(change, "getMode") as Int
-        if (mode != 2 && mode != 4) return // TRANSIT_CLOSE, TRANSIT_TO_BACK
+        // Opened, closed, to front or to back. An app sent home before it has finished opening gets no
+        // closing layer: the launcher turns the opening one around.
+        if (mode !in 1..4) return
         val task = Xp.callMethod(change, "getTaskInfo") as? android.app.TaskInfo ?: return
         val pkg = (task.topActivity ?: task.baseActivity)?.packageName ?: return
         val root = Xp.callMethod(Xp.callMethod(info, "getRoot", 0)!!, "getLeash") as SurfaceControl
-        // The gesture has only just passed its slop here, so this is where the finger went down.
-        app = App(pkg, Xp.callMethod(change, "getLeash") as SurfaceControl, leash as SurfaceControl, root, finger()?.x)
+        apps.put(pkg, App(Xp.callMethod(change, "getLeash") as SurfaceControl, leash as SurfaceControl, root))
     }
 
-    private fun finger(): PointF? = runCatching {
-        val receivers = Xp.getObjectField(touches!!, "mEventReceiversByDisplay") as SparseArray<*>
-        (Xp.callMethod(receivers.get(0)!!, "getLastPoint") as PointF).let { PointF(it.x, it.y) }
-    }.getOrNull()
+    private fun follow(event: MotionEvent) {
+        lastX = event.x
+        lastY = event.y
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { downX = event.x; liftedAt = 0L }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> liftedAt = SystemClock.uptimeMillis()
+        }
+    }
 
     /** [camera] is in screen pixels. */
     fun start(pkg: String?, camera: Rect, screenWidth: Int): Flight? = runCatching {
-        val from = app?.takeIf { it.pkg == pkg } ?: return null
-        app = null
-        // Without the touches, or closed with a key, it goes straight up.
-        val up = finger()
-        val moved = if (up != null && from.startX != null) up.x - from.startX else 0f
+        val from = apps.remove(pkg ?: return null) ?: return null
+        // Closed with a key, long after the last touch, it goes straight up.
+        val swiped = liftedAt == 0L || SystemClock.uptimeMillis() - liftedAt < SWIPE_MS
+        val moved = if (swiped) lastX - downX else 0f
         val degrees = IslandGesturePolicy.flightDegrees(moved, screenWidth)
         if (!from.leash.isValid || !from.root.isValid) return null
         val builder = SurfaceControl.Builder().setName("HMC-E island flight").setParent(from.root)
@@ -128,7 +142,7 @@ internal object IslandFlight {
             t.apply()
         }
         Flight(layer, leashes, blur, windows, from.root, degrees, screenWidth / 2f + moved * 0.75f,
-            (up?.y ?: 0f) * 0.6f, camera)
+            if (swiped) lastY * 0.6f else 0f, camera)
     }.onFailure { Xp.w("Island flight failed to start: $it") }.getOrNull()
 
     private val values = FloatArray(9)
