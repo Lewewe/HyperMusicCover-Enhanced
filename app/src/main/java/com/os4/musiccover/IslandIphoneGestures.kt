@@ -83,6 +83,13 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     /** How far the progress row and the buttons move up, closing in on the artwork and each other. */
     private const val BAR_UP = 2f / 1161f
     private const val BUTTONS_UP = 16f / 1161f
+    // iPhone's times: 11 pt on a 371 pt card, 28 px of 424 in from its edges, close to the bar.
+    private const val TIME_SIZE = 11f / 371f
+    private const val TIME_EDGE = 28f / 424f
+    private const val TIME_GAP = 10f / 424f
+    private val SIDES = arrayOf("leftToLeft", "leftToRight", "rightToLeft", "rightToRight")
+    private const val SEEK_APPLIER =
+        "com.android.systemui.statusbar.notification.mediacontrol.MiuiSeekBarRenderStateApplier"
     private const val ALBUM_FLIP =
         "com.android.systemui.statusbar.notification.mediacontrol.MiuiMediaAlbumAnimationUtils"
     private const val MEDIA_CARD =
@@ -1154,6 +1161,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             }
         }.onFailure { Xp.w("Island media card width unavailable: $it") }
         installArtFlip(loader)
+        installTimes(loader)
         val binder = runCatching { Xp.findClass(MEDIA_BINDER, loader) }.getOrNull() ?: return
         if (!declares(binder, "bindMediaData")) return
         runCatching {
@@ -1222,9 +1230,76 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         return true
     }
 
+    /** What a view hangs from at its sides, and its end margin last. */
+    private fun sidesOf(view: View): List<Int> = SIDES.map { field(view.layoutParams, it) as Int } +
+        (view.layoutParams as android.view.ViewGroup.MarginLayoutParams).marginEnd
+
+    private fun hangSides(view: View, sides: List<Int>): Boolean {
+        if (sidesOf(view) == sides) return false
+        val lp = view.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        SIDES.forEachIndexed { i, side -> Xp.setObjectField(lp, side, sides[i]) }
+        lp.marginEnd = sides.last()
+        view.layoutParams = lp
+        return true
+    }
+
+    /** 04:18 as 4:18, the way iPhone writes it, or back. */
+    private fun shortTime(view: android.widget.TextView, short: Boolean) {
+        val text = view.text
+        if (short && text.length == 5 && text[0] == '0') view.text = text.substring(1)
+        else if (!short && text.length == 4) view.text = "0$text"
+    }
+
+    private fun installTimes(loader: ClassLoader) {
+        val applier = runCatching { Xp.findClass(SEEK_APPLIER, loader) }.getOrNull() ?: return
+        if (!declares(applier, "apply")) return
+        runCatching {
+            Xp.hookAll(applier, "apply") { chain ->
+                val result = chain.proceed()
+                runCatching {
+                    cardShapes.values.firstOrNull { it.elapsed === chain.args.getOrNull(1) }?.let { shape ->
+                        shortTime(shape.elapsed, true)
+                        shortTime(shape.total, true)
+                        // Longer times need more room beside the bar.
+                        if (shape.timeLength != timeLength(shape)) shape.art.requestLayout()
+                    }
+                }.onFailure { Xp.w("Island times failed: $it") }
+                result
+            }
+        }.onFailure { Xp.w("Island times unavailable: $it") }
+    }
+
+    private fun timeLength(shape: CardShape) = maxOf(shape.elapsed.text.length, shape.total.text.length)
+
+    /** iPhone's progress row: small times at the card's edges and the bar over all that is left. */
+    private fun layTimes(shape: CardShape, w: Float): Boolean {
+        val times = listOf(shape.elapsed, shape.total)
+        times.forEach { shortTime(it, true) }
+        var changed = false
+        times.forEach { changed = resize(it, w * TIME_SIZE) or changed }
+        shape.timeLength = timeLength(shape)
+        // Digits differ in width: room for the widest, or the bar would shift as they count.
+        val digit = ('0'..'9').maxOf { shape.total.paint.measureText(it.toString()) }
+        val colons = if (shape.timeLength > 5) 2 else 1
+        val width = Math.ceil((digit * (shape.timeLength - colons) +
+            shape.total.paint.measureText(":") * colons).toDouble()).toInt()
+        val edge = Math.round(w * TIME_EDGE)
+        shape.elapsed.gravity = android.view.Gravity.LEFT or android.view.Gravity.CENTER_VERTICAL
+        shape.total.gravity = android.view.Gravity.RIGHT or android.view.Gravity.CENTER_VERTICAL
+        changed = place(shape.elapsed, Box(width, shape.elapsedBox.height, shape.elapsedBox.top, edge)) or
+            hangSides(shape.elapsed, listOf(PARENT, UNSET, UNSET, UNSET, 0)) or
+            place(shape.total, Box(width, shape.totalBox.height, shape.totalBox.top, 0)) or
+            hangSides(shape.total, listOf(UNSET, UNSET, UNSET, PARENT, edge)) or changed
+        // The bar draws itself this far inside its own view.
+        val inset = field(shape.bar, "mProgressPaddingOffset") as? Int ?: 0
+        shape.barSide = edge + width + Math.round(w * TIME_GAP) - inset
+        return hangSides(shape.bar, listOf(PARENT, UNSET, UNSET, PARENT, shape.barSide)) or changed
+    }
+
     /** HyperOS's own layout of a music card, for giving it back; ConstraintSets reset it too. */
     private class CardShape(val art: View, val image: View, val title: android.widget.TextView,
-        val artist: android.widget.TextView, val wave: View, val controls: List<View>, val bar: View) {
+        val artist: android.widget.TextView, val wave: View, val controls: List<View>, val bar: View,
+        val elapsed: android.widget.TextView, val total: android.widget.TextView) {
         val artBox = boxOf(art)
         val imageBox = boxOf(image)
         val titleBox = boxOf(title)
@@ -1235,6 +1310,13 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         val barBox = boxOf(bar)
         val barAnchor = field(bar.layoutParams, "topToBottom") as Int
         val barBottom = (bar.layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin
+        val elapsedBox = boxOf(elapsed)
+        val totalBox = boxOf(total)
+        val rowSides = listOf(elapsed, bar, total).map { sidesOf(it) }
+        val timeSize = total.textSize
+        val timeGravity = total.gravity
+        var timeLength = 0
+        var barSide = 0
         val titleSize = title.textSize
         val artistSize = artist.textSize
         val artCamera = art.cameraDistance
@@ -1278,7 +1360,9 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             val controls = listOf(cardView(card, "actions") ?: return, cardView(card, "action0") ?: return)
             val wave = cardView(card, "media_seamless") ?: return
             val bar = cardView(card, "media_progress_bar") ?: return
-            CardShape(art, image, title, artist, wave, controls, bar).also { cardShapes[card] = it }
+            val elapsed = cardView(card, "media_elapsed_time") as? android.widget.TextView ?: return
+            val total = cardView(card, "media_total_time") as? android.widget.TextView ?: return
+            CardShape(art, image, title, artist, wave, controls, bar, elapsed, total).also { cardShapes[card] = it }
         }
         var changed = false
         val nativeHeight = nativeCardHeight(card)
@@ -1292,7 +1376,16 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             shape.controls.forEachIndexed { i, control ->
                 changed = hang(control, shape.anchors[i]) or place(control, shape.controlBoxes[i]) or changed
             }
-            changed = hangBar(shape, shape.barAnchor) or place(shape.bar, shape.barBox) or changed
+            changed = hangBar(shape, shape.barAnchor) or place(shape.bar, shape.barBox) or
+                place(shape.elapsed, shape.elapsedBox) or place(shape.total, shape.totalBox) or changed
+            listOf(shape.elapsed, shape.bar, shape.total).forEachIndexed { i, view ->
+                changed = hangSides(view, shape.rowSides[i]) or changed
+            }
+            listOf(shape.elapsed, shape.total).forEach {
+                changed = resize(it, shape.timeSize) or changed
+                it.gravity = shape.timeGravity
+                shortTime(it, false)
+            }
             shape.title.includeFontPadding = true
             shape.artist.includeFontPadding = true
             shape.art.outlineProvider = shape.artOutline
@@ -1339,10 +1432,12 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 changed = hang(control, UNSET) or
                     place(control, Box(box.width, box.height, top + box.top, box.start)) or changed
             }
+            changed = layTimes(shape, w) or changed
             changed = (if (swapped) hangBar(shape, UNSET) or
                 place(shape.bar, Box(bar.width, bar.height, mirror(barTop, bar.height) - Math.round(w * BAR_UP),
-                    bar.start))
-                else hangBar(shape, shape.barAnchor) or place(shape.bar, bar)) or changed
+                    shape.barSide))
+                else hangBar(shape, shape.barAnchor) or
+                    place(shape.bar, Box(bar.width, bar.height, bar.top, shape.barSide))) or changed
             shape.radius = size * ART_RADIUS
             roundImage(shape)
             if (shape.art.outlineProvider !== shape.rounded) shape.art.outlineProvider = shape.rounded
