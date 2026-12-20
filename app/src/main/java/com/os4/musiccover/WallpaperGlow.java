@@ -344,12 +344,13 @@ final class WallpaperGlow {
             }
         }
         boolean crossfading = sFlowMixUntil != 0L && nowMs < sFlowMixUntil;
-        boolean more = level != want || flowLevel != flowWant || moving
+        boolean transitioning = level != want || flowLevel != flowWant || moving
+                || (flowLevel > 0f && crossfading);
+        boolean more = transitioning
                 || (level > 0f && (sDrift || beat > 0f))
-                || (flowLevel > 0f && (sFlowAnimate || crossfading));
-        // Always on the last step, so that step is what gets drawn. Calmer stretches redraw
-        // at a lower rate; beats tighten it back up for responsiveness.
-        long interval = beat > 0.02f ? FRAME_NS : IDLE_FRAME_NS;
+                || (flowLevel > 0f && sFlowAnimate);
+        // Fades need every display frame; the steady drift can keep its lower drawing budget.
+        long interval = frameInterval(transitioning, beat);
         if (!more || nowNs - sLastRequest >= interval) {
             sLastRequest = nowNs;
             WallpaperProbe.requestFrame(true);
@@ -363,6 +364,10 @@ final class WallpaperGlow {
         }
         sLooping = true;
         Choreographer.getInstance().postFrameCallback(WallpaperGlow::tick);
+    }
+
+    static long frameInterval(boolean transitioning, float beat) {
+        return transitioning ? 0L : beat > 0.02f ? FRAME_NS : IDLE_FRAME_NS;
     }
 
     /** On the GL thread, after the OEM has drawn the picture. Never fatal to the wallpaper. */
