@@ -394,7 +394,7 @@ final class WallpaperGlow {
         Bitmap art = WallpaperProbe.flowBitmap();
         if (art != null && art.isRecycled()) art = null;
         EGLContext ctx = EGL14.eglGetCurrentContext();
-        if (!ctx.equals(sFlowCtx) || sFlowProgram == 0) {
+        if (!ctx.equals(sFlowCtx) || !isOurs(sFlowProgram, "uArtTo")) {
             sFlowProgram = buildFlow();
             sFlowBlitProgram = buildFlowBlit();
             sFlowFbo = 0;
@@ -643,7 +643,7 @@ final class WallpaperGlow {
 
     private static void drawNow(float level, float[] spec) {
         EGLContext ctx = EGL14.eglGetCurrentContext();
-        if (!ctx.equals(sCtx)) {
+        if (!ctx.equals(sCtx) || !isOurs(sProgram, "uCentre")) {
             // A program goes with its context, and the engine rebuilds the context at will.
             sProgram = build();
             sMeshProgram = buildMesh();
@@ -793,6 +793,15 @@ final class WallpaperGlow {
         uMeshBeat = GLES20.glGetUniformLocation(p, "uBeat");
         uMeshSweep = GLES20.glGetUniformLocation(p, "uSweep");
         return p;
+    }
+
+    /**
+     * Whether `program` is still the one of ours with `uniform`. A context rebuilt after an idle
+     * second can sit at the old one's address and compare equal, where the number is nobody's or
+     * the OEM's own: its shader drew the far picture over one triangle, a cut across every fade.
+     */
+    private static boolean isOurs(int program, String uniform) {
+        return GLES20.glIsProgram(program) && GLES20.glGetUniformLocation(program, uniform) >= 0;
     }
 
     private static int link(String fragment) {
