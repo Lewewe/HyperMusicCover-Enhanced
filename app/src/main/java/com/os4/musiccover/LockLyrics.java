@@ -731,8 +731,9 @@ final class LockLyrics {
         boolean interlude = kaomojiInterludes() && sView != null && sView.dotsLive();
         // Only beat-reactive pages need the tighter spectrum cadence.
         BpmEstimator.setHighRate(lyricsShowing() || companionPage() || interlude);
-        // Lyrics and the animated cover backdrop react to the same beats as the kaomoji.
-        boolean capture = BpmCompanionPolicy.capture(
+        // Lyrics and the animated cover backdrop react to the same beats as the kaomoji, and only
+        // where the beat companion is on: listening to the output all the time costs battery.
+        boolean capture = kaomojiInterludes() && (BpmCompanionPolicy.capture(
                 hasBpmCompanion() && !bpmSearchingLyrics() || interlude || lyricsShowing(),
                 wantsShown(), sView != null && sView.isAttachedToWindow(),
                 Main.screenOnCached(), !lockScreenGone(), playing(), still())
@@ -740,7 +741,7 @@ final class LockLyrics {
                     && sKey != null && !sKey.isEmpty()
                     && Main.screenOnCached() && Main.keyguardLocked()
                     && ClockCollapse.phase() != ClockCollapse.Phase.AOD
-                    && !lockScreenGone() && playing() && !still();
+                    && !lockScreenGone() && playing() && !still());
         if (!capture) {
             BpmEstimator.stop();
             return;

@@ -10,8 +10,9 @@ import java.util.regex.Pattern;
  * Structural labels some LRC files put between verses: "(VERSE1)", "[Chorus]", "{Verse 1 }",
  * "（前奏）" and the like. They are not sung, so they must not take a lyric row or be exported.
  *
- * Only whole-line labels from a known vocabulary are recognised. Parenthesised backing vocals
- * such as "(We've heard all about you baby)" remain lyrics.
+ * Only whole-line labels from a known vocabulary are recognised, and only in brackets or before a
+ * colon: a bare "Music" or "Silence" is a sung line. Parenthesised backing vocals such as
+ * "(We've heard all about you baby)" remain lyrics.
  */
 final class SectionHeader {
     private SectionHeader() {
@@ -39,6 +40,7 @@ final class SectionHeader {
         if (text == null) return false;
         String s = Normalizer.normalize(text, Normalizer.Form.NFKC).trim();
         if (s.length() < 3 || s.length() > 60) return false;
+        if ("([{【「『".indexOf(s.charAt(0)) < 0 && !s.endsWith(":")) return false;
         s = EDGE_BRACKETS.matcher(s).replaceAll("");
         if (s.isEmpty()) return false;
         s = TRAIL_COLON.matcher(s).replaceAll("").trim();
