@@ -407,7 +407,8 @@ internal object DateStatus {
                 seg.alpha.to(1f, 0.35f)
             }
         }
-        for (seg in shown) {
+        // A copy: a segment still at alpha 0 has nothing to fade and is removed inside the loop.
+        for (seg in shown.toList()) {
             if (seg.leaving || want.any { it.first == seg.key }) continue
             seg.leaving = true
             seg.alpha.to(0f, 0.25f) { remove(seg) }
