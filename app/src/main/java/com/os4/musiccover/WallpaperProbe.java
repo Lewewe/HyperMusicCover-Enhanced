@@ -402,12 +402,13 @@ public class WallpaperProbe {
      *
      * sFadeMs above is solved against the clock's spring, because entering and leaving cover mode
      * move the wallpaper and the clock together and they have to arrive together. A track change
-     * moves neither the clock nor anything else: it swaps one cover for the next, with nothing on
-     * screen to keep company with. Tying it to the clock's number only made it slow.
+     * moves neither the clock nor anything else: it swaps one cover for the next, while the square
+     * card turns over for half a second. At 180ms on the clock's curve half the colour change was
+     * over in two frames, a cut to the eye; this one eases in as well as out.
      *
      *   --es op trackfadems --ei v 60
      */
-    private static volatile long sTrackFadeMs = 180L;
+    private static volatile long sTrackFadeMs = 600L;
     private static final long FADE_STEP_MS = 16L;
     /**
      * Whether the OEM's frosted copy is regenerated on the fade's frames.
@@ -461,6 +462,7 @@ public class WallpaperProbe {
          */
         final Bitmap dest;
         final long durMs;
+        final boolean smooth;
         final Runnable done;
         /** The fade this one reversed, whose texture of `from` it takes over. GL thread clears it. */
         volatile GpuFade inherit;
@@ -479,13 +481,14 @@ public class WallpaperProbe {
         boolean swapPosted;
 
         GpuFade(Bitmap from, Bitmap to, float a0, float a1, Bitmap dest, long durMs,
-                Runnable done) {
+                boolean smooth, Runnable done) {
             this.from = from;
             this.to = to;
             this.a0 = a0;
             this.a1 = a1;
             this.dest = dest;
             this.durMs = durMs;
+            this.smooth = smooth;
             this.done = done;
         }
 
@@ -495,8 +498,7 @@ public class WallpaperProbe {
             if (!armed || s == 0L) return a0;
             float t = Math.min(1f, (now - s) / (float) durMs);
             // The CPU fade's curve, so switching between the two changes the cost, not the feel.
-            float e = 1f - (1f - t) * (1f - t) * (1f - t);
-            return a0 + (a1 - a0) * e;
+            return a0 + (a1 - a0) * WallpaperGlow.ease(t, smooth);
         }
 
         /** The picture this fade started from. */
@@ -1308,11 +1310,11 @@ public class WallpaperProbe {
      * transition. The clock is springing to its own curve over in SystemUI and cannot wait.
      */
     private static void startFade(final Bitmap from, final Bitmap to, final Runnable done) {
-        startFade(from, to, done, sFadeMs);
+        startFade(from, to, done, sFadeMs, false);
     }
 
     private static void startFade(final Bitmap from, final Bitmap to, final Runnable done,
-                                  final long durMs) {
+                                  final long durMs, final boolean smooth) {
         final Context ctx = sCtx;
         if (ctx == null || from == null || to == null || from.isRecycled() || to.isRecycled()
                 || from.getWidth() != to.getWidth() || from.getHeight() != to.getHeight()) {
@@ -1322,7 +1324,7 @@ public class WallpaperProbe {
             return;
         }
         if (gpuFadeUsable()) {
-            startGpuFade(from, to, done, durMs);
+            startGpuFade(from, to, done, durMs, smooth);
             return;
         }
         if (fadeTooExpensive(from)) {
@@ -1379,7 +1381,7 @@ public class WallpaperProbe {
                 // and a spring is all front-loaded: most of the movement is over in the first
                 // third. A symmetric curve spends that third barely changing, which is exactly
                 // when the eye is looking, and then finishes after the clock has stopped.
-                float e = 1f - (1f - t) * (1f - t) * (1f - t);
+                float e = WallpaperGlow.ease(t, smooth);
                 // A buffer nobody can be reading. With both taken - one published and not yet
                 // picked up, the other still being uploaded - this frame is skipped rather than
                 // composed over one of them, which is what tore the texture on slower phones.
@@ -1468,7 +1470,8 @@ public class WallpaperProbe {
         return false;
     }
 
-    private static void startGpuFade(Bitmap from, Bitmap to, Runnable done, long durMs) {
+    private static void startGpuFade(Bitmap from, Bitmap to, Runnable done, long durMs,
+                                     boolean smooth) {
         // A CPU fade still running owns sFade; stop it before the texture changes hands. A GPU
         // fade overtaken by this one simply stops too, without running its completion - the
         // same rule the CPU fade's generation check follows, and for the same reason: the one
@@ -1488,7 +1491,7 @@ public class WallpaperProbe {
                 // Both pictures are already on the GPU, so this runs the same pair backwards
                 // from the alpha on screen right now, and uploads nothing to do it.
                 float target = old.a1 >= 0.5f ? 0f : 1f;
-                f = new GpuFade(old.from, old.to, a, target, to, durMs, done);
+                f = new GpuFade(old.from, old.to, a, target, to, durMs, smooth, done);
                 f.inherit = old;
                 f.armed = old.armed;
                 f.t0 = old.armed ? SystemClock.uptimeMillis() : 0L;
@@ -1498,17 +1501,26 @@ public class WallpaperProbe {
                         + " -> " + target);
             } else {
                 // A third picture - a skip while the last one was still fading. Only two
-                // pictures can be on screen, so start from whichever of the two dominates it
-                // now: the jump is at most half a fade instead of all of one.
+                // pictures can be on screen: between covers start from the mix that is on it now.
+                // The wallpaper has its own darkening, so with it start from whichever of the two
+                // dominates: the jump is at most half a fade instead of all of one.
                 Bitmap near = a >= 0.5f ? old.from : old.to;
+                if (smooth && old.from != sOrig && old.to != sOrig
+                        && !old.from.isRecycled() && !old.to.isRecycled()
+                        && old.from.getWidth() == old.to.getWidth()
+                        && old.from.getHeight() == old.to.getHeight()) {
+                    near = Bitmap.createBitmap(old.to.getWidth(), old.to.getHeight(),
+                            Bitmap.Config.ARGB_8888);
+                    blendInto(near, old.from, old.to, 1f - a);
+                }
                 if (near != null && !near.isRecycled() && near.getWidth() == to.getWidth()
                         && near.getHeight() == to.getHeight()) {
                     from = near;
                 }
-                f = startFreshGpuFade(from, to, done, durMs);
+                f = startFreshGpuFade(from, to, done, durMs, smooth);
             }
         } else {
-            f = startFreshGpuFade(from, to, done, durMs);
+            f = startFreshGpuFade(from, to, done, durMs, smooth);
         }
         final android.view.Choreographer ch = android.view.Choreographer.getInstance();
         ch.postFrameCallback(new android.view.Choreographer.FrameCallback() {
@@ -1534,8 +1546,8 @@ public class WallpaperProbe {
     }
 
     /** A fade from `from` to `to` from the start: one reload uploads `to` underneath. */
-    private static GpuFade startFreshGpuFade(Bitmap from, Bitmap to, Runnable done, long durMs) {
-        GpuFade f = new GpuFade(from, to, 1f, 0f, to, durMs, done);
+    private static GpuFade startFreshGpuFade(Bitmap from, Bitmap to, Runnable done, long durMs, boolean smooth) {
+        GpuFade f = new GpuFade(from, to, 1f, 0f, to, durMs, smooth, done);
         sUploadOverride = to;
         sGpuFade = f;
         for (Object eng : allEngines()) reloadEngine(eng, true);
@@ -2421,7 +2433,7 @@ public class WallpaperProbe {
         Xp.log(TAG + "art set " + describe(b));
         if (videoPath()) videoWindowTakeover(false);
         else if (fade && from != null && to != null) {
-            startFade(from, to, null, trackChange ? sTrackFadeMs : sFadeMs);
+            startFade(from, to, null, trackChange ? sTrackFadeMs : sFadeMs, trackChange);
         } else if (reload) reloadTexture();
         tellArtShown();
     }

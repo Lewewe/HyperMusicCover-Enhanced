@@ -370,6 +370,11 @@ final class WallpaperGlow {
         return transitioning ? 0L : beat > 0.02f ? FRAME_NS : IDLE_FRAME_NS;
     }
 
+    /** A fade's progress: eased out with the clock's spring, or eased both ways for a track change. */
+    static float ease(float t, boolean smooth) {
+        return smooth ? t * t * (3f - 2f * t) : 1f - (1f - t) * (1f - t) * (1f - t);
+    }
+
     /** On the GL thread, after the OEM has drawn the picture. Never fatal to the wallpaper. */
     static void draw() {
         float level = sLevel;

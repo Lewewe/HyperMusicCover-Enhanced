@@ -1458,9 +1458,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     }
 
     /**
-     * The same crossfade the wallpaper runs under it on a track change - WallpaperProbe's
-     * sTrackFadeMs and its cubic ease-out - so the square and its blurred backdrop turn over
-     * together instead of the art lagging the background by 400ms.
+     * The square's own crossfade on a track change, when it does not turn over. The blurred backdrop
+     * starts with it and takes longer - WallpaperProbe's sTrackFadeMs - as its colours fill the screen.
      */
     private static final long TRACK_FADE_MS = 180L;
     private long trackFadeMs = TRACK_FADE_MS;
