@@ -63,7 +63,10 @@ final class CoverGlow {
         }
         // The blurred artwork backdrop flows on its own everywhere it is shown - cover and lyrics.
         // "Moving background colours" off freezes it: no flow, the backdrop and regions stay still.
+        // The compact player keeps the old blurred cover backdrop (what Moving background colours
+        // off shows), not the full-screen flow the lyric page uses.
         boolean flowOn = drift && Main.coverModeOn() && !CoverBackdrop.hidden()
+                && !LockLyrics.compactWithoutLyrics()
                 && Main.screenOnCached() && Main.keyguardLocked()
                 && ClockCollapse.phase() != ClockCollapse.Phase.AOD
                 && !LockLyrics.underList() && !Main.coverFlowOccluded();
