@@ -1680,6 +1680,10 @@ object MiniPlayerRuntime {
      */
     fun rowBoxOnScreen(): android.graphics.RectF? = live().firstNotNullOfOrNull { it.rowBoxOnScreen() }
 
+    /** [MiniPlayerController.followButtons], or null with no buttons to follow. */
+    fun followButtons(parent: View, out: android.graphics.Matrix): Float? =
+        live().firstNotNullOfOrNull { it.followButtons(parent, out) }
+
     /** The last touches the row saw and what it made of them, for `op mini`. */
     private val touchLog = ArrayDeque<String>()
 
@@ -2573,8 +2577,38 @@ private class MiniPlayerController(
     private val followValues = FloatArray(9)
     private val lastFollow = FloatArray(9)
 
-    /** A button the pill can take its motion from this frame: switched on, drawn, laid out. */
-    private fun followable(button: View): Boolean =
+    private val parentInverse = Matrix()
+
+    /**
+     * The buttons' motion (see followShortcuts) for a neighbour of theirs in [parent], into [out]
+     * in its coordinates, and their fade: read apart from the pill, which may not be up.
+     */
+    fun followButtons(parent: View, out: Matrix): Float? {
+        val drawn = listOf(left, right).filter(::followable)
+        val first = drawn.firstOrNull() ?: shortcutRow?.get()?.takeIf { it.isShown } ?: return null
+        val last = drawn.lastOrNull() ?: first
+        out.reset()
+        parent.transformMatrixToGlobal(out)
+        if (!out.invert(parentInverse)) return null
+        if (!drawnCentre(first, drawnL, parentInverse) || !drawnCentre(last, drawnR, parentInverse)) return null
+        val origin = FloatArray(2).also { restOrigin(parent, it) }
+        val a = restCentre(first)
+        val b = restCentre(last)
+        val span = b[0] - a[0]
+        val scale = if (kotlin.math.abs(span) < 1f) drawnZoom(first, parentInverse) else (drawnR[0] - drawnL[0]) / span
+        out.setTranslate(origin[0] - (a[0] + b[0]) / 2f, origin[1] - (a[1] + b[1]) / 2f)
+        out.postScale(scale, scale)
+        out.postTranslate((drawnL[0] + drawnR[0]) / 2f, (drawnL[1] + drawnR[1]) / 2f)
+        var fade = 1f
+        var v = if (drawn.isEmpty()) first else first.parent as? View
+        while (v != null && v !== parent) {
+            fade *= v.alpha * v.transitionAlpha
+            v = v.parent as? View
+        }
+        return fade
+    }
+
+    /** A button the pill can take its motion from this frame: switched on, drawn, laid out. */    private fun followable(button: View): Boolean =
         !switchedOff(button) && button.isAttachedToWindow && button.isShown &&
             button.width > 0 && button.height > 0
 

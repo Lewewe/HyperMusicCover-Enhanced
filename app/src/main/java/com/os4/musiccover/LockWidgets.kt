@@ -15,6 +15,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
@@ -518,6 +519,7 @@ object LockWidgets {
         top = placeTop(parent.context)
         row?.get()?.let { parent.removeView(it) }
         row = null
+        lastMotion.fill(0f)
         if (!enabled || slots.isEmpty()) {
             setReserve(0, 0)
             shiftClock(0f, animate = true)
@@ -595,8 +597,36 @@ object LockWidgets {
             notifTop = notif
             pushNotificationTop()
         }
+        follow(r, parent)
     }
 
+    private val motion = Matrix()
+    private val motionValues = FloatArray(9)
+    private val lastMotion = FloatArray(9)
+
+    /**
+     * Swiping up, and back from the password pad, the row moves and fades with what it sits by:
+     * the buttons and the pill, or the clock, whose place it already keeps.
+     */
+    private fun follow(r: View, parent: ViewGroup) {
+        var fade = if (top) null else MiniPlayerRuntime.followButtons(parent, motion)
+        if (fade == null) {
+            motion.reset()
+            val id = parent.resources.getIdentifier("miui_keyguard_clock_container", "id", "com.android.systemui")
+            val clock = if (top && id != 0) parent.findViewById<View>(id) else null
+            if (clock != null) motion.setScale(clock.scaleX, clock.scaleY, parent.width / 2f, r.y)
+            fade = minOf(clock?.transitionAlpha ?: 1f, 1f - Main.bouncerLevel())
+        }
+        motion.preTranslate(r.left.toFloat(), r.top.toFloat())
+        motion.postTranslate(-r.left.toFloat(), -r.top.toFloat())
+        motion.getValues(motionValues)
+        // Only a real change is written: each write draws the row again.
+        if ((0..8).any { abs(motionValues[it] - lastMotion[it]) > if (it == 2 || it == 5) 0.25f else 0.0005f }) {
+            motionValues.copyInto(lastMotion)
+            r.setAnimationMatrix(motion)
+        }
+        if (abs(r.transitionAlpha - fade) > 0.002f) r.transitionAlpha = fade
+    }
     /**
      * Under the clock, the clock is anchored at the top - on the date line the cover uses - and
      * the row hangs under it, so a clock the user resizes or moves keeps the same gap. Only while
