@@ -609,7 +609,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         hold.view.scaleX = scale
         hold.view.scaleY = scale
         // Opening, the two are already running together in IslandMorph.
-        hold.mate?.takeIf { compact(hold.view) }?.let {
+        // Only into a card at the camera: HyperOS's own, below it, leaves the two apart.
+        hold.mate?.takeIf { compact(hold.view) && top }?.let {
             IslandMorph.join(hold.view, it, (ms / hold.duration.toFloat()).coerceIn(0f, 1f) * left, null)
         }
     }
