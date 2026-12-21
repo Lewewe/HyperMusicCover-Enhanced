@@ -244,7 +244,9 @@ final class CoverPush {
         }
         if (!currentPush(gen, key)) return;
         int w = Main.sScreenW, h = Main.sScreenH;
-        if (!Main.sVideoWallpaper && Main.sWpComposes) {
+        final boolean videoPush = Main.sVideoWallpaper;
+        boolean videoSourceSent = false;
+        if (Main.sWpComposes) {
             // The source goes over instead of the composed picture, and the wallpaper process
             // composes it for itself. Measured before this, on the path below: composing took
             // 27-94ms and the JPEG 47-185ms, all of it in front of the broadcast, and the other
@@ -264,50 +266,57 @@ final class CoverPush {
             }
             if (shared != null) {
                 if (!currentPush(gen, key)) {
-                    if (src != null) src.recycle();
+                    if (src != null && src != art) src.recycle();
                     return;
                 }
                 out.putExtra("src", shared);
+                if (videoPush) out.putExtra("vfade", Main.sVideoFade);
                 out.putExtra("tsent", android.os.SystemClock.uptimeMillis());
                 ProbeGuard.send(ctx, out);
-                long sent = android.os.SystemClock.uptimeMillis();
-                // Still composed here, but now after the send: the clock's tint and the shade
-                // both need the picture, and neither of them is what the user is waiting on.
-                // Same source, size, bias and blur as the wallpaper process got, so the same pixels.
-                //
-                // The tint is all this copy is for, and it only depends on what is in the key:
-                // a run of taps in and out of cover mode on one song composed the same full-screen
-                // picture every time (trace 2026-09-30), so the same key takes the last answer.
-                String tintKey = artPrint(src) + ":" + src.getWidth() + "x" + src.getHeight()
-                        + ":" + w + "x" + h + ":" + Main.sBias + ":" + Main.sFullBlur
-                        + ":" + Main.bandKey() + ":" + Main.effectiveCoverStyle().mode;
-                boolean reused = tintKey.equals(sTintKey);
-                if (reused) {
-                    Main.sCoverTint = sTintValue;
-                    Main.sLastArtworkTint = sTintValue;
+                if (videoPush) {
+                    // Start the wallpaper engine alongside the local fade, before full-screen JPEG.
+                    videoSourceSent = true;
+                    if (src != art) src.recycle();
                 } else {
-                    Bitmap full;
-                    android.os.Trace.beginSection("MC push.compose");
-                    try {
-                        full = composeWallpaper(src, w, h, Main.sBias, Main.sFullBlur);
-                    } catch (Throwable t) {
-                        Xp.w(Main.TAG + "composeWallpaper failed after the hand-over: " + t);
-                        return;
-                    } finally {
-                        android.os.Trace.endSection();
+                    long sent = android.os.SystemClock.uptimeMillis();
+                    // Still composed here, but now after the send: the clock's tint and the shade
+                    // both need the picture, and neither of them is what the user is waiting on.
+                    // Same source, size, bias and blur as the wallpaper process got, so the same pixels.
+                    //
+                    // The tint is all this copy is for, and it only depends on what is in the key:
+                    // a run of taps in and out of cover mode on one song composed the same full-screen
+                    // picture every time (trace 2026-09-30), so the same key takes the last answer.
+                    String tintKey = artPrint(src) + ":" + src.getWidth() + "x" + src.getHeight()
+                            + ":" + w + "x" + h + ":" + Main.sBias + ":" + Main.sFullBlur
+                            + ":" + Main.bandKey() + ":" + Main.effectiveCoverStyle().mode;
+                    boolean reused = tintKey.equals(sTintKey);
+                    if (reused) {
+                        Main.sCoverTint = sTintValue;
+                        Main.sLastArtworkTint = sTintValue;
+                    } else {
+                        Bitmap full;
+                        android.os.Trace.beginSection("MC push.compose");
+                        try {
+                            full = composeWallpaper(src, w, h, Main.sBias, Main.sFullBlur);
+                        } catch (Throwable t) {
+                            Xp.w(Main.TAG + "composeWallpaper failed after the hand-over: " + t);
+                            return;
+                        } finally {
+                            android.os.Trace.endSection();
+                        }
+                        Main.measureCover(full);
+                        full.recycle();
+                        sTintKey = tintKey;
+                        sTintValue = Main.sCoverTint;
                     }
-                    Main.measureCover(full);
-                    full.recycle();
-                    sTintKey = tintKey;
-                    sTintValue = Main.sCoverTint;
+                    if (Main.sCoverMode || CanvasHostBridge.active()) Main.recolorClock();
+                    sArtDelivered = true;
+                    Xp.log(Main.TAG + "pushart " + w + "x" + h + " bias=" + Main.sBias + " as a "
+                            + src.getWidth() + "x" + src.getHeight() + " source, sent in "
+                            + (sent - t0) + "ms, own copy " + (reused ? "reused" : "composed") + " in "
+                            + (android.os.SystemClock.uptimeMillis() - sent) + "ms");
+                    return;
                 }
-                if (Main.sCoverMode || CanvasHostBridge.active()) Main.recolorClock();
-                sArtDelivered = true;
-                Xp.log(Main.TAG + "pushart " + w + "x" + h + " bias=" + Main.sBias + " as a "
-                        + src.getWidth() + "x" + src.getHeight() + " source, sent in "
-                        + (sent - t0) + "ms, own copy " + (reused ? "reused" : "composed") + " in "
-                        + (android.os.SystemClock.uptimeMillis() - sent) + "ms");
-                return;
             }
         }
         // The video path's view shows the frosted copy, and that is made from the source and the
@@ -348,6 +357,10 @@ final class CoverPush {
                 Xp.w(Main.TAG + "frosted video cover failed: " + t);
             }
             showVideoCover(ctx, true, full, frosted, artPrint(art), gen, key);
+        }
+        if (videoSourceSent) {
+            if (currentPush(gen, key)) sArtDelivered = true;
+            return;
         }
         long tc = android.os.SystemClock.uptimeMillis();
         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -504,6 +517,7 @@ final class CoverPush {
                     // exactly the way deducted_image_view did on the image path.
                     Main.setDepthHidden(true);
                     guardVideoCover(iv);
+                    if (!swap && wantBlur && frosted != null) LockLyrics.videoFrostReady();
                     iv.setVisibility(videoCoverSuppressed() ? View.INVISIBLE : View.VISIBLE);
 
                     // Fade in to bridge FastPlayer's first frame render (~120-150ms), so the
@@ -514,9 +528,10 @@ final class CoverPush {
                         // A fade-out still in flight is cancelled rather than left to fight this
                         // one: it would drive the alpha back down as this drives it up. Reaching
                         // here mid-fade-out means the user put the cover back before it was gone.
-                        iv.animate().cancel();
+                        boolean reversing = sCoverFadingOut == iv;
                         sCoverFadingOut = null;
-                        iv.setAlpha(0f);
+                        iv.animate().cancel();
+                        if (!reversing) iv.setAlpha(0f);
                         armCoverFade();
                     }
                     Xp.log(Main.TAG + "video cover shown " + Main.sScreenW + "x" + Main.sScreenH
@@ -555,7 +570,7 @@ final class CoverPush {
                                 Main.main().post(new Runnable() {
                                     @Override
                                     public void run() {
-                                        if (Main.sVideoCoverBlurred && Main.sCover == iv) {
+                                        if (Main.sVideoCoverBlurred && Main.sCover == iv && Main.sCoverBitmap == sharp && Main.sCoverMode) {
                                             Main.sCoverBlurBitmap = f;
                                             applyVideoCoverCrossfade(iv, sharp, f, true);
                                         } else if (f != null) {
@@ -613,6 +628,7 @@ final class CoverPush {
             iv.setImageDrawable(td);
             int dur = Math.max(150, Math.min(500, (int) coverFadeMs()));
             td.startTransition(dur);
+            if (blur) LockLyrics.videoFrostReady();
             Xp.log(Main.TAG + "video cover crossfading to " + (blur ? "blurred" : "sharp")
                     + " over " + dur + "ms");
         } catch (Throwable t) {
@@ -640,12 +656,26 @@ final class CoverPush {
      * that is. Every write is conditional and visibility-only, so a frame that needs no change
      * costs a comparison.
      */
+    static void rebindVideoCover() {
+        ImageView cover = Main.sCover;
+        if (cover == null) return;
+        releaseCoverGuard(cover);
+        // Reuse the existing layer when only the clock was reattached. The normal push
+        // replaces it if the layer has changed, instead of orphaning an opaque old view.
+        if (cover.getParent() != null && cover.getParent() == coverLayer()) guardVideoCover(cover);
+    }
+
     private static void guardVideoCover(final View cover) {
         if (sCoverGuarded == cover && sCoverGuard != null) return;
-        releaseCoverGuard();
+        releaseCoverGuard(sCoverGuarded);
         sCoverGuard = new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() { android.os.Trace.beginSection("MC coverGuard"); try {
+                if (cover != Main.sCover || cover != sCoverGuarded) return true;
+                if (!Main.sVideoWallpaper) {
+                    if (cover.getVisibility() != View.INVISIBLE) cover.setVisibility(View.INVISIBLE);
+                    return true;
+                }
                 // Still drawn inside the shrunk layout even counter-scaled: on the wake from the
                 // AOD it showed as a smaller box of blur inside the wallpaper window's, top and
                 // bottom (2026-11-14). The window is showing the same art full-screen, so while
@@ -656,6 +686,22 @@ final class CoverPush {
                     // screen shows the wallpaper WINDOW - which is what this probe is for.
                     if (cover.getVisibility() != View.INVISIBLE) cover.setVisibility(View.INVISIBLE);
                     hideVideoSurfaces();
+                    return true;
+                }
+                // keyguard_background_layer is clipped by its scaled parent. A child
+                // cannot cover those edges. Leave AOD to the wallpaper window, even
+                // during a pending exit or when the OEM scale differs by a float ULP.
+                if (VideoCoverPolicy.windowOnly(Main.screenOnCached(),
+                        MiniPlayerScene.INSTANCE.getAodActive(), shrunk)) {
+                    if (sCoverFadingOut == cover) {
+                        dropVideoCover();
+                    } else if (cover.getVisibility() == View.VISIBLE || cover.getAlpha() != 0f) {
+                        unlockCover = null;
+                        cover.animate().cancel();
+                        cover.setVisibility(View.INVISIBLE);
+                        cover.setAlpha(0f);
+                        sCoverFadeWaitMs = coverFadeMs();
+                    }
                     return true;
                 }
                 if (sCoverFadingOut == cover) {
@@ -679,53 +725,34 @@ final class CoverPush {
                     hideVideoSurfaces();
                     return true;
                 }
-                // Only the AWAKE lock screen. The keyguard stays shown through the doze, and a
-                // live wallpaper's AOD is the OEM's plain one - the video goes black and only its
-                // cut-out subject stays. This view left up there turned the AOD into the album
-                // cover. Going down it takes the doze's own dimming; coming back it owes the
-                // fade below, so the wake dissolves from the video into the cover.
-                boolean asleep = Main.sCoverMode && !Main.screenOnCached();
-                boolean onKeyguard = Main.sCoverMode && Main.onKeyguardNow() && !asleep;
-                // Use wallpaper background: the user's own live wallpaper is the backdrop, so
-                // this full-screen (frosted) artwork stays down on the lock screen too. Without
-                // this the guard put it back on the next frame after anything hid it.
+                boolean onKeyguard = Main.sCoverMode && Main.onKeyguardNow();
                 boolean backdropHidden = CoverBackdrop.hidden();
-                boolean suppressed = videoCoverSuppressed();
-                int want = onKeyguard && !suppressed && !shrunk ? View.VISIBLE : View.INVISIBLE;
-                if (cover.getVisibility() != want) cover.setVisibility(want);
-                if (asleep && cover.getAlpha() > 0f) {
-                    cover.animate().cancel();
-                    cover.setAlpha(0f);
-                    if (sCoverFadeWaitMs <= 0) sCoverFadeWaitMs = coverFadeMs();
-                }
-                if (onKeyguard && !suppressed) {
-                    // The one place the cover's fade can start from. This runs on the frame the
-                    // cover is really being drawn in, which is the frame the fade is for - the
-                    // push that armed it happens whenever the broadcast does. See
-                    // sCoverFadeWaitMs.
-                    startCoverFade(cover);
-                } else if (cover.getAlpha() < 1f) {
-                    // Off the keyguard the fade is not seen, so it is not spent. An animator left
-                    // running here walks 0..1 behind an INVISIBLE view and is over before the
-                    // cover is shown again - a cover that appears in one frame, which is the
-                    // "there is no fade-in at all" report. Cancel it and owe it again instead, so
-                    // whichever frame the cover comes back on is the one it fades in on.
-                    cover.animate().cancel();
-                    cover.setAlpha(0f);
-                    if (sCoverFadeWaitMs <= 0) sCoverFadeWaitMs = coverFadeMs();
-                }
-                // Our own view is the only thing to write off the lock screen. The wallpaper's
-                // TextureViews belong to MIUI there, and handing them back inside a layer the
-                // shade is drawing is what put a stray frame of the wallpaper into the first
-                // pull-down - setVideoSurfacesHidden() has the measurement.
-                if (!onKeyguard) return true;
-                if (backdropHidden) {
-                    // Nothing of ours covers the video, so its player stays on screen. The
-                    // cut-out subject is the depth logic's, which keeps it off the lyrics.
-                    showVideoBackground();
+                VideoCoverPolicy.Scene scene = VideoCoverPolicy.scene(onKeyguard,
+                        videoCoverSuppressed(), MiniPlayerScene.INSTANCE.getKeyguardGoingAway(),
+                        Main.screenOnCached(), MiniPlayerScene.INSTANCE.getAodActive(), shrunk);
+                if (scene == VideoCoverPolicy.Scene.EXIT) {
+                    beginVideoUnlock(cover);
                     return true;
                 }
-                hideVideoSurfaces();
+                if (unlockCover == cover) {
+                    unlockCover = null;
+                    cover.animate().cancel();
+                    sCoverFadeWaitMs = coverFadeMs();
+                }
+                if (scene == VideoCoverPolicy.Scene.HIDDEN) {
+                    if (cover.getVisibility() == View.VISIBLE || cover.getAlpha() != 0f) {
+                        cover.animate().cancel();
+                        cover.setVisibility(View.INVISIBLE);
+                        cover.setAlpha(0f);
+                        sCoverFadeWaitMs = coverFadeMs();
+                    }
+                    if (onKeyguard && backdropHidden) showVideoBackground();
+                    return true;
+                }
+                if (cover.getVisibility() != View.VISIBLE) cover.setVisibility(View.VISIBLE);
+                startCoverFade(cover);
+                if (cover.getAlpha() < 0.99f) showVideoBackground();
+                else hideVideoSurfaces();
                 return true;
             } finally { android.os.Trace.endSection(); } }
         };
@@ -763,7 +790,7 @@ final class CoverPush {
             offY += v.getTop();
         }
         float want = 1f;
-        if (scaled != null && shrink > 0f && shrink < 1f && scaled.getScaleX() == shrink) {
+        if (scaled != null && shrink > 0f && shrink < 1f && Math.abs(scaled.getScaleX() - shrink) < 0.001f) {
             want = 1f / shrink;
             cover.setPivotX(scaled.getPivotX() - offX);
             cover.setPivotY(scaled.getPivotY() - offY);
@@ -929,19 +956,70 @@ final class CoverPush {
     }
 
     /** Starts the owed fade, if the cover is on screen for it. See sCoverFadeWaitMs. */
+    private static View unlockCover;
+
+    // Reuse the keyguard scene callbacks. No polling, no extra window over Home.
+    static void videoKeyguardChanged() {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            Main.main().post(CoverPush::videoKeyguardChanged);
+            return;
+        }
+        View cover = Main.sCover;
+        if (cover == null || cover != sCoverGuarded || !Main.sVideoWallpaper) return;
+        if (MiniPlayerScene.INSTANCE.getKeyguardGoingAway() && Main.sCoverMode
+                && Main.screenOnCached() && !MiniPlayerScene.INSTANCE.getAodActive()
+                && !videoCoverSuppressed() && Main.onKeyguardNow()) beginVideoUnlock(cover);
+        cover.invalidate();
+    }
+
+    private static void beginVideoUnlock(View cover) {
+        if (unlockCover == cover || sCoverFadingOut == cover) return;
+        unlockCover = cover;
+        cover.animate().cancel();
+        sCoverFadeWaitMs = coverFadeMs();
+        if (!cover.isShown() || cover.getAlpha() <= 0f) return;
+        // Reveal the native video underneath while the keyguard itself is still moving.
+        showVideoBackground();
+        cover.animate().alpha(0f).setDuration(170L)
+                .setInterpolator(UNLOCK_CURVE).withEndAction(() -> {
+                    if (unlockCover == cover && Main.sCover == cover
+                            && MiniPlayerScene.INSTANCE.getKeyguardGoingAway())
+                        cover.setVisibility(View.INVISIBLE);
+                }).start();
+    }
+
+    private static final android.view.animation.Interpolator UNLOCK_CURVE =
+            new android.view.animation.PathInterpolator(0.32f, 0f, 0.45f, 1f);
+
+    private static final android.view.animation.Interpolator ENTRY_CURVE =
+            new android.view.animation.PathInterpolator(0.20f, 0.0f, 0.24f, 1f);
+
+    static void syncVideoBackdrop(boolean hidden) {
+        ImageView iv = Main.sCover;
+        if (iv == null || iv == sCoverFadingOut) return;
+        if (!hidden && iv.getVisibility() != View.VISIBLE) {
+            iv.animate().cancel();
+            iv.setAlpha(0f);
+            armCoverFade();
+        }
+        iv.setVisibility(hidden ? View.INVISIBLE : View.VISIBLE);
+    }
+
     private static void startCoverFade(final View cover) {
         long ms = sCoverFadeWaitMs;
-        if (ms <= 0 || cover == null) return;
+        if (ms <= 0 || cover == null || unlockCover == cover) return;
         // Held until the wallpaper window says it is reloading, so that the half of the
         // transition the eye sees and the half the cards' blur samples start together.
         if (sCoverFadeWaiting) return;
         if (cover.getVisibility() != View.VISIBLE || !cover.isShown()) return;
         sCoverFadeWaitMs = 0;
-        cover.setAlpha(0f);
+        // Reverse a partially completed exit from the current alpha, never restart at zero.
+        float remaining = 1f - cover.getAlpha();
+        if (remaining <= 0f) return;
         cover.animate()
                 .alpha(1f)
-                .setDuration(ms)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .setDuration(Math.max(16L, Math.round(ms * remaining)))
+                .setInterpolator(ENTRY_CURVE)
                 .start();
         Xp.log(Main.TAG + "video cover fading in over " + ms + "ms, alpha "
                 + Main.r2(cover.getAlpha()) + " -> 1");
@@ -1216,7 +1294,13 @@ final class CoverPush {
         Main.sVideoWpOwed = false;
     }
 
-    static void releaseCoverGuard() {
+    static void releaseCoverGuard(View expected) {
+        // detachCover posts cleanup. A replacement may own this observer by then.
+        if (!VideoCoverPolicy.owns(sCoverGuarded, expected)) return;
+        if (unlockCover == expected) {
+            unlockCover = null;
+            expected.animate().cancel();
+        }
         View c = sCoverGuarded;
         ViewTreeObserver.OnPreDrawListener g = sCoverGuard;
         sCoverGuarded = null;
@@ -1850,6 +1934,59 @@ final class CoverPush {
     }
 
     /** When the check below last ran, and what it answered. See ensureLockWallpaper(). */
+    private static volatile boolean secureVideo;
+    static boolean videoOpening() {
+        return secureVideo && Main.sVideoWallpaper && Main.sCoverMode && Main.screenOnCached()
+                && !MiniPlayerScene.INSTANCE.getAodActive()
+                && !MiniPlayerScene.INSTANCE.getKeyguardGoingAway() && !videoCoverSuppressed();
+    }
+    private static volatile int wallpaperRevision;
+    static void observeLockType(Context ctx) {
+        android.content.ContentResolver cr = ctx.getContentResolver();
+        android.database.ContentObserver observer = new android.database.ContentObserver(Main.main()) {
+            @Override public void onChange(boolean self) {
+                try {
+                    String type = android.provider.Settings.Secure.getString(cr, "flag_lock_wallpaper_type");
+                    final int revision = ++wallpaperRevision;
+                    final boolean wasVideo = Main.sVideoWallpaper;
+                    secureVideo = "video".equalsIgnoreCase(type);
+                    sWpCheckedAt = 0L;
+                    if (secureVideo) {
+                        Main.sVideoWallpaper = true;
+                        Main.resetVideoGlass();
+                    }
+                    Main.worker().post(() -> {
+                        String kind;
+                        try { kind = wallpaperKind(ctx, "lock"); }
+                        catch (Throwable error) { Xp.w("Lock type unavailable: " + error); return; }
+                        if (revision != wallpaperRevision) return;
+                        Main.main().post(() -> {
+                            if (revision != wallpaperRevision) return;
+                            Main.sVideoWallpaper = secureVideo || (kind != null && !Main.KIND_IMAGE.equals(kind));
+                            sWpCheckedAt = 0L;
+                            if (wasVideo && !Main.sVideoWallpaper && Main.sCover == sCoverGuarded
+                                    && sCoverGuarded != null) {
+                                sCoverGuarded.setVisibility(View.INVISIBLE);
+                                Main.detachCover();
+                            }
+                            if (wasVideo != Main.sVideoWallpaper && Main.sCoverMode)
+                                pushArtAsync(true, false);
+                            if (Main.sVideoWallpaper) {
+                                Main.resetVideoGlass();
+                                Main.refreshVideoDepth();
+                            }
+                            ClockBackdropContrast.refresh();
+                        });
+                    });
+                } catch (Throwable error) { Xp.w("Lock type refresh: " + error); }
+            }
+        };
+        try {
+            cr.registerContentObserver(android.provider.Settings.Secure.getUriFor("flag_lock_wallpaper_type"), false, observer);
+        } catch (Throwable error) { Xp.w("Lock type observer: " + error); }
+        observer.onChange(false);
+    }
+
     private static volatile long sWpCheckedAt;
     private static volatile boolean sWpCheckedAnswer;
 
@@ -1891,7 +2028,7 @@ final class CoverPush {
         // does the same damage. See wallpaperKind(): a live wallpaper on either slot cannot
         // survive being replaced with a still, and this is the only place that could do it.
         String lockKind = wallpaperKind(ctx, "lock");
-        boolean live = lockKind != null && !Main.KIND_IMAGE.equals(lockKind);
+        boolean live = secureVideo || (lockKind != null && !Main.KIND_IMAGE.equals(lockKind));
         Main.sVideoWallpaper = live;
         if (live) {
             // Nothing to repair, and nothing that may be written: setBitmap(FLAG_LOCK) would

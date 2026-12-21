@@ -1211,7 +1211,7 @@ public class Main extends XposedModule {
                 // ... and a restart of SystemUI forgets the cover on the image path too, where
                 // nothing else would notice it had gone.
                 if (sCoverMode && (sVideoWallpaper || !CoverPush.artDelivered())) {
-                    if (sVideoWallpaper) sCover = null;
+                    if (sVideoWallpaper) CoverPush.rebindVideoCover();
                     CoverPush.pushArtAsync(true, false);
                 }
                 if (sCoverMode && effectiveCoverStyle().mode == CoverCardStyle.CARD) {
@@ -1998,8 +1998,10 @@ public class Main extends XposedModule {
             // Its bounds are computed inside its own draw; see ClockCollapse.onGlyphDrawn().
             Xp.hookAll(timeView, "onDraw", chain -> {
                 View glyph = (View) chain.getThisObject();
-                ClockGlyphClip.beforeDraw(glyph);
-                ClockArtworkColor.apply(glyph, glassStyleFor(glyph) ? coverTint() : 0);
+                if (!sVideoWallpaper) {
+                    ClockGlyphClip.beforeDraw(glyph);
+                    ClockArtworkColor.apply(glyph, glassStyleFor(glyph) ? coverTint() : 0);
+                }
                 Object result = chain.proceed();
                 ClockCollapse.onGlyphDrawn((View) chain.getThisObject());
                 return result;
@@ -3822,18 +3824,7 @@ public class Main extends XposedModule {
         // Which kind of wallpaper is on the lock screen decides where the cover is drawn, and
         // cover mode can be restored from disk before any push has had a chance to work it
         // out. Off the main thread: it reads MIUI's files.
-        final Context appCtx = ctx;
-        worker().post(new Runnable() {
-            @Override
-            public void run() {
-                String k = CoverPush.wallpaperKind(appCtx, "lock");
-                sVideoWallpaper = k != null && !KIND_IMAGE.equals(k);
-                if (sVideoWallpaper && sDepthHidden) main().post(new Runnable() {
-                    @Override
-                    public void run() { setDepthHidden(true); }
-                });
-            }
-        });
+        CoverPush.observeLockType(ctx);
 
         // The keyguard container is NOT always torn down on screen off - verified on device,
         // onDetachedFromWindow never fired across a full off/on cycle - so detach alone is
@@ -8263,8 +8254,24 @@ public class Main extends XposedModule {
         if (card != null) assertMediaCard(card);
     }
 
-    /** Arms the liquid-glass -> filled morph across the collapse. See applyGlassMorph(). */
+    // Venice ClockEffectUtils.isGlassType accepts only 5. TimeView.setUnShade
+    // pushes MiGlass even on a Blend face, including when restoring zero.
+    // A recycled TimeView can still carry clockEffect=5 from the last still wallpaper.
+    // On video let the OEM own the entire material, including palette and restore writes.
+    static void refreshVideoDepth() { if (sDepthHidden) setDepthHidden(true); }
+    static boolean videoClockGlass(View clock) { return !sVideoWallpaper && clock != null; }
+
+    static void resetVideoGlass() {
+        sGlassV0 = sGlassV1 = sAppliedGlassV = Float.NaN;
+        sGlassSettled = false;
+        ClockArtworkColor.forget();
+    }
+
     static void armGlassMorph() {
+        if (sVideoWallpaper) {
+            resetVideoGlass();
+            return;
+        }
         // updateGlassValue -> TimeView.setUnShade pushes glassData through setMiGlass even on a
         // non-glass glyph. After glass -> Blend the OEM keeps the old glass colours and data,
         // so the morph turned a Blend clock into frosted glass (report #20 on 4.0.10).
@@ -12080,7 +12087,7 @@ public class Main extends XposedModule {
             @Override
             public void run() {
                 try {
-                    CoverPush.releaseCoverGuard();
+                    CoverPush.releaseCoverGuard(iv);
                     iv.animate().cancel();
                     ViewGroup p = (ViewGroup) iv.getParent();
                     if (p != null) p.removeView(iv);
@@ -12116,6 +12123,7 @@ public class Main extends XposedModule {
 
     /** The cover's colour, or 0 when there is nothing to take one from. */
     static int coverTint() {
+        if (sVideoWallpaper && CoverBackdrop.nativeWallpaperScene()) return 0;
         // The screen check is the AOD one. Cover mode outlives the display going off, and the
         // glyphs are the same TimeViews in the always-on view: the cover's colour describes a
         // picture the AOD is not drawn on, and repainting those glyphs in it is the one way this
@@ -12210,6 +12218,7 @@ public class Main extends XposedModule {
      */
     static void captureAodGlass() {
         sAodCoverGlassSet = false;
+        if (sVideoWallpaper) return;
         for (View root : clockRoots()) {
             for (String id : new String[]{"hour_view", "minute_view", "colon_view"}) {
                 try {
@@ -12246,6 +12255,7 @@ public class Main extends XposedModule {
         if (want == null || v == null) return;
         v.post(() -> {
             for (View root : clockRoots()) {
+                if (sVideoWallpaper) continue;
                 for (String id : new String[]{"hour_view", "minute_view", "colon_view"}) {
                     try {
                         int rid = root.getContext().getResources()
@@ -12379,7 +12389,7 @@ public class Main extends XposedModule {
             try {
                 if (!(root instanceof ViewGroup)) continue;
                 View c = ((ViewGroup) root).getChildAt(0);
-                if (c != null) Xp.callMethod(c, "updateGlassValue", v);
+                if (c != null && videoClockGlass(c)) Xp.callMethod(c, "updateGlassValue", v);
             } catch (Throwable ignored) {
             }
         }
@@ -12592,7 +12602,7 @@ public class Main extends XposedModule {
                     try {
                         if (!(root instanceof ViewGroup)) continue;
                         View c = ((ViewGroup) root).getChildAt(0);
-                        if (c == null) continue;
+                        if (c == null || !videoClockGlass(c)) continue;
                         if (glassGlyphs(root)) {
                             // The glass is driven from our own morph, and re-running one frame of
                             // it is what makes it re-colour - the same call applyGlassMorph()
@@ -12788,6 +12798,8 @@ public class Main extends XposedModule {
      * walking up to whichever of the clock views answers.
      */
     private static boolean glassStyleFor(View v) {
+        // TimeView also renders Blend. Never upload artwork glassData for that face.
+        if (sVideoWallpaper) return false;
         for (View p = v; p != null; p = p.getParent() instanceof View ? (View) p.getParent() : null) {
             if (declaresGlass(p)) return true;
             if (p == sContainer) break;
@@ -12890,7 +12902,7 @@ public class Main extends XposedModule {
         try {
             Xp.hookAll(View.class, "setMiGlass", chain -> {
                 Object self = chain.getThisObject();
-                if (!(self instanceof View) || !declaresGlass((View) self)) return chain.proceed();
+                if (sVideoWallpaper || !(self instanceof View) || !declaresGlass((View) self)) return chain.proceed();
                 Object[] args = chain.getArgs().toArray();
                 boolean restored = false;
                 if (args.length >= 1 && args[0] instanceof float[]) {
@@ -13116,7 +13128,7 @@ public class Main extends XposedModule {
             try {
                 View c = ((android.view.ViewGroup) root).getChildAt(0);
                 if (c == null) continue;
-                Xp.callMethod(c, "updateGlassValue", g);
+                if (videoClockGlass(c)) Xp.callMethod(c, "updateGlassValue", g);
             } catch (Throwable ignored) {
             }
         }
@@ -13135,6 +13147,7 @@ public class Main extends XposedModule {
                     try {
                         View c = ((android.view.ViewGroup) root).getChildAt(0);
                         if (c == null) continue;
+                        if ("updateGlassValue".equals(method) && !videoClockGlass(c)) continue;
                         Xp.callMethod(c, method, arg);
                         c.invalidate();
                         Xp.log(TAG + viewIdOf(root) + " " + c.getClass().getSimpleName()

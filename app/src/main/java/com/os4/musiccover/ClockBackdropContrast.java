@@ -21,7 +21,7 @@ final class ClockBackdropContrast {
 
     static boolean ownsContrast() {
         return Main.screenOnCached() && Main.keyguardLocked()
-                && !CoverBackdrop.nativeWallpaperScene()
+                && !CoverBackdrop.nativeWallpaperScene() && !Main.sVideoWallpaper
                 && musicBackdrop();
     }
 

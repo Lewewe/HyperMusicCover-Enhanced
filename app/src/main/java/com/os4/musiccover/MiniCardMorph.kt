@@ -504,9 +504,20 @@ internal class MiniCardMorph(
         // pill's face to the card's is done by halfway and the list's own blur clears both. On the
         // whole way the pill's blurred face stood till 0.9, then the card snapped in (2026-10-22).
         val f = style.faceProgress(c, spreadLed)
-        val materialOut = if (summaryFace) ColorOsNotificationMotion.materialOut(c) else style.materialOut(f)
-        header.transitionAlpha = saved.transitionAlpha *
-            if (summaryFace) ColorOsNotificationMotion.nativeIn(c) else style.nativeIn(f)
+        // The wallpaper player swaps buffers under the native glass. Keep the pill's
+        // own material until the expanding card has taken over, using the drag progress.
+        val video = mediaCard && toNative && !summaryFace && !spreadLed &&
+            MediaCardRuntime.colorOs() && CoverPush.videoOpening()
+        val materialOut = when {
+            summaryFace -> ColorOsNotificationMotion.materialOut(c)
+            video -> VideoCoverPolicy.pill(f)
+            else -> style.materialOut(f)
+        }
+        header.transitionAlpha = saved.transitionAlpha * when {
+            summaryFace -> ColorOsNotificationMotion.nativeIn(c)
+            video -> VideoCoverPolicy.card(f)
+            else -> style.nativeIn(f)
+        }
 
         // Both ends' whole content in and out of focus, the glass of neither: the pill's going
         // out as it heads for the card, the card's coming in once the pill's glass leaves it.

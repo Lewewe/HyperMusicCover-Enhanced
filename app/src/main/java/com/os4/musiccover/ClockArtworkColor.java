@@ -15,6 +15,8 @@ final class ClockArtworkColor {
         boolean written;
     }
 
+    static void forget() { entries.clear(); }
+
     static void apply(View glyph, int tint) {
         Entry entry = entries.get(glyph);
         if (tint == 0 && entry == null) return;
