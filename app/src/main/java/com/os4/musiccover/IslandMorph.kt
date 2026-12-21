@@ -114,6 +114,8 @@ private val morphs = WeakHashMap<View, Morph>()
         val pill = native(delegate, if (small) "SmallIsland" else "BigIsland") ?: return
         val card = native(delegate, "Expanded")?.rect() ?: return
         val mate = mate(view)
+        // The two run together at the camera; a card below it leaves the other one stretched up to meet it.
+        if (mate != null && !IslandIphoneGestures.topEnabled()) return
         val run = Run(now(), IslandGesturePolicy.CLOSE_END_MS)
         val blob = RectF(card)
         run.morphs += Morph(view, delegate, Kind.CLOSE, RectF(drawn[view] ?: card), card, pill, small, blob, run)
@@ -123,7 +125,7 @@ private val morphs = WeakHashMap<View, Morph>()
 
     /** Alone, HyperOS's own opening already matches the iPhone's within a frame or two. */
     private fun open(view: View, delegate: Any, small: Boolean) {
-        val mate = mate(view) ?: return
+        val mate = mate(view)?.takeIf { IslandIphoneGestures.topEnabled() } ?: return
         val pill = native(delegate, if (small) "SmallIsland" else "BigIsland") ?: return
         val card = native(delegate, "Expanded")?.rect() ?: return
         val from = RectF(shown(view) ?: pill.rect())
