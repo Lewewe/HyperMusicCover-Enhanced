@@ -38,14 +38,6 @@ internal class LyricGlass private constructor(context: Context) : FrameLayout(co
             return LyricGlass(layer.context).also { layer.addView(it, ViewGroup.LayoutParams(-1, -1)) }
         }
 
-        /** The same material as the window's root, for the HDR window the lyrics move into. */
-        @JvmStatic
-        fun wrap(view: View): ViewGroup {
-            val glass = LyricGlass(view.context)
-            glass.addView(view, ViewGroup.LayoutParams(-1, -1))
-            wear(view, true)
-            return glass
-        }
 
         /** Off, or on a build without the calls, the glyphs draw in their own white. */
         @JvmStatic
