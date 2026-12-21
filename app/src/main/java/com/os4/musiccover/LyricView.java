@@ -215,6 +215,22 @@ final class LyricView extends View {
     private static final float RIPPLE_DECAY = 1f / 1.05f;
     /** The stack moves to a line this long before its first word (measured 1.07s). */
     private static final long LEAD_MS = 1000L;
+    // Xiaomi's immersive lyrics (the rear screen's music template): the lines on a Folme spring of
+    // response 0.45, damping 0.8, the two rows below 30 and 60ms later; the light on one of 0.3, 1.
+    private static final float K_XIAOMI = 194.96f, C_XIAOMI = 22.34f;
+    private static final int XIAOMI_ROW_MS = 30;
+    private static final long XIAOMI_LEAD_MS = 100L;
+    private static final double W_XIAOMI_LIGHT = 2 * Math.PI / 0.3;
+    private float[] emphV = new float[0], blurV = new float[0];
+
+    private boolean xiaomi() { return outer == null && Main.sHyperGradient; }
+
+    /** One critically damped step, exact for any dt. */
+    private static float light(float[] v, int i, float x, float to, float dt) {
+        double w = W_XIAOMI_LIGHT, d = x - to, k = v[i] + w * d, decay = Math.exp(-w * dt);
+        v[i] = (float) ((v[i] - w * k * dt) * decay);
+        return (float) (to + (d + k * dt) * decay);
+    }
     /** Emphasis arrives quickly and leaves in one frame: the sung line drops out at once. */
     private static final float TAU_EMPH_IN = 0.08f;
     private static final float TAU_EMPH_OUT = 0.016f;
@@ -453,6 +469,18 @@ final class LyricView extends View {
 
     Outer outer;
 
+    private static final class HyperFont {
+        static final Typeface FACE = load();
+        private static Typeface load() {
+            try {
+                Typeface vf = new Typeface.Builder("/product/fonts/MiSansVF.ttf")
+                        .setFontVariationSettings("'wght' 520").build();
+                if (vf != null) return vf;
+            } catch (RuntimeException ignored) {}
+            return Typeface.create(Typeface.DEFAULT, 520, false);
+        }
+    }
+
     /** The outer screen's page has its own size (MIX Flip settings): the inner one filled its card's column. */
     private LyricStyle displayStyle() {
         return outer != null ? LockLyrics.sStyle.sized(Main.sFlipLyricSp) : LockLyrics.displayStyle();
@@ -565,7 +593,7 @@ final class LyricView extends View {
         wordPad = (int) Math.ceil(glowPx * 1.6f + liftPx + textPx * GLOW_SWELL);
         sidePx = style.sidePx(getWidth(), column(getWidth()), density, textPx);
         paint.setTextSize(textPx);
-        paint.setTypeface(Typeface.create(Typeface.DEFAULT, style.weight, false));
+        paint.setTypeface(style.weight == 520 ? HyperFont.FACE : Typeface.create(Typeface.DEFAULT, style.weight, false));
         transPaint.setTextSize(textPx * TRANS_SP / TEXT_SP);
         transPaint.setTypeface(Typeface.create(Typeface.DEFAULT, TRANS_WEIGHT, false));
         romaPaint.setTextSize(textPx * ONLINE_TRANS_SP / TEXT_SP);
@@ -857,7 +885,11 @@ final class LyricView extends View {
                 // the shorter the gap from the line before.
                 boolean slow = dots >= 0 || dotsWasShowing || sf == 0;
                 dotsWasShowing = dots >= 0;
-                if (slow) {
+                boolean xiaomi = xiaomi();
+                if (xiaomi) {
+                    springK = K_XIAOMI;
+                    springC = C_XIAOMI;
+                } else if (slow) {
                     springK = K_SLOW;
                     springC = C_SLOW;
                 } else {
@@ -872,7 +904,8 @@ final class LyricView extends View {
                 float anchor = anchorY();
                 float delay = 0f, step = RIPPLE_MS;
                 for (int i = 0; i < n; i++) {
-                    aimAt[i] = now + Math.round(delay);
+                    aimAt[i] = now + (xiaomi ? Math.max(0, Math.min(2, i - sf)) * XIAOMI_ROW_MS
+                            : Math.round(delay));
                     nextAim[i] = to;
                     float y = anchor + base[i] - to;
                     if (y + height[i] >= bandTop) {
@@ -915,6 +948,11 @@ final class LyricView extends View {
             }
             // Position: the line's own ripple delay, then the move's spring.
             boolean started = still || now >= aimAt[i];
+            boolean xiaomi = xiaomi();
+            if (xiaomi && emphV.length != emph.length) {
+                emphV = new float[emph.length];
+                blurV = new float[emph.length];
+            }
             if (aim[i] != nextAim[i] && started) aim[i] = nextAim[i];
             float x = scroll[i] - aim[i];
             if (still) {
@@ -964,7 +1002,9 @@ final class LyricView extends View {
                     // dim-highlight mismatch visible during duet handoffs.
                     && sungNow(i));
             float eTo = on ? 1f : 0f;
-            float e = approach(emph[i], eTo, dtTo, eTo > emph[i] ? TAU_EMPH_IN : TAU_EMPH_OUT);
+            boolean spring = xiaomi && !still && dtTo > 0f;
+            float e = spring ? light(emphV, i, emph[i], eTo, dtTo)
+                    : approach(emph[i], eTo, dtTo, eTo > emph[i] ? TAU_EMPH_IN : TAU_EMPH_OUT);
             if (Math.abs(e - eTo) < 0.003f) e = eTo;
             if (e != emph[i]) {
                 emph[i] = e;
@@ -976,6 +1016,7 @@ final class LyricView extends View {
             float lTo = on && (still || ms >= l.start) ? 1f : 0f;
             float lv = approach(lit[i], lTo, dtTo, lTo > lit[i] ? TAU_EMPH_IN : TAU_EMPH_OUT);
             if (Math.abs(lv - lTo) < 0.003f) lv = lTo;
+            if (xiaomi) lv = e;
             if (lv != lit[i]) {
                 lit[i] = lv;
                 changed = true;
@@ -983,7 +1024,7 @@ final class LyricView extends View {
             }
             // Size: the focus at full size, the rest a little smaller, travelling with the scroll.
             boolean sung = simultaneousDrawn(i);
-            float scTo = focused || retained(i) || sung ? 1f : INACTIVE_SCALE;
+            float scTo = xiaomi || focused || retained(i) || sung ? 1f : INACTIVE_SCALE;
             float sc = started ? approach(scale[i], scTo, dtTo, TAU_SCALE) : scale[i];
             if (Math.abs(sc - scTo) < 0.0005f) sc = scTo;
             if (sc != scale[i]) {
@@ -994,7 +1035,8 @@ final class LyricView extends View {
             // Depth: the line leaving goes out of focus fast, the one arriving clears a little
             // slower (about 100ms and 200ms in the frames).
             float bt = blurTarget(i);
-            float b = approach(blur[i], bt, dtTo, bt > blur[i] ? TAU_BLUR_IN : TAU_BLUR_OUT);
+            float b = spring ? Math.max(0f, light(blurV, i, blur[i], bt, dtTo))
+                    : approach(blur[i], bt, dtTo, bt > blur[i] ? TAU_BLUR_IN : TAU_BLUR_OUT);
             if (Math.abs(b - bt) < 0.05f) b = bt;
             if (b != blur[i]) {
                 blur[i] = b;
@@ -1049,7 +1091,7 @@ final class LyricView extends View {
         LyricLine l = lines.get(i);
         // In a quick group only the highlight advances, exactly when the next line is sung.
         if (rapidGrouped(i) || rapidGrouped(i - 1)) return l.start;
-        long early = (long) l.start - LEAD_MS;
+        long early = (long) l.start - (xiaomi() ? XIAOMI_LEAD_MS : LEAD_MS);
         if (i == 0) return early;
         long prevEnd = lines.get(i - 1).end;
         return Math.min(l.start, Math.max(early, prevEnd));
@@ -1777,7 +1819,7 @@ final class LyricView extends View {
         // layout until the replacement is ready. A rapid slider drag cannot mix both styles.
         final TextPaint p = new TextPaint(paint);
         p.setTextSize(buildTextPx);
-        p.setTypeface(Typeface.create(Typeface.DEFAULT, style.weight, false));
+        p.setTypeface(style.weight == 520 ? HyperFont.FACE : Typeface.create(Typeface.DEFAULT, style.weight, false));
         final TextPaint bp = new TextPaint(bgPaint);
         bp.setTextSize(buildTextPx * BG_SP / TEXT_SP);
         final TextPaint tp = new TextPaint(transPaint);
@@ -2527,7 +2569,7 @@ final class LyricView extends View {
             // Lines already sung, above the focus, sit further back than the ones to come.
             // Keep finished rows bright until their Gentle lyric flow group is released.
             if ((dotsFor >= 0 ? i < dotsFor : i < focus)
-                    && !retained(i) && !sungNow(i)) a *= ABOVE_ALPHA;
+                    && !retained(i) && !sungNow(i) && !xiaomi()) a *= ABOVE_ALPHA;
             if (a <= 0.003f) continue;
             float strip = bandBottom - fade;
             // A focused row taller than the band is intentionally top-pinned above: its top is

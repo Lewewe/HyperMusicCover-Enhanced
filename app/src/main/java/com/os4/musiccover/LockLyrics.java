@@ -646,7 +646,8 @@ final class LockLyrics {
     }
 
     static LyricStyle displayStyle() {
-        return foldedArtwork() ? sStyle.folded() : sStyle;
+        LyricStyle style = Main.sHyperGradient ? sStyle.hyper() : sStyle;
+        return foldedArtwork() ? style.folded() : style;
     }
 
     static void foldedArtworkChanged() {
@@ -2010,7 +2011,8 @@ final class LockLyrics {
         final View anchor = Main.sContainer;
         if (anchor == null) return;
         try {
-            LyricView v = sHdr ? inWindow(anchor) : inLayer(anchor);
+            // The glass takes its light from behind the keyguard window, which the HDR one is not.
+            LyricView v = sHdr && !Main.sHyperGradient ? inWindow(anchor) : inLayer(anchor);
             if (v == null) return;
             sView = v;
             v.kick();
@@ -2043,10 +2045,12 @@ final class LockLyrics {
             sView = new LyricView(anchor.getContext());
         }
         LyricView v = sView;
-        if (v.getParent() != layer) {
+        ViewGroup home = Main.sHyperGradient ? LyricGlass.over((ViewGroup) layer) : (ViewGroup) layer;
+        if (v.getParent() != home) {
             if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
-            ((ViewGroup) layer).addView(v, new ViewGroup.LayoutParams(
+            home.addView(v, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            LyricGlass.wear(v, home != layer);
             Xp.log(TAG + "view attached, " + sLines.size() + " lines");
         }
         return v;

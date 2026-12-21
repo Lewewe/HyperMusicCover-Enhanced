@@ -1467,6 +1467,16 @@ private fun LyricEffectsControls(
                 },
             )
             SwitchPreference(
+                title = stringResource(R.string.hyper_gradient),
+                summary = stringResource(R.string.hyper_gradient_summary),
+                checked = module.hyperGradient,
+                enabled = enabled,
+                onCheckedChange = {
+                    onChange(module.copy(hyperGradient = it))
+                    ModuleBridge.setHyperGradient(context, it)
+                },
+            )
+            SwitchPreference(
                 title = stringResource(R.string.lyrics_groups),
                 summary = stringResource(R.string.lyrics_groups_summary),
                 checked = module.lyricsGroups,

@@ -63,6 +63,7 @@ object SettingsBackup {
     private const val KEY_LOCK_WIDGET_SPEC = "lockWidgetSpec"
     private const val KEY_LOCK_WIDGETS_BACKED = "lockWidgetsBackground"
     private const val KEY_LYRICS_ROMA = "lyricsRomanisation"
+    private const val KEY_HYPER_GRADIENT = "hyperGradient"
     private const val KEY_LYRICS_GROUPS = "lyricsGentleFlow"
     private const val KEY_LYRICS_SEARCH = "lyricsSearchMode"
     private val LYRIC_PROVIDER_KEYS = linkedMapOf(
@@ -154,6 +155,7 @@ object SettingsBackup {
         json.put(KEY_LOCK_WIDGET_SPEC, module.lockWidgetSpec)
         json.put(KEY_LOCK_WIDGETS_BACKED, module.lockWidgetsBacked)
             json.put(KEY_LYRICS_ROMA, module.lyricsRoma)
+            json.put(KEY_HYPER_GRADIENT, module.hyperGradient)
             json.put(KEY_LYRICS_GROUPS, module.lyricsGroups)
             json.put(KEY_LYRICS_SEARCH, module.lyricsSearchMode)
             writeLyricProviders(json, module)
@@ -269,6 +271,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_LYRICS_ROMA)) {
                 ModuleBridge.setLyricsRoma(context, obj.getBoolean(KEY_LYRICS_ROMA))
+            }
+            if (obj.has(KEY_HYPER_GRADIENT)) {
+                ModuleBridge.setHyperGradient(context, obj.getBoolean(KEY_HYPER_GRADIENT))
             }
             if (obj.has(KEY_LYRICS_GROUPS)) {
                 ModuleBridge.setLyricsGroups(context, obj.getBoolean(KEY_LYRICS_GROUPS))
