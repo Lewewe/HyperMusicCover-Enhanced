@@ -283,8 +283,22 @@ object UpdateApi {
      */
     internal fun newApkCall(url: String): HttpCall = HttpCall(url, 6_000)
 
-    /** The workflow's page on nightly.link: the newest nightly, downloadable without signing in. */
-    const val NIGHTLY_PAGE = "https://nightly.link/$REPO/workflows/nightly/main"
+    /**
+     * The newest nightly's page on nightly.link, downloadable without signing in, or GitHub's own
+     * page when it cannot be looked up. nightly.link's workflow page only counts push runs and
+     * ours are run by hand, so it answers 404.
+     */
+    suspend fun nightlyPage(context: Context): String = runCatching {
+        withContext(Dispatchers.IO) { nightlyRun(context) }?.getLong("id")
+    }.getOrNull()?.let { "https://nightly.link/$REPO/actions/runs/$it" }
+        ?: "https://github.com/$REPO/actions/workflows/nightly.yml"
+
+    private fun json(c: HttpURLConnection) =
+        if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().use { it.readText() }) else null
+
+    private suspend fun nightlyRun(context: Context): JSONObject? = GithubRateLimit.request(context,
+        "${RELEASES_LIST.removeSuffix("/releases")}/actions/workflows/nightly.yml/runs?status=success&branch=main&per_page=1", ::json)
+        ?.optJSONArray("workflow_runs")?.optJSONObject(0)
 
     /**
      * The newest successful Nightly run's artifact, dressed as a release so [toUpdateInfo] treats
@@ -294,11 +308,7 @@ object UpdateApi {
     private suspend fun nightlyRelease(context: Context): GithubRelease? {
         if (BuildConfig.LEGACY) return null
         val api = RELEASES_LIST.removeSuffix("/releases")
-        fun json(c: HttpURLConnection) =
-            if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().use { it.readText() }) else null
-        val run = GithubRateLimit.request(context,
-            "$api/actions/workflows/nightly.yml/runs?status=success&branch=main&per_page=1", ::json)
-            ?.optJSONArray("workflow_runs")?.optJSONObject(0) ?: return null
+        val run = nightlyRun(context) ?: return null
         val id = run.getLong("id")
         val artifacts = GithubRateLimit.request(context, "$api/actions/runs/$id/artifacts", ::json)
             ?.optJSONArray("artifacts") ?: return null

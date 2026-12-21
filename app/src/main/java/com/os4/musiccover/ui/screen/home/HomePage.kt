@@ -514,6 +514,7 @@ fun HomePageView(
 @Composable
 private fun NightlyCard() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val dark = isInDarkTheme()
     val color = when {
         MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.tertiaryContainer
@@ -524,10 +525,12 @@ private fun NightlyCard() {
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp)) {
         HomeActionCard(stringResource(R.string.update_channel_nightly), color, tint, Icons.Rounded.Science, 0f,
             onClick = {
-                runCatching {
-                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse(com.os4.musiccover.updater.UpdateApi.NIGHTLY_PAGE))
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                scope.launch {
+                    val page = com.os4.musiccover.updater.UpdateApi.nightlyPage(context)
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(page)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
                 }
             }) {
             MiuixText(stringResource(R.string.update_channel_nightly_summary), fontSize = 15.sp,
