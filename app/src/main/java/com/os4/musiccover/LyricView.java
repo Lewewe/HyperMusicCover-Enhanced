@@ -153,9 +153,9 @@ final class LyricView extends View {
      * Music's highlight, asked to be obvious. The window's headroom is set above this.
      */
     private static final float HDR_GAIN = 3f;
-    /** Xiaomi's glass carries the backdrop colour, so its HDR highlight stays gentler. */
-    private static final float XIAOMI_HDR_GAIN = 1.45f;
-    private static final float XIAOMI_HDR_SHORT_GAIN = 1.2f;
+    /** Xiaomi's glass keeps the cover colour, with a gain that stays coloured rather than white. */
+    private static final float XIAOMI_HDR_GAIN = 2.2f;
+    private static final float XIAOMI_HDR_SHORT_GAIN = 1.8f;
     /** The window is switched to HDR this long before a glow starts, so it is ready for it. */
     private static final int HDR_ARM_MS = 250;
     private static final android.graphics.ColorSpace EXTENDED =
@@ -178,11 +178,11 @@ final class LyricView extends View {
     /** A syllable at least this long is a held note, and glows. */
     private static final int GLOW_MIN_MS = 1000;
     /** Shorter sung words get a gentler HDR lift, and fade back to normal sooner. */
-    private static final int HDR_WORD_MIN_MS = 350;
-    private static final float HDR_SHORT_GAIN = 1.45f;
-    private static final int HDR_SHORT_TAIL_MS = 280;
+    private static final int HDR_WORD_MIN_MS = 320;
+    private static final float HDR_SHORT_GAIN = 1.65f;
+    private static final int HDR_SHORT_TAIL_MS = 340;
     /** Halo/swell scale for the lighter short-word lift, relative to a held note's glow. */
-    private static final float HDR_SHORT_GLOW = 0.55f;
+    private static final float HDR_SHORT_GLOW = 0.72f;
     private static final float GLOW_DP = 9f;
     private static final float GLOW_ALPHA = 0.55f;
     private static final float GLOW_SWELL = 0.045f;
@@ -323,6 +323,9 @@ final class LyricView extends View {
     private final Matrix gradMatrix = new Matrix();
     private final Matrix shimmerMatrix = new Matrix();
     private final float[] hdrHsv = new float[3];
+    private final float[] hdrHsv2 = new float[3];
+    /** How far a held note's highlight blends toward the hue-adjacent palette colour. */
+    private float hdrMix;
     /** Set while the sibling overlay is drawing; only the HDR highlight passes are drawn. */
     private boolean hdrPass;
     private LyricHdrOverlay hdrOverlay;
@@ -377,6 +380,8 @@ final class LyricView extends View {
      * dozen blurs, bitmaps and texture uploads landing in the middle of every scroll.
      */
     private Bitmap[][] blurBmp = new Bitmap[0][];
+    /** Blurred copies of each line's backing row, kept apart so the main row can blur first. */
+    private Bitmap[][] bgBlurBmp = new Bitmap[0][];
     /** Pictures asked of the blur thread and not back yet, as line * 8 + distance. */
     private final java.util.HashSet<Integer> blurPending = new java.util.HashSet<>();
     /** Bumped by every rebuild, so a picture made for the previous layout is thrown away. */
@@ -689,8 +694,14 @@ final class LyricView extends View {
         boolean changed = false;
         if (outer == null) {
             changed = followAodDim();
-            changed |= followHostAlpha();
             changed |= followBouncer(dt);
+            if (hdrOverlay != null) {
+                boolean covered = Main.controlCenterShown() || Main.bouncerShown();
+                if (covered != overlayCovered) {
+                    overlayCovered = covered;
+                    changed = true;
+                }
+            }
             // Before the band below, which reads this view's scale.
             changed |= followSwipeZoom();
         }
@@ -699,17 +710,10 @@ final class LyricView extends View {
         // is a line away, so nothing eases - each value is put where it is heading. See
         // LockLyrics.still().
         boolean still = LockLyrics.still();
-        // Leaving the lock screen, in the window (LyricWindow): the keyguard is gone and the
-        // desktop is what is behind, so there is nothing left to fade against - the page goes on
-        // the frame the lock screen does rather than after it (user, 2026-09-29: "解锁的时候歌词
-        // 会有一瞬间的残留"). Gone is also "a leaving hook has fired", not only the keyguard
-        // reading unlocked: that reading lags the start of the OEM's exit animation, and the lag
-        // is the residue. As a child of the keyguard the lock screen takes the view with it.
-        boolean gone = LyricWindow.owns(this) && LockLyrics.lockScreenGone();
         pageWanted = outer != null ? outer.show() > 0f : LockLyrics.wantsWindow();
-        float dtTo = still || gone ? Float.POSITIVE_INFINITY : dt;
+        float dtTo = still ? Float.POSITIVE_INFINITY : dt;
         // The outgoing page keeps the view until it has faded; only then is the next laid out.
-        boolean swapping = pageSwapping() && show > 0.02f && !still && !gone;
+        boolean swapping = pageSwapping() && show > 0.02f && !still;
         float fadeTo = swapping ? 0f : 1f;
         if (pageFade != fadeTo) {
             pageFade = !swapping && show <= 0.02f ? 1f
@@ -771,16 +775,13 @@ final class LyricView extends View {
         }
 
         float showTo = showTarget();
-        if (turnPop(now, showTo, still || gone)) changed = true;
+        if (turnPop(now, showTo, still)) changed = true;
         // Going into the island, the page stays up and the pop's alpha is its fade; coming out
         // of it, `show` only carries the card's progress and the clock's alpha, so it goes
         // straight there instead of easing.
         if (popMode != POP_OUT) {
-            // Back from under the control centre: as quick as the way out, not the slow
-            // arrival a song's first lines get (#52).
-            if (centreHeld && showTo <= show) centreHeld = showTo == 0f;
             float tauShow = showTo < show ? TAU_HIDE : popMode == POP_IN ? TAU_POP_SHOW
-                    : centreHeld ? TAU_HIDE : TAU_SHOW;
+                    : TAU_SHOW;
             float s = approach(show, showTo, dtTo, tauShow);
             if (Math.abs(s - showTo) < 0.004f) s = showTo;
             if (s != show) {
@@ -793,7 +794,7 @@ final class LyricView extends View {
             changed = true;
             why |= 4;
         }
-        trace(now, gone);
+        trace(now);
         if (show == 0f && showTo == 0f && !attachedWanted()) {
             // Faded out with nothing to come back for: leave the keyguard's tree or take the
             // window down, and let the frozen lines and their pictures go if the switch emptied
@@ -1003,13 +1004,13 @@ final class LyricView extends View {
             // A simultaneous phrase is not a rapid sequence. It keeps both singers on the
             // stage even when Gentle lyric flow is grouping the ordinary, sequential rows.
             boolean concurrentlySung = simultaneousDrawn(i) && !focused;
-            boolean on = focused || retained(i) || concurrentlySung
-                    || (dotsFor < 0 && i < focus && i >= focus - 2
+            boolean on = !backingTakingOver(i) && (focused || retained(i) || concurrentlySung
+                    || (dotsFor < 0 && i < focus && (lineStillSung(i)
                     // Use DuetLyrics' liveness rather than the parent line end. A backing vocal
                     // may extend the lead row, and a late final word can extend it too; fading
                     // the row by the old timestamp while drawWords still fills that word was the
                     // dim-highlight mismatch visible during duet handoffs.
-                    && sungNow(i));
+                    || (i >= focus - 2 && sungNow(i)))));
             float eTo = on ? 1f : 0f;
             boolean spring = xiaomi && !still && dtTo > 0f;
             float e = spring ? light(emphV, i, emph[i], eTo, dtTo)
@@ -1067,19 +1068,22 @@ final class LyricView extends View {
         syncHdrOverlay();
     }
 
-    /** The overlay lives beside the glass view, so it has to carry the same view-level transform. */
+    /** The overlay maps this view's full transform each frame; only visibility needs syncing. */
     private void syncHdrOverlay() {
         LyricHdrOverlay o = hdrOverlay;
         if (o == null) return;
-        o.setScaleX(getScaleX());
-        o.setScaleY(getScaleY());
-        o.setPivotX(getPivotX());
-        o.setPivotY(getPivotY());
-        o.setTranslationX(getTranslationX());
-        o.setTranslationY(getTranslationY());
-        o.setRotation(getRotation());
-        o.setAlpha(getAlpha());
         if (o.getVisibility() != getVisibility()) o.setVisibility(getVisibility());
+    }
+
+    /** Alpha this view is effectively drawn at, including keyguard ancestors. */
+    float overlayAlpha() {
+        if (!isShown() || getWindowVisibility() != View.VISIBLE) return 0f;
+        float a = 1f;
+        for (Object p = this; p instanceof View; p = ((View) p).getParent()) {
+            View v = (View) p;
+            a *= v.getAlpha() * v.getTransitionAlpha();
+        }
+        return clamp01(a);
     }
 
     private void invalidateAll() {
@@ -1143,6 +1147,7 @@ final class LyricView extends View {
         buildGen++;
         blurPending.clear();
         blurBmp = new Bitmap[lines.size()][BLUR_MAX_ROWS];
+        bgBlurBmp = new Bitmap[lines.size()][BLUR_MAX_ROWS];
         blurPad = (int) Math.ceil((BLUR_NEXT_DP + BLUR_DP_PER_ROW * BLUR_MAX_ROWS)
                 * density * 2f * Math.max(1f, builtDepthBlur / 100f));
         for (int i = 0; i < blur.length; i++) {
@@ -1160,9 +1165,19 @@ final class LyricView extends View {
     /** How many rows from the focus a line counts as - lines above count one further. */
     private int rowsFromFocus(int i) {
         if (dotsFor >= 0) return i >= dotsFor ? i - dotsFor + 1 : dotsFor - i + 1;
+        if (backingTakingOver(i)) return 1;
         if (retained(i)) return 0;
         if (i == focus) return 0;
         return i > focus ? i - focus : focus - i + 1;
+    }
+
+    /** The focused line's lead is over and its backing vocal is what is still being sung. */
+    private boolean backingTakingOver(int i) {
+        if (dotsFor >= 0 || i != focus || i < 0 || i >= lines.size()) return false;
+        LyricLine l = lines.get(i);
+        if (l.bg == null) return false;
+        int leadEnd = l.hasWords() ? leadEnd(l) : l.bg.start;
+        return ms >= leadEnd;
     }
 
     /** The blur a line is heading for: none on the focus, then by distance. */
@@ -1185,23 +1200,11 @@ final class LyricView extends View {
         if (!LockLyrics.wantsShown() || LockLyrics.underList() || !bandOk
                 || (lines.isEmpty() && !LockLyrics.hasBpmCompanion()
                 && !LockLyrics.bpmSearchingLyrics() && !pageSwapping())) return 0f;
-        // With the HDR highlight the lyrics are a window of their own above the shade window,
-        // and the control centre pulled over the lock screen is drawn in the shade window - so
-        // its blur, which takes what is under it, can never reach them: they stood sharp over
-        // it (#52). They make way for it instead, and come back as it goes. Without the
-        // highlight they are in the keyguard's tree and blurred with it, as before.
-        if (LyricWindow.owns(this) && Main.controlCenterShown()) {
-            centreHeld = true;
-            return 0f;
-        }
         float v = clamp01(Main.cardProgress());
         View c = Main.sContainer;
         if (c != null) v *= clamp01(c.getAlpha());
         return v;
     }
-
-    /** The lyrics went out for the control centre and have not come all the way back yet. */
-    private boolean centreHeld;
 
     /** keyguard_info_layer, the view the full AOD dims - the one the lyrics take their alpha from. */
     private View dimSource;
@@ -1259,30 +1262,12 @@ final class LyricView extends View {
         if (ClockCollapse.phase() == ClockCollapse.Phase.AOD) return 1f;
         View s = swipeSource();
         float t = s == null ? 1f : s.getTransitionAlpha();
-        // In a window of its own the page is above the pad, not under it (LyricWindow), so
-        // staying and blurring would put blurred lines over the digits: it goes with the pad.
-        if (LyricWindow.owns(this)) return t * (1f - bouncerP);
         return s == null ? 1f : Math.max(t, bouncerP);
     }
 
-    /**
-     * The keyguard's root, where the card's container and the AOD's dim layer are looked up: this
-     * view's own as a child of the keyguard, the lock screen window's when this view is a window
-     * of its own (LyricWindow), whose tree holds nothing but it.
-     */
+    /** The keyguard's root, where the card's container and the AOD's dim layer are looked up. */
     private View keyguardRoot() {
-        return LyricWindow.owns(this) ? LyricWindow.hostRoot() : getRootView();
-    }
-
-    /**
-     * The keyguard's own alpha and visibility, which a child inherits and a window does not. See
-     * LyricWindow.hostAlpha. 1 as a child, so that path is exactly what it always was.
-     */
-    private boolean followHostAlpha() {
-        float want = LyricWindow.owns(this) ? LyricWindow.hostAlpha() : 1f;
-        if (getAlpha() == want) return false;
-        setAlpha(want);
-        return true;
+        return getRootView();
     }
 
     /**
@@ -1298,59 +1283,19 @@ final class LyricView extends View {
         float want = 1f, pivotX = getPivotX(), pivotY = getPivotY();
         boolean aod = ClockCollapse.phase() == ClockCollapse.Phase.AOD;
         View s = aod ? null : swipeSource();
-        if (!LyricWindow.owns(this)) {
-            if (s != null && getParent() instanceof View) {
-                View parent = (View) getParent();
-                float sc = chainScaleY(s), sp = chainScaleY(parent);
-                if (sp > 0f && Math.abs(sc / sp - 1f) > 1e-3f) {
-                    want = sc / sp;
-                    // The container's pivot on screen, and where that point is in this view.
-                    s.getLocationOnScreen(loc);
-                    float sx = loc[0] + chainScaleX(s) * s.getPivotX();
-                    float sy = loc[1] + sc * s.getPivotY();
-                    parent.getLocationOnScreen(loc);
-                    float spx = chainScaleX(parent);
-                    pivotX = spx > 0f ? (sx - loc[0]) / spx - getLeft() - getTranslationX() : pivotX;
-                    pivotY = (sy - loc[1]) / sp - getTop() - getTranslationY();
-                }
-            }
-        } else {
-            // A window of its own (LyricWindow): nothing above this view carries any of the
-            // keyguard's zoom, so the whole of it is applied here - the card container's, which
-            // already includes the keyguard's own since the container is under it, or with no
-            // container (the doze) the keyguard's alone, which used to arrive as an ancestor's.
-            float sc = s == null ? Float.NaN : chainScaleY(s);
-            View host = LyricWindow.host();
-            if (!Float.isNaN(sc) && Math.abs(sc - 1f) > 1e-3f) {
-                want = sc;
+        if (s != null && getParent() instanceof View) {
+            View parent = (View) getParent();
+            float sc = chainScaleY(s), sp = chainScaleY(parent);
+            if (sp > 0f && Math.abs(sc / sp - 1f) > 1e-3f) {
+                want = sc / sp;
                 // The container's pivot on screen, and where that point is in this view.
                 s.getLocationOnScreen(loc);
                 float sx = loc[0] + chainScaleX(s) * s.getPivotX();
                 float sy = loc[1] + sc * s.getPivotY();
-                // The WINDOW's origin on screen, not this view's: this view's own location
-                // already has its scale about its current pivot in it, and taking the pivot from
-                // it fed each frame's pivot into the next - it swung for a few frames and settled
-                // at sy/(2-sc) rather than sy. Screen minus window location is the window's
-                // offset exactly, both being rounded from the same point.
-                getLocationOnScreen(loc);
-                getLocationInWindow(winLoc);
-                pivotX = sx - (loc[0] - winLoc[0]) - getLeft() - getTranslationX();
-                pivotY = sy - (loc[1] - winLoc[1]) - getTop() - getTranslationY();
-            } else if (host != null) {
-                // The keyguard's own zoom - 0.95 on keyguard_root_view in the doze, and on its
-                // way back to 1 through a wake. Uniform, about the column's own centre for x (the
-                // lines are centred) and this view's top for y. Where that puts the lines is not
-                // a guess: the band is laid out through ClockCollapse.unzoomY, which inverts this
-                // view's scale about wherever it puts this view's origin, so the lines still sit
-                // against the clock and the card as drawn. The composite of the OEM's scales
-                // about their own pivots is one scale about this corner, which is the only
-                // difference, and it is in `op lyricstate` (`win=... scale= pivot=`).
-                float k = chainScaleY(host);
-                if (Math.abs(k - 1f) > 1e-3f) {
-                    want = k;
-                    pivotX = getWidth() / 2f;
-                    pivotY = 0f;
-                }
+                parent.getLocationOnScreen(loc);
+                float spx = chainScaleX(parent);
+                pivotX = spx > 0f ? (sx - loc[0]) / spx - getLeft() - getTranslationX() : pivotX;
+                pivotY = (sy - loc[1]) / sp - getTop() - getTranslationY();
             }
         }
         if (getScaleY() == want && (want == 1f
@@ -1366,7 +1311,6 @@ final class LyricView extends View {
         return true;
     }
 
-    private final int[] winLoc = new int[2];
 
     private static float chainScaleY(View v) {
         float k = 1f;
@@ -1721,18 +1665,24 @@ final class LyricView extends View {
     }
 
     /** A held note (or a short HDR word) is glowing now, or is about to. */
+    private boolean glowIn(LyricLine l) {
+        if (l == null || !l.hasWords()) return false;
+        for (int k = 0; k < l.sylStart.length; k++) {
+            int s = l.sylStart[k], end = l.sylEnd[k];
+            if (end - s >= HDR_WORD_MIN_MS && ms >= s - HDR_ARM_MS
+                    && ms < end + hdrTailMs(end - s)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean originalGlowSoon() {
         if (!LockLyrics.sHdr || focus < 0 || show == 0f || !LockLyrics.playing()) return false;
         for (int i = Math.max(0, focus - 1); i <= focus; i++) {
             LyricLine l = lines.get(i);
-            if (!l.hasWords() || emph[i] <= 0f) continue;
-            for (int k = 0; k < l.sylStart.length; k++) {
-                int s = l.sylStart[k], end = l.sylEnd[k];
-                if (end - s >= HDR_WORD_MIN_MS && ms >= s - HDR_ARM_MS
-                        && ms < end + hdrTailMs(end - s)) {
-                    return true;
-                }
-            }
+            if ((!l.hasWords() && (l.bg == null || !l.bg.hasWords())) || emph[i] <= 0f) continue;
+            if (glowIn(l) || glowIn(l.bg)) return true;
         }
         return false;
     }
@@ -1742,14 +1692,9 @@ final class LyricView extends View {
         if (!LockLyrics.sHdr || focus < 0 || show == 0f || !LockLyrics.playing()) return false;
         for (int i = Math.max(0, focus - 12); i <= Math.min(lines.size() - 1, focus + 12); i++) {
             LyricLine l = lines.get(i);
-            if (!l.hasDisplayWords() || emph[i] <= 0f || simultaneousSuppressed(i)) continue;
-            for (int k = 0; k < l.sylStart.length; k++) {
-                int s = l.sylStart[k], end = l.sylEnd[k];
-                if (end - s >= HDR_WORD_MIN_MS && ms >= s - HDR_ARM_MS
-                        && ms < end + hdrTailMs(end - s)) {
-                    return true;
-                }
-            }
+            if ((!l.hasDisplayWords() && (l.bg == null || !l.bg.hasDisplayWords()))
+                    || emph[i] <= 0f || simultaneousSuppressed(i)) continue;
+            if (glowIn(l) || glowIn(l.bg)) return true;
         }
         return false;
     }
@@ -1767,6 +1712,7 @@ final class LyricView extends View {
                     && ms < l.end + Math.max(LIFT_MIN_MS, GLOW_TAIL_MS)) {
                 return true;
             }
+            if (backingSharp(i)) return true;
         }
         return false;
     }
@@ -1786,6 +1732,7 @@ final class LyricView extends View {
                     && ms >= l.start && (long) ms < (long) l.end + tail) {
                 return true;
             }
+            if (backingSharp(i)) return true;
         }
         return false;
     }
@@ -2088,6 +2035,7 @@ final class LyricView extends View {
         clusterEndBg = b.clusterEndBg;
         dotsTop = b.dotsTop;
         blurBmp = new Bitmap[n][BLUR_MAX_ROWS];
+        bgBlurBmp = new Bitmap[n][BLUR_MAX_ROWS];
         if (reveal || wordInPlace) {
             if (dotsFor >= 0 && Float.isNaN(dotsTop[dotsFor])) setDotsFor(-1);
             readingRange(focus, dotsFor);
@@ -2474,6 +2422,42 @@ final class LyricView extends View {
         return dotsFor < 0 && duetLyrics.active(i, ms);
     }
 
+    /** The line's own lead is still finishing, including its short visual tail. */
+    private boolean lineStillSung(int i) {
+        if (dotsFor >= 0 || i < 0 || i >= lines.size()) return false;
+        LyricLine l = lines.get(i);
+        int end = l.hasWords() ? leadEnd(l) : l.end;
+        int focusLine = Math.max(0, Math.min(lines.size() - 1, focus));
+        long tail = end > lines.get(focusLine).start
+                ? Math.max(GLOW_TAIL_MS, EYE_WORD_FLY_MS) : 0L;
+        return ms >= l.start && (long) ms < end + tail;
+    }
+
+    private static int leadEnd(LyricLine l) {
+        int end = l.start;
+        for (int e : l.sylEnd) end = Math.max(end, e);
+        return end;
+    }
+
+    private static int backingTailMs() {
+        return Math.max(GLOW_TAIL_MS, EYE_WORD_FLY_MS);
+    }
+
+    private float backingFade(LyricLine l) {
+        if (l.bg == null) return 0f;
+        long end = l.bg.end;
+        if ((long) ms < end) return 1f;
+        return 1f - smoothUnit((ms - end) / (float) backingTailMs());
+    }
+
+    /** The backing row is still being sung (or fading out) and should be drawn sharp. */
+    private boolean backingSharp(int i) {
+        if (i < 0 || i >= lines.size()) return false;
+        LyricLine l = lines.get(i);
+        if (l.bg == null || ms < l.bg.start) return false;
+        return backingFade(l) > 0.003f;
+    }
+
     /** The stage shows the two latest active rows; older overlapping rows are intentionally hidden. */
     private boolean simultaneousVisible(int i) {
         return sungNow(i) && duetLyrics.visible(i);
@@ -2524,13 +2508,14 @@ final class LyricView extends View {
     }
 
     /**
-     * Draws the Xiaomi HDR highlight in the overlay above the glass lyrics, where MIUI's
-     * background blend cannot clamp its extended-range colour.
+     * Draws the HDR highlight in the overlay window, where MIUI's background blend cannot clamp
+     * its extended-range colour.
      */
-    void drawHdrOverlay(Canvas canvas) {
-        if (hdrPass || !xiaomi() || !LockLyrics.sHdr || show <= 0.003f || lines.isEmpty()
-                || focus < 0 || main.length != lines.size()) return;
+    void drawHdrOverlay(Canvas canvas, float alphaMul) {
+        if (hdrPass || !LockLyrics.sHdr || alphaMul <= 0.003f || show <= 0.003f
+                || lines.isEmpty() || focus < 0 || main.length != lines.size()) return;
         hdrPass = true;
+        hdrAlphaMul = alphaMul;
         try {
             if (pageFade >= 1f) {
                 drawLyrics(canvas);
@@ -2542,8 +2527,11 @@ final class LyricView extends View {
             }
         } finally {
             hdrPass = false;
+            hdrAlphaMul = 1f;
         }
     }
+
+    private float hdrAlphaMul = 1f;
 
     private void drawLyrics(Canvas canvas) {
         if (!hdrPass) {
@@ -2567,7 +2555,7 @@ final class LyricView extends View {
         // line was going to be rather than where it is.
         // Grown out of the island instead: the pop is the arrival's movement, all of it.
         float anchor = anchorY() + (popped ? 0f : (1f - show) * FLOAT_DP * density);
-        float vis = show * clamp01(popA.x);
+        float vis = show * clamp01(popA.x) * (hdrPass ? hdrAlphaMul : 1f);
         float side = sidePx;
         float fade = Math.min(EDGE_FADE_DP * density, bandH / 3f);
         int n = lines.size();
@@ -2588,8 +2576,8 @@ final class LyricView extends View {
             canvas.scale(sc, sc, getWidth() / 2f, homeY());
         }
         canvas.clipRect(0f, bandTop, getWidth(), bandBottom);
-        if (AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx) && LockLyrics.kaomojiInterludes()
-                && dotsFor >= 0 && dotsFor < n) {
+        if (!hdrPass && AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx)
+                && LockLyrics.kaomojiInterludes() && dotsFor >= 0 && dotsFor < n) {
             drawEyeCandyInterlude(canvas, dotsFor, vis);
             canvas.restoreToCount(save);
             return;
@@ -2633,7 +2621,7 @@ final class LyricView extends View {
             // Lines already sung, above the focus, sit further back than the ones to come.
             // Keep finished rows bright until their Gentle lyric flow group is released.
             if ((dotsFor >= 0 ? i < dotsFor : i < focus)
-                    && !retained(i) && !sungNow(i) && !xiaomi()) a *= ABOVE_ALPHA;
+                    && !retained(i) && !sungNow(i) && !lineStillSung(i) && !xiaomi()) a *= ABOVE_ALPHA;
             if (a <= 0.003f) continue;
             if (hdrPass) {
                 drawLine(canvas, i, side, y, a);
@@ -3082,6 +3070,7 @@ final class LyricView extends View {
         canvas.translate(x, y);
         canvas.scale(sc, sc, pivotX, 0f);
         if (hdrPass && !words) {
+            if (l.bg != null) drawBackingLive(canvas, i, a);
             canvas.restoreToCount(save);
             return;
         }
@@ -3116,8 +3105,26 @@ final class LyricView extends View {
             float base = a * (INACTIVE + (1f - INACTIVE) * w);
             if (t < 1f) drawBlurLevel(canvas, i, lo, base * (1f - t), hi, w);
             if (t > 0f) drawBlurLevel(canvas, i, hi, base * t, lo, w);
+            if (l.bg != null) drawBackingStatic(canvas, i, a, w, lo, hi, t, base);
         }
         canvas.restoreToCount(save);
+    }
+
+    /** While the main line has moved on/blurred, its backing vocal stays sharp until it finishes. */
+    private void drawBackingLive(Canvas c, int i, float a) {
+        LyricLine l = lines.get(i);
+        StaticLayout bl = bgLay[i];
+        if (bl == null || l.bg == null || !backingSharp(i)) return;
+        rowLeadIndex = i;
+        float live = backingFade(l);
+        if (live <= 0.003f) return;
+        int save = c.save();
+        c.translate(0f, main[i].getHeight() + BG_GAP_DP * density);
+        float sungA = a * BG_ALPHA * live;
+        float unsungA = a * (INACTIVE + (1f - INACTIVE) * UNSUNG) * BG_ALPHA * live;
+        drawWordRows(c, l.bg, bl, bgPaint, charXFor(i, bl, l.bg, charXBg), 1f,
+                sungA, unsungA, BG_LIFT, true, false, 1);
+        c.restoreToCount(save);
     }
 
     private void drawBlurLevel(Canvas canvas, int i, float radius, float alpha, float keep) {
@@ -3234,12 +3241,16 @@ final class LyricView extends View {
         final int alignOn = builtAlign;
         final int width = main[i].getWidth();
         final int fullW = width + 2 * blurPad, fullH = Math.round(height[i]) + 2 * blurPad;
+        final float bgHeight = bgLay[i] == null ? 0f : bgLay[i].getHeight();
+        final int bgFullH = Math.round(bgHeight) + 2 * blurPad;
+        final boolean hasBg = l.bg != null && bgLay[i] != null;
         final float radius = blurFor(rows);
         final TextPaint p = new TextPaint(paint);
         final TextPaint tp = new TextPaint(transPaint);
         final TextPaint rp = new TextPaint(romaPaint);
         final TextPaint op = new TextPaint(onlineTransPaint);
         final TextPaint bp = new TextPaint(bgPaint);
+        final TextPaint bpBg = new TextPaint(bgPaint);
         final int pad = blurPad;
         final float transGap = TRANS_GAP_DP * density;
         final float onlineTransGap = ONLINE_TRANS_GAP_DP * density;
@@ -3250,18 +3261,22 @@ final class LyricView extends View {
             public void run() {
                 // Slider changes can supersede queued work before the worker starts it.
                 if (gen != buildGen) return;
-                final Bitmap b = makeBlurred(l, width, fullW, fullH, pad, radius, p, tp, rp, op, bp,
-                        transGap, onlineTransGap, bgGap, down, alignOn);
+                final Bitmap b = makeBlurred(l, width, fullW, fullH, pad, radius, p, tp, rp, op,
+                        transGap, onlineTransGap, bgGap, bgHeight, down, alignOn);
+                final Bitmap bb = hasBg ? makeBlurredBg(l.bg, width, fullW, bgFullH, pad, radius,
+                        bpBg, down, alignOn) : null;
                 post(new Runnable() {
                     @Override
                     public void run() {
                         if (gen != buildGen || i >= blurBmp.length) {
                             if (b != null) b.recycle();
+                            if (bb != null) bb.recycle();
                             return;
                         }
                         blurPending.remove(i * 8 + rows);
                         if (b == null) return;
                         blurBmp[i][rows - 1] = b;
+                        if (bb != null && i < bgBlurBmp.length) bgBlurBmp[i][rows - 1] = bb;
                         // While the loop runs its next frame draws it anyway.
                         if (!looping) invalidateAll();
                     }
@@ -3270,14 +3285,27 @@ final class LyricView extends View {
         });
     }
 
+    private Bitmap blurredBgFor(int i, int rows) {
+        Bitmap[] have = bgBlurBmp[i];
+        if (have[rows - 1] != null) return have[rows - 1];
+        requestBlur(i, rows);
+        for (int gap = 1; gap < BLUR_MAX_ROWS; gap++) {
+            if (rows - gap >= 1 && have[rows - gap - 1] != null) return have[rows - gap - 1];
+            if (rows + gap <= BLUR_MAX_ROWS && have[rows + gap - 1] != null) {
+                return have[rows + gap - 1];
+            }
+        }
+        return null;
+    }
+
     /**
      * Off the UI thread: the line at 1/down of the resolution, blurred. The blur scales with the
      * canvas.
      */
     private static Bitmap makeBlurred(LyricLine l, int width, int fullW, int fullH, int pad,
                                       float radius, TextPaint p, TextPaint tp, TextPaint rp, TextPaint op,
-                                      TextPaint bp, float transGap, float onlineTransGap,
-                                      float bgGap, int down, int alignOn) {
+                                      float transGap, float onlineTransGap, float bgGap, float bgHeight,
+                                      int down, int alignOn) {
         try {
             Bitmap b = Bitmap.createBitmap(Math.max(1, fullW / down), Math.max(1, fullH / down),
                     Bitmap.Config.ARGB_8888);
@@ -3298,23 +3326,8 @@ final class LyricView extends View {
                     .build();
             lay.draw(c);
             float below = lay.getHeight();
-            if (l.bg != null) {
-                bp.setShader(null);
-                bp.setColor(0xFFFFFFFF);
-                bp.setAlpha(Math.round(255f * BG_ALPHA));
-                bp.setMaskFilter(mf);
-                StaticLayout bl = StaticLayout.Builder.obtain(l.bg.text, 0, l.bg.text.length(),
-                                bp, width)
-                        .setAlignment(align)
-                        .setIncludePad(false)
-                        .setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED)
-                        .build();
-                int save = c.save();
-                c.translate(0f, below + bgGap);
-                bl.draw(c);
-                c.restoreToCount(save);
-                below += bgGap + bl.getHeight();
-            }
+            // The backing row is blurred and drawn on its own so it can stay sharp longer.
+            if (l.bg != null) below += bgGap + bgHeight;
             int belowMode = LockLyrics.below();
             String localRoma = (belowMode & LockLyrics.BELOW_ROMA) != 0 ? l.renderedRoma() : null;
             String translation = (belowMode & LockLyrics.BELOW_TRANS) != 0 ? translationFor(l) : null;
@@ -3346,6 +3359,30 @@ final class LyricView extends View {
         }
     }
 
+    private static Bitmap makeBlurredBg(LyricLine bg, int width, int fullW, int fullH, int pad,
+                                        float radius, TextPaint bp, int down, int alignOn) {
+        try {
+            Bitmap b = Bitmap.createBitmap(Math.max(1, fullW / down), Math.max(1, fullH / down),
+                    Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            c.scale(1f / down, 1f / down);
+            c.translate(pad, pad);
+            bp.setShader(null);
+            bp.setColor(0xFFFFFFFF);
+            bp.setAlpha(255);
+            bp.setMaskFilter(new BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL));
+            StaticLayout lay = StaticLayout.Builder.obtain(bg.text, 0, bg.text.length(), bp, width)
+                    .setAlignment(alignFor(bg.opposite, alignOn))
+                    .setIncludePad(false)
+                    .setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED)
+                    .build();
+            lay.draw(c);
+            return b;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /**
      * A line far from the focus lets its pictures go. Not recycled: the render thread may still be
      * drawing one from the last frame. The collector frees them once nothing holds them.
@@ -3354,6 +3391,10 @@ final class LyricView extends View {
         if (i >= blurBmp.length) return;
         Bitmap[] have = blurBmp[i];
         for (int k = 0; k < have.length; k++) have[k] = null;
+        if (i < bgBlurBmp.length) {
+            Bitmap[] bgHave = bgBlurBmp[i];
+            for (int k = 0; k < bgHave.length; k++) bgHave[k] = null;
+        }
     }
 
     private static android.os.Handler sBlurHandler;
@@ -3376,25 +3417,50 @@ final class LyricView extends View {
     /** A line at one brightness, white by whiteness and the cover's tint otherwise. */
     private void drawStatic(Canvas c, int i, float a, float whiteness) {
         // Each layout's own paint: it draws with the copy it was laid out with, not the view's.
+        // The backing row is drawn separately (see drawBackingStatic), so only the main row and
+        // translation live here.
         StaticLayout lay = main[i];
         lay.getPaint().setColor(ink(a, whiteness));
         lay.draw(c);
         lay.getPaint().setColor(0xFFFFFFFF);
-        StaticLayout b = bgLay[i];
-        LyricLine line = lines.get(i);
-        boolean eyeCandyBacking = !LockLyrics.still()
-                && AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx)
-                && line.bg != null;
-        if (b != null && (!eyeCandyBacking
-                || (ms >= line.bg.start && ms < line.bg.end))) {
-            int save = c.save();
-            c.translate(0f, lay.getHeight() + BG_GAP_DP * density);
-            b.getPaint().setColor(ink(a * BG_ALPHA, whiteness));
-            b.draw(c);
-            b.getPaint().setColor(0xFFFFFFFF);
-            c.restoreToCount(save);
-        }
         drawTranslation(c, i, a);
+    }
+
+    private void drawBackingBlurLevel(Canvas canvas, int i, float radius, float alpha,
+                                      float whiteness) {
+        if (alpha <= 0.002f) return;
+        StaticLayout bl = bgLay[i];
+        if (bl == null) return;
+        Bitmap b = radius <= 0f ? null : blurredBgFor(i, rowsFor(radius));
+        int save = canvas.save();
+        canvas.translate(0f, main[i].getHeight() + BG_GAP_DP * density);
+        if (b == null) {
+            bl.getPaint().setColor(ink(alpha * BG_ALPHA, whiteness));
+            bl.draw(canvas);
+            bl.getPaint().setColor(0xFFFFFFFF);
+        } else {
+            float boost = 1f + BLUR_ALPHA_PER_DP * (radius / density);
+            bmpPaint.setAlpha(Math.round(255f * Math.min(1f, alpha * BG_ALPHA * boost)));
+            int w = main[i].getWidth() + 2 * blurPad;
+            int h = Math.round(bgLay[i].getHeight()) + 2 * blurPad;
+            bmpDst.set(-blurPad, -blurPad, w - blurPad, h - blurPad);
+            canvas.drawBitmap(b, null, bmpDst, bmpPaint);
+        }
+        canvas.restoreToCount(save);
+    }
+
+    /** Draws the backing under a static/blurred main row: sharp while live, blurred after. */
+    private void drawBackingStatic(Canvas c, int i, float lineA, float w,
+                                   float lo, float hi, float t, float base) {
+        LyricLine l = lines.get(i);
+        if (l.bg == null || bgLay[i] == null) return;
+        if (AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx) && ms < l.bg.start) return;
+        float live = ms >= l.bg.start ? backingFade(l) : 0f;
+        if (live > 0.003f) drawBackingLive(c, i, lineA);
+        float stat = 1f - live;
+        if (stat <= 0.003f) return;
+        if (t < 1f) drawBackingBlurLevel(c, i, lo, base * (1f - t) * stat, w);
+        if (t > 0f) drawBackingBlurLevel(c, i, hi, base * t * stat, w);
     }
 
     /** How far down the translation starts: under the line and its background vocal. */
@@ -3420,7 +3486,23 @@ final class LyricView extends View {
         android.graphics.Color.RGBToHSV((rgb >> 16) & 0xff, (rgb >> 8) & 0xff,
                 rgb & 0xff, hdrHsv);
         if (hdrHsv[1] < 0.06f) return white(alpha, gain);
-        hdrHsv[1] = Math.min(0.55f, hdrHsv[1] * 0.7f + 0.04f);
+        float hue = hdrHsv[0], rawSat = hdrHsv[1];
+        int second = hdrMix > 0.003f ? CoverGlow.lyricHighlightSecondary(rgb) : 0;
+        if (second != 0) {
+            android.graphics.Color.RGBToHSV((second >> 16) & 0xff, (second >> 8) & 0xff,
+                    second & 0xff, hdrHsv2);
+            float dh = hdrHsv2[0] - hue;
+            if (dh > 180f) dh -= 360f;
+            if (dh < -180f) dh += 360f;
+            hue = (hue + dh * hdrMix + 360f) % 360f;
+            rawSat += (hdrHsv2[1] - rawSat) * hdrMix;
+        }
+        float sat = Math.min(0.55f, rawSat * 0.7f + 0.04f);
+        // Keep the lowest channel comfortably below SDR white (not just at it) so the gain keeps
+        // the cover hue instead of washing it to white on bright covers/held notes.
+        float floor = 1f - 0.78f / Math.max(1f, gain);
+        hdrHsv[0] = hue;
+        hdrHsv[1] = Math.min(0.85f, Math.max(sat, floor));
         hdrHsv[2] = 1f;
         int vivid = android.graphics.Color.HSVToColor(hdrHsv);
         return android.graphics.Color.pack(
@@ -3430,6 +3512,11 @@ final class LyricView extends View {
                 clamp01(alpha), EXTENDED);
     }
 
+    private float hdrDurationMix(int dur) {
+        return 0.6f * clamp01((dur - HDR_WORD_MIN_MS)
+                / (float) Math.max(1, GLOW_MIN_MS - HDR_WORD_MIN_MS));
+    }
+
     /**
      * A sung word's brightness: long held notes get the strong HDR glow, shorter words a gentle
      * lift above white. Both ramp up while sung and smooth back down to ordinary white after.
@@ -3437,9 +3524,11 @@ final class LyricView extends View {
     private float glowGain(float glow, int dur) {
         if (!LockLyrics.sHdr) return 1f;
         boolean x = xiaomi();
-        float top = dur >= GLOW_MIN_MS
-                ? (x ? XIAOMI_HDR_GAIN : HDR_GAIN)
-                : (x ? XIAOMI_HDR_SHORT_GAIN : HDR_SHORT_GAIN);
+        float held = x ? XIAOMI_HDR_GAIN : HDR_GAIN;
+        float shortGain = x ? XIAOMI_HDR_SHORT_GAIN : HDR_SHORT_GAIN;
+        float t = clamp01((dur - HDR_WORD_MIN_MS)
+                / (float) Math.max(1, GLOW_MIN_MS - HDR_WORD_MIN_MS));
+        float top = shortGain + (held - shortGain) * t;
         return 1f + (top - 1f) * clamp01(glow);
     }
 
@@ -3526,19 +3615,24 @@ final class LyricView extends View {
         float level = INACTIVE + (1f - INACTIVE) * e;
         rowLeadIndex = i;
         drawWordRows(c, l, lay, paint, charXFor(i, lay, l, charX), e, a * level,
-                a * (INACTIVE + (1f - INACTIVE) * e * UNSUNG), 1f, true, 0);
-        if (hdrPass) return;
+                a * (INACTIVE + (1f - INACTIVE) * e * UNSUNG), 1f, true, true, 0);
         StaticLayout bl = bgLay[i];
-        if (bl != null && l.bg != null) {
+        boolean hideBacking = AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx)
+                && l.bg != null && ms < l.bg.start;
+        if (bl != null && l.bg != null && !hideBacking) {
+            // While the backing is live it keeps its own full emphasis, independent of the main
+            // line's fade/blur, so it matches the sharp overlay drawn in the static path.
+            float bgE = backingSharp(i) ? 1f : e;
+            float bgLevel = INACTIVE + (1f - INACTIVE) * bgE;
             int save = c.save();
             c.translate(0f, lay.getHeight() + BG_GAP_DP * density);
-            drawWordRows(c, l.bg, bl, bgPaint, charXFor(i, bl, l.bg, charXBg), e,
-                    a * level * BG_ALPHA,
-                    a * (INACTIVE + (1f - INACTIVE) * e * UNSUNG) * BG_ALPHA,
-                    BG_LIFT, false, 1);
+            drawWordRows(c, l.bg, bl, bgPaint, charXFor(i, bl, l.bg, charXBg), bgE,
+                    a * bgLevel * BG_ALPHA,
+                    a * (INACTIVE + (1f - INACTIVE) * bgE * UNSUNG) * BG_ALPHA,
+                    BG_LIFT, true, false, 1);
             c.restoreToCount(save);
         }
-        drawTranslation(c, i, a * level);
+        if (!hdrPass) drawTranslation(c, i, a * level);
     }
 
     /**
@@ -3552,7 +3646,7 @@ final class LyricView extends View {
      */
     private void drawWordRows(Canvas c, LyricLine l, StaticLayout lay, TextPaint p, float[] xs,
                               float e, float sungA, float unsungA, float liftScale,
-                              boolean glowOn, int gradSlot) {
+                              boolean glowOn, boolean lead, int gradSlot) {
         if (!l.hasWords()) {
             if (hdrPass) return;
             boolean active = ms >= l.start;
@@ -3586,7 +3680,7 @@ final class LyricView extends View {
             rowFeather = feather;
             rowSungA = sungA;
             rowUnsungA = unsungA;
-            drawSyllables(c, l, lay, p, xs, e, r, liftScale, glowOn);
+            drawSyllables(c, l, lay, p, xs, e, r, liftScale, glowOn, lead);
             p.setShader(null);
             p.setColor(0xFFFFFFFF);
         }
@@ -3604,6 +3698,7 @@ final class LyricView extends View {
             int cs = Math.max(from, rs), ce = Math.min(l.charEnd[k], re);
             if (ce <= cs) continue;
             int s = l.sylStart[k], end = l.sylEnd[k], dur = end - s;
+            hdrMix = hdrDurationMix(dur);
             float rise = ms <= s ? 0f : clamp01((ms - s) / (float) Math.max(dur, LIFT_MIN_MS));
             float lift = liftPx * liftScale * e * (1f - (1f - rise) * (1f - rise));
             float glow = 0f;
@@ -3650,7 +3745,7 @@ final class LyricView extends View {
     }
 
     private void drawSyllables(Canvas c, LyricLine l, StaticLayout lay, TextPaint p, float[] xs,
-                               float e, int r, float liftScale, boolean glowOn) {
+                               float e, int r, float liftScale, boolean glowOn, boolean lead) {
         if (!AliveLyricsEffects.enabled(LockLyrics.sAliveFx)) {
             drawOriginalSyllables(c, l, lay, p, xs, e, r, liftScale, glowOn);
             return;
@@ -3667,18 +3762,19 @@ final class LyricView extends View {
             int cs = Math.max(from, rs), ce = Math.min(l.charEnd[k], re);
             if (ce <= cs) continue;
             int s = l.sylStart[k], end = l.sylEnd[k], dur = end - s;
+            hdrMix = hdrDurationMix(dur);
             float syllableProgress = (ms - s) / (float) Math.max(1, dur);
             float lift;
             if (!aliveEffects) {
                 float wordRise = smoothUnit(clamp01((ms - s) / (float) BASIC_WORD_RISE_MS));
-                lift = glowOn ? liftPx * 1.65f * e * wordRise : 0f;
+                lift = lead && glowOn ? liftPx * 1.65f * e * wordRise : 0f;
             } else if (AliveLyricsEffects.eyeCandy(fx)) {
                 // Eye-candy supplies the same rise per shaped grapheme in its reveal pass.
                 // Do not lift the whole syllable first or the individual rises would stack.
                 lift = 0f;
             } else {
                 // Alive motion is part of the lyric effect and is layered on this shared rise.
-                lift = liftPx * liftScale * e * letterRise(syllableProgress, end);
+                lift = lead ? liftPx * liftScale * e * letterRise(syllableProgress, end) : 0f;
             }
             // Lighting a word as it is sung and letting it settle back to white afterwards: short
             // tokens get a gentle lift, long held notes the stronger glow.
@@ -3729,14 +3825,14 @@ final class LyricView extends View {
                     }
                 }
                 drawSyllableInk(c, l, lay, p, xs, cs, ce, rs, re, k, s, end,
-                        baseline - lift, e, glowOn, g);
+                        baseline - lift, e, lead, g);
                 p.setShader(rowShader);
                 p.setColor(rowColor);
                 p.clearShadowLayer();
                 c.restoreToCount(save);
             } else if (!hdrPass) {
                 drawSyllableInk(c, l, lay, p, xs, cs, ce, rs, re, k, s, end,
-                        baseline - lift, e, glowOn, 1f);
+                        baseline - lift, e, lead, 1f);
             }
         }
     }
@@ -3806,29 +3902,14 @@ final class LyricView extends View {
                                      int start, int end, float baseline, float whiteness,
                                      boolean lead, float gain, boolean eyeCandy) {
         if (cs >= ce || ms < 0) return;
-        // Backing vocals are a complete secondary lyric, not a second lead line. Keep their
-        // future words visible in the dim row and let the timed pass brighten them as sung.
-        if (!lead && ms < start) {
-            // Reveal the backing phrase as a secondary entrance before its individual
-            // karaoke timings begin. It stays dim, but does not pop in fully formed.
-            int phraseOnset = l.start + syllable * 55;
-            if (ms < phraseOnset) {
-                drawSyllableRun(c, l, lay, p, xs, cs, ce, rs, re, baseline, false, gain);
-            } else {
-                setWordEntrance(l, syllable, cs, phraseOnset, true);
-                drawKaraokeCluster(c, l, lay, p, xs, cs, ce, rs, re, phraseOnset, start, end,
-                        phraseOnset,
-                        AliveLyricsEffects.wordEntranceMs(LockLyrics.sAliveFx, true),
-                        baseline, whiteness, lead, gain, eyeWordMotion[0],
-                        eyeWordMotion[1], eyeWordMotion[2], eyeWordMotion[3]);
-            }
-            return;
-        }
+        // In eye-candy, backing vocals wait until it is their time to be sung: no dim preview
+        // ahead of their own timestamp.
+        if (!lead && ms < start) return;
         int[] ends = rowLeadIndex >= 0 && rowLeadIndex < clusterEnd.length
                 ? (l == lines.get(rowLeadIndex).bg
                     ? clusterEndBg[rowLeadIndex] : clusterEnd[rowLeadIndex]) : null;
         boolean backing = !lead;
-        int entranceStart = backing ? Math.min(start, l.start + syllable * 55) : start;
+        int entranceStart = start;
         int previousToken = previousEyeTokenOnset(l, syllable);
         // QQ provides English syllables at word boundaries. Treating each grapheme inside
         // one of those words as a separate preview made "hi" reveal "i" rather than staging
@@ -4023,23 +4104,37 @@ final class LyricView extends View {
         if (AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx)
                 && ends != null && canSplitClusters(lay, xs, ends, cs, ce, re)) {
             // Keep Eye-candy's preview/reveal transform for the word as a whole, then give
-            // each shaped letter the same timed rise used by Dramatic.
+            // each shaped letter the same timed rise used by Dramatic. A word sung in a few
+            // frames (a short trailing token) still gets a readable staggered rise.
             float sung = l.sungChars(ms);
+            int span = Math.max(1, syllableEnd - syllableStart);
+            int riseSpan = Math.max(span,
+                    AliveLyricsEffects.wordEntranceMs(LockLyrics.sAliveFx, !lead));
+            float timeProgress = clamp01((ms - syllableStart) / (float) riseSpan);
+            float sungTime = cs + (ce - cs) * timeProgress;
+            float riseChars = Math.min(sung, sungTime);
+            float scale = riseSpan / (float) span;
             for (int ch = cs; ch < ce; ) {
                 int next = ends[ch];
                 if (next <= ch || next > ce) {
-                    drawSyllableRun(c, l, lay, p, xs, cs, ce, rs, re, y, colorFill, gain);
+                    drawSyllableRun(c, l, lay, p, xs, cs, ce, rs, re,
+                            eyeCandyRiseY(l, cs, ce, syllableStart, syllableEnd, y, whiteness),
+                            colorFill, gain);
                     break;
                 }
-                float letterProgress = (sung - ch) / Math.max(1f, next - ch);
-                int completedAt = clusterCompletionAt(l, ch, next, syllableStart, syllableEnd);
+                float letterProgress = (riseChars - ch) / Math.max(1f, next - ch);
+                int completedAt = syllableStart + Math.round(
+                        (clusterCompletionAt(l, ch, next, syllableStart, syllableEnd)
+                                - syllableStart) * scale);
                 float letterY = y - liftPx * 1.65f * whiteness
                         * letterRise(letterProgress, completedAt);
                 drawSyllableRun(c, l, lay, p, xs, ch, next, rs, re, letterY, colorFill, gain);
                 ch = next;
             }
         } else {
-            drawSyllableRun(c, l, lay, p, xs, cs, ce, rs, re, y, colorFill, gain);
+            drawSyllableRun(c, l, lay, p, xs, cs, ce, rs, re,
+                    eyeCandyRiseY(l, cs, ce, syllableStart, syllableEnd, y, whiteness),
+                    colorFill, gain);
         }
         p.setShader(oldShader);
         p.setColor(oldColor);
@@ -4052,6 +4147,18 @@ final class LyricView extends View {
             p.clearShadowLayer();
         }
         c.restoreToCount(save);
+    }
+
+    /** Eye-candy fallback: whole-syllable rise when per-grapheme splitting is unavailable. */
+    private float eyeCandyRiseY(LyricLine l, int cs, int ce, int syllableStart, int syllableEnd,
+                                float y, float whiteness) {
+        if (!AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx) || !l.hasWords()) return y;
+        int span = Math.max(1, syllableEnd - syllableStart);
+        int riseSpan = Math.max(span,
+                AliveLyricsEffects.wordEntranceMs(LockLyrics.sAliveFx, true));
+        float progress = clamp01((ms - syllableStart) / (float) riseSpan);
+        int completedAt = syllableStart + riseSpan;
+        return y - liftPx * 1.65f * whiteness * letterRise(progress, completedAt);
     }
 
     /** A preview may not jump over an earlier provider-timed syllable. */
@@ -4140,8 +4247,12 @@ final class LyricView extends View {
         for (int ch = cs; ch < ce; ) {
             int next = ends[ch];
             if (next <= ch || next > ce || lay.isRtlCharAt(ch)) return false;
-            float right = next < re ? xs[next] : lay.getLineRight(lay.getLineForOffset(ch));
-            if (right <= xs[ch] + 0.01f) return false;
+            int line = lay.getLineForOffset(ch);
+            float right = next < re && lay.getLineForOffset(next) == line
+                    ? xs[next] : lay.getLineRight(line);
+            // A trailing space at a row bound can have no advance; still splittable. Only a
+            // position that jumps backwards (a cluster crossing a wrap) is not.
+            if (right < xs[ch] - 0.01f) return false;
             ch = next;
         }
         return true;
@@ -4318,8 +4429,10 @@ final class LyricView extends View {
 
     // ---- the probe's little timeline
 
-    /** What the last step made of the page's fate; the watch in LockLyrics compares against it. */
+    /** For the probe: what the last step made of the page's fate; the watch in LockLyrics compares against it. */
     private boolean pageWanted = true;
+    /** The HDR overlay window has to stand down while the pad or control centre covers the lock screen. */
+    private boolean overlayCovered;
 
     boolean pageWanted() {
         return pageWanted;
@@ -4328,7 +4441,6 @@ final class LyricView extends View {
     private static final int TRACE_N = 16;
     private final String[] trace = new String[TRACE_N];
     private int traceN;
-    private boolean traceGone;
     private float traceShow = -1f;
     private long traceAt, traceBurst;
 
@@ -4338,20 +4450,18 @@ final class LyricView extends View {
      * 的残留"). Only frames that move are kept, so one event is one burst, and a burst restarts
      * after a quiet gap so the times are relative to the first frame of *this* event.
      *
-     * Columns: ms since the burst began, `show`, `G` while the page is being cut (the keyguard is
-     * gone or has said it is leaving), `a` the view's own transition alpha, `w` the swipe fade
-     * read off the card's container, `k` the keyguard reading that frame used, and which signal
-     * said the lock screen was leaving.
+     * Columns: ms since the burst began, `show`, `a` the view's own transition alpha, `w` the
+     * swipe fade read off the card's container, `k` the keyguard reading that frame used, and
+     * which signal said the lock screen was leaving.
      */
-    private void trace(long now, boolean gone) {
-        if (gone == traceGone && Math.abs(show - traceShow) < 0.02f) return;
+    private void trace(long now) {
+        if (Math.abs(show - traceShow) < 0.02f) return;
         if (now - traceAt < 32L) return;
         if (now - traceAt > 700L) traceBurst = now;
         traceAt = now;
-        traceGone = gone;
         traceShow = show;
         trace[traceN++ % TRACE_N] = "@" + now + " +" + (now - traceBurst) + "ms "
-                + r2(show) + (gone ? "G" : "g")
+                + r2(show)
                 + " a" + r2(getTransitionAlpha()) + " w" + r2(swipeFade())
                 + " k" + (Main.keyguardLocked() ? 1 : 0)
                 + " c" + (Main.coverModeOn() ? 1 : 0) + " t" + (LockLyrics.wantsAttached() ? 1 : 0)

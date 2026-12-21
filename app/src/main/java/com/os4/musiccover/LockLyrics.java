@@ -1082,7 +1082,7 @@ final class LockLyrics {
     /** (Re)starts the heartbeat - only the window needs one; see WATCH. */
     private static void watch() {
         Main.main().removeCallbacks(WATCH);
-        if (sHdr && LyricWindow.owns(sView)) Main.main().postDelayed(WATCH, WATCH_MS);
+        if (sHdr && LyricWindow.active()) Main.main().postDelayed(WATCH, WATCH_MS);
     }
 
     /** The screen went off or on: the lock screen may be back, so the heartbeat is too. */
@@ -1993,15 +1993,9 @@ final class LockLyrics {
     }
 
     /**
-     * Cover mode came on. Puts the view in the keyguard if the switch is on - in the keyguard's
-     * foreground layer, or, with the HDR highlight on, in a window of its own.
-     *
-     * Two homes because the window is paid for in everything the view used to inherit for free
-     * (see {@link LyricWindow}): the lock screen's alpha, visibility and zoom, and its z-order -
-     * the PIN pad and the shade over the lock screen are drawn in the same window and used to be
-     * above the lyrics. The HDR colour mode is the only thing that needs the window, so only the
-     * switch that asks for it pays for it; with it off the view lives where it always did.
-     * Flipping the switch moves the view: `lyrichdr` refreshes, and the refresh lands here.
+     * Cover mode came on. Puts the view in the keyguard's foreground layer if the switch is on,
+     * and, with the HDR highlight on, brings up the overlay window that draws just the glow (see
+     * {@link LyricWindow}). Flipping the switch refreshes `lyrichdr` and lands here.
      */
     static void attach() {
         updateBlur();
@@ -2011,10 +2005,13 @@ final class LockLyrics {
         final View anchor = Main.sContainer;
         if (anchor == null) return;
         try {
-            // With the Xiaomi material the glass moves into the HDR window with the view.
-            LyricView v = sHdr ? inWindow(anchor) : inLayer(anchor);
+            // The lyrics always stay in the keyguard's own layer, glass and all; only the HDR
+            // highlight moves into a window of its own (see LyricWindow).
+            LyricView v = inLayer(anchor);
             if (v == null) return;
             sView = v;
+            if (sHdr) LyricWindow.add(anchor, v);
+            else LyricWindow.remove();
             v.kick();
             startTick();
             watch();
@@ -2023,17 +2020,8 @@ final class LockLyrics {
         }
     }
 
-    /** HDR on: the lyrics' own window, so the colour mode is theirs and not the media card's. */
-    private static LyricView inWindow(View anchor) {
-        LyricView old = sView;
-        if (old != null && !LyricWindow.owns(old)) unhost(old);
-        return LyricWindow.add(anchor);
-    }
-
-    /** HDR off: the keyguard's foreground layer, beside the clock and the card. */
+    /** The keyguard's foreground layer: where the lyrics and their glass material live. */
     private static LyricView inLayer(View anchor) {
-        LyricView old = sView;
-        if (old != null && LyricWindow.owns(old)) unhost(old);
         int id = anchor.getResources().getIdentifier(
                 "keyguard_foreground_layer", "id", "com.android.systemui");
         View layer = id == 0 ? null : anchor.getRootView().findViewById(id);
@@ -2041,7 +2029,14 @@ final class LockLyrics {
             Xp.log(TAG + "keyguard_foreground_layer not found");
             return null;
         }
-        if (sView == null || sView.getContext() != anchor.getContext()) {
+        if (sView != null && sView.getContext() != anchor.getContext()) {
+            LyricWindow.remove();
+            if (sView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) sView.getParent()).removeView(sView);
+            }
+            sView = null;
+        }
+        if (sView == null) {
             sView = new LyricView(anchor.getContext());
         }
         LyricView v = sView;
@@ -2070,11 +2065,8 @@ final class LockLyrics {
         }
         // With no view the tick stops and would never let the sensor go.
         watchProximity(false);
-        if (LyricWindow.owns(v)) {
-            // The window's view is the window's: a new one comes with the next window.
-            LyricWindow.remove();
-            if (sView == v) sView = null;
-        } else if (v.getParent() instanceof ViewGroup) {
+        if (LyricWindow.active()) LyricWindow.remove();
+        if (v.getParent() instanceof ViewGroup) {
             // The layer's view is kept and put back by the next attach, as it always was.
             ((ViewGroup) v.getParent()).removeView(v);
             Xp.log(TAG + "view detached");
@@ -3039,7 +3031,7 @@ final class LockLyrics {
             }
         } else if (sGlowing) {
             if (sGlowEndAt == 0L) sGlowEndAt = now;
-            if (now - sGlowEndAt >= 800L) {
+            if (now - sGlowEndAt >= 1400L) {
                 sGlowing = false;
                 sGlowEndAt = 0L;
                 updateHdr();
@@ -3048,12 +3040,12 @@ final class LockLyrics {
     }
 
     /**
-     * Asks the lyrics' own window for HDR, or for plain SDR again.
+     * Asks the HDR overlay window for HDR, or for plain SDR again.
      *
      * This used to be written into the lock screen window's pending attributes from inside the
      * OEM's own apply, which is exactly what made the media card brighten: the colour mode is the
      * whole window's and the card is in it. Now it is one window's own layout params, and that
-     * window holds nothing but the lyrics - see {@link LyricWindow}. The dedupe lives there too.
+     * window holds nothing but the overlay - see {@link LyricWindow}. The dedupe lives there too.
      */
     static void updateHdr() {
         LyricWindow.setHdr(hdrWanted());
