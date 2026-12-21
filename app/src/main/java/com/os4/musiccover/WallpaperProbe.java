@@ -1899,7 +1899,7 @@ public class WallpaperProbe {
                                 i.getBooleanExtra("drift", true), i.getFloatArrayExtra("spec"),
                                 i.getFloatExtra("beat", 0f), i.getLongExtra("beatAt", 0L));
                     } else if ("flow".equals(op)) {
-                        WallpaperGlow.setFlow(i.getBooleanExtra("on", false),
+                        WallpaperGlow.setFlow(i.getBooleanExtra("on", false), i.getBooleanExtra("hyperLyrics", false),
                                 i.getBooleanExtra("animate", true),
                                 i.getFloatExtra("beat", 0f), i.getLongExtra("beatAt", 0L));
                     } else if ("cls".equals(op)) {

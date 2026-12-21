@@ -757,4 +757,6 @@
     <string name="lock_widgets_no_devices">Chưa có thiết bị Bluetooth nào được ghép đôi. Hãy bật Bluetooth và ghép đôi trước</string>
     <string name="lock_widget_alarm">Báo thức</string>
     <string name="lock_widget_weather">Thời tiết</string>
+    <string name="hyper_gradient">HyperOS Gradient</string>
+    <string name="hyper_gradient_summary">Tô màu lời bài hát theo ảnh bìa với phông MiSans. Bật màu nền chuyển động để nền chuyển màu nhẹ nhàng.</string>
 </resources>

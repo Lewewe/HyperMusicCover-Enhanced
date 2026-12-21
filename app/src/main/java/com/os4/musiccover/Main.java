@@ -668,6 +668,7 @@ public class Main extends XposedModule {
     /** The big cover art turns over on a track change while it is shrunk (CoverCardLayer). */
     static volatile boolean sCoverFlip;
     /** The colour regions over the big cover's backdrop drift (CoverGlow); off, they stand still. */
+    static volatile boolean sHyperGradient;
     static volatile boolean sGlowDrift = true;
     /** The colours move as a true mesh gradient rather than the regions, with sGlowDrift (CoverGlow). */
     static volatile boolean sMeshBackdrop;
@@ -2277,6 +2278,7 @@ public class Main extends XposedModule {
                     + "\nlyriclocalcyrillic=" + (LockLyrics.sLocalCyrillic ? 1 : 0)
                     + "\nlyriclocalgreek=" + (LockLyrics.sLocalGreek ? 1 : 0)
                     + "\nlyricsearch=" + LockLyrics.sSearchMode
+                    + "\nhypergradient=" + (sHyperGradient ? 1 : 0)
                     + "\nlyricgroups=" + (LockLyrics.sRapidGroups ? 1 : 0)
                     // 0 left, 1 centre, 2 right, and left when the key is absent: a file from
                     // before this setting is one where the lyrics always sat left.
@@ -2465,6 +2467,7 @@ public class Main extends XposedModule {
                         else if ("lyriclocalcyrillic".equals(k)) LockLyrics.sLocalCyrillic = "1".equals(v);
                         else if ("lyriclocalgreek".equals(k)) LockLyrics.sLocalGreek = "1".equals(v);
                         else if ("lyricsearch".equals(k)) LockLyrics.setSearchMode(Integer.parseInt(v));
+                        else if ("hypergradient".equals(k)) sHyperGradient = "1".equals(v);
                         else if ("lyricgroups".equals(k)) LockLyrics.sRapidGroups = "1".equals(v);
                         // Clamped in the setter; absent or unreadable means left, see saveState.
                         else if ("lyricalign".equals(k)) LockLyrics.setAlign(Integer.parseInt(v));
@@ -2887,6 +2890,10 @@ public class Main extends XposedModule {
                             LockLyrics.searchModeChanged();
                             saveState();
                         }
+                    } else if ("hypergradient".equals(op)) {
+                        sHyperGradient = i.getBooleanExtra("on", false);
+                        saveState();
+                        LockLyrics.refresh();
                     } else if ("lyricgroups".equals(op)) {
                         LockLyrics.sRapidGroups = i.getBooleanExtra("on", !LockLyrics.sRapidGroups);
                         LockLyrics.refresh();
@@ -3636,6 +3643,7 @@ public class Main extends XposedModule {
                         out.putInt("lyriclocalchineseprogress", chineseDictionary.progress);
                         out.putString("lyriclocalchineseerror", chineseDictionary.error);
                         out.putInt("lyricsearch", LockLyrics.sSearchMode);
+                        out.putBoolean("hypergradient", sHyperGradient);
                         out.putBoolean("lyricgroups", LockLyrics.sRapidGroups);
                         out.putInt("lyricalign", LockLyrics.sAlign);
                         out.putFloat("lyricfill", LockLyrics.sStyle.fill);

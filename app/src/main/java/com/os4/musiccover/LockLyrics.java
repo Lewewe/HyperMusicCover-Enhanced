@@ -646,7 +646,8 @@ final class LockLyrics {
     }
 
     static LyricStyle displayStyle() {
-        return foldedArtwork() ? sStyle.folded() : sStyle;
+        LyricStyle style = Main.sHyperGradient ? sStyle.hyper() : sStyle;
+        return foldedArtwork() ? style.folded() : style;
     }
 
     static void foldedArtworkChanged() {

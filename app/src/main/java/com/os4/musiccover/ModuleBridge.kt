@@ -237,6 +237,7 @@ object ModuleBridge {
         val localChineseProgress: Int = -1,
         val localChineseError: String = "",
         /** Keep fast lyrics together in small groups instead of scrolling on every line. */
+        val hyperGradient: Boolean = false,
         val lyricsGroups: Boolean = false,
         /** Where the lines settle in their column: 0 left, 1 centre, 2 right. */
         val lyricsSearchMode: Int = 0,
@@ -671,6 +672,9 @@ object ModuleBridge {
         send(context, "cdict") { putExtra("action", action) }
     fun setLocalRomanizer(context: Context, script: String, on: Boolean) =
         send(context, "localromanizer") { putExtra("script", script); putExtra("on", on) }
+
+    fun setHyperGradient(context: Context, on: Boolean) =
+        send(context, "hypergradient") { putExtra("on", on) }
 
     fun setLyricsGroups(context: Context, on: Boolean) =
         send(context, "lyricgroups") { putExtra("on", on) }
@@ -1145,6 +1149,7 @@ object ModuleBridge {
             localChineseState = b.getInt("lyriclocalchinesestate", 0),
             localChineseProgress = b.getInt("lyriclocalchineseprogress", -1),
             localChineseError = b.getString("lyriclocalchineseerror") ?: "",
+            hyperGradient = b.getBoolean("hypergradient", false),
             lyricsGroups = b.getBoolean("lyricgroups", false),
             lyricsSearchMode = b.getInt("lyricsearch", 0),
             lyricsAlign = b.getInt("lyricalign", 0),
