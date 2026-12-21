@@ -28,10 +28,11 @@ final class CoverGlow {
 
     private static Bitmap sArt;
     private static float[][] sRegions;
-    private static int[] sColors;
+    private static volatile int[] sColors;
+    private static volatile String sColorsTrack = "";
     private static float[] sSpec;
     private static boolean sSpecDrift, sSpecMesh;
-    private static int[] sSample;
+    private static volatile int[] sSample;
     private static boolean sPolling;
     private static boolean sSentOn, sSentDrift, sSentFlowOn, sSentFlowAnimate;
     private static float[] sSentSpec;
@@ -119,6 +120,44 @@ final class CoverGlow {
         kick();
     }
 
+    /**
+     * The cover colour the Xiaomi HDR highlight uses: the most frequent chromatic colour in the
+     * cover's palette (the same colours the flow backdrop draws from), falling back to the
+     * composed cover's average tint when no palette is available.
+     */
+    static int lyricHighlightColor() {
+        int[] colors = sColors;
+        if (colors != null && Main.sTrackKey.equals(sColorsTrack)) {
+            float[] hsv = new float[3];
+            for (int c : colors) {
+                Color.colorToHSV(c, hsv);
+                if (hsv[1] >= 0.12f && hsv[2] >= 0.15f) return c & 0x00ffffff;
+            }
+        }
+        return Main.coverTint() & 0x00ffffff;
+    }
+
+    /**
+     * A second cover colour near the highlight hue for long held notes: same palette, but only
+     * a hue-adjacent, chromatic candidate so it cannot introduce a clashing accent.
+     */
+    static int lyricHighlightSecondary(int base) {
+        int[] colors = sColors;
+        if (colors == null || !Main.sTrackKey.equals(sColorsTrack)) return 0;
+        float[] baseHsv = new float[3], hsv = new float[3];
+        Color.colorToHSV(base & 0x00ffffff, baseHsv);
+        for (int c : colors) {
+            int rgb = c & 0x00ffffff;
+            if (rgb == (base & 0x00ffffff)) continue;
+            Color.colorToHSV(rgb, hsv);
+            if (hsv[1] < 0.25f || hsv[2] < 0.2f) continue;
+            float d = Math.abs(hsv[0] - baseHsv[0]);
+            if (d > 180f) d = 360f - d;
+            if (d >= 12f && d <= 40f) return rgb;
+        }
+        return 0;
+    }
+
     private static void palette(Bitmap src) {
         Bitmap sample = Bitmap.createScaledBitmap(src, 32, 32, true);
         int[] pixels = new int[32 * 32];
@@ -126,6 +165,7 @@ final class CoverGlow {
         if (sample != src) sample.recycle();
         sSample = pixels;
         sColors = CoverBackdropPalette.colors(pixels);
+        sColorsTrack = Main.sTrackKey;
         sRegions = CoverBackdropPalette.regions(sColors);
         sSpec = null;
     }
