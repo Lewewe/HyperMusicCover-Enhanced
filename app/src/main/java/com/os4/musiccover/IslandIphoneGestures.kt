@@ -322,26 +322,15 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
      * still wins.
      */
     /**
-     * HyperOS opens an app out of the camera unless its island is expanded. iPhone takes the small island that was tapped
-     * back into the main one and opens the app out of that one's shape, so the window no longer bursts out as a black blob.
+     * HyperOS opens an app out of the camera unless its island is expanded, so one tapped in the small island burst out
+     * of the main one as a black blob. It opens out of the small island now, which HyperOS stretches into it.
      */
-    private val OPEN_ENDS = setOf("app_open_anim_end", "open_app_end", "open_app_no_anim")
-    private const val OPEN_GIVE_BACK_MS = 1500L
-    private val opened = java.util.Collections.newSetFromMap(java.util.WeakHashMap<View, Boolean>())
-
-    private fun giveBack(view: View) {
-        opened.remove(view)
-        view.animate().cancel()
-        view.translationX = 0f; view.scaleX = 1f; view.scaleY = 1f; view.alpha = 1f
-    }
-
     private fun installOpenFromSmall(loader: ClassLoader) {
         runCatching {
             val controller = Xp.findClass("miui.systemui.dynamicisland.window.DynamicIslandWindowViewController", loader)
             Xp.hookAll(controller, "sendWindowAnimEventForLinkage") { chain ->
                 val out = chain.proceed()
                 val event = chain.args.getOrNull(0) as? String
-                if (event in OPEN_ENDS) opened.strongCopy().forEach(::giveBack)
                 val position = out as? android.os.Bundle
                 if (!iphoneMotion() || event != "request_open_position" || position == null) return@hookAll out
                 runCatching {
@@ -349,17 +338,11 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                     val content = (Xp.callMethod(call(chain.thisObject, "getView"), "requestHasIsland", pkg) as? List<*>)
                         ?.firstOrNull() ?: return@runCatching
                     if (call(content, "getState")?.javaClass?.simpleName != "SmallIsland") return@runCatching
-                    val main = call(call(call(chain.thisObject, "getView"), "getCurrentBigIslandState"), "getBigIslandView") as? View
-                        ?: return@runCatching
+                    val small = call(content, "getSmallIslandView") as? View ?: return@runCatching
                     val from = position.getParcelable("position", Rect::class.java) ?: return@runCatching
-                    val at = IntArray(2).also(main::getLocationOnScreen)
-                    // The view has room around the pill; the camera's rect has the pill's height.
-                    val pad = (main.height - from.height()) / 2
-                    if (main.width <= main.height || pad < 0) return@runCatching
-                    position.putParcelable("position", Rect(at[0] + pad, from.top, at[0] + main.width - pad, from.bottom))
-                    // The small one is back in the main one, which keeps only its shape: HyperOS copies both right after this.
-                    (listOfNotNull(call(content, "getSmallIslandView") as? View, call(content, "getBackgroundView") as? View, main)).forEach { opened.add(it); it.alpha = 0f }
-                    main.postDelayed({ opened.strongCopy().forEach(::giveBack) }, OPEN_GIVE_BACK_MS)
+                    val at = IntArray(2).also(small::getLocationOnScreen)
+                    from.offset(at[0] + small.width / 2 - from.centerX(), at[1] + small.height / 2 - from.centerY())
+                    position.putParcelable("position", from)
                 }.onFailure { Xp.w("Island open position failed: $it") }
                 out
             }
