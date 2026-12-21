@@ -9,6 +9,7 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 
 /**
  * The window the lock screen's lyrics are drawn in.
@@ -64,6 +65,8 @@ final class LyricWindow {
     private static final float HDR_HEADROOM = 3f;
 
     private static LyricView sView;
+    /** What was added to the window: sView, or its Xiaomi glass wrapper. */
+    private static View sRoot;
     private static WindowManager sWm;
     private static WindowManager.LayoutParams sLp;
     /** The layer the lyrics used to be added to - all that is left of it is a way into the tree. */
@@ -71,6 +74,7 @@ final class LyricWindow {
     /** The observer the view's pre-draw was added to, so it can be taken off the same one. */
     private static ViewTreeObserver sHostVto;
     private static boolean sHdr;
+    private static boolean sGlass;
     private static int sLayerId;
 
     private LyricWindow() {
@@ -154,8 +158,13 @@ final class LyricWindow {
      */
     static LyricView add(View anchor) {
         if (sView != null) {
-            host();
-            return sView;
+            // The Xiaomi material lives in a wrapper: flipping the switch while the window is up
+            // needs a fresh window with (or without) it, not the old root.
+            if (sGlass == Main.sHyperGradient) {
+                host();
+                return sView;
+            }
+            remove();
         }
         View layer = foregroundLayer(anchor);
         if (layer == null) {
@@ -176,6 +185,24 @@ final class LyricWindow {
                 return null;
             }
             LyricView v = new LyricView(ctx);
+            // The glass rides into the HDR window too: it blurs what is behind the panel (the lock
+            // screen's backdrop) and wears the same blend the layer keeps when HDR is off. The
+            // HDR highlight sits above it in a plain sibling view, outside MIUI's blend pass.
+            final boolean glass = Main.sHyperGradient;
+            View root = v;
+            if (glass) {
+                FrameLayout box = new FrameLayout(v.getContext());
+                box.setClipChildren(false);
+                box.addView(LyricGlass.wrap(v), new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT));
+                LyricHdrOverlay overlay = new LyricHdrOverlay(v.getContext(), v);
+                box.addView(overlay, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT));
+                v.setHdrOverlay(overlay);
+                root = box;
+            }
             // A sub-window OF THE LOCK SCREEN'S, not a window of our own floating above the world:
             // the lock screen's window draws its wallpaper itself and its layer covers everything
             // below it, so the first build of this - an application overlay, the shade backdrop's
@@ -209,8 +236,10 @@ final class LyricWindow {
             // brighter one.
             sHdr = LockLyrics.hdrWanted();
             colourMode(lp, sHdr);
-            wm.addView(v, lp);
+            wm.addView(root, lp);
             sView = v;
+            sRoot = root;
+            sGlass = glass;
             sWm = wm;
             sLp = lp;
             setHost(layer);
@@ -219,6 +248,8 @@ final class LyricWindow {
         } catch (Throwable t) {
             setHost(null);
             sView = null;
+            sRoot = null;
+            sGlass = false;
             sWm = null;
             sLp = null;
             sHdr = false;
@@ -230,17 +261,19 @@ final class LyricWindow {
     /** Takes the lyrics down: the view, and the window it is the whole of. */
     static void remove() {
         setHost(null);
-        LyricView v = sView;
+        View root = sRoot;
         WindowManager wm = sWm;
         sView = null;
+        sRoot = null;
+        sGlass = false;
         sWm = null;
         sLp = null;
         sHdr = false;
-        if (v == null) return;
+        if (root == null) return;
         try {
             // Not removeViewImmediate: this is called from the view's own frame callback, and an
             // immediate removal tears the tree down under the traversal that is running.
-            if (wm != null) wm.removeView(v);
+            if (wm != null) wm.removeView(root);
             Xp.log(TAG + "window removed");
         } catch (Throwable t) {
             Xp.w(TAG + "window remove failed: " + t);
@@ -253,11 +286,11 @@ final class LyricWindow {
      * what the lock screen's window is either way, so the media card's material never sees it.
      */
     static void setHdr(boolean on) {
-        if (sView == null || sLp == null || sHdr == on) return;
+        if (sView == null || sRoot == null || sLp == null || sHdr == on) return;
         sHdr = on;
         colourMode(sLp, on);
         try {
-            sWm.updateViewLayout(sView, sLp);
+            sWm.updateViewLayout(sRoot, sLp);
             Xp.log(TAG + "HDR " + (on ? "on" : "off"));
         } catch (Throwable t) {
             Xp.w(TAG + "HDR update failed: " + t);
@@ -303,6 +336,7 @@ final class LyricWindow {
                 + " scale=" + v.getScaleY() + " pivot=" + (int) v.getPivotX() + "," + (int) v.getPivotY()
                 + " cm=" + (sLp == null ? "?" : sLp.getColorMode())
                 + " host=" + (sHost == null ? "none" : sHost.isAttachedToWindow() ? "ok" : "stale")
-                + " hostA=" + hostAlpha() + " a=" + v.getAlpha();
+                + " hostA=" + hostAlpha() + " a=" + v.getAlpha()
+                + (sGlass ? " glass+hdrlayer" : "");
     }
 }

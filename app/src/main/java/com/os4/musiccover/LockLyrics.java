@@ -2011,8 +2011,8 @@ final class LockLyrics {
         final View anchor = Main.sContainer;
         if (anchor == null) return;
         try {
-            // The glass takes its light from behind the keyguard window, which the HDR one is not.
-            LyricView v = sHdr && !Main.sHyperGradient ? inWindow(anchor) : inLayer(anchor);
+            // With the Xiaomi material the glass moves into the HDR window with the view.
+            LyricView v = sHdr ? inWindow(anchor) : inLayer(anchor);
             if (v == null) return;
             sView = v;
             v.kick();

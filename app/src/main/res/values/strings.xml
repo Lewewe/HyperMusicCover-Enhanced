@@ -759,5 +759,5 @@
     <string name="lock_widget_alarm">Alarm</string>
     <string name="lock_widget_weather">Weather</string>
     <string name="hyper_gradient">Xiaomi immersive lyrics</string>
-    <string name="hyper_gradient_summary">Lyrics in MiSans that pick up the light of the backdrop behind them, as on the Xiaomi 17 Pro\'s rear screen. The HDR highlight is off while this is on.</string>
+    <string name="hyper_gradient_summary">Lyrics in MiSans that pick up the light of the backdrop behind them, as on the Xiaomi 17 Pro\'s rear screen. With HDR on, a held note lights up in the gradient behind its letters.</string>
 </resources>
