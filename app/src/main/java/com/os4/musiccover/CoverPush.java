@@ -886,7 +886,7 @@ final class CoverPush {
         // screen sat on the user's video for the whole encode and reload - a third of a second
         // with the clock already collapsing - and then the cover arrived at once: "slow, and no
         // transition". Not stretched to the window's head start either: the window now waits
-        // for this fade (WallpaperProbe.sReloadHoldUntil), and the gap it measured included that
+        // for this fade (WallpaperProbe.putCoverVideo), and the gap it measured included that
         // wait, so every entry dissolved slower than the one before it (2026-11-16).
         long ms = coverFadeMs();
         sCoverFadeWaitMs = ms;
@@ -955,7 +955,6 @@ final class CoverPush {
         }
     }
 
-    /** Starts the owed fade, if the cover is on screen for it. See sCoverFadeWaitMs. */
     private static View unlockCover;
 
     // Reuse the keyguard scene callbacks. No polling, no extra window over Home.
@@ -994,17 +993,7 @@ final class CoverPush {
     private static final android.view.animation.Interpolator ENTRY_CURVE =
             new android.view.animation.PathInterpolator(0.20f, 0.0f, 0.24f, 1f);
 
-    static void syncVideoBackdrop(boolean hidden) {
-        ImageView iv = Main.sCover;
-        if (iv == null || iv == sCoverFadingOut) return;
-        if (!hidden && iv.getVisibility() != View.VISIBLE) {
-            iv.animate().cancel();
-            iv.setAlpha(0f);
-            armCoverFade();
-        }
-        iv.setVisibility(hidden ? View.INVISIBLE : View.VISIBLE);
-    }
-
+    /** Starts the owed fade, if the cover is on screen for it. See sCoverFadeWaitMs. */
     private static void startCoverFade(final View cover) {
         long ms = sCoverFadeWaitMs;
         if (ms <= 0 || cover == null || unlockCover == cover) return;
