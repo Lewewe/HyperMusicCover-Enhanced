@@ -758,4 +758,6 @@
     <string name="lock_widgets_no_devices">No paired Bluetooth devices. Turn Bluetooth on and pair one first</string>
     <string name="lock_widget_alarm">Alarm</string>
     <string name="lock_widget_weather">Weather</string>
+    <string name="hyper_gradient">HyperOS Gradient</string>
+    <string name="hyper_gradient_summary">Tint lyrics with album colors using MiSans. Turn on animated colors for a flowing backdrop.</string>
 </resources>

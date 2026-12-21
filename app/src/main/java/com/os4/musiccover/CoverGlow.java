@@ -29,6 +29,8 @@ final class CoverGlow {
     private static Bitmap sArt;
     private static float[][] sRegions;
     private static int[] sColors;
+    static int[] lyricPalette() { return sArt == null ? null : sColors; }
+    private static boolean sentHyper;
     private static float[] sSpec;
     private static boolean sSpecDrift, sSpecMesh;
     private static int[] sSample;
@@ -90,10 +92,12 @@ final class CoverGlow {
         // companion bring the motion back. Song changes still crossfade the colours.
         boolean animate = Main.effectiveCoverStyle().mode != CoverCardStyle.FULL
                 || LockLyrics.lyricsShowing() || LockLyrics.companionPage();
-        boolean flowChanged = flowOn != sSentFlowOn || animate != sSentFlowAnimate;
+        boolean hyper = flowOn && Main.sHyperGradient && LockLyrics.lyricsShowing();
+        boolean flowChanged = hyper != sentHyper || flowOn != sSentFlowOn || animate != sSentFlowAnimate;
         boolean flowBeat = beat && flowOn && animate && !glowBeat;
         if (flowChanged || flowBeat) {
             if (flowChanged) {
+                sentHyper = hyper;
                 sSentFlowOn = flowOn;
                 sSentFlowAnimate = animate;
             }
@@ -200,6 +204,7 @@ final class CoverGlow {
         out.putExtra("on", on);
         out.putExtra("drift", drift);
         out.putExtra("animate", animate);
+        out.putExtra("hyperLyrics", sentHyper);
         if (beatAt != 0L) {
             out.putExtra("beat", beat);
             out.putExtra("beatAt", beatAt);

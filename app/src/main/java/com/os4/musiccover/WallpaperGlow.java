@@ -126,7 +126,7 @@ final class WallpaperGlow {
             + "uniform sampler2D uArt;\n"
             + "uniform sampler2D uArtTo;\n"
             + "uniform vec2 uResolution;\n"
-            + "uniform float uLevel, uTime, uBeat, uSweep, uDim, uMix;\n"
+            + "uniform float uHyper, uLevel, uTime, uBeat, uSweep, uDim, uMix;\n"
             + "uniform vec2 uBand, uOff1, uOff2;\n"
             + "uniform vec3 uCos, uSin;\n"
             + "vec2 layerUv(vec2 uv, float c, float s, float zoom, vec2 offset) {\n"
@@ -164,6 +164,15 @@ final class WallpaperGlow {
             + "  float halo = exp(-line * line * 8.0);\n"
             + "  vec3 lit = mix(c, vec3(1.0), 0.35);\n"
             + "  c = c * (1.0 + 0.03 * uBeat) + lit * (beam * (0.002 + 0.035 * uBeat) + halo * 0.015 * uBeat);\n"
+            + "  if (uHyper > 0.5) {\n"
+            + "    vec2 a = (uv - vec2(0.30 + 0.17*w1,0.65)) * vec2(1.4,2.7);\n"
+            + "    vec2 b = (uv - vec2(0.55 + 0.13*w2,0.72)) * vec2(1.6,3.2);\n"
+            + "    vec2 d = (uv - vec2(0.80 - 0.16*w1,0.59)) * vec2(1.6,2.9);\n"
+            + "    vec3 base = c * 0.22;\n"
+            + "    vec3 haloColor = (l0*exp(-dot(a,a)*2.1) + l1*exp(-dot(b,b)*2.4) + l2*exp(-dot(d,d)*2.3));\n"
+            + "    c = base + haloColor * uDim * (0.33 + 0.06*uBeat);\n"
+            + "    c *= min(1.0,0.44/max(0.001,dot(c, vec3(0.2126,0.7152,0.0722))));\n"
+            + "  }\n"
             + "  float band = 0.0;\n"
             + "  if (uBand.y > uBand.x) {\n"
             + "    float f = 0.025;\n"
@@ -207,6 +216,8 @@ final class WallpaperGlow {
     private static int uRegionSize, uRegionBeat, uRegionSweep;
     private static int sMeshProgram, uMeshSize, uMeshLevel, uMeshWarp, uMeshPhase, uMeshGrid, uMeshBeat, uMeshSweep;
     private static int sFlowProgram, uFlowArt, uFlowArtTo, uFlowMix, uFlowResolution, uFlowTime, uFlowBeat, uFlowSweep, uFlowLevel;
+    private static volatile boolean sHyper;
+    private static int uHyper;
     private static int uFlowDim, uFlowBand, uFlowOff1, uFlowOff2, uFlowCos, uFlowSin;
     private static int sFlowBlitProgram, uFlowBlitTex, uFlowBlitRes;
     private static int sFlowFbo, sFlowFboTex, sFlowFboW, sFlowFboH;
@@ -250,8 +261,9 @@ final class WallpaperGlow {
         });
     }
 
-    static void setFlow(final boolean on, final boolean animate, final float beat, final long beatAt) {
+    static void setFlow(final boolean on, final boolean hyper, final boolean animate, final float beat, final long beatAt) {
         new Handler(Looper.getMainLooper()).post(() -> {
+            if (on) sHyper = hyper;
             sFlowOn = on;
             sFlowAnimate = animate;
             if (beatAt != 0L && beat > 0f) {
@@ -508,6 +520,7 @@ final class WallpaperGlow {
         GLES20.glUniform1f(uFlowTime, sAnimTime);
         GLES20.glUniform1f(uFlowBeat, sBeatLevel);
         GLES20.glUniform1f(uFlowSweep, sweep(sAnimTime));
+        GLES20.glUniform1f(uHyper, sHyper ? 1f : 0f);
         GLES20.glUniform1f(uFlowDim, WallpaperProbe.flowDim());
         GLES20.glUniform2f(uFlowBand, WallpaperProbe.flowCutTop(), WallpaperProbe.flowCutBottom());
         double flowT = sAnimTime;
@@ -779,6 +792,7 @@ final class WallpaperGlow {
         uFlowTime = GLES20.glGetUniformLocation(p, "uTime");
         uFlowBeat = GLES20.glGetUniformLocation(p, "uBeat");
         uFlowSweep = GLES20.glGetUniformLocation(p, "uSweep");
+        uHyper = GLES20.glGetUniformLocation(p, "uHyper");
         uFlowDim = GLES20.glGetUniformLocation(p, "uDim");
         uFlowBand = GLES20.glGetUniformLocation(p, "uBand");
         uFlowOff1 = GLES20.glGetUniformLocation(p, "uOff1");

@@ -35,6 +35,12 @@ final class LyricStyle {
     final float sizeSp;
     final int weight;
     final float translationSizeSp;
+    private LyricStyle hyper;
+    LyricStyle hyper() {
+        if (hyper == null) hyper = new LyricStyle(fill, pos, sideDp, 28f, 520, translationSizeSp);
+        return hyper;
+    }
+
     private LyricStyle folded;
 
     /** Fit the shorter split-screen band without changing the saved typography. */

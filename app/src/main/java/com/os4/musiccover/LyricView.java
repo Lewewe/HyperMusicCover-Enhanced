@@ -453,6 +453,20 @@ final class LyricView extends View {
 
     Outer outer;
 
+    private static final class HyperFont {
+        static final Typeface FACE = load();
+        private static Typeface load() {
+            try {
+                Typeface vf = new Typeface.Builder("/product/fonts/MiSansVF.ttf")
+                        .setFontVariationSettings("'wght' 520").build();
+                if (vf != null) return vf;
+            } catch (RuntimeException ignored) {}
+            return Typeface.create(Typeface.DEFAULT, 520, false);
+        }
+    }
+
+    private final HyperLyricBlend hyperInk = new HyperLyricBlend();
+
     /** The outer screen's page has its own size (MIX Flip settings): the inner one filled its card's column. */
     private LyricStyle displayStyle() {
         return outer != null ? LockLyrics.sStyle.sized(Main.sFlipLyricSp) : LockLyrics.displayStyle();
@@ -565,7 +579,7 @@ final class LyricView extends View {
         wordPad = (int) Math.ceil(glowPx * 1.6f + liftPx + textPx * GLOW_SWELL);
         sidePx = style.sidePx(getWidth(), column(getWidth()), density, textPx);
         paint.setTextSize(textPx);
-        paint.setTypeface(Typeface.create(Typeface.DEFAULT, style.weight, false));
+        paint.setTypeface(style.weight == 520 ? HyperFont.FACE : Typeface.create(Typeface.DEFAULT, style.weight, false));
         transPaint.setTextSize(textPx * TRANS_SP / TEXT_SP);
         transPaint.setTypeface(Typeface.create(Typeface.DEFAULT, TRANS_WEIGHT, false));
         romaPaint.setTextSize(textPx * ONLINE_TRANS_SP / TEXT_SP);
@@ -1777,7 +1791,7 @@ final class LyricView extends View {
         // layout until the replacement is ready. A rapid slider drag cannot mix both styles.
         final TextPaint p = new TextPaint(paint);
         p.setTextSize(buildTextPx);
-        p.setTypeface(Typeface.create(Typeface.DEFAULT, style.weight, false));
+        p.setTypeface(style.weight == 520 ? HyperFont.FACE : Typeface.create(Typeface.DEFAULT, style.weight, false));
         final TextPaint bp = new TextPaint(bgPaint);
         bp.setTextSize(buildTextPx * BG_SP / TEXT_SP);
         final TextPaint tp = new TextPaint(transPaint);
@@ -2472,6 +2486,9 @@ final class LyricView extends View {
         // unintended third simultaneous lyric.
         boolean simultaneousStage = simultaneousCount() >= 2;
         updateTint();
+        if (outer == null && Main.sHyperGradient) hyperInk.prepare(CoverGlow.lyricPalette(), Main.coverTint(),
+                getWidth(), bandTop, bandBottom, LockLyrics.still() ? 0L : (long) ms);
+        else hyperInk.clear();
 
         int save = canvas.save();
         if (popped) {
@@ -2971,6 +2988,7 @@ final class LyricView extends View {
         int save = canvas.save();
         canvas.translate(x, y);
         canvas.scale(sc, sc, pivotX, 0f);
+        if (hyperInk.active()) hyperInk.place(x, y, sc, pivotX);
         if (words) {
             // The full-line blur would preview unsung glyphs, so Eye-candy alone skips it.
             float k = blur[i] <= 0f ? 0f : clamp01(blur[i] / Math.max(0.01f, blurFor(1)));
@@ -3264,7 +3282,9 @@ final class LyricView extends View {
         // Each layout's own paint: it draws with the copy it was laid out with, not the view's.
         StaticLayout lay = main[i];
         lay.getPaint().setColor(ink(a, whiteness));
+        if (hyperInk.active()) lay.getPaint().setShader(hyperInk.shader);
         lay.draw(c);
+        if (hyperInk.active()) lay.getPaint().setShader(null);
         lay.getPaint().setColor(0xFFFFFFFF);
         StaticLayout b = bgLay[i];
         LyricLine line = lines.get(i);
@@ -3387,7 +3407,7 @@ final class LyricView extends View {
         float level = INACTIVE + (1f - INACTIVE) * e;
         rowLeadIndex = i;
         drawWordRows(c, l, lay, paint, charXFor(i, lay, l, charX), e, a * level,
-                a * (INACTIVE + (1f - INACTIVE) * e * UNSUNG), 1f, true, 0);
+                a * (INACTIVE + (1f - INACTIVE) * e * (hyperInk.active() ? 0.72f : UNSUNG)), 1f, true, 0);
         StaticLayout bl = bgLay[i];
         if (bl != null && l.bg != null) {
             int save = c.save();
@@ -3442,6 +3462,7 @@ final class LyricView extends View {
                 p.setShader(gradient(white(sungA, 1f), ink(unsungA, 0f), rowAt, feather,
                         gradSlot));
             }
+            if (hyperInk.active() && glowOn) p.setShader(hyperInk.mask(p.getShader()));
             rowFeather = feather;
             rowSungA = sungA;
             rowUnsungA = unsungA;
