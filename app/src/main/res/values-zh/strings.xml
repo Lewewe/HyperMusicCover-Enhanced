@@ -765,6 +765,6 @@
     <string name="lock_widgets_no_devices">没有已配对的蓝牙设备，请先打开蓝牙并配对</string>
     <string name="lock_widget_alarm">闹钟</string>
     <string name="lock_widget_weather">天气</string>
-    <string name="hyper_gradient">HyperOS 渐变</string>
-    <string name="hyper_gradient_summary">使用 MiSans 字体，歌词颜色随专辑封面变化。开启动态背景色可显示流动渐变。</string>
+    <string name="hyper_gradient">小米沉浸歌词</string>
+    <string name="hyper_gradient_summary">使用 MiSans 字体，歌词会映出身后背景的光色，与小米 17 Pro 背屏一致。开启后 HDR 高光不生效。</string>
 </resources>

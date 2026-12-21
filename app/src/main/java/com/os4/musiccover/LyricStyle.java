@@ -37,7 +37,7 @@ final class LyricStyle {
     final float translationSizeSp;
     private LyricStyle hyper;
     LyricStyle hyper() {
-        if (hyper == null) hyper = new LyricStyle(fill, pos, sideDp, 28f, 520, translationSizeSp);
+        if (hyper == null) hyper = new LyricStyle(fill, pos, sideDp, sizeSp, 520, translationSizeSp);
         return hyper;
     }
 

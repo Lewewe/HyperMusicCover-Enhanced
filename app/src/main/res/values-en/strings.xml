@@ -758,6 +758,6 @@
     <string name="lock_widgets_no_devices">No paired Bluetooth devices. Turn Bluetooth on and pair one first</string>
     <string name="lock_widget_alarm">Alarm</string>
     <string name="lock_widget_weather">Weather</string>
-    <string name="hyper_gradient">HyperOS Gradient</string>
-    <string name="hyper_gradient_summary">Tint lyrics with album colors using MiSans. Turn on animated colors for a flowing backdrop.</string>
+    <string name="hyper_gradient">Xiaomi immersive lyrics</string>
+    <string name="hyper_gradient_summary">Lyrics in MiSans that pick up the light of the backdrop behind them, as on the Xiaomi 17 Pro\'s rear screen. The HDR highlight is off while this is on.</string>
 </resources>
