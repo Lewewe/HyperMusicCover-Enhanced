@@ -75,6 +75,7 @@ final class LyricWindow {
     private static ViewTreeObserver sHostVto;
     private static boolean sHdr;
     private static boolean sGlass;
+    private static boolean sGoneAtAdd;
     private static int sLayerId;
 
     private LyricWindow() {
@@ -160,7 +161,8 @@ final class LyricWindow {
         if (sView != null) {
             // The Xiaomi material lives in a wrapper: flipping the switch while the window is up
             // needs a fresh window with (or without) it, not the old root.
-            if (sGlass == Main.sHyperGradient) {
+            boolean lockBack = sGoneAtAdd && !LockLyrics.lockScreenGone() && Main.screenOnCached();
+            if (sGlass == Main.sHyperGradient && !lockBack) {
                 host();
                 return sView;
             }
@@ -240,6 +242,7 @@ final class LyricWindow {
             sView = v;
             sRoot = root;
             sGlass = glass;
+            sGoneAtAdd = LockLyrics.lockScreenGone() || !Main.screenOnCached();
             sWm = wm;
             sLp = lp;
             setHost(layer);
@@ -250,6 +253,7 @@ final class LyricWindow {
             sView = null;
             sRoot = null;
             sGlass = false;
+            sGoneAtAdd = false;
             sWm = null;
             sLp = null;
             sHdr = false;
@@ -266,6 +270,7 @@ final class LyricWindow {
         sView = null;
         sRoot = null;
         sGlass = false;
+        sGoneAtAdd = false;
         sWm = null;
         sLp = null;
         sHdr = false;

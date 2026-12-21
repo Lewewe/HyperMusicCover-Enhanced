@@ -29,11 +29,10 @@ final class CoverGlow {
     private static Bitmap sArt;
     private static float[][] sRegions;
     private static volatile int[] sColors;
+    private static volatile String sColorsTrack = "";
     private static float[] sSpec;
     private static boolean sSpecDrift, sSpecMesh;
     private static volatile int[] sSample;
-    /** The single cover-derived colour the Xiaomi HDR highlight uses for every held note. */
-    private static volatile int sHighlight;
     private static boolean sPolling;
     private static boolean sSentOn, sSentDrift, sSentFlowOn, sSentFlowAnimate;
     private static float[] sSentSpec;
@@ -121,26 +120,21 @@ final class CoverGlow {
         kick();
     }
 
-    /** The single cover colour the Xiaomi HDR highlight uses for every held note, or 0. */
+    /**
+     * The cover colour the Xiaomi HDR highlight uses: the most frequent chromatic colour in the
+     * cover's palette (the same colours the flow backdrop draws from), falling back to the
+     * composed cover's average tint when no palette is available.
+     */
     static int lyricHighlightColor() {
-        int c = sHighlight;
-        if (c == 0) c = Main.coverTint() & 0x00ffffff;
-        return c;
-    }
-
-    private static int vividColor(int[] colors) {
-        if (colors == null) return 0;
-        float[] hsv = new float[3];
-        int best = 0;
-        float bestSat = 0.08f;
-        for (int c : colors) {
-            Color.colorToHSV(c, hsv);
-            if (hsv[1] > bestSat) {
-                bestSat = hsv[1];
-                best = c;
+        int[] colors = sColors;
+        if (colors != null && Main.sTrackKey.equals(sColorsTrack)) {
+            float[] hsv = new float[3];
+            for (int c : colors) {
+                Color.colorToHSV(c, hsv);
+                if (hsv[1] >= 0.12f && hsv[2] >= 0.15f) return c & 0x00ffffff;
             }
         }
-        return best & 0x00ffffff;
+        return Main.coverTint() & 0x00ffffff;
     }
 
     private static void palette(Bitmap src) {
@@ -150,7 +144,7 @@ final class CoverGlow {
         if (sample != src) sample.recycle();
         sSample = pixels;
         sColors = CoverBackdropPalette.colors(pixels);
-        sHighlight = vividColor(sColors);
+        sColorsTrack = Main.sTrackKey;
         sRegions = CoverBackdropPalette.regions(sColors);
         sSpec = null;
     }

@@ -322,8 +322,6 @@ final class LyricView extends View {
     private float tintR = 1f, tintG = 1f, tintB = 1f;
     private final Matrix gradMatrix = new Matrix();
     private final Matrix shimmerMatrix = new Matrix();
-    private final Matrix hdrMatrix = new Matrix();
-    private final float[] hdrPoint = new float[2];
     private final float[] hdrHsv = new float[3];
     /** Set while the sibling overlay is drawing; only the HDR highlight passes are drawn. */
     private boolean hdrPass;
@@ -3412,47 +3410,24 @@ final class LyricView extends View {
     }
 
     /**
-     * The HDR highlight's colour. In Xiaomi's immersive lyrics it takes the backdrop's colour
-     * behind the syllable and lifts it above SDR white, so a held note lights the gradient behind
-     * the letter instead of burning out to white; elsewhere it stays white. Without artwork it
-     * falls back to white.
+     * The HDR highlight's colour. In Xiaomi's immersive lyrics it is one cover colour kept close
+     * to the glass material's pastel word colour; elsewhere it stays white.
      */
-    static volatile boolean sHdrDbgCalled, sHdrDbgFallback;
-    static volatile int sHdrDbgSrc, sHdrDbgOut;
-    static volatile float sHdrDbgSat, sHdrDbgGain;
-
-    private long hdrColor(Canvas c, float alpha, float gain, float x, float y) {
+    private long hdrColor(float alpha, float gain) {
         if (!xiaomi() || gain <= 1.001f) return white(alpha, gain);
-        if (gain > 1.001f) {
-            sHdrDbgCalled = true;
-            sHdrDbgGain = gain;
-            sHdrDbgFallback = false;
-            sHdrDbgSrc = 0;
-            sHdrDbgSat = -1f;
-        }
         int rgb = CoverGlow.lyricHighlightColor();
-        sHdrDbgSrc = rgb;
-        if (rgb == 0) return hdrFallback(alpha, gain);
+        if (rgb == 0) return white(alpha, gain);
         android.graphics.Color.RGBToHSV((rgb >> 16) & 0xff, (rgb >> 8) & 0xff,
                 rgb & 0xff, hdrHsv);
-        sHdrDbgSat = hdrHsv[1];
-        if (hdrHsv[1] < 0.06f) return hdrFallback(alpha, gain);
-        // One colour per cover, close to the glass material's pastel word colour rather than a
-        // neon hue; the reduced gain keeps it from washing out to white.
+        if (hdrHsv[1] < 0.06f) return white(alpha, gain);
         hdrHsv[1] = Math.min(0.55f, hdrHsv[1] * 0.7f + 0.04f);
         hdrHsv[2] = 1f;
         int vivid = android.graphics.Color.HSVToColor(hdrHsv);
-        sHdrDbgOut = vivid;
         return android.graphics.Color.pack(
                 ((vivid >> 16) & 0xff) / 255f * gain,
                 ((vivid >> 8) & 0xff) / 255f * gain,
                 (vivid & 0xff) / 255f * gain,
                 clamp01(alpha), EXTENDED);
-    }
-
-    private long hdrFallback(float alpha, float gain) {
-        if (gain > 1.001f) sHdrDbgFallback = true;
-        return white(alpha, gain);
     }
 
     /**
@@ -3647,15 +3622,13 @@ final class LyricView extends View {
                 int save = c.save();
                 float swell = 1f + GLOW_SWELL * glow;
                 c.scale(swell, swell, (x0 + x1) / 2f, baseline);
-                float midX = (x0 + x1) / 2f, midY = baseline - lift;
-                p.setShadowLayer(glowPx * glow, 0f, 0f,
-                        hdrColor(c, GLOW_ALPHA * glow, g, midX, midY));
+                p.setShadowLayer(glowPx * glow, 0f, 0f, hdrColor(GLOW_ALPHA * glow, g));
                 // The glowing syllable itself goes above white with its halo: its sung part
                 // through this row's gradient re-coloured, or all of it once the row is sung.
                 Shader rowShader = p.getShader();
                 long rowColor = p.getColorLong();
                 if (g > 1.001f) {
-                    long highlight = hdrColor(c, rowSungA, g, midX, midY);
+                    long highlight = hdrColor(rowSungA, g);
                     if (Float.isNaN(rowAt)) {
                         if (rowShader == null && l.sungChars(ms) >= ce) {
                             p.setColor(highlight);
@@ -3738,15 +3711,14 @@ final class LyricView extends View {
                 float widthScale = AliveLyricsEffects.glowWidthScale(fx, dur, GLOW_MIN_MS, glow);
                 float swell = 1f + GLOW_SWELL * glow * widthScale;
                 c.scale(swell, swell, (x0 + x1) / 2f, baseline);
-                float midX = (x0 + x1) / 2f, midY = baseline - lift;
-                long halo = hdrColor(c, GLOW_ALPHA * glow, g, midX, midY);
+                long halo = hdrColor(GLOW_ALPHA * glow, g);
                 p.setShadowLayer(glowPx * glow * widthScale, 0f, 0f, halo);
                 // The glowing syllable itself goes above white with its halo: its sung part
                 // through this row's gradient re-coloured, or all of it once the row is sung.
                 Shader rowShader = p.getShader();
                 long rowColor = p.getColorLong();
                 if (g > 1.001f) {
-                    long highlight = hdrColor(c, rowSungA, g, midX, midY);
+                    long highlight = hdrColor(rowSungA, g);
                     if (Float.isNaN(rowAt)) {
                         if (rowShader == null && sungChars >= ce) {
                             p.setColor(highlight);
@@ -4041,8 +4013,7 @@ final class LyricView extends View {
             } else {
                 float radius = Math.max(oldShadowRadius, softBlur);
                 float blurAlpha = clamp01(0.44f * (1f - settled) + wordBlur / (density * 3f));
-                long color = oldShadowRadius > 0f ? oldShadowColor
-                        : hdrColor(c, blurAlpha, gain, xs[cs], baseline);
+                long color = oldShadowRadius > 0f ? oldShadowColor : hdrColor(blurAlpha, gain);
                 p.setShadowLayer(radius, oldShadowDx, oldShadowDy, color);
             }
         }
@@ -4191,12 +4162,11 @@ final class LyricView extends View {
                 || l.sungChars(ms) < ce) return false;
         shimmerPaint.set(source);
         shimmerPaint.setShader(null);
-        shimmerPaint.setColor(hdrColor(c, rowSungA, gain, xs[cs], baseline));
+        shimmerPaint.setColor(hdrColor(rowSungA, gain));
         if (source.getShadowLayerRadius() > 0f) {
             shimmerPaint.setShadowLayer(source.getShadowLayerRadius(), source.getShadowLayerDx(),
-                    source.getShadowLayerDy(), hdrColor(c,
-                            android.graphics.Color.alpha(source.getShadowLayerColorLong()), gain,
-                            xs[cs], baseline));
+                    source.getShadowLayerDy(), hdrColor(
+                            android.graphics.Color.alpha(source.getShadowLayerColorLong()), gain));
         }
         c.drawTextRun(l.text, cs, ce, rs, re, xs[cs], baseline, false, shimmerPaint);
         return true;
@@ -4214,10 +4184,9 @@ final class LyricView extends View {
                 || right <= left || right <= rowAt - rowFeather || left >= rowAt + rowFeather) {
             return false;
         }
-        long hi = hdrColor(c, rowSungA, gain, left, baseline), lo = ink(rowUnsungA, 0f);
+        long hi = hdrColor(rowSungA, gain), lo = ink(rowUnsungA, 0f);
         long colorHi = hi, colorLo = white(rowUnsungA, 1f);
-        long glintHi = hdrColor(c, rowSungA,
-                gain * (xiaomi() ? 1.15f : 1.3f), left, baseline);
+        long glintHi = hdrColor(rowSungA, gain * (xiaomi() ? 1.15f : 1.3f));
         long glintLo = white(rowUnsungA, 1.3f);
         if (shimmerShader == null || hi != shimmerHi || lo != shimmerLo
                 || colorHi != shimmerColorHi || colorLo != shimmerColorLo
@@ -4242,9 +4211,8 @@ final class LyricView extends View {
         shimmerPaint.setColor(0xffffffff);
         if (source.getShadowLayerRadius() > 0f) {
             shimmerPaint.setShadowLayer(source.getShadowLayerRadius(), source.getShadowLayerDx(),
-                    source.getShadowLayerDy(), hdrColor(c,
-                            android.graphics.Color.alpha(source.getShadowLayerColorLong()), gain,
-                            left, baseline));
+                    source.getShadowLayerDy(), hdrColor(
+                            android.graphics.Color.alpha(source.getShadowLayerColorLong()), gain));
         }
         c.drawTextRun(l.text, cs, ce, rs, re, left, baseline, false, shimmerPaint);
         return true;
@@ -4472,12 +4440,6 @@ final class LyricView extends View {
                 // The last few frames that moved, oldest first: what the page did while the lock
                 // screen was leaving, and which reading was late with it. Only frames that move
                 // are in it, so a burst is one event. See trace().
-                + " trace=[" + traceText() + "]"
-                + " hdrDbg=" + (sHdrDbgCalled
-                    ? (sHdrDbgFallback ? "white" : "color")
-                        + " src=#" + String.format("%06x", sHdrDbgSrc & 0xffffff)
-                        + " out=#" + String.format("%06x", sHdrDbgOut & 0xffffff)
-                        + " sat=" + sHdrDbgSat + " gain=" + sHdrDbgGain
-                    : "none");
+                + " trace=[" + traceText() + "]";
     }
 }
