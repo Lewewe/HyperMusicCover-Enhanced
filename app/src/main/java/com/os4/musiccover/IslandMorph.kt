@@ -38,8 +38,10 @@ internal object IslandMorph {
         val morphs = ArrayList<Morph>()
     }
 
-    /** How much an island gives as an app lands beside it, before it springs back to its own shape. */
-private const val LAND_GIVE = 0.06f
+    /** How much an island swells as an app lands in it, as the camera does alone, before it springs back. */
+// iOS 27, measured: 5% narrower and 45% taller at the peak.
+private const val LAND_SWELL_X = -0.05f
+private const val LAND_SWELL_Y = 0.45f
 private val morphs = WeakHashMap<View, Morph>()
     private val drawn = WeakHashMap<View, RectF>()
     private val fields = HashMap<String, Field>()
@@ -141,13 +143,13 @@ private val morphs = WeakHashMap<View, Morph>()
         val home = shown(mate) ?: return
         val run = Run(at, IslandGesturePolicy.LAND_END_MS)
         val r = home.height() / 2f
-        follow(mate, Kind.LANDING, RectF(cx - r, home.top, cx + r, home.bottom), run)
+        follow(mate, Kind.LANDING, RectF(cx - r, home.top, cx + r, home.bottom), run, home)
         start(run)
     }
 
-    private fun follow(mate: View, kind: Kind, blob: RectF, run: Run) {
+    private fun follow(mate: View, kind: Kind, blob: RectF, run: Run, from: RectF = RectF()) {
         val delegate = IslandIphoneGestures.call(mate, "getAnimatorDelegate") ?: return
-        run.morphs += Morph(mate, delegate, kind, RectF(), RectF(), null, false, blob, run)
+        run.morphs += Morph(mate, delegate, kind, from, RectF(), null, false, blob, run)
     }
 
     private fun start(run: Run) {
@@ -214,30 +216,35 @@ private val morphs = WeakHashMap<View, Morph>()
                     1f - IslandGesturePolicy.merge(ms * 3 / 2), IslandGesturePolicy.cardIn(ms))
             }
             else -> {
-                val home = p.rect()
+                // A landing app leaves the island where it was until the small one opens out of it.
+                val home = if (m.kind == Kind.LANDING && !m.from.isEmpty) mix(m.from, p.rect(), IslandGesturePolicy.landOpen(ms))
+                    else p.rect()
+                val native = p.rect()
                 val away = when (m.kind) {
                     Kind.PULLED -> IslandGesturePolicy.merge(ms)
-                    Kind.LANDING -> IslandGesturePolicy.landPull(ms)
+                    Kind.LANDING -> IslandGesturePolicy.landBounce(ms)
                     else -> IslandGesturePolicy.apart(ms)
                 }
                 // Inside the shape it joins, so nothing of it shows beside that.
                 val half = minOf(home.width(), m.blob.width() * 0.9f) / 2f
-                val into = if (m.kind == Kind.LANDING) RectF(home).apply { inset(width() * LAND_GIVE / 2f, 0f) }
+                val into = if (m.kind == Kind.LANDING) RectF(home).apply { inset(-width() * LAND_SWELL_X / 2f, -height() * LAND_SWELL_Y / 2f) }
                     else RectF(m.blob.centerX() - half, home.top, m.blob.centerX() + half, home.bottom)
                 val to = if (m.kind == Kind.RELEASED) RectF(home).apply { offset((m.blob.centerX() - home.centerX()) * away, 0f) }
                     else mix(home, into, away)
                 val seen = when (m.kind) {
                     Kind.PULLED -> 1f - IslandGesturePolicy.merge(ms * 3 / 2)
-                    // Its cover and waveform stay: HyperOS rearranges the islands around its shape afterwards.
-                    Kind.LANDING -> 1f
+                    // Only its shape takes the app in: its content blurs away and comes back after.
+                    Kind.LANDING -> maxOf(1f - IslandGesturePolicy.landPull(minOf(ms * 3 / 2, 400L)), IslandGesturePolicy.landContent(ms))
                     else -> IslandGesturePolicy.pillIn(ms, false)
                 }
-                val dx = to.centerX() - home.centerX()
+                val dx = to.centerX() - native.centerX()
                 val left = p["containerClipStart"]
                 val right = p["containerClipEnd"]
                 p["containerX"] = p["containerX"] + dx
                 p["containerClipStart"] = to.left - p["containerX"]
                 p["containerClipEnd"] = to.right - p["containerX"]
+                p["containerClipTop"] = p["containerClipTop"] + to.top - native.top
+                p["containerClipBottom"] = p["containerClipBottom"] + to.bottom - native.bottom
                 p["bigIslandAreaLeft"] = p["bigIslandAreaLeft"] + p["containerClipStart"] - left
                 p["bigIslandAreaRight"] = p["bigIslandAreaRight"] + p["containerClipEnd"] - right
                 for (name in listOf("bigIsland", "smallIsland")) {

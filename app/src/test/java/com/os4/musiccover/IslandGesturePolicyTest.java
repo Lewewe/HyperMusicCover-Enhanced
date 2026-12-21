@@ -123,4 +123,19 @@ public class IslandGesturePolicyTest {
         assertEquals(0f, IslandGesturePolicy.flipBlur(IslandGesturePolicy.FLIP_MS, true), 0f);
         assertEquals(0f, IslandGesturePolicy.flipLift(IslandGesturePolicy.FLIP_MS), 0f);
     }
+
+    @Test
+    public void landBounceComesBack() {
+        assertEquals(0f, IslandGesturePolicy.landBounce(200), 0f);
+        assertEquals(1f, IslandGesturePolicy.landBounce(340), 0.02f);
+        assertTrue(Math.abs(IslandGesturePolicy.landBounce(700)) < 0.05f);
+    }
+
+    @Test
+    public void musicStaysMain() {
+        assertEquals(Boolean.FALSE, IslandGesturePolicy.musicRanks(true, false, 1, 1));
+        assertEquals(Boolean.TRUE, IslandGesturePolicy.musicRanks(false, true, 1, 1));
+        assertNull(IslandGesturePolicy.musicRanks(true, false, 1, 2));
+        assertNull(IslandGesturePolicy.musicRanks(false, false, 1, 1));
+    }
 }

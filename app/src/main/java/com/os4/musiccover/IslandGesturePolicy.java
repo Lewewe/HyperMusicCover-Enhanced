@@ -177,6 +177,12 @@ public final class IslandGesturePolicy {
         return ease((ms - 60) / 260f) * (1f - landOpen(ms));
     }
 
+    /** iOS 27's island taking an app in beside another: up to its peak in 80ms, back by 250ms, a touch past. */
+    static float landBounce(long ms) {
+        double t = (ms - 260) / 1000.0;
+        return t <= 0 ? 0f : (float) (Math.exp(-8 * t) * Math.sin(12.5 * t) / 0.443);
+    }
+
     static float landOpen(long ms) {
         return spring((ms - LAND_OPEN_MS) / 1000.0);
     }
@@ -192,6 +198,16 @@ public final class IslandGesturePolicy {
     }
 
     /** How much of the island's cover and waveform shows. */
+    /**
+     * Whether an incoming island outranks the one held, the music first unless the other has a
+     * higher priority; null when neither or both are music, so HyperOS's own rule decides.
+     */
+    static Boolean musicRanks(boolean heldMusic, boolean incomingMusic, int heldPriority, int incomingPriority) {
+        if (heldMusic == incomingMusic) return null;
+        if (incomingMusic) return incomingPriority >= heldPriority ? Boolean.TRUE : null;
+        return heldPriority >= incomingPriority ? Boolean.FALSE : null;
+    }
+
     static float landContent(long ms) {
         return ease((ms - LAND_CONTENT_MS) / 180f);
     }

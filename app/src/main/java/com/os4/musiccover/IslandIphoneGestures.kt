@@ -94,6 +94,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         "com.android.systemui.statusbar.notification.mediacontrol.MiuiMediaAlbumAnimationUtils"
     private const val MEDIA_CARD =
         "com.android.systemui.statusbar.notification.mediaisland.PlayerIslandConstraintLayout"
+    private const val STATE_HANDLER = "miui.systemui.dynamicisland.event.handler.StateHandler"
     private const val ANIM = "com.android.systemui.statusbar.notification.DynamicIslandWindowAnimController"
     private const val PIN = "com.android.systemui.statusbar.notification.utils.DynamicIslandMiniWindowHelper"
     /** Long enough for SystemUI's open-app callback, short enough not to style a later launch. */
@@ -306,10 +307,36 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             installMiniWindowDrag(loader)
             installHold(loader)
             installLanding(loader)
+            installRanking(loader)
             IslandMorph.install(loader)
             TabletIslandLeft.install(loader)
             Xp.log("Island gestures installed")
         }.onFailure { Xp.w("Island gestures hooks unavailable: $it") }
+    }
+
+    /**
+     * iPhone keeps the music as the main island, whichever came last: an app closed into the camera
+     * next to it, a timer or a stopwatch, becomes the small one and the music keeps its cover and
+     * waveform. HyperOS ranks those ongoing islands above the music; one of higher priority, a call,
+     * still wins.
+     */
+    private fun installRanking(loader: ClassLoader) {
+        val handler = runCatching { Xp.findClass(STATE_HANDLER, loader) }.getOrNull() ?: return
+        if (!declares(handler, "compareState")) return
+        runCatching {
+            Xp.hookAll(handler, "compareState") { chain ->
+                val held = chain.args.getOrNull(0)
+                val incoming = chain.args.getOrNull(1)
+                if (!iphoneMotion() || held == null || incoming == null) return@hookAll chain.proceed()
+                runCatching {
+                    fun data(v: Any, name: String) = call(call(v, "getCurrentIslandData"), name)
+                    fun music(v: Any) = (data(v, "getExtras") as? android.os.Bundle)?.getBundle("miui.focus.pics")
+                        ?.containsKey("miui_media_album_icon") == true
+                    IslandGesturePolicy.musicRanks(music(held), music(incoming),
+                        data(held, "getPriority") as? Int ?: 1, data(incoming, "getPriority") as? Int ?: 1)
+                }.onFailure { Xp.w("Island ranking failed: $it") }.getOrNull() ?: chain.proceed()
+            }
+        }.onFailure { Xp.w("Island ranking unavailable: $it") }
     }
 
     /** The island being held, or settling after it. */
@@ -474,8 +501,9 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 }
                 // Sized after the whole island: its bounds are still on their way there.
                 val full = IslandFlight.island ?: bounds
-                val height = IslandGesturePolicy.landHeight(ms, camera.height() / full.height().toFloat()) *
-                    full.height() / bounds.height()
+                // Beside another island it stays inside that one's shape, which does the bounce.
+                val height = (IslandGesturePolicy.landHeight(ms, camera.height() / full.height().toFloat()) *
+                    full.height() / bounds.height()).let { if (mate != null) minOf(it, 1f) else it }
                 val width = IslandGesturePolicy.landWidth(ms, camera.width() / full.width().toFloat(),
                     full.height() / full.width().toFloat()) * full.width() / bounds.width() / height
                 val round = bounds.height() / bounds.width().toFloat()
