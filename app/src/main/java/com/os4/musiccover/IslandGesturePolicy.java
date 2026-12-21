@@ -241,6 +241,11 @@ public final class IslandGesturePolicy {
     }
 
     /** How much of the window is left beside another island: gone into the camera before it turns see-through. */
+    /** Beside another island the window fades as it reaches it, so none of it shows below. */
+    static float flightFade(long ms) {
+        return 1f - ease((ms - 190) / 90f);
+    }
+
     static float flightSwallow(long ms) {
         return 1f - 0.75f * ease((ms - 215) / 120f);
     }

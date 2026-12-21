@@ -161,6 +161,7 @@ internal object IslandFlight {
             }
             SurfaceControl.Transaction().use { t ->
                 Xp.callMethod(t, "setMatrix", flight.layer, matrix, values)
+                if (drawnIn) t.setAlpha(flight.layer, IslandGesturePolicy.flightFade(ms))
                 flight.blur?.let { Xp.callMethod(t, "setBackgroundBlurRadius", it, IslandGesturePolicy.flightBlur(ms)) }
                 t.apply()
             }
