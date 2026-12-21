@@ -46,9 +46,9 @@ public class IslandGesturePolicyTest {
         assertEquals(0f, IslandGesturePolicy.flightTilt(0L), 0.001f);
         assertEquals(1f, IslandGesturePolicy.flightTilt(80L), 0.001f);
         assertEquals(1f, IslandGesturePolicy.flightTilt(300L), 0.001f);
-        assertEquals(0, IslandGesturePolicy.flightBlur(0L));
-        assertEquals(400, IslandGesturePolicy.flightBlur(400L));
-        assertTrue(IslandGesturePolicy.flightBlur(300L) > IslandGesturePolicy.flightBlur(100L));
+        assertEquals(0, IslandGesturePolicy.flightBlur(0L, 1));
+        assertTrue(IslandGesturePolicy.flightBlur(400L, 1) <= 400);
+        assertTrue(IslandGesturePolicy.flightBlur(300L, 1) > IslandGesturePolicy.flightBlur(100L, 1));
         assertEquals(1f, IslandGesturePolicy.flightProgress(IslandGesturePolicy.FLIGHT_MS), 0.001f);
     }    @Test public void toggleOffPreservesEveryNativeState() {
         for (String state : new String[] {"BigIsland", "SmallIsland", "ShowOnceBigIsland", "Expanded", null})

@@ -78,7 +78,7 @@ public final class IslandGesturePolicy {
     private static final float FLIGHT_MAX_DEGREES = 30f;
     private static final float FLIGHT_STRAIGHT = 0.12f;
     private static final float FLIGHT_BLUR = 22f;
-    private static final float FLIGHT_BLUR_SMALL = 34f;
+    private static final float FLIGHT_BLUR_SMALL = 260f;
     private static final long[] LAND_AT = {210L, 400L, 560L};
     static final long LAND_START_MS = LAND_AT[0];
     /** Before the camera is back to size, so that the island never stands still as a dot. */
@@ -183,6 +183,11 @@ public final class IslandGesturePolicy {
         return t <= 0 ? 0f : (float) (Math.exp(-8 * t) * Math.sin(12.5 * t) / 0.443);
     }
 
+    /** iOS 27: the small island comes out of the main one smaller than it, then grows to its height. */
+    static float besideHeight(long ms) {
+        return 0.6f + 0.4f * Math.min(1f, landOpen(ms));
+    }
+
     static float landOpen(long ms) {
         return spring((ms - LAND_OPEN_MS) / 1000.0);
     }
@@ -229,10 +234,11 @@ public final class IslandGesturePolicy {
      * Strongest once the window is down to a fifth of the screen. SurfaceFlinger multiplies a blur by its layer's alpha, and the launcher fades the window out
      * as exp(-0.00054 ms^1.5), measured on a 17 Pro: ask for that much more.
      */
-    static int flightBlur(long ms) {
-        double faded = Math.exp(0.00054 * Math.pow(Math.max(0L, ms), 1.5));
-        float blur = FLIGHT_BLUR * flightTilt(ms) + FLIGHT_BLUR_SMALL * ease((ms - 80) / 110f);
-        return (int) Math.min(400, blur * faded); // HyperOS takes no more than 400
+    /** Each of {@code layers} blur layers' share: stacked, their radii add up as squares. */
+    static int flightBlur(long ms, int layers) {
+        // In the window's own pixels, so it shrinks along with it: as on iPhone, its content still shows through.
+        float blur = FLIGHT_BLUR * flightTilt(ms) + FLIGHT_BLUR_SMALL * ease(ms / 360f);
+        return (int) Math.min(400, blur / Math.sqrt(Math.max(1, layers))); // HyperOS takes no more than 400
     }
 
     /** The window comes in upright, and small enough to end up behind the swollen camera. */

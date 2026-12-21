@@ -324,10 +324,10 @@ private val morphs = WeakHashMap<View, Morph>()
         private val shader = android.graphics.RuntimeShader(LIQUID)
         private val paint = Paint().apply { shader = this@Neck.shader }
         private val area = RectF()
-        fun set(a: RectF, b: RectF, most: Float, k: Float) {
+        fun set(a: RectF, b: RectF, most: Float, k: Float, mostB: Float = most) {
             shader.setFloatUniform("boxA", a.left, a.top, a.right, a.bottom)
             shader.setFloatUniform("boxB", b.left, b.top, b.right, b.bottom)
-            shader.setFloatUniform("corners", minOf(most, a.height() / 2f), minOf(most, b.height() / 2f))
+            shader.setFloatUniform("corners", minOf(most, a.height() / 2f), minOf(mostB, b.height() / 2f))
             shader.setFloatUniform("reach", k)
             area.set(a)
             area.union(b)
@@ -377,6 +377,25 @@ private val morphs = WeakHashMap<View, Morph>()
         // shortcut: HyperOS's own 50 dp corner, read the island's when a smaller one shows a gap here.
         }).set(a, b, IslandGesturePolicy.DEFAULT_RADIUS_DP * view.resources.displayMetrics.density, k)
     }
+    /** Runs [view] into a window coming up at [drop], in screen pixels, as water does once it gets near. */
+    fun joinDrop(view: View, drop: RectF, fade: Float) {
+        if (dry) return
+        runCatching {
+            val window = IslandIphoneGestures.windowOf(view) as? android.view.ViewGroup ?: return
+            val a = onWindow(view, window, rounded(view) ?: return)
+            val at = IntArray(2).also(window::getLocationOnScreen)
+            val b = RectF(drop).apply { offset(-at[0].toFloat(), -at[1].toFloat()) }
+            val pull = fade * (1f - (b.top - a.bottom) / (a.height() * 1.5f)).coerceIn(0f, 1f)
+            if (pull < 0.02f) { necks[window]?.clear(); return }
+            (necks[window] ?: Neck().also {
+                it.setBounds(0, 0, window.width, window.height)
+                window.overlay.add(it)
+                necks[window] = it
+            }).set(a, b, IslandGesturePolicy.DEFAULT_RADIUS_DP * view.resources.displayMetrics.density,
+                minOf(a.height(), b.width()) * IslandGesturePolicy.NECK * pull, b.width() * 0.4f)
+        }.onFailure { dry = true; Xp.w("Islands do not run together: $it") }
+    }
+
     fun drop(view: View) {
         val window = IslandIphoneGestures.windowOf(view) as? android.view.ViewGroup ?: return
         necks.remove(window)?.let { window.overlay.remove(it) }

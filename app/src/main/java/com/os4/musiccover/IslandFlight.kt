@@ -2,6 +2,7 @@ package com.os4.musiccover
 
 import android.graphics.Matrix
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.SurfaceControl
@@ -29,13 +30,15 @@ internal object IslandFlight {
 
     private class App(val task: SurfaceControl, val leash: SurfaceControl, val root: SurfaceControl)
     class Flight internal constructor(val layer: SurfaceControl, val moved: List<SurfaceControl>,
-        val blur: SurfaceControl?, val copies: List<SurfaceControl>, val root: SurfaceControl, val degrees: Float, val fromX: Float, val fromY: Float, val camera: Rect)
+        val blurs: List<SurfaceControl>, val copies: List<SurfaceControl>, val root: SurfaceControl, val degrees: Float, val fromX: Float, val fromY: Float, val camera: Rect)
 
     /** The layer of each app last opened or closed. */
     private val apps = android.util.LruCache<String, App>(4)
     /** The island the window was last sent to, in screen pixels. */
     @Volatile var island: Rect? = null
         private set
+    /** Where the window is sent, on screen. */
+    @Volatile private var aimed: RectF? = null
     /** The copy of the island HyperOS lays under the closing app, by package. */
     private val copies = java.util.concurrent.ConcurrentHashMap<String, WeakReference<Any>>()
     /** The last touch: where it went down, where it is or was lifted, and when that was. */
@@ -82,11 +85,12 @@ internal object IslandFlight {
         val rect = Rect(Xp.callMethod(info, "getRect") as Rect)
         if (rect.width() < 2 || rect.height() < 2 || rect.height() >= rect.width() * 2) return
         island = rect
-        val width = IslandGesturePolicy.flightWidth(rect.height().toFloat())
         // Beside another island, both run together at the camera first.
         val x = IslandIphoneGestures.cameraOnScreen() ?: rect.exactCenterX()
-        Xp.callMethod(info, "setRect", Rect((x - width / 2).toInt(), rect.top - rect.height() / 10,
-            (x + width / 2).toInt(), rect.bottom + rect.height() / 10))
+        val width = IslandGesturePolicy.flightWidth(rect.height().toFloat())
+        val to = Rect((x - width / 2).toInt(), rect.top - rect.height() / 10, (x + width / 2).toInt(), rect.bottom + rect.height() / 10)
+        Xp.callMethod(info, "setRect", to)
+        aimed = RectF(to)
         Xp.callMethod(info, "setRoundCorner", width * 0.4f)
     }
 
@@ -126,11 +130,12 @@ internal object IslandFlight {
         }?.takeIf { it.isValid }
         val leashes = listOfNotNull(copy, from.leash)
         // Inside the launcher's layer, so it keeps to the window's own shape.
-        val blur = runCatching {
+        // Two, each blurring what the other left: HyperOS caps one at 400, and the window keeps shrinking under it.
+        val blurs = List(2) { runCatching {
             val b = SurfaceControl.Builder().setName("HMC-E island flight blur").setParent(from.leash)
             Xp.callMethod(b, "setEffectLayer")
             b.build()
-        }.getOrNull()
+        }.getOrNull() }.filterNotNull()
         val windows = runCatching {
             val mirror = SurfaceControl::class.java.getMethod("mirrorSurface", SurfaceControl::class.java)
             List(COPIES) { mirror.invoke(null, from.task) as SurfaceControl }
@@ -139,10 +144,10 @@ internal object IslandFlight {
             t.setLayer(layer, LAYER).setVisibility(layer, true)
             leashes.forEach { t.reparent(it, layer) }
             windows.forEachIndexed { i, it -> t.reparent(it, from.leash).setLayer(it, i + 1).setVisibility(it, true) }
-            blur?.let { t.setLayer(it, LAYER).setVisibility(it, true) }
+            blurs.forEachIndexed { i, it -> t.setLayer(it, LAYER + i).setVisibility(it, true) }
             t.apply()
         }
-        Flight(layer, leashes, blur, windows, from.root, degrees, screenWidth / 2f + moved * 0.75f,
+        Flight(layer, leashes, blurs, windows, from.root, degrees, screenWidth / 2f + moved * 0.75f,
             if (swiped) lastY * 0.6f else 0f, camera)
     }.onFailure { Xp.w("Island flight failed to start: $it") }.getOrNull()
 
@@ -156,16 +161,27 @@ internal object IslandFlight {
             matrix.setRotate(flight.degrees * IslandGesturePolicy.flightTilt(ms),
                 flight.fromX + (flight.camera.exactCenterX() - flight.fromX) * p,
                 flight.fromY + (flight.camera.exactCenterY() - flight.fromY) * p)
-            if (drawnIn) IslandGesturePolicy.flightSwallow(ms).let {
-                matrix.postScale(it, it, flight.camera.exactCenterX(), flight.camera.exactCenterY())
-            }
             SurfaceControl.Transaction().use { t ->
+                if (drawnIn) IslandGesturePolicy.flightSwallow(ms).let {
+                    matrix.postScale(it, it, flight.camera.exactCenterX(), flight.camera.exactCenterY())
+                }
                 Xp.callMethod(t, "setMatrix", flight.layer, matrix, values)
                 if (drawnIn) t.setAlpha(flight.layer, IslandGesturePolicy.flightFade(ms))
-                flight.blur?.let { Xp.callMethod(t, "setBackgroundBlurRadius", it, IslandGesturePolicy.flightBlur(ms)) }
+                flight.blurs.forEach { Xp.callMethod(t, "setBackgroundBlurRadius", it, IslandGesturePolicy.flightBlur(ms, flight.blurs.size)) }
                 t.apply()
             }
         }
+    }
+
+    /** About where the window is now, on screen, as it comes in beside another island; HyperOS moves it itself. */
+    fun drop(ms: Long): RectF? {
+        val to = aimed ?: return null
+        val d = android.content.res.Resources.getSystem().displayMetrics
+        val p = IslandGesturePolicy.flightProgress(ms)
+        val s = IslandGesturePolicy.flightSwallow(ms)
+        val r = RectF(to.left * p, to.top * p, d.widthPixels + (to.right - d.widthPixels) * p, d.heightPixels + (to.bottom - d.heightPixels) * p)
+        return RectF(to.centerX() + (r.left - to.centerX()) * s, to.centerY() + (r.top - to.centerY()) * s,
+            to.centerX() + (r.right - to.centerX()) * s, to.centerY() + (r.bottom - to.centerY()) * s)
     }
 
     /** It is in the hole; HyperOS goes on drawing it, as big as the island, for another half second. */
@@ -178,11 +194,11 @@ internal object IslandFlight {
         runCatching {
             SurfaceControl.Transaction().use { t ->
                 if (flight.root.isValid) flight.moved.filter { it.isValid }.forEach { t.reparent(it, flight.root) }
-                (flight.copies + listOfNotNull(flight.blur)).forEach { t.reparent(it, null) }
+                (flight.copies + flight.blurs).forEach { t.reparent(it, null) }
                 t.reparent(flight.layer, null)
                 t.apply()
             }
-            (flight.copies + listOfNotNull(flight.blur)).forEach { it.release() }
+            (flight.copies + flight.blurs).forEach { it.release() }
             flight.layer.release()
         }.onFailure { Xp.w("Island flight failed to end: $it") }
     }

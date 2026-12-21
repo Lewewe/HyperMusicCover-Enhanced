@@ -503,7 +503,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 val full = IslandFlight.island ?: bounds
                 // Beside another island it stays inside that one's shape, which does the bounce.
                 val height = (IslandGesturePolicy.landHeight(ms, camera.height() / full.height().toFloat()) *
-                    full.height() / bounds.height()).let { if (mate != null) minOf(it, 1f) else it }
+                    full.height() / bounds.height()).let { if (mate != null) minOf(it, 1f, IslandGesturePolicy.besideHeight(ms)) else it }
                 val width = IslandGesturePolicy.landWidth(ms, camera.width() / full.width().toFloat(),
                     full.height() / full.width().toFloat()) * full.width() / bounds.width() / height
                 val round = bounds.height() / bounds.width().toFloat()
@@ -525,6 +525,10 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
                 if (mate != null) IslandMorph.join(view, mate, IslandGesturePolicy.neckLeft(ms - LAND_PART_MS), RectF(
                     cx - half + (bounds.left - cx + half) * open, bounds.top.toFloat(),
                     cx + half + (bounds.right - cx - half) * open, bounds.bottom.toFloat()))
+                // The window comes up into the one beside it like a drop, before it fades.
+                if (mate != null && flight != null && ms < IslandGesturePolicy.FLIGHT_MS) IslandFlight.drop(ms)?.let {
+                    IslandMorph.joinDrop(mate, it, IslandGesturePolicy.flightFade(ms))
+                }
             }
             // Cancelled too when a press or the next close takes over the same island.
             addListener(object : android.animation.AnimatorListenerAdapter() {
