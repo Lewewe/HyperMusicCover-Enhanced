@@ -38,7 +38,9 @@ internal object IslandMorph {
         val morphs = ArrayList<Morph>()
     }
 
-    private val morphs = WeakHashMap<View, Morph>()
+    /** How much an island gives as an app lands beside it, before it springs back to its own shape. */
+private const val LAND_GIVE = 0.06f
+private val morphs = WeakHashMap<View, Morph>()
     private val drawn = WeakHashMap<View, RectF>()
     private val fields = HashMap<String, Field>()
 
@@ -220,12 +222,14 @@ internal object IslandMorph {
                 }
                 // Inside the shape it joins, so nothing of it shows beside that.
                 val half = minOf(home.width(), m.blob.width() * 0.9f) / 2f
-                val into = RectF(m.blob.centerX() - half, home.top, m.blob.centerX() + half, home.bottom)
+                val into = if (m.kind == Kind.LANDING) RectF(home).apply { inset(width() * LAND_GIVE / 2f, 0f) }
+                    else RectF(m.blob.centerX() - half, home.top, m.blob.centerX() + half, home.bottom)
                 val to = if (m.kind == Kind.RELEASED) RectF(home).apply { offset((m.blob.centerX() - home.centerX()) * away, 0f) }
                     else mix(home, into, away)
                 val seen = when (m.kind) {
                     Kind.PULLED -> 1f - IslandGesturePolicy.merge(ms * 3 / 2)
-                    Kind.LANDING -> maxOf(1f - IslandGesturePolicy.landPull(minOf(ms * 3 / 2, 400L)), IslandGesturePolicy.landContent(ms))
+                    // Its cover and waveform stay: HyperOS rearranges the islands around its shape afterwards.
+                    Kind.LANDING -> 1f
                     else -> IslandGesturePolicy.pillIn(ms, false)
                 }
                 val dx = to.centerX() - home.centerX()
