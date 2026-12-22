@@ -753,4 +753,18 @@
     <string name="lock_widget_weather">Thời tiết</string>
     <string name="hyper_gradient">Lời bài hát kiểu Xiaomi</string>
     <string name="hyper_gradient_summary">Chữ MiSans ánh theo màu nền phía sau, giống màn hình sau của Xiaomi 17 Pro. Khi bật HDR, nốt ngân sẽ sáng lên theo dải màu phía sau chữ.</string>
+    <string name="request_feature">Yêu cầu tính năng</string>
+    <string name="request_feature_summary">Cho nhà phát triển biết bạn muốn có gì. Không gửi log</string>
+    <string name="request_popup_summary">Gửi đến nhà phát triển kèm tên máy, bản hệ thống và thời gian. Không gửi log</string>
+    <string name="request_hint">Bạn muốn có gì?</string>
+    <string name="logs_contact_hint">Cách liên lạc: link, tên người dùng… (tùy chọn)</string>
+    <string name="request_sending">Đang gửi yêu cầu…</string>
+    <string name="request_sent">Đã gửi yêu cầu</string>
+    <string name="request_failed_title">Không gửi được yêu cầu</string>
+    <string name="app_background">Ảnh nền</string>
+    <string name="app_background_summary">Ảnh bất kỳ, nằm sau các trang của ứng dụng</string>
+    <string name="app_background_remove">Bỏ ảnh nền</string>
+    <string name="settings_tab_general">Chung</string>
+    <string name="settings_tab_appearance">Giao diện</string>
+    <string name="settings_tab_support">Hỗ trợ</string>
 </resources>

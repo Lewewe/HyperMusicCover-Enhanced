@@ -15,7 +15,8 @@ const REPORTS = {
   list: async ({ prefix = "" }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name })), list_complete: true }),
 };
 let telegramOk = true;
-globalThis.fetch = async () => (telegramOk ? Response.json({ result: { message_id: 1 } }) : Response.json({ description: "down" }, { status: 500 }));
+const sent = [];
+globalThis.fetch = async (url, init) => (sent.push({ url: String(url), body: init?.body }), telegramOk ? Response.json({ result: { message_id: 1 } }) : Response.json({ description: "down" }, { status: 500 }));
 const env = { REPORTS, READ_TOKEN: "t", BOT_TOKEN: "b", CHAT_ID: "c" };
 const call = (path, init = {}, token = "t") =>
   worker.fetch(new Request("https://relay" + path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }), env);
@@ -44,4 +45,30 @@ assert(!JSON.stringify(await (await call("/public/1")).json()).includes("mp4"), 
 await call("/media/1", { method: "DELETE" });
 assert.deepEqual((await (await call("/media")).json()).map((k) => k.split(":").pop()), ["b.jpg"]);
 assert.equal((await call("/media", { method: "DELETE" })).status, 405);
+telegramOk = true;
+const wish = new FormData();
+for (const [k, v] of [["type", "request"], ["reason", "a feature"], ["contact", "t.me/me\nFrom: x"]]) wish.append(k, v);
+assert.equal((await call("/", { method: "POST", body: wish, headers: { "X-HMC-Version": "1" } }, "")).status, 200);
+const message = JSON.parse(sent.find((s) => s.url.endsWith("/sendMessage")).body);
+assert(message.text.startsWith("#Request 1\n") && message.text.includes("Contact: t.me/me From: x"), message.text);
+assert.equal(message.reply_markup.inline_keyboard[0][1].callback_data, "req:no:1");
+const hook = JSON.parse(sent.find((s) => s.url.endsWith("/setWebhook")).body);
+assert.equal(hook.url, "https://relay/telegram");
+const tap = (secret, chat) => call("/telegram", { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": secret },
+  body: JSON.stringify({ callback_query: { id: "q", data: "req:no:1", message: { chat: { id: chat }, message_id: 1, text: "\u2705 OK\n#Request 1" } } }) }, "");
+sent.length = 0;
+assert.equal((await tap("wrong", "c")).status, 401);
+await tap(hook.secret_token, "stranger");
+assert.equal(sent.length, 0);
+await tap(hook.secret_token, "c");
+assert.equal(JSON.parse(sent[0].body).text, "\u274c Dropped\n#Request 1");
+assert(!JSON.stringify(await (await call("/public")).json()).includes("t.me"), "contact is never public");
+
+// A report's contact reaches the chat and stays off the public page.
+const report = new FormData();
+report.append("log", new File(["== reason\nbroke\n\n== scopes\n"], "log.txt"));
+report.append("reason", "broke");
+report.append("contact", "secret@x");
+const n = (await (await call("/", { method: "POST", body: report, headers: { "X-HMC-Version": "1" } }, "")).text()).split(" ")[1];
+assert(!JSON.stringify(await (await call(`/public/${n}`)).json()).includes("secret@x"));
 console.log("ok");

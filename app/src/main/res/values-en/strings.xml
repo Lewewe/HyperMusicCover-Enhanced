@@ -754,4 +754,18 @@
     <string name="lock_widget_weather">Weather</string>
     <string name="hyper_gradient">Xiaomi Immersive Lyrics</string>
     <string name="hyper_gradient_summary">Based on the lyrics mode feature of Xiaomi\'s Rear Screen, the font is replaced with MiSans 520, which features a gradient reflection on the back, creating a unique color effect exclusive to Xiaomi</string>
+    <string name="request_feature">Request a feature</string>
+    <string name="request_feature_summary">Tell the developer what you would like to see. No logs are sent</string>
+    <string name="request_popup_summary">Goes to the developer with your phone model, system version and the time. No logs</string>
+    <string name="request_hint">What would you like?</string>
+    <string name="logs_contact_hint">How to reach you: a link, a username… (optional)</string>
+    <string name="request_sending">Sending request…</string>
+    <string name="request_sent">Request sent</string>
+    <string name="request_failed_title">Couldn\'t send the request</string>
+    <string name="app_background">Background image</string>
+    <string name="app_background_summary">Any picture, behind the app\'s pages</string>
+    <string name="app_background_remove">Remove background image</string>
+    <string name="settings_tab_general">General</string>
+    <string name="settings_tab_appearance">Appearance</string>
+    <string name="settings_tab_support">Support</string>
 </resources>

@@ -4,6 +4,13 @@
 package com.os4.musiccover.ui.screen.settings
 
 import android.app.Activity
+import com.os4.musiccover.ui.util.TabContent
+import com.os4.musiccover.ui.util.PageTabRow
+import com.os4.musiccover.ui.util.appBackground
+import com.os4.musiccover.ui.util.AppBackground
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.activity.result.PickVisualMediaRequest
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import android.content.Intent
 import android.net.Uri
@@ -37,7 +44,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.os4.musiccover.ui.util.PageScaffold
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
@@ -53,6 +59,15 @@ fun SettingsPageView(
     val activity = context as? Activity
 
     val scope = rememberCoroutineScope()
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+
+    val backgroundPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        uri?.let {
+            scope.launch {
+                if (!AppBackground.set(context, it)) Toast.makeText(context, R.string.import_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -111,182 +126,199 @@ fun SettingsPageView(
         title = stringResource(R.string.tab_settings),
         isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding,
+        pinned = {
+            PageTabRow(listOf(stringResource(R.string.settings_tab_general), stringResource(R.string.settings_tab_appearance),
+                stringResource(R.string.settings_tab_support)), selectedTab) { selectedTab = it }
+        },
     ) {
         item {
-            Column(Modifier.padding(top = 12.dp)) {
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    val channelNames = listOf(
-                        stringResource(R.string.update_channel_stable),
-                        stringResource(R.string.update_channel_nightly),
-                    )
-                    var nightly by remember { mutableStateOf(UpdateChannel.nightly(context)) }
-                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                        title = stringResource(R.string.update_channel),
-                        summary = stringResource(
-                            if (nightly) R.string.update_channel_nightly_summary
-                            else R.string.update_channel_stable_summary
-                        ),
-                        items = channelNames,
-                        selectedIndex = if (nightly) 1 else 0,
-                        onSelectedIndexChange = {
-                            nightly = it == 1
-                            UpdateChannel.setNightly(context, nightly)
-                        },
-                    )
-                }
-
-                SmallTitle(text = stringResource(R.string.settings_interface))
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    // Everything that repaints the app - theme mode, the floating bar, its glass,
-                    // the blur - is on the screen this opens. What is left here is the one
-                    // interface setting that is not about how the app looks but about whether it
-                    // can be found at all.
-                    //
-                    // A screen of its own, not a page swapped in place: the platform then supplies
-                    // the transition and the back handling, including the predictive-back
-                    // animation, which a page in here would have to imitate.
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_theme),
-                        summary = stringResource(R.string.settings_theme_summary),
-                        onClick = {
-                            context.startActivity(Intent(context, ThemeActivity::class.java))
-                        }
-                    )
-
-                    var iconHidden by remember { mutableStateOf(LauncherIcon.isHidden(context)) }
-                    SwitchPreference(
-                        title = stringResource(R.string.hide_launcher_icon),
-                        summary = stringResource(R.string.hide_launcher_icon_summary),
-                        checked = iconHidden,
-                        onCheckedChange = {
-                            LauncherIcon.setHidden(context, it)
-                            iconHidden = it
-                        }
-                    )
-                }
-
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    val languageNames = listOf(
-                        stringResource(R.string.language_default),
-                        stringResource(R.string.language_zh_cn),
-                        stringResource(R.string.language_en),
-                        stringResource(R.string.language_vi)
-                    )
-                    val languageValues = listOf(
-                        LocaleHelper.Language.SYSTEM,
-                        LocaleHelper.Language.ZH_CN,
-                        LocaleHelper.Language.EN,
-                        LocaleHelper.Language.VI
-                    )
-                    val savedLanguage = LocaleHelper.getSavedLanguage(context)
-                    val langCurrentIndex =
-                        languageValues.indexOf(savedLanguage).takeIf { it >= 0 } ?: 0
-                    var langExpanded by remember { mutableStateOf(false) }
-
-                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                        title = stringResource(R.string.settings_language),
-                        summary = languageNames[langCurrentIndex],
-                        items = languageNames,
-                        selectedIndex = langCurrentIndex,
-                        onSelectedIndexChange = {
-                            LocaleHelper.setLanguage(context, languageValues[it])
-                            activity?.recreate()
-                        },
-                        onExpandedChange = { langExpanded = it }
-                    )
-                }
-
-                // For the user filing a report rather than for everyday use, so it comes after
-                // everything that changes the app and before the data rows only for grouping's
-                // sake. Every process the module is in follows it at once (LsposedService).
-                SmallTitle(text = stringResource(R.string.settings_debug))
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    val levelNames = listOf(
-                        stringResource(R.string.log_level_normal),
-                        stringResource(R.string.log_level_verbose),
-                    )
-                    val levelValues = listOf(LogLevel.NORMAL, LogLevel.VERBOSE)
-                    var level by remember { mutableStateOf(LsposedService.logLevel(context)) }
-                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                        title = stringResource(R.string.log_level),
-                        summary = stringResource(R.string.log_level_summary),
-                        items = levelNames,
-                        selectedIndex = levelValues.indexOf(level).coerceAtLeast(0),
-                        onSelectedIndexChange = {
-                            level = levelValues[it]
-                            LsposedService.setLogLevel(context, level)
-                        },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.setup_rerun),
-                        summary = stringResource(R.string.setup_rerun_summary),
-                        onClick = { context.startActivity(Intent(context, com.os4.musiccover.SetupActivity::class.java)) }
-                    )
-                    var showLogs by remember { mutableStateOf(false) }
-                    var showSend by remember { mutableStateOf(false) }
-                    ArrowPreference(
-                        title = stringResource(R.string.export_logs),
-                        summary = stringResource(R.string.export_logs_summary),
-                        onClick = {
-                            // No relay built in: saving is the only way out, as before.
-                            if (LogExport.RELAY.isEmpty()) logLauncher.launch("HyperMusicCover_log.txt")
-                            else showLogs = true
-                        }
-                    )
-                    if (showLogs) {
-                    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-                    GlassDialog(backdrop = LocalPopupBackdrop.current,
-                        show = open,
-                        title = stringResource(R.string.export_logs),
-                        onDismissRequest = { open = false },
-                        onDismissFinished = { showLogs = false },
+            // The popup of an upload under way, whichever tab is showing.
+            SendingDialog()
+            TabContent(selectedTab) { tab ->
+                if (tab == 0) {
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                     ) {
-                        val dismiss = LocalDismissState.current
-                        // The summary is the consent: it says what leaves the phone and where to.
-                        ArrowPreference(
-                            title = stringResource(R.string.logs_send),
-                            summary = stringResource(R.string.logs_send_summary),
-                            onClick = {
-                                dismiss?.invoke()
-                                showSend = true
-                            },
+                        val channelNames = listOf(
+                            stringResource(R.string.update_channel_stable),
+                            stringResource(R.string.update_channel_nightly),
                         )
-                        ArrowPreference(
-                            title = stringResource(R.string.logs_save),
-                            onClick = {
-                                dismiss?.invoke()
-                                logLauncher.launch("HyperMusicCover_log.txt")
+                        var nightly by remember { mutableStateOf(UpdateChannel.nightly(context)) }
+                        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                            title = stringResource(R.string.update_channel),
+                            summary = stringResource(
+                                if (nightly) R.string.update_channel_nightly_summary
+                                else R.string.update_channel_stable_summary
+                            ),
+                            items = channelNames,
+                            selectedIndex = if (nightly) 1 else 0,
+                            onSelectedIndexChange = {
+                                nightly = it == 1
+                                UpdateChannel.setNightly(context, nightly)
                             },
                         )
                     }
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
+                    ) {
+                        Column {
+                            ArrowPreference(
+                                title = stringResource(R.string.export_settings),
+                                summary = stringResource(R.string.export_settings_summary),
+                                onClick = { exportLauncher.launch("HyperMusicCover_settings.json") }
+                            )
+                            ArrowPreference(
+                                title = stringResource(R.string.import_settings),
+                                summary = stringResource(R.string.import_settings_summary),
+                                onClick = { importLauncher.launch("application/json") }
+                            )
+                        }
                     }
-                    if (showSend) SendLogsDialog(onDismiss = { showSend = false })
-                    SendingDialog()
-                }
+                } else if (tab == 1) {
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
+                    ) {
+                        // Everything that repaints the app - theme mode, the floating bar, its glass,
+                        // the blur - is on the screen this opens. What is left here is the one
+                        // interface setting that is not about how the app looks but about whether it
+                        // can be found at all.
+                        //
+                        // A screen of its own, not a page swapped in place: the platform then supplies
+                        // the transition and the back handling, including the predictive-back
+                        // animation, which a page in here would have to imitate.
+                        ArrowPreference(
+                            title = stringResource(R.string.settings_theme),
+                            summary = stringResource(R.string.settings_theme_summary),
+                            onClick = {
+                                context.startActivity(Intent(context, ThemeActivity::class.java))
+                            }
+                        )
 
-                SmallTitle(text = stringResource(R.string.settings_data))
-                Card(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    Column {
+                        val picture = appBackground()
                         ArrowPreference(
-                            title = stringResource(R.string.export_settings),
-                            summary = stringResource(R.string.export_settings_summary),
-                            onClick = { exportLauncher.launch("HyperMusicCover_settings.json") }
+                            title = stringResource(R.string.app_background),
+                            summary = stringResource(R.string.app_background_summary),
+                            onClick = { backgroundPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        )
+                        if (picture != null) ArrowPreference(
+                            title = stringResource(R.string.app_background_remove),
+                            onClick = { AppBackground.clear(context) },
+                        )
+
+                        var iconHidden by remember { mutableStateOf(LauncherIcon.isHidden(context)) }
+                        SwitchPreference(
+                            title = stringResource(R.string.hide_launcher_icon),
+                            summary = stringResource(R.string.hide_launcher_icon_summary),
+                            checked = iconHidden,
+                            onCheckedChange = {
+                                LauncherIcon.setHidden(context, it)
+                                iconHidden = it
+                            }
+                        )
+                    }
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
+                    ) {
+                        val languageNames = listOf(
+                            stringResource(R.string.language_default),
+                            stringResource(R.string.language_zh_cn),
+                            stringResource(R.string.language_en),
+                            stringResource(R.string.language_vi)
+                        )
+                        val languageValues = listOf(
+                            LocaleHelper.Language.SYSTEM,
+                            LocaleHelper.Language.ZH_CN,
+                            LocaleHelper.Language.EN,
+                            LocaleHelper.Language.VI
+                        )
+                        val savedLanguage = LocaleHelper.getSavedLanguage(context)
+                        val langCurrentIndex =
+                            languageValues.indexOf(savedLanguage).takeIf { it >= 0 } ?: 0
+                        var langExpanded by remember { mutableStateOf(false) }
+
+                        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                            title = stringResource(R.string.settings_language),
+                            summary = languageNames[langCurrentIndex],
+                            items = languageNames,
+                            selectedIndex = langCurrentIndex,
+                            onSelectedIndexChange = {
+                                LocaleHelper.setLanguage(context, languageValues[it])
+                                activity?.recreate()
+                            },
+                            onExpandedChange = { langExpanded = it }
+                        )
+                    }
+                } else {
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
+                    ) {
+                        val levelNames = listOf(
+                            stringResource(R.string.log_level_normal),
+                            stringResource(R.string.log_level_verbose),
+                        )
+                        val levelValues = listOf(LogLevel.NORMAL, LogLevel.VERBOSE)
+                        var level by remember { mutableStateOf(LsposedService.logLevel(context)) }
+                        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                            title = stringResource(R.string.log_level),
+                            summary = stringResource(R.string.log_level_summary),
+                            items = levelNames,
+                            selectedIndex = levelValues.indexOf(level).coerceAtLeast(0),
+                            onSelectedIndexChange = {
+                                level = levelValues[it]
+                                LsposedService.setLogLevel(context, level)
+                            },
                         )
                         ArrowPreference(
-                            title = stringResource(R.string.import_settings),
-                            summary = stringResource(R.string.import_settings_summary),
-                            onClick = { importLauncher.launch("application/json") }
+                            title = stringResource(R.string.setup_rerun),
+                            summary = stringResource(R.string.setup_rerun_summary),
+                            onClick = { context.startActivity(Intent(context, com.os4.musiccover.SetupActivity::class.java)) }
                         )
+                        var showLogs by remember { mutableStateOf(false) }
+                        var showSend by remember { mutableStateOf(false) }
+                        ArrowPreference(
+                            title = stringResource(R.string.export_logs),
+                            summary = stringResource(R.string.export_logs_summary),
+                            onClick = {
+                                // No relay built in: saving is the only way out, as before.
+                                if (LogExport.RELAY.isEmpty()) logLauncher.launch("HyperMusicCover_log.txt")
+                                else showLogs = true
+                            }
+                        )
+                        var showRequest by remember { mutableStateOf(false) }
+                        if (LogExport.RELAY.isNotEmpty()) ArrowPreference(
+                            title = stringResource(R.string.request_feature),
+                            summary = stringResource(R.string.request_feature_summary),
+                            onClick = { showRequest = true },
+                        )
+                        if (showRequest) SendLogsDialog(onDismiss = { showRequest = false }, request = true)
+                        if (showLogs) {
+                        var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
+                        GlassDialog(backdrop = LocalPopupBackdrop.current,
+                            show = open,
+                            title = stringResource(R.string.export_logs),
+                            onDismissRequest = { open = false },
+                            onDismissFinished = { showLogs = false },
+                        ) {
+                            val dismiss = LocalDismissState.current
+                            // The summary is the consent: it says what leaves the phone and where to.
+                            ArrowPreference(
+                                title = stringResource(R.string.logs_send),
+                                summary = stringResource(R.string.logs_send_summary),
+                                onClick = {
+                                    dismiss?.invoke()
+                                    showSend = true
+                                },
+                            )
+                            ArrowPreference(
+                                title = stringResource(R.string.logs_save),
+                                onClick = {
+                                    dismiss?.invoke()
+                                    logLauncher.launch("HyperMusicCover_log.txt")
+                                },
+                            )
+                        }
+                        }
+                        if (showSend) SendLogsDialog(onDismiss = { showSend = false })
                     }
                 }
             }

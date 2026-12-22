@@ -45,8 +45,14 @@ object LogSender {
     /** What the island shows (title, percent), for the in-app Sending popup; null when nothing is being sent. */
     val state = MutableStateFlow<Pair<String, Int>?>(null)
 
-    /** [name] is empty for an anonymous report. */
-    fun start(context: Context, reason: String, name: String, media: List<Uri>) {
+    /** Whether what is being sent is a feature request, for the popup's title. */
+    var request = false
+        private set
+
+    /** [name] is empty for an anonymous report. A [request] is a feature request: no log, no root. */
+    fun start(context: Context, reason: String, name: String, contact: String, media: List<Uri>, request: Boolean = false) {
+        this.request = request
+        val sending = context.getString(if (request) R.string.request_sending else R.string.logs_sending)
         val app = context.applicationContext
         // The picker's grant dies with the activity that asked, and the home screen shortcut's
         // activity finishes as soon as Send is tapped: hold the grants until the upload is over.
@@ -58,12 +64,12 @@ object LogSender {
             val nm = app.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel(CHANNEL, app.getString(R.string.shortcut_logs),
                 NotificationManager.IMPORTANCE_HIGH))
-            if (!nm.areNotificationsEnabled()) Toast.makeText(app, R.string.logs_sending, Toast.LENGTH_SHORT).show()
-            progress(app, nm, app.getString(R.string.logs_collecting), 0)
+            if (!nm.areNotificationsEnabled()) Toast.makeText(app, sending, Toast.LENGTH_SHORT).show()
+            progress(app, nm, if (request) sending else app.getString(R.string.logs_collecting), 0)
             // The home screen shortcut sends without MainActivity: bind here, read after the collect.
             LsposedService.init(app)
-            val log = LogExport.collectAsync()
-            if (log == null) {
+            val log = if (request) null else LogExport.collectAsync()
+            if (!request && log == null) {
                 nm.cancel(PROGRESS_ID)
                 Toast.makeText(app, R.string.logs_no_root, Toast.LENGTH_LONG).show()
                 return@launch
@@ -71,25 +77,26 @@ object LogSender {
             // Also in the file: the relay's caption cuts a long reason short.
             // The LSPosed scope as it stands: a process left out of it logs nothing at all, which
             // is only readable as "not scoped" when the report says so (report 22).
-            val scopes = withContext(Dispatchers.IO) {
+            val scopes = if (request) "" else withContext(Dispatchers.IO) {
                 val have = LsposedService.scopeList()
                 if (have == null) "(LSPosed service not connected)"
                 else have.joinToString("\n") +
                     "\nmissing: " + (LsposedService.missingScopes(app)?.joinToString(" ").orEmpty().ifEmpty { "none" })
             }
-            val bytes = ("== from\n${name.ifEmpty { "(anonymous)" }}\n\n" +
+            // What is offered to the share sheet when the upload fails.
+            val bytes = if (log == null) (reason + "\n\n" + name).trim().toByteArray() else ("== from\n${name.ifEmpty { "(anonymous)" }}\n\n" +
                 "== reason\n${reason.ifEmpty { "(none)" }}\n\n" +
                 "== scopes\n$scopes\n\n").toByteArray() + log
-            val sending = app.getString(R.string.logs_sending)
             var last = 0L
-            val ok = LogExport.send(app, bytes, reason, name, media) { percent ->
+            val ok = LogExport.send(app, bytes.takeIf { !request }, reason, name, contact, media) { percent ->
                 // Android drops updates past a few a second; a quarter second is smooth enough.
                 val now = SystemClock.uptimeMillis()
                 if (now - last >= 250L) { last = now; progress(app, nm, sending, percent) }
             }
             if (ok) {
-                progress(app, nm, app.getString(R.string.logs_sent), 100)
-                Toast.makeText(app, R.string.logs_sent, Toast.LENGTH_SHORT).show()
+                val sent = if (request) R.string.request_sent else R.string.logs_sent
+                progress(app, nm, app.getString(sent), 100)
+                Toast.makeText(app, sent, Toast.LENGTH_SHORT).show()
                 delay(2500L)
                 nm.cancel(PROGRESS_ID)
             } else {
@@ -165,7 +172,7 @@ object LogSender {
         val text = app.getString(R.string.logs_send_failed_share)
         nm.notify(SHARE_ID, Notification.Builder(app, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle(app.getString(R.string.logs_send_failed_title))
+            .setContentTitle(app.getString(if (request) R.string.request_failed_title else R.string.logs_send_failed_title))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(tap)

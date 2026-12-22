@@ -83,15 +83,17 @@ import com.os4.musiccover.ui.util.LocalPopupBackdrop
 /**
  * Send logs: any photos or videos, what went wrong, and Send. Send waits for a reason or
  * the "no reason" tick, so a report never arrives with nothing to go on. Settings and the home
- * screen shortcut (SendLogsActivity) both open this.
+ * screen shortcut (SendLogsActivity) both open this. With [request] it is the feature
+ * request popup: the same boxes, and no log goes with it.
  */
 @Composable
-fun SendLogsDialog(onDismiss: () -> Unit) {
+fun SendLogsDialog(onDismiss: () -> Unit, request: Boolean = false) {
     val context = LocalContext.current
     var media by remember { mutableStateOf(listOf<Uri>()) }
     var reason by remember { mutableStateOf("") }
     var noReason by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
+    var contact by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf<Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICKS)) { picked ->
         media = (media + picked).distinct().take(MAX_PICKS)
@@ -103,8 +105,8 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
     var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
     GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = open,
-        title = stringResource(R.string.logs_send),
-        summary = stringResource(R.string.logs_send_popup_summary),
+        title = stringResource(if (request) R.string.request_feature else R.string.logs_send),
+        summary = stringResource(if (request) R.string.request_popup_summary else R.string.logs_send_popup_summary),
         onDismissRequest = { open = false },
         onDismissFinished = onDismiss,
     ) {
@@ -133,19 +135,26 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
             GlassTextField(
                 value = reason,
                 onValueChange = { reason = it },
-                label = stringResource(R.string.logs_reason_hint),
+                label = stringResource(if (request) R.string.request_hint else R.string.logs_reason_hint),
                 enabled = !noReason, // ticked: greyed out, and what was typed stays out of the report
                 minLines = 3,
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
-            Tick(stringResource(R.string.logs_no_reason), noReason) { noReason = it }
+            if (!request) Tick(stringResource(R.string.logs_no_reason), noReason) { noReason = it }
             GlassTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = stringResource(R.string.logs_name_hint),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = if (request) 12.dp else 4.dp),
+            )
+            GlassTextField(
+                value = contact,
+                onValueChange = { contact = it },
+                label = stringResource(R.string.logs_contact_hint),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
             GlassTextButton(
                 text = stringResource(R.string.logs_send_action),
@@ -153,7 +162,7 @@ fun SendLogsDialog(onDismiss: () -> Unit) {
                 primary = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 onClick = {
-                    LogSender.start(context, if (noReason) "" else reason.trim(), name.trim(), media)
+                    LogSender.start(context, if (noReason) "" else reason.trim(), name.trim(), contact.trim(), media, request)
                     dismiss?.invoke()
                 },
             )
@@ -179,7 +188,7 @@ fun SendingDialog() {
     LaunchedEffect(now == null) { if (now == null) hidden = false }
     GlassDialog(backdrop = LocalPopupBackdrop.current,
         show = now != null && !hidden,
-        title = stringResource(R.string.logs_sending),
+        title = stringResource(if (LogSender.request) R.string.request_sending else R.string.logs_sending),
         onDismissRequest = { hidden = true },
     ) {
         val (title, percent) = last ?: return@GlassDialog

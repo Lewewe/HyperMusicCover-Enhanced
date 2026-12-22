@@ -152,7 +152,14 @@ fun PageScaffold(
         contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->
+        val picture = appBackground()
+        // The page colour over it, so titles stay readable on any picture.
+        val veil = MiuixTheme.colorScheme.surface.copy(alpha = .4f)
         Box(modifier = (if (blurActive) Modifier.layerBackdrop(backdrop) else Modifier)
+            .then(if (picture == null) Modifier else Modifier.fillMaxSize().drawBehind {
+                drawCover(picture)
+                drawRect(veil)
+            })
             .then(if (topGlow == null) Modifier else Modifier.drawBehind {
                 // Fades out over the first ~third of a screen of scrolling; read here so only the draw reruns.
                 val scrolled = if (listState.firstVisibleItemIndex > 0) 1f

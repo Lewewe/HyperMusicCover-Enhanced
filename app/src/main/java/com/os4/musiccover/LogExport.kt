@@ -132,11 +132,11 @@ object LogExport {
     }.getOrDefault(-1L)
 
     /**
-     * Sends [log], [reason] and any photos or videos through [RELAY] as one multipart form,
+     * Sends [log] (null: a feature request, which has none), [reason] and any photos or videos through [RELAY] as one multipart form,
      * calling [onProgress] (0 to 99, off the main thread) as it goes. False on no network or a
      * refused upload.
      */
-    suspend fun send(context: Context, log: ByteArray, reason: String, name: String, media: List<Uri>,
+    suspend fun send(context: Context, log: ByteArray?, reason: String, name: String, contact: String, media: List<Uri>,
                      onProgress: (Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val cr = context.contentResolver
@@ -151,7 +151,7 @@ object LogExport {
                     if (it.moveToFirst()) it.getString(0) else null
                 }
             }.getOrNull() ?: "media"
-            val total = log.size + media.sumOf { mediaSize(context, it).coerceAtLeast(0L) }
+            val total = ((log?.size ?: 0) + reason.length).coerceAtLeast(1) + media.sumOf { mediaSize(context, it).coerceAtLeast(0L) }
             var sent = 0L
             val conn = java.net.URL(RELAY).openConnection() as java.net.HttpURLConnection
             try {
@@ -175,7 +175,8 @@ object LogExport {
                         }
                     }
                     // As form fields, not headers: a market name can be 小米17 Pro, and headers are ASCII.
-                    val fields = listOf("reason" to reason, "name" to name, "device" to deviceName(),
+                    val fields = listOf("type" to if (log == null) "request" else "report",
+                        "reason" to reason, "name" to name, "contact" to contact, "device" to deviceName(),
                         "os" to "${SystemVersion.hyperOs(android.os.Build.DISPLAY)} · Android ${android.os.Build.VERSION.RELEASE}",
                         "time" to java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss 'UTC'XXX", java.util.Locale.US)
                             .format(java.util.Date()))
@@ -184,13 +185,18 @@ object LogExport {
                         out.write(v.toByteArray())
                         out.write("\r\n".toByteArray())
                     }
-                    out.write(head("log", "log.txt", "text/plain; charset=utf-8"))
-                    pipe(log.inputStream())
-                    for (uri in media) {
-                        out.write("\r\n".toByteArray() + head("media", nameOf(uri), cr.getType(uri) ?: "application/octet-stream"))
-                        cr.openInputStream(uri)!!.use(::pipe)
+                    // Every part above and below ends its own line.
+                    if (log != null) {
+                        out.write(head("log", "log.txt", "text/plain; charset=utf-8"))
+                        pipe(log.inputStream())
+                        out.write("\r\n".toByteArray())
                     }
-                    out.write("\r\n--$boundary--\r\n".toByteArray())
+                    for (uri in media) {
+                        out.write(head("media", nameOf(uri), cr.getType(uri) ?: "application/octet-stream"))
+                        cr.openInputStream(uri)!!.use(::pipe)
+                        out.write("\r\n".toByteArray())
+                    }
+                    out.write("--$boundary--\r\n".toByteArray())
                 }
                 conn.responseCode == 200
             } finally {

@@ -6,6 +6,11 @@
 // "reason", "name" (empty: anonymous), "device", "os", "time" (the phone's clock) and any
 // number of "media" photos or videos, each sent as a reply to the log.
 //
+// A multipart form with "type" = "request" is a feature request: no log, "#Request n" with OK and Drop
+// buttons, and never public. Both kinds may carry "contact", which only reaches the maintainer.
+// A tapped button comes back to POST /telegram. The first request registers that webhook, which
+// takes the bot away from anything that reads it with getUpdates.
+//
 // Each report's caption and log is also kept in KV (REPORTS) for 30 days, so pull.py can fetch
 // them: GET /reports lists, GET /reports/<key> reads, both with "Authorization: Bearer <READ_TOKEN>".
 // Its photos and videos are kept as long, under "media:<report>:<file>:<part>-<parts>:<name>", in parts
@@ -37,6 +42,7 @@ async function handle(request, env) {
   {
     const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+    if (request.method === "POST" && path === "/telegram") return button(request, env);
     if (path.startsWith("/public")) return pub(request, env, path);
     if (path === "/media" || path.startsWith("/media/")) return mediaStore(request, env, path);
     if (request.method === "POST" && path.startsWith("/reports/") && path.endsWith("/publish")) return publish(request, env, path);
@@ -48,19 +54,27 @@ async function handle(request, env) {
     const clip = (s) => s.replace(/[^\w.\- ]/g, "_").slice(0, 40);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 
-    let log, reason = null, media = [], from = "", os = "", time = "";
+    let log, reason = null, media = [], from = "", os = "", time = "", contact = "";
     if ((request.headers.get("Content-Type") || "").startsWith("multipart/form-data")) {
       const form = await request.formData().catch(() => null);
+      const wanted = form?.get("type") === "request";
       log = form?.get("log");
-      if (!(log instanceof File)) return new Response("no log", { status: 400 });
+      if (!wanted && !(log instanceof File)) return new Response("no log", { status: 400 });
       reason = String(form.get("reason") || "").trim();
       const field = (k, n) => String(form.get(k) || "").trim().slice(0, n);
       from = field("name", 60);
       os = field("os", 80);
       time = field("time", 40);
+      contact = field("contact", 200).replace(/\s+/g, " "); // one line, so it cannot pose as another field
       device = field("device", 80) || device;
       media = form.getAll("media").filter((m) => m instanceof File && m.size > 0).slice(0, 10);
       if (media.some((m) => m.size > MAX_MEDIA)) return new Response("media too large", { status: 413 });
+      if (wanted) {
+        if (!reason) return new Response("empty request", { status: 400 });
+        const who = `HMC-E ${version}\nDevice: ${device}\nOS: ${os}\nTime: ${time || new Date().toISOString()}` +
+          `\nFrom: ${from || "Anonymous"}${contact ? `\nContact: ${contact}` : ""}`;
+        return featureRequest(request, env, who, reason, media, stamp);
+      }
     } else {
       if (Number(request.headers.get("Content-Length") || 0) > MAX_BYTES) return new Response("too large", { status: 413 });
       log = new Blob([await request.arrayBuffer()], { type: "text/plain" });
@@ -76,6 +90,7 @@ async function handle(request, env) {
       if (os) caption += `\nOS: ${os}`;
       caption += `\nTime: ${time || new Date().toISOString()}`;
       caption += `\nFrom: ${from || "Anonymous"}`;
+      if (contact) caption += `\nContact: ${contact}`;
       caption += `\n\n${reason || "(no reason given)"}`;
     }
     // Kept before Telegram is tried, so a report Telegram refuses can still be pulled. A KV failure
@@ -87,34 +102,81 @@ async function handle(request, env) {
     if (reason !== null && n) await save(env, summary(`${caption}\n\n${await log.slice(0, 64 * 1024).text()}`)).catch(() => {});
     const first = await telegram(env, { caption: caption.slice(0, 1000) }, log, name);
     if (!first.ok) return refused(first);
-    // The log is already delivered, so a refused photo or video still answers 200: a 502 here made
-    // the app report a failure and the user send the whole report again.
-    let failed = 0;
-    if (media.length) {
-      const reply = String((await first.json()).result.message_id);
-      for (const m of media) {
-        const next = await telegram(env, { reply_to_message_id: reply }, m, clip(m.name || "media"));
-        if (!next.ok) failed++;
-      }
-      if (failed) {
-        const note = new Blob([`${failed} of ${media.length} photos or videos were refused by Telegram.`], { type: "text/plain" });
-        await telegram(env, { reply_to_message_id: reply }, note, "media-refused.txt").catch(() => {});
-      }
-    }
-    // The number lets the site's page say which report this is.
-    return new Response(failed ? `sent ${n}, ${failed} media refused` : `sent ${n}`);
+    return delivered(env, first, media, n);
   }
+}
+
+// The text is already delivered, so a refused photo or video still answers 200: a 502 here made
+// the app report a failure and the user send the whole report again.
+async function delivered(env, first, media, n) {
+  let failed = 0;
+  if (media.length) {
+    const reply = String((await first.json()).result.message_id);
+    for (const m of media) {
+      const next = await telegram(env, { reply_to_message_id: reply }, m, (m.name || "media").replace(/[^\w.\- ]/g, "_").slice(0, 40));
+      if (!next.ok) failed++;
+    }
+    if (failed) {
+      const note = new Blob([`${failed} of ${media.length} photos or videos were refused by Telegram.`], { type: "text/plain" });
+      await telegram(env, { reply_to_message_id: reply }, note, "media-refused.txt").catch(() => {});
+    }
+  }
+  // The number lets the site's page say which report this is.
+  return new Response(failed ? `sent ${n}, ${failed} media refused` : `sent ${n}`);
+}
+
+async function featureRequest(request, env, who, reason, media, stamp) {
+  const n = await nextNumber(env, "meta:requests");
+  const text = `${n ? `#Request ${n}` : "#Request"}\n${who}\n\n${reason}`.slice(0, 4000);
+  const name = `request_${n}_${stamp}.txt`;
+  await env.REPORTS.put(name, text, { expirationTtl: KEEP_SECONDS }).catch(() => {});
+  await keepMedia(env, name, media).catch(() => {});
+  await api(env, "setWebhook", { url: new URL("/telegram", request.url).href,
+    secret_token: await hookSecret(env), allowed_updates: ["callback_query"] }).catch(() => {});
+  const first = await api(env, "sendMessage", { chat_id: env.CHAT_ID, text, reply_markup: buttons(n) });
+  if (!first.ok) return refused(first);
+  return delivered(env, first, media, n);
+}
+
+const VERDICTS = { ok: "\u2705 OK", no: "\u274c Dropped" };
+
+const buttons = (n) => ({ inline_keyboard: [[
+  { text: "\u2705 OK", callback_data: `req:ok:${n}` }, { text: "\u274c Drop", callback_data: `req:no:${n}` },
+]] });
+
+// The verdict becomes the message's first line; the buttons stay, so it can be changed.
+async function button(request, env) {
+  if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== await hookSecret(env)) return new Response("no", { status: 401 });
+  const q = (await request.json().catch(() => ({}))).callback_query;
+  const [, verdict, n] = /^req:(ok|no):(\d+)$/.exec(q?.data || "") || [];
+  if (!verdict || String(q.message?.chat?.id) !== String(env.CHAT_ID)) return new Response("ignored");
+  const body = q.message.text.replace(/^(\u2705 OK|\u274c Dropped)\n/, "");
+  await api(env, "editMessageText", { chat_id: env.CHAT_ID, message_id: q.message.message_id,
+    text: `${VERDICTS[verdict]}\n${body}`.slice(0, 4096), reply_markup: buttons(n) });
+  await api(env, "answerCallbackQuery", { callback_query_id: q.id, text: VERDICTS[verdict] });
+  return new Response("done");
+}
+
+// Only Telegram is told this, at setWebhook; derived so there is no second secret to store.
+async function hookSecret(env) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`hook:${env.BOT_TOKEN}`));
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function api(env, method, body) {
+  return fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
 const COUNTER = "meta:count";
 
 // shortcut: KV read-then-write, two reports in the same second can share a number; use a Durable Object if that matters.
 // Starts after the reports already kept, so the first number follows what pull.py has seen. 0 when KV fails.
-async function nextNumber(env) {
+async function nextNumber(env, counter = COUNTER) {
   try {
-    let last = Number(await env.REPORTS.get(COUNTER));
-    if (!last) last = (await reportKeys(env)).length;
-    await env.REPORTS.put(COUNTER, String(last + 1));
+    let last = Number(await env.REPORTS.get(counter));
+    if (!last && counter === COUNTER) last = (await reportKeys(env)).length;
+    await env.REPORTS.put(counter, String(last + 1));
     return last + 1;
   } catch {
     return 0;

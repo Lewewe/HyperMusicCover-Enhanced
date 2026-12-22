@@ -761,4 +761,18 @@
     <string name="lock_widget_weather">天气</string>
     <string name="hyper_gradient">小米沉浸歌词</string>
     <string name="hyper_gradient_summary">参考小米背屏的歌词模式，字体换成 MiSans 520，背面带有渐变反射，呈现小米独有的色彩效果。</string>
+    <string name="request_feature">功能建议</string>
+    <string name="request_feature_summary">告诉开发者你想要什么。不会发送日志</string>
+    <string name="request_popup_summary">连同手机型号、系统版本和时间发给开发者。不含日志</string>
+    <string name="request_hint">你想要什么功能？</string>
+    <string name="logs_contact_hint">联系方式：链接、用户名等（选填）</string>
+    <string name="request_sending">正在发送建议…</string>
+    <string name="request_sent">建议已发送</string>
+    <string name="request_failed_title">建议发送失败</string>
+    <string name="app_background">背景图片</string>
+    <string name="app_background_summary">任意图片，显示在应用页面后面</string>
+    <string name="app_background_remove">移除背景图片</string>
+    <string name="settings_tab_general">通用</string>
+    <string name="settings_tab_appearance">外观</string>
+    <string name="settings_tab_support">支持</string>
 </resources>
