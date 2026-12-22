@@ -14,6 +14,8 @@
 // with getUpdates. A send answers with "X-HMC-Id", a random id only the sender holds ("own:<id>"):
 //   POST /mine {ids: [...]}              {id: "ok"|"no"|"again"|""}, without the ids deleted since
 //   DELETE /mine/<id>                    deletes what was sent, from Telegram and from here
+// OK and Cancel take the buttons away; Reconsider leaves those two, to settle it later.
+// Buttons doing nothing: GET /webhook (read token) is Telegram's getWebhookInfo, POST /webhook sets it again.
 //
 // Each report's caption and log is also kept in KV (REPORTS) for 30 days, so pull.py can fetch
 // them: GET /reports lists, GET /reports/<key> reads, both with "Authorization: Bearer <READ_TOKEN>".
@@ -48,6 +50,11 @@ async function handle(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
     if (request.method === "POST" && path === "/telegram") return button(request, env);
     if (path === "/mine" || path.startsWith("/mine/")) return mine(request, env, path);
+    if (path === "/webhook") {
+      if (!allowed(request, env)) return new Response("no", { status: 401 });
+      const res = request.method === "POST" ? await setHook(request, env) : await api(env, "getWebhookInfo", {});
+      return new Response(await res.text(), { status: res.status });
+    }
     if (path.startsWith("/public")) return pub(request, env, path);
     if (path === "/media" || path.startsWith("/media/")) return mediaStore(request, env, path);
     if (request.method === "POST" && path.startsWith("/reports/") && path.endsWith("/publish")) return publish(request, env, path);
@@ -115,8 +122,9 @@ async function handle(request, env) {
 
 const newId = () => crypto.randomUUID().replaceAll("-", "");
 
-const hook = async (request, env) => api(env, "setWebhook", { url: new URL("/telegram", request.url).href,
-  secret_token: await hookSecret(env), allowed_updates: ["callback_query"] }).catch(() => {});
+const setHook = async (request, env) => api(env, "setWebhook", { url: new URL("/telegram", request.url).href,
+  secret_token: await hookSecret(env), allowed_updates: ["callback_query"] });
+const hook = (request, env) => setHook(request, env).catch(() => {});
 
 // What is needed to show the sender the verdict and to delete it all. No expiry: Telegram keeps the messages.
 const own = async (env, id) => env.REPORTS.get(`own:${id}`, "json");
@@ -164,18 +172,18 @@ async function featureRequest(request, env, who, reason, media, stamp) {
 
 const VERDICTS = { ok: "\u2705 OK", no: "\u274c Cancelled", again: "\ud83d\udd01 Reconsider" };
 
-const buttons = (id) => ({ inline_keyboard: [[
-  { text: "\u2705 OK", callback_data: `v:ok:${id}` }, { text: "\u274c Cancel", callback_data: `v:no:${id}` },
-  { text: "\ud83d\udd01 Reconsider", callback_data: `v:again:${id}` },
-]] });
+const buttons = (id, verdict, kind = "v") => ({ inline_keyboard: verdict === "ok" || verdict === "no" ? [] : [[
+  ["ok", "\u2705 OK"], ["no", "\u274c Cancel"], ["again", "\ud83d\udd01 Reconsider"],
+].filter(([v]) => v !== verdict).map(([v, text]) => ({ text, callback_data: `${kind}:${v}:${id}` }))] });
 
-// The verdict becomes the message's first line; the buttons stay, so it can be changed.
-// "req:ok:n" is on the requests sent before the three buttons.
+// The verdict becomes the message's first line. "req:ok:n" is on the requests sent before the three buttons.
 async function button(request, env) {
   if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== await hookSecret(env)) return new Response("no", { status: 401 });
   const q = (await request.json().catch(() => ({}))).callback_query;
   const [, kind, verdict, id] = /^(v|req):(ok|no|again):([0-9a-f]+)$/.exec(q?.data || "") || [];
-  if (!verdict || String(q.message?.chat?.id) !== String(env.CHAT_ID)) return new Response("ignored");
+  const chat = q?.message?.chat;
+  // CHAT_ID may be a number or an @name.
+  if (!verdict || (String(chat?.id) !== String(env.CHAT_ID) && `@${chat?.username}` !== env.CHAT_ID)) return new Response("ignored");
   if (kind === "v") {
     const record = await own(env, id);
     if (record) await keep(env, id, { ...record, verdict });
@@ -183,9 +191,9 @@ async function button(request, env) {
   const { message_id, text, caption } = q.message;
   const body = (text ?? caption ?? "").replace(/^(\u2705 OK|\u274c (Dropped|Cancelled)|\ud83d\udd01 Reconsider)\n/, "");
   const next = `${VERDICTS[verdict]}\n${body}`;
-  const reply_markup = { inline_keyboard: [buttons(id).inline_keyboard[0].map((b) => ({ ...b, callback_data: b.callback_data.replace(/^v:/, `${kind}:`) }))] };
   await api(env, text === undefined ? "editMessageCaption" : "editMessageText",
-    { chat_id: env.CHAT_ID, message_id, reply_markup, ...(text === undefined ? { caption: next.slice(0, 1024) } : { text: next.slice(0, 4096) }) });
+    { chat_id: env.CHAT_ID, message_id, reply_markup: buttons(id, verdict, kind),
+      ...(text === undefined ? { caption: next.slice(0, 1024) } : { text: next.slice(0, 4096) }) });
   await api(env, "answerCallbackQuery", { callback_query_id: q.id, text: VERDICTS[verdict] });
   return new Response("done");
 }

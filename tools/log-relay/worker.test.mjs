@@ -83,6 +83,9 @@ await call("/telegram", { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-
   body: JSON.stringify({ callback_query: { id: "q", data: `v:again:${id}`, message: { chat: { id: "c" }, message_id: 1, caption: "#9" } } }) }, "");
 assert(sent[0].url.endsWith("/editMessageCaption") && JSON.parse(sent[0].body).caption.endsWith("Reconsider\n#9"));
 assert.deepEqual(await states(), { [id]: "again" });
+const left = (i) => JSON.parse(sent[i].body).reply_markup.inline_keyboard.flat().map((b) => b.callback_data.split(":")[1]);
+assert.deepEqual(left(0), ["ok", "no"], "reconsider leaves the two that settle it");
+assert.equal((await call("/webhook", {}, "wrong")).status, 401);
 assert.equal((await call("/reports/own%3A" + id)).status, 404);
 telegramOk = false;
 assert.equal((await call("/mine/" + id, { method: "DELETE" }, "")).status, 502);
