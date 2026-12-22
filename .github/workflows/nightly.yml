@@ -4,6 +4,10 @@ name: Nightly
 # workflow): pushing to main never builds one.
 on:
   workflow_dispatch:
+    inputs:
+      notes:
+        description: 'Telegram post text; empty lists the commits since the last Nightly'
+        required: false
 
 concurrency:
   group: nightly
@@ -11,6 +15,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   nightly:
@@ -79,3 +84,20 @@ jobs:
           path: dist/HMCEnhanced-${{ steps.build.outputs.tag }}.apk
           if-no-files-found: error
           retention-days: 90
+
+      # Posts to the Telegram channel. Without the TELEGRAM_BOT_TOKEN secret it only prints the post.
+      # Skipped on a re-run, which would post the same build twice.
+      - name: Announce on Telegram
+        if: github.run_attempt == 1
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          TAG: ${{ steps.build.outputs.tag }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          # This run is still in progress, so the newest successful one is the previous Nightly.
+          export PREV_SHA=$(gh api "repos/$REPO/actions/workflows/nightly.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          python3 tools/announce_nightly.py
