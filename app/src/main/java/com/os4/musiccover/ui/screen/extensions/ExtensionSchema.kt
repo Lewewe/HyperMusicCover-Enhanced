@@ -4,10 +4,16 @@ package com.os4.musiccover.ui.screen.extensions
 
 import android.os.Bundle
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
+import com.os4.musiccover.ui.util.PageTabRow
+import com.os4.musiccover.ui.util.TabContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.ui.screen.features.ValueSlider
@@ -23,7 +29,8 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
  * setting needs no HMC-E release. Values come from [state] (its `query`), a change goes to
  * [onSet] (its `configure`), and an action to [onAction] (a provider method).
  *
- * The schema: `groups`, a list of {`title`?, `items`}. Every item has a `type`; most have a `key`
+ * The schema: `groups`, a list of {`tab`?, `title`?, `items`}. Groups with a `tab` (its label)
+ * are shown under a tab row, one tab per label, in order. Every item has a `type`; most have a `key`
  * (its value is in the state; the item waits until it is), `title` and `summary`. Optional on any:
  * `requires`, a String or String[] of rules that must all hold ("key": that switch is on,
  * "key=N": that int is N); `locked` (always grey); `restartHost` (the extension's host is
@@ -41,13 +48,24 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 internal fun LazyListScope.extensionSchemaItems(schema: Bundle, state: Bundle, available: Boolean = true,
     onAction: (method: String) -> Unit = {}, onSet: (key: String, value: Any, restartHost: Boolean) -> Unit) {
     val groups = schema.getParcelableArrayList<Bundle>("groups") ?: return
+    @Composable
+    fun Group(group: Bundle) = Column {
+        group.getString("title")?.let { SmallTitle(text = it) }
+        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, available, onAction, onSet) }
+        }
+    }
+    // Groups naming a tab share one tab row, where the first of them stands; the others stay outside it.
+    val tabs = groups.mapNotNull { it.getString("tab") }.distinct()
+    val firstTabbed = groups.indexOfFirst { it.getString("tab") != null }
     groups.forEachIndexed { index, group ->
-        item(key = "schema-$index") {
+        if (group.getString("tab") == null) item(key = "schema-$index") { Group(group) }
+        else if (index == firstTabbed) item(key = "schema-tabs") {
+            var picked by rememberSaveable { mutableIntStateOf(0) }
+            val tab = picked.coerceIn(0, tabs.lastIndex)
             Column {
-                group.getString("title")?.let { SmallTitle(text = it) }
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, available, onAction, onSet) }
-                }
+                PageTabRow(tabs, tab) { picked = it }
+                TabContent(tab) { t -> groups.filter { it.getString("tab") == tabs[t] }.forEach { Group(it) } }
             }
         }
     }
