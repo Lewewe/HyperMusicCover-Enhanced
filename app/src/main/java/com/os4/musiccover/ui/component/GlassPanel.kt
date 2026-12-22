@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -25,7 +26,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun GlassPanel(modifier: Modifier = Modifier, glow: Color? = null, content: @Composable ColumnScope.() -> Unit) {
     // No blur: behind a card there is only the plain page.
-    val fill = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = .58f)
+    // On the light page a see-through white all but disappears into it, so there it is solid.
+    val light = MiuixTheme.colorScheme.surface.luminance() > .5f
+    val fill = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = if (light) 1f else .58f)
     Card(modifier, cornerRadius = GlassCardDefaults.CornerRadius, insideMargin = PaddingValues(0.dp),
         colors = CardDefaults.defaultColors(color = fill)) {
         Column(Modifier.fillMaxWidth().then(if (glow == null) Modifier else Modifier.drawBehind {
