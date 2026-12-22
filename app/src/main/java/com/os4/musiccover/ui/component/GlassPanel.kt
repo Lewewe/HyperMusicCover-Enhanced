@@ -40,6 +40,8 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+internal val AppCardRadius = 20.dp
+
 /**
  * The app's plain card, in the style picked under Settings: miuix's card as it is, soft glass
  * (HyperOS 4's, with a lit rim), frosted glass or liquid glass. [glow] is the colour of an extension in the list,
@@ -54,12 +56,12 @@ fun GlassPanel(modifier: Modifier = Modifier, glow: Color? = null, content: @Com
         }), content = content)
     }
     appBackground() // loads the saved style along with the picture
-    Card(modifier.cardGlass(), colors = cardColors(), insideMargin = PaddingValues(0.dp), content = inside)
+    Card(modifier.cardGlass(), cornerRadius = AppCardRadius, colors = cardColors(), insideMargin = PaddingValues(0.dp), content = inside)
 }
 
 /** What the picked card style puts on a card, or on a button or tab row of [shape], after its outer padding. */
 @Composable
-fun Modifier.cardGlass(shape: Shape = RoundedCornerShape(CardDefaults.CornerRadius)): Modifier {
+fun Modifier.cardGlass(shape: Shape = RoundedCornerShape(AppCardRadius)): Modifier {
     appBackground()
     return when (AppBackground.cards) {
         AppBackground.CARDS_SOFT -> {

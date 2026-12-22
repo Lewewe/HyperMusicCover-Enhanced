@@ -4,6 +4,7 @@
 package com.os4.musiccover.ui.screen.about
 
 import android.content.Context
+import com.os4.musiccover.ui.component.AppCardRadius
 import com.os4.musiccover.ui.component.GlassTextButton
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.foundation.clickable
@@ -476,7 +477,7 @@ private fun UpdateLinksDialog(show: Boolean, onDismiss: () -> Unit) {
     ) {
         val dismiss = LocalDismissState.current
         Column {
-            Card(modifier = Modifier.padding(bottom = 8.dp)) {
+            Card(modifier = Modifier.padding(bottom = 8.dp), cornerRadius = AppCardRadius) {
                 BasicComponent(
                     title = "GitHub",
                     onClick = {

@@ -7,6 +7,7 @@
  */
 package com.os4.musiccover.ui.screen.home
 
+import com.os4.musiccover.ui.component.AppCardRadius
 import com.os4.musiccover.ui.component.cardColors
 import com.os4.musiccover.ui.component.cardGlass
 import com.os4.musiccover.ui.component.GlassPanel
@@ -328,6 +329,7 @@ fun HomePageView(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Card(
+                        cornerRadius = AppCardRadius,
                         // Ours, not the card's: its own tilts only the fill, not the glass under it.
                         modifier = Modifier.fillMaxWidth().pressable(null, remember { TiltFeedback() }).cardGlass(),
                         colors = cardColors(statusColor),
@@ -681,7 +683,7 @@ private fun HomeActionCard(
     onClick: () -> Unit, corner: @Composable BoxScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().pressable(null, remember { SinkFeedback() }).cardGlass(), colors = cardColors(color),
+    Card(Modifier.fillMaxWidth().pressable(null, remember { SinkFeedback() }).cardGlass(), cornerRadius = AppCardRadius, colors = cardColors(color),
         onClick = onClick, showIndication = true) {
         Box(Modifier.fillMaxWidth()) {
             Box(Modifier.matchParentSize()) {

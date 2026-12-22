@@ -7,6 +7,7 @@
  */
 package com.os4.musiccover.ui.screen.about
 
+import com.os4.musiccover.ui.component.AppCardRadius
 import com.os4.musiccover.ui.util.tabletColumn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -312,13 +313,14 @@ private fun AboutContent(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Card(
+                        cornerRadius = AppCardRadius,
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
                             .then(
                                 if (contentBackdrop != null) {
                                     Modifier.textureBlur(
                                         backdrop = contentBackdrop,
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(AppCardRadius),
                                         blurRadius = blurRadius,
                                         noiseCoefficient = noiseCoefficient,
                                         colors = BlurDefaults.blurColors(
@@ -340,6 +342,7 @@ private fun AboutContent(
                         UpdateRows(onGetUpdate = update.showLinks)
                     }
                     Card(
+                        cornerRadius = AppCardRadius,
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
                             .padding(top = 12.dp)
@@ -347,7 +350,7 @@ private fun AboutContent(
                                 if (contentBackdrop != null) {
                                     Modifier.textureBlur(
                                         backdrop = contentBackdrop,
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(AppCardRadius),
                                         blurRadius = blurRadius,
                                         noiseCoefficient = noiseCoefficient,
                                         colors = BlurDefaults.blurColors(
@@ -397,6 +400,7 @@ private fun AboutContent(
                         )
                     }
                     Card(
+                        cornerRadius = AppCardRadius,
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
                             .padding(top = 12.dp)
@@ -404,7 +408,7 @@ private fun AboutContent(
                                 if (contentBackdrop != null) {
                                     Modifier.textureBlur(
                                         backdrop = contentBackdrop,
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(AppCardRadius),
                                         blurRadius = blurRadius,
                                         noiseCoefficient = noiseCoefficient,
                                         colors = BlurDefaults.blurColors(

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.experiments
 
+import com.os4.musiccover.ui.component.AppCardRadius
 import com.os4.musiccover.ui.component.GlassPanel
 import android.app.AlarmManager
 import android.content.Context
@@ -414,7 +415,7 @@ private fun DeviceDialog(show: Boolean, devices: Map<String, LockWidgetPower>, o
     ) {
         val dismiss = LocalDismissState.current
         Column {
-            Card(Modifier.padding(bottom = 8.dp).heightIn(max = 380.dp)) {
+            Card(Modifier.padding(bottom = 8.dp).heightIn(max = 380.dp), cornerRadius = AppCardRadius) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     BasicComponent(title = stringResource(R.string.lock_widgets_this_phone),
                         onClick = { onPick(""); dismiss?.invoke() })
