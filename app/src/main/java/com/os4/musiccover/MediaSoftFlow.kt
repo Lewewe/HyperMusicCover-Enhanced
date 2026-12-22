@@ -415,7 +415,7 @@ internal class MediaFlowArtwork private constructor(
             }
         }
 
-        private fun boxBlur(
+        internal fun boxBlur(
             source: IntArray,
             width: Int,
             height: Int,

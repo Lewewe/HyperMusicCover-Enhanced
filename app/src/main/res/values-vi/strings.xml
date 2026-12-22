@@ -767,4 +767,10 @@
     <string name="settings_tab_general">Chung</string>
     <string name="settings_tab_appearance">Giao diện</string>
     <string name="settings_tab_support">Hỗ trợ</string>
+    <string name="app_background_blur">Độ mờ</string>
+    <string name="app_background_dim">Độ tối</string>
+    <string name="card_style">Kiểu card</string>
+    <string name="card_style_normal">Thường</string>
+    <string name="card_style_soft">Soft glass</string>
+    <string name="card_style_frosted">Frosted glass</string>
 </resources>

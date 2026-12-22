@@ -7,6 +7,9 @@
  */
 package com.os4.musiccover.ui.screen.home
 
+import com.os4.musiccover.ui.component.cardColors
+import com.os4.musiccover.ui.component.cardGlass
+import com.os4.musiccover.ui.component.GlassPanel
 import android.annotation.SuppressLint
 import com.os4.musiccover.ui.component.GlassTextButton
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
@@ -92,7 +95,6 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem as MiuixDropdownItem
@@ -324,8 +326,8 @@ fun HomePageView(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.defaultColors(color = statusColor),
+                        modifier = Modifier.fillMaxWidth().cardGlass(),
+                        colors = cardColors(statusColor),
                         onClick = { scope.launch { refresh() } },
                         showIndication = true,
                         pressFeedbackType = PressFeedbackType.Tilt
@@ -390,7 +392,7 @@ fun HomePageView(
         if (waiting) item { LsposedWaitCard() }
         if (stale > 0 && !waiting) {
             item {
-                Card(
+                GlassPanel(
                     modifier = Modifier
                         .padding(top = 12.dp)
                         .padding(horizontal = 12.dp)
@@ -410,7 +412,7 @@ fun HomePageView(
         // The module's own version was a fifth row and is gone: the status card above already
         // carries it, and the same number twice on one page is one of them to read.
         item {
-            Card(
+            GlassPanel(
                 modifier = Modifier
                     .padding(top = 12.dp)
                     .padding(horizontal = 12.dp)
@@ -443,7 +445,7 @@ fun HomePageView(
         //
         // No top padding of its own: the device card above already carries 12dp underneath it.
         item {
-            Card(
+            GlassPanel(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .padding(bottom = 12.dp)
@@ -677,7 +679,7 @@ private fun HomeActionCard(
     onClick: () -> Unit, corner: @Composable BoxScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(color = color),
+    Card(Modifier.fillMaxWidth().cardGlass(), colors = cardColors(color),
         onClick = onClick, showIndication = true, pressFeedbackType = PressFeedbackType.Sink) {
         Box(Modifier.fillMaxWidth()) {
             Box(Modifier.matchParentSize()) {

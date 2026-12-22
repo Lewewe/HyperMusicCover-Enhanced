@@ -2,6 +2,7 @@
 // Copyright 2026 btm_m
 package com.os4.musiccover
 
+import com.os4.musiccover.ui.component.GlassPanel
 import android.content.Context
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import android.os.Bundle
@@ -29,7 +30,6 @@ import com.os4.musiccover.ui.util.PageScaffold
 import com.os4.musiccover.ui.util.PageTabRow
 import com.os4.musiccover.ui.util.TabContent
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
@@ -90,7 +90,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
         onBack = onBack) {
         item {
             // What the row does, drawn with the module's own island geometry, before the switches.
-            Card(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
+            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
                 IslandDemo(MiniPlayerConfig.colorOs(config), config.optBoolean(MiniPlayerConfig.ALLOW_BOTTOM_STACK))
             }
         }
@@ -102,7 +102,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
         item {
             TabContent(tab) { t ->
                 if (t == 0) {
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         // The one line the switch still carries, and only while the module is away:
                         // a switch that cannot be moved and does not say why reads as the switch
                         // being broken. Nothing here describes the feature itself any more.
@@ -121,7 +121,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                             enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
                             onSelectedIndexChange = { push(MiniPlayerConfig.PILL_STYLE, it) })
                     }
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         if (MiniPlayerConfig.colorOs(config)) {
                             BetaSwitch(title = stringResource(R.string.mini_coloros_full_size),
                                 summary = stringResource(R.string.mini_coloros_full_size_summary),
@@ -153,7 +153,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                                 .prop("ro.build.characteristics").contains("tablet"),
                             onCheckedChange = { push(MiniPlayerConfig.ADAPTIVE_WIDTH, it) })
                     }
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(title = stringResource(R.string.mini_list_without_player),
                             summary = stringResource(R.string.mini_list_without_player_summary),
                             checked = config.optBoolean(MiniPlayerConfig.LIST_WITHOUT_PLAYER),
@@ -170,7 +170,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                             enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
                             onCheckedChange = { push(MiniPlayerConfig.STATUS_AT_DATE, it) })
                     }
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(title = stringResource(R.string.islands_background_blur),
                             summary = stringResource(R.string.islands_background_blur_summary),
                             checked = config.optBoolean(MiniPlayerConfig.BACKGROUND_BLUR),
@@ -196,7 +196,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                 } else {
                     val allowStack = config.optBoolean(MiniPlayerConfig.ALLOW_BOTTOM_STACK)
                     val enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED)
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(title = stringResource(R.string.mini_allow_bottom_stack),
                             checked = allowStack, enabled = enabled,
                             onCheckedChange = { push(MiniPlayerConfig.ALLOW_BOTTOM_STACK, it) })
@@ -204,7 +204,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                             push(MiniPlayerConfig.NOTIFICATION_STYLE, it)
                         }
                     }
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(title = stringResource(R.string.mini_pill_only_notifications),
                             summary = stringResource(R.string.mini_pill_only_notifications_summary),
                             checked = config.optBoolean(MiniPlayerConfig.PILL_ONLY_NOTIFICATIONS),

@@ -4,6 +4,9 @@
 package com.os4.musiccover.ui.screen.settings
 
 import android.app.Activity
+import kotlin.math.roundToInt
+import com.os4.musiccover.ui.screen.features.ValueSlider
+import com.os4.musiccover.ui.component.GlassPanel
 import com.os4.musiccover.ui.util.TabContent
 import com.os4.musiccover.ui.util.PageTabRow
 import com.os4.musiccover.ui.util.appBackground
@@ -43,7 +46,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.os4.musiccover.ui.util.PageScaffold
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
@@ -136,9 +138,7 @@ fun SettingsPageView(
             SendingDialog()
             TabContent(selectedTab) { tab ->
                 if (tab == 0) {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                    ) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         val channelNames = listOf(
                             stringResource(R.string.update_channel_stable),
                             stringResource(R.string.update_channel_nightly),
@@ -158,9 +158,7 @@ fun SettingsPageView(
                             },
                         )
                     }
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                    ) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         Column {
                             ArrowPreference(
                                 title = stringResource(R.string.export_settings),
@@ -175,9 +173,7 @@ fun SettingsPageView(
                         }
                     }
                 } else if (tab == 1) {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                    ) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         // Everything that repaints the app - theme mode, the floating bar, its glass,
                         // the blur - is on the screen this opens. What is left here is the one
                         // interface setting that is not about how the app looks but about whether it
@@ -194,17 +190,6 @@ fun SettingsPageView(
                             }
                         )
 
-                        val picture = appBackground()
-                        ArrowPreference(
-                            title = stringResource(R.string.app_background),
-                            summary = stringResource(R.string.app_background_summary),
-                            onClick = { backgroundPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        )
-                        if (picture != null) ArrowPreference(
-                            title = stringResource(R.string.app_background_remove),
-                            onClick = { AppBackground.clear(context) },
-                        )
-
                         var iconHidden by remember { mutableStateOf(LauncherIcon.isHidden(context)) }
                         SwitchPreference(
                             title = stringResource(R.string.hide_launcher_icon),
@@ -216,9 +201,47 @@ fun SettingsPageView(
                             }
                         )
                     }
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                    ) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    val picture = appBackground()
+                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                        title = stringResource(R.string.card_style),
+                        items = listOf(stringResource(R.string.card_style_normal), stringResource(R.string.card_style_soft),
+                            stringResource(R.string.card_style_frosted)),
+                        selectedIndex = AppBackground.cards,
+                        onSelectedIndexChange = { AppBackground.setCards(context, it) },
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.app_background),
+                        summary = stringResource(R.string.app_background_summary),
+                        onClick = { backgroundPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    )
+                    if (picture != null) {
+                        ValueSlider(
+                            title = stringResource(R.string.app_background_blur),
+                            value = AppBackground.blur.toFloat(),
+                            valueRange = 0f..100f,
+                            enabled = true,
+                            detent = 0f,
+                            unit = "%",
+                            onValueChange = { AppBackground.setBlur(context, it.roundToInt()) },
+                        )
+                        ValueSlider(
+                            title = stringResource(R.string.app_background_dim),
+                            value = AppBackground.dim.toFloat(),
+                            valueRange = 0f..80f,
+                            enabled = true,
+                            detent = AppBackground.DIM.toFloat(),
+                            unit = "%",
+                            onValueChange = { AppBackground.setDim(context, it.roundToInt()) },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.app_background_remove),
+                            onClick = { AppBackground.clear(context) },
+                        )
+                    }
+                }
+
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         val languageNames = listOf(
                             stringResource(R.string.language_default),
                             stringResource(R.string.language_zh_cn),
@@ -249,9 +272,7 @@ fun SettingsPageView(
                         )
                     }
                 } else {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                    ) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         val levelNames = listOf(
                             stringResource(R.string.log_level_normal),
                             stringResource(R.string.log_level_verbose),

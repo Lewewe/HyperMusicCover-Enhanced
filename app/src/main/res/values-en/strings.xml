@@ -768,4 +768,10 @@
     <string name="settings_tab_general">General</string>
     <string name="settings_tab_appearance">Appearance</string>
     <string name="settings_tab_support">Support</string>
+    <string name="app_background_blur">Blur</string>
+    <string name="app_background_dim">Darkness</string>
+    <string name="card_style">Card style</string>
+    <string name="card_style_normal">Normal</string>
+    <string name="card_style_soft">Soft glass</string>
+    <string name="card_style_frosted">Frosted glass</string>
 </resources>

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.features
 
+import com.os4.musiccover.ui.component.GlassPanel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -17,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
@@ -39,7 +39,7 @@ internal fun TabletPageView(
         item {
             Column {
                 SmallTitle(text = stringResource(R.string.tablet_landscape_section))
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.tablet_split_lyrics),
                         summary = stringResource(R.string.tablet_split_lyrics_summary),
@@ -61,7 +61,7 @@ internal fun TabletPageView(
                         },
                     )
                 }
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.tablet_capsule_left),
                         summary = stringResource(R.string.tablet_capsule_left_summary),

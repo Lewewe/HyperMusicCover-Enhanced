@@ -775,4 +775,10 @@
     <string name="settings_tab_general">通用</string>
     <string name="settings_tab_appearance">外观</string>
     <string name="settings_tab_support">支持</string>
+    <string name="app_background_blur">模糊</string>
+    <string name="app_background_dim">暗度</string>
+    <string name="card_style">卡片样式</string>
+    <string name="card_style_normal">默认</string>
+    <string name="card_style_soft">柔光玻璃</string>
+    <string name="card_style_frosted">磨砂玻璃</string>
 </resources>
