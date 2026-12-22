@@ -2,6 +2,7 @@
 // Copyright (C) 2026 zyl6932 (HyperMusicCover, https://github.com/zyl6932/HyperMusicCover)
 package com.os4.musiccover.ui.screen.settings
 
+import com.os4.musiccover.ui.component.GlassPanel
 import androidx.compose.animation.AnimatedVisibility
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.animation.expandVertically
@@ -18,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
@@ -55,7 +55,7 @@ fun ThemePageView(
         onBack = onBack,
     ) {
         item {
-            Card(
+            GlassPanel(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .padding(top = 12.dp)

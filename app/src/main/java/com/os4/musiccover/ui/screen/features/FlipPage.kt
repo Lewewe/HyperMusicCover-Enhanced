@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.features
 
+import com.os4.musiccover.ui.component.GlassPanel
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,6 @@ import com.os4.musiccover.ui.util.TabContent
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
@@ -90,7 +90,7 @@ internal fun FlipPageView(
             TabContent(tab) { t ->
                 if (t == 0) {
                 SmallTitle(text = stringResource(R.string.flip_inner_section))
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.flip_hinge_art),
                         summary = stringResource(R.string.flip_hinge_art_summary),
@@ -107,7 +107,7 @@ internal fun FlipPageView(
                 }
                 if (t == 0) {
                 SmallTitle(text = stringResource(R.string.flip_outer_section))
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.mini_status_at_date),
                         summary = stringResource(R.string.flip_status_summary),
@@ -166,7 +166,7 @@ internal fun FlipPageView(
                 }
                 if (t == 1) {
                 SmallTitle(text = stringResource(R.string.flip_rear_section))
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.flip_rear),
                         summary = stringResource(R.string.flip_rear_summary),
@@ -191,7 +191,7 @@ internal fun FlipPageView(
                 }
                 if (module.flipRear) {
                     SmallTitle(text = stringResource(R.string.flip_rear_light_section))
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(
                             title = stringResource(R.string.flip_rear_auto),
                             summary = stringResource(R.string.flip_rear_auto_summary),
@@ -239,7 +239,7 @@ internal fun FlipPageView(
                         )
                     }
                     SmallTitle(text = stringResource(R.string.flip_rear_timer_section))
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         StandbyTimeRow(
                             title = stringResource(R.string.flip_rear_timeout),
                             summary = stringResource(R.string.flip_rear_timeout_summary),

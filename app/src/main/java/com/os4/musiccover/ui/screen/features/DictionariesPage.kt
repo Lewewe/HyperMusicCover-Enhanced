@@ -3,6 +3,7 @@
 // Modifications Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.features
 
+import com.os4.musiccover.ui.component.GlassPanel
 import androidx.compose.foundation.layout.Column
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,6 @@ import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -164,7 +164,7 @@ internal fun DictionariesPageView(isBlurEnabled: Boolean, refreshKey: Int, onBac
             }
             // These engines are code-only. Keep them in one Miuix card rather than scattering
             // bare preference rows through a page otherwise made of dictionary cards.
-            Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+            GlassPanel(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
                 Column {
                     SwitchPreference(title = stringResource(R.string.lyrics_dictionary_korean),
                         summary = stringResource(R.string.lyrics_dictionary_korean_for), checked = module.localKorean,
@@ -195,7 +195,7 @@ private fun DictionaryRow(title: String, forText: String, state: Int, progress: 
         }
         else -> ""
     }
-    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+    GlassPanel(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

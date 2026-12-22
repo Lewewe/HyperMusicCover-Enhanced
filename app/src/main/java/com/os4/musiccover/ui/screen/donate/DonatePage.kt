@@ -3,6 +3,7 @@
 // Modifications Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.donate
 
+import com.os4.musiccover.ui.component.GlassPanel
 import android.content.ContentValues
 import android.content.Context
 import android.os.Environment
@@ -41,7 +42,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -106,7 +106,7 @@ fun DonatePageContent(
         onBack = onBack,
     ) {
         item {
-            Card(
+            GlassPanel(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .padding(top = 12.dp)
@@ -144,7 +144,7 @@ fun DonatePageContent(
 
         item { TabContent(selected) { tab ->
             val channel = channels[tab]
-            Card(
+            GlassPanel(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .padding(top = 12.dp)

@@ -3,6 +3,7 @@
 // Modifications Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.settings
 
+import com.os4.musiccover.ui.component.GlassPanel
 import android.app.Activity
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import android.content.Intent
@@ -36,7 +37,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.os4.musiccover.ui.util.PageScaffold
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -114,7 +114,7 @@ fun SettingsPageView(
     ) {
         item {
             Column(Modifier.padding(top = 12.dp)) {
-                Card(
+                GlassPanel(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     val channelNames = listOf(
@@ -138,7 +138,7 @@ fun SettingsPageView(
                 }
 
                 SmallTitle(text = stringResource(R.string.settings_interface))
-                Card(
+                GlassPanel(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     // Everything that repaints the app - theme mode, the floating bar, its glass,
@@ -169,7 +169,7 @@ fun SettingsPageView(
                     )
                 }
 
-                Card(
+                GlassPanel(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     val languageNames = listOf(
@@ -206,7 +206,7 @@ fun SettingsPageView(
                 // everything that changes the app and before the data rows only for grouping's
                 // sake. Every process the module is in follows it at once (LsposedService).
                 SmallTitle(text = stringResource(R.string.settings_debug))
-                Card(
+                GlassPanel(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     val levelNames = listOf(
@@ -273,7 +273,7 @@ fun SettingsPageView(
                 }
 
                 SmallTitle(text = stringResource(R.string.settings_data))
-                Card(
+                GlassPanel(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     Column {
