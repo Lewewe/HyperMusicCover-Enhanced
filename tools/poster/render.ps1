@@ -59,7 +59,7 @@ function Invoke-Ffmpeg([bool]$asVideo, [string]$dest) {
   $in = @('-loop', '1', '-framerate', '30', '-i', "$tmp\bg.png")
   foreach ($m in $media) {
     if (-not $m.video) { $in += '-loop', '1', '-framerate', '30' }
-    elseif ($asVideo) { $in += '-stream_loop', '-1' }  # shorter clips loop until the longest ends
+    elseif ($asVideo -and -not $cfg.loop) { $in += '-stream_loop', '-1' }  # shorter clips restart until the longest ends
     else { $in += '-ss', [string][Math]::Min($still, $m.dur - 0.1) }
     $in += '-i', $m.file
   }
@@ -69,16 +69,17 @@ function Invoke-Ffmpeg([bool]$asVideo, [string]$dest) {
   $f = @("[$($n + 1):v]format=gray,split=$n" + (-join (0..($n - 1) | ForEach-Object { "[k$_]" }))); $last = '0:v'
   for ($i = 0; $i -lt $n; $i++) {
     $s = $slots[$i]
-    $f += "[$($s.i + 1):v]scale=$($s.w):$($s.h):flags=lanczos,setsar=1,fps=30,format=rgb24[v$i]"
+    $hold = if ($asVideo -and $cfg.loop -and $media[$s.i].video) { ',tpad=stop_mode=clone:stop_duration=3600' } else { '' }  # shorter clips hold their last frame
+    $f += "[$($s.i + 1):v]scale=$($s.w):$($s.h):flags=lanczos,setsar=1,fps=30$hold,format=rgb24[v$i]"
     $f += "[k$i]crop=$($s.w):$($s.h):$($s.x):$($s.y)[c$i]"
     $f += "[v$i][c$i]alphamerge[m$i]"
     $f += "[$last][m$i]overlay=$($s.x):$($s.y)[u$i]"
     $f += "[u$i][$($n + 2 + $i):v]overlay[t$i]"; $last = "t$i"
   }
   $videos = $media | Where-Object video
-  $len = if ($cfg.loop) { ($videos | Measure-Object dur -Minimum).Minimum } else { ($videos | Measure-Object dur -Maximum).Maximum }
+  $len = ($videos | Measure-Object dur -Maximum).Maximum
   if ($asVideo -and $cfg.loop) {
-    # Seamless loop: cut every clip to the shortest one, then fade the last $x s into the first $x s.
+    # Seamless loop: run to the longest clip, then fade the last $x s into the first $x s.
     # Plays from $x to the end and lands back on frame $x, so a looping player never cuts.
     $x = 0.6; $t = [Math]::Round($len, 2)
     $f += "[$last]trim=duration=$t,setpts=PTS-STARTPTS,split[la][lb]"

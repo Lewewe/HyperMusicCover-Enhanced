@@ -45,7 +45,7 @@ curl.exe -sSLo "tools\poster\fonts\GoogleSans[GRAD,opsz,wght].ttf" "https://raw.
 | `theme` | Optional background: `dark` (default: near black, light text, screens stand out most), `light` (white) or `mist` (soft pink-to-blue tint). |
 | `webp` | Optional width in px. Also writes an animated WebP from the MP4, 15 fps, full colour (no GIF banding); the GitHub README preview uses this. |
 | `gif` | Optional width in px (e.g. `960`). Also writes a GIF from the MP4, 15 fps; Smaller palette, so soft glows band; prefer `webp`. |
-| `loop` | Optional `true`. Cuts every clip to the shortest one and crossfades the end into the start, so the MP4 and GIF loop without a jump. Without it, shorter clips restart until the longest ends. |
+| `loop` | Optional `true`. Runs to the longest clip, holds the shorter ones on their last frame, and crossfades the end into the start, so the MP4 and GIF loop without a jump. Without it, shorter clips restart until the longest ends. |
 | `still` | Optional. Second of each video used for the PNG (default 3). |
 | `out` | Output path without extension. Relative paths in the config resolve against the config file. |
 
