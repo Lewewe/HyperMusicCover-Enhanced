@@ -788,6 +788,8 @@
     <string name="sent_contact">Contact: %1$s</string>
     <string name="sent_log">Open the sent log</string>
     <string name="sent_delete">Delete</string>
+    <string name="feedback_wait">Send in %1$d s</string>
+    <string name="sent_delete_title">Delete %1$s?</string>
     <string name="sent_delete_summary">Removes it from this phone, the server and the developer\'s chat. This cannot be undone</string>
     <string name="sent_delete_failed">Couldn\'t delete it. Check the connection and try again</string>
 </resources>

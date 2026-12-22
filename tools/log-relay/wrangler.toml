@@ -8,3 +8,11 @@ routes = [{ pattern = "log.yzc26623.top", custom_domain = true }]
 [[kv_namespaces]]
 binding = "REPORTS"
 id = "b91521e9f095484c8506450057d99cdb"
+
+[[durable_objects.bindings]]
+name = "FEEDBACK"
+class_name = "Feedback"
+
+[[migrations]]
+tag = "feedback-v1"
+new_sqlite_classes = ["Feedback"]

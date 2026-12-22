@@ -9,6 +9,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -19,7 +21,9 @@ import org.json.JSONObject
 object SentReports {
     /** [state] is the maintainer's verdict: "ok", "no", "again", or empty before one. */
     data class Item(val id: String, val n: Int, val request: Boolean, val time: Long, val reason: String,
-                    val name: String, val contact: String, val media: List<String>, val state: String = "")
+                    val name: String, val contact: String, val media: List<String>, val state: String = "") {
+        val pending get() = state != "ok" && state != "no"
+    }
 
     private fun dir(context: Context) = File(context.filesDir, "sent")
 
@@ -58,37 +62,43 @@ object SentReports {
         }.getOrNull()
     }.sortedByDescending { it.time }
 
-    private fun <T> call(path: String, method: String, body: String?, read: (HttpURLConnection) -> T): T {
+    private suspend fun <T> call(path: String, method: String, body: String?, read: (HttpURLConnection) -> T): T = suspendCancellableCoroutine { cont ->
         val conn = URL(LogExport.RELAY + path).openConnection() as HttpURLConnection
+        cont.invokeOnCancellation { Dispatchers.IO.asExecutor().execute { conn.disconnect() } }
         try {
             conn.requestMethod = method
             conn.connectTimeout = 15_000
             conn.readTimeout = 30_000
             if (body != null) {
+                conn.setRequestProperty("Content-Type", "application/json")
                 conn.doOutput = true
                 conn.outputStream.use { it.write(body.toByteArray()) }
             }
             check(conn.responseCode == 200)
-            return read(conn)
+            cont.resumeWith(Result.success(read(conn)))
+        } catch (e: Exception) {
+            cont.resumeWith(Result.failure(e))
         } finally {
             conn.disconnect()
         }
     }
 
-    /** The list with the relay's verdicts; as saved when it cannot be reached. */
-    suspend fun sync(context: Context): List<Item> = withContext(Dispatchers.IO) {
-        val items = list(context)
-        if (items.isEmpty()) return@withContext items
-        runCatching {
-            val states = call("/mine", "POST", JSONObject().put("ids", JSONArray(items.map { it.id })).toString()) {
-                JSONObject(it.inputStream.bufferedReader().readText())
+    // Wait on one request until a button changes, or the relay closes the wait.
+    suspend fun sync(context: Context, pending: List<Item>): List<Item> = withContext(Dispatchers.IO) {
+        val known = JSONObject()
+        pending.forEach { known.put(it.id, it.state) }
+        val body = JSONObject().put("ids", JSONArray(pending.map { it.id })).put("known", known)
+        val states = call("/mine", "POST", body.toString()) {
+            JSONObject(it.inputStream.bufferedReader().readText())
+        }
+        synchronized(this@SentReports) {
+            // A deletion or a new submission may have completed during the wait.
+            list(context).map { item ->
+                val state = states.optString(item.id, "")
+                if (!item.pending || state == item.state || state !in listOf("ok", "no", "again")) item
+                else item.copy(state = state).also { write(context, it) }
             }
-            // One the relay does not list stays as it was: a send can take a minute to show there.
-            items.map { item ->
-                val state = states.optString(item.id, item.state)
-                if (state == item.state) item else item.copy(state = state).also { write(context, it) }
-            }
-        }.getOrDefault(items)
+        }
     }
 
     /** False, keeping the copy, when the relay could not delete its side. */
@@ -97,7 +107,7 @@ object SentReports {
             call("/mine/${item.id}", "DELETE", null) {}
             log(context, item).delete()
             File(dir(context), item.id).deleteRecursively()
-            File(dir(context), "${item.id}.json").delete()
+            synchronized(this@SentReports) { File(dir(context), "${item.id}.json").delete() }
         }.isSuccess
     }
 }

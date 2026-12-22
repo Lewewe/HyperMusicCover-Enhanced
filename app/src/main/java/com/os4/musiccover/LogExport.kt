@@ -157,6 +157,7 @@ object LogExport {
                 conn.setChunkedStreamingMode(64 * 1024)
                 conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
                 conn.setRequestProperty("X-HMC-Version", BuildConfig.VERSION_NAME)
+                conn.setRequestProperty("X-HMC-Install", LogSender.installation(context))
                 conn.setRequestProperty("X-HMC-Device", android.os.Build.MODEL)
                 conn.outputStream.use { out ->
                     fun pipe(input: java.io.InputStream) {
@@ -193,7 +194,10 @@ object LogExport {
                     }
                     out.write("--$boundary--\r\n".toByteArray())
                 }
-                if (conn.responseCode != 200) null else conn.getHeaderField("X-HMC-Id").orEmpty() to
+                if (conn.responseCode == 429) {
+                    LogSender.waitForSend(context, conn.getHeaderFieldInt("Retry-After", 60))
+                    null
+                } else if (conn.responseCode != 200) null else conn.getHeaderField("X-HMC-Id").orEmpty() to
                     (Regex("\\d+").find(conn.inputStream.bufferedReader().readText())?.value?.toInt() ?: 0)
             } finally {
                 conn.disconnect()

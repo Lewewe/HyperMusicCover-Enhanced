@@ -795,6 +795,8 @@
     <string name="sent_contact">联系方式：%1$s</string>
     <string name="sent_log">打开已发送的日志</string>
     <string name="sent_delete">删除</string>
+    <string name="feedback_wait">%1$d 秒后可发送</string>
+    <string name="sent_delete_title">删除%1$s？</string>
     <string name="sent_delete_summary">将从本机、服务器和开发者的聊天中移除，且无法恢复</string>
     <string name="sent_delete_failed">删除失败，请检查网络后重试</string>
 </resources>

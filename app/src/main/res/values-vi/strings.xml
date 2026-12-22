@@ -787,6 +787,8 @@
     <string name="sent_contact">Liên hệ: %1$s</string>
     <string name="sent_log">Mở log đã gửi</string>
     <string name="sent_delete">Xóa</string>
+    <string name="feedback_wait">Gửi sau %1$d giây</string>
+    <string name="sent_delete_title">Xóa %1$s?</string>
     <string name="sent_delete_summary">Xóa khỏi máy, máy chủ và khung chat của nhà phát triển. Không khôi phục được</string>
     <string name="sent_delete_failed">Không xóa được. Kiểm tra mạng rồi thử lại</string>
 </resources>

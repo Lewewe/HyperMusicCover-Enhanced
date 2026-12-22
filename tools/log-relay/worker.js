@@ -1,7 +1,8 @@
 // HMC-E log relay: the app POSTs a log here, this hands it to the maintainer's Telegram bot.
 // The bot token never ships in the APK. Secrets: REPORT_BOT_TOKEN, FEATURE_BOT_TOKEN, CHAT_ID.
 // Keep BOT_TOKEN for deleting messages sent before the split.
-// shortcut: no rate limit, anyone can post junk to the chat; add a Cloudflare rate-limit rule if it gets spammed.
+// Updated clients share one 60s cooldown per install across both forms. Legacy clients
+// omit X-HMC-Install. This limits accidental repeats, not forged submissions.
 //
 // Two forms: text/plain is the log alone (up to v1.1.5); multipart/form-data carries "log",
 // "reason", "name" (empty: anonymous), "device", "os", "time" (the phone's clock) and any
@@ -74,6 +75,25 @@ async function handle(request, env) {
     if (request.method !== "POST") return new Response("POST a log", { status: 405 });
     const version = request.headers.get("X-HMC-Version");
     if (!version) return new Response("not HMC-E", { status: 400 });
+    const install = request.headers.get("X-HMC-Install");
+    if (!install) return submit(request, env, version);
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(install))
+      return new Response("bad installation", { status: 400 });
+    const gate = env.FEEDBACK.get(env.FEEDBACK.idFromName(install));
+    const ticket = newId();
+    const lock = await rpc(gate, { op: "reserve", ticket });
+    if (lock.retry) return new Response("wait", { status: 429, headers: { "Retry-After": String(lock.retry) } });
+    let result;
+    try {
+      result = await submit(request, env, version);
+      return result;
+    } finally {
+      await rpc(gate, { op: "finish", ticket, sent: !!result?.ok }).catch(() => {});
+    }
+  }
+}
+
+async function submit(request, env, version) {
     let device = (request.headers.get("X-HMC-Device") || "unknown").slice(0, 60);
     const clip = (s) => s.replace(/[^\w.\- ]/g, "_").slice(0, 40);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -129,7 +149,6 @@ async function handle(request, env) {
     const first = await telegram(env, { caption: caption.slice(0, 1000), reply_markup: JSON.stringify(buttons(id)) }, log, name);
     if (!first.ok) return refused(first);
     return delivered(env, first, media, { id, n, name, report: reason !== null });
-  }
 }
 
 const newId = () => crypto.randomUUID().replaceAll("-", "");
@@ -137,9 +156,93 @@ const newId = () => crypto.randomUUID().replaceAll("-", "");
 const setHook = async (request, env) => api(env, "setWebhook", { url: new URL("/telegram/" + env.bot, request.url).href,
   secret_token: await hookSecret(env), allowed_updates: ["callback_query"] });
 
-// What is needed to show the sender the verdict and to delete it all. No expiry: Telegram keeps the messages.
-const own = async (env, id) => env.REPORTS.get(`own:${id}`, "json");
-const keep = (env, id, record) => env.REPORTS.put(`own:${id}`, JSON.stringify(record));
+// Only the relay can call this object. Logs and media remain in KV.
+async function rpc(stub, data) {
+  const response = await stub.fetch("https://internal/", { method: "POST", body: JSON.stringify(data) });
+  if (!response.ok) throw new Error("Feedback storage unavailable");
+  return response.json();
+}
+const feedback = (env, data) => rpc(env.FEEDBACK.get(env.FEEDBACK.idFromName("inbox")), data);
+const own = (env, id) => feedback(env, { op: "read", id });
+const keep = (env, id, record) => feedback(env, { op: "save", id, record });
+
+export class Feedback {
+  constructor(ctx, env) {
+    this.storage = ctx.storage;
+    this.legacy = env.REPORTS;
+    this.listeners = new Set();
+  }
+
+  // Per-install objects have only a short lease and remove it automatically.
+  async alarm() {
+    const lock = await this.storage.get("lock");
+    if (lock && lock.until <= Date.now()) await this.storage.delete("lock");
+  }
+
+  async fetch(request) {
+    const { op, ticket, sent, id, record, ids, known } = await request.json();
+    const db = this.storage;
+    if (op === "reserve" || op === "finish") {
+      const lock = await db.get("lock");
+      const now = Date.now();
+      if (op === "reserve" && lock?.until > now)
+        return Response.json({ retry: Math.min(60, Math.ceil((lock.until - now) / 1000)) });
+      if (op === "reserve" || lock?.ticket === ticket) {
+        if (op === "finish" && !sent) await db.delete("lock");
+        else {
+          const until = now + (op === "reserve" ? 180_000 : 60_000);
+          await db.put("lock", { ticket, until });
+          await db.setAlarm(until);
+        }
+      }
+      return Response.json({});
+    }
+    if (op === "read") return Response.json(await db.get(id) ?? await this.legacy.get("own:" + id, "json") ?? null);
+    if (op === "save" || op === "delete") {
+      if (op === "delete") await db.delete(id);
+      else {
+        // A verdict can arrive while the sender is still attaching media.
+        const previous = await db.get(id);
+        await db.put(id, { ...previous, ...record });
+      }
+      for (const wake of this.listeners) wake(id);
+      return Response.json({});
+    }
+    const read = async () => {
+      const states = {};
+      const records = await db.get(ids);
+      for (const key of ids) {
+        const entry = records.get(key);
+        if (entry) states[key] = entry.verdict || "";
+      }
+      return states;
+    };
+    let states = await read();
+    // Old clients can still see entries created before the migration. Recheck
+    // storage after the KV read in case a button arrived in the meantime.
+    for (const key of ids) if (!(key in states)) {
+      const legacy = await this.legacy.get("own:" + key, "json");
+      if (legacy && !await db.get(key)) await db.put(key, legacy);
+    }
+    if (Object.keys(states).length !== ids.length) states = await read();
+    // Clients without "known" always receive an immediate snapshot.
+    if (known && ids.every(key => key in states && states[key] === known[key]) &&
+        ids.some(key => !states[key] || states[key] === "again")) {
+      await new Promise(resolve => {
+        const wake = key => {
+          if (key && !ids.includes(key)) return;
+          clearTimeout(timer);
+          this.listeners.delete(wake);
+          resolve();
+        };
+        const timer = setTimeout(wake, 22_000);
+        this.listeners.add(wake);
+      });
+      states = await read();
+    }
+    return Response.json(states);
+  }
+}
 
 // The text is already delivered, so a refused photo or video still answers 200: a 502 here made
 // the app report a failure and the user send the whole report again.
@@ -149,7 +252,8 @@ async function delivered(env, first, media, sent) {
   record.bot = env.bot;
   record.messages = [message];
   // Before the media, so a button tapped while they upload is not lost.
-  await keep(env, id, record).catch(() => {});
+  await keep(env, id, record).catch(() =>
+    env.REPORTS.put("own:" + id, JSON.stringify(record)).catch(() => {}));
   let failed = 0;
   if (media.length) {
     const reply = String(message);
@@ -163,7 +267,8 @@ async function delivered(env, first, media, sent) {
       const note = new Blob([`${failed} of ${media.length} photos or videos were refused by Telegram.`], { type: "text/plain" });
       await telegram(env, { reply_to_message_id: reply }, note, "media-refused.txt").then(also).catch(() => {});
     }
-    await keep(env, id, { ...await own(env, id), ...record }).catch(() => {});
+    await keep(env, id, record).catch(() =>
+      env.REPORTS.put("own:" + id, JSON.stringify(record)).catch(() => {}));
   }
   // The number lets the site's page say which report this is.
   return new Response(failed ? `sent ${sent.n}, ${failed} media refused` : `sent ${sent.n}`, { headers: { "X-HMC-Id": id } });
@@ -317,12 +422,10 @@ function cors(res) {
 async function mine(request, env, path) {
   const valid = (id) => /^[0-9a-f]{32}$/.test(id);
   if (request.method === "POST" && path === "/mine") {
-    const ids = ((await request.json().catch(() => ({}))).ids || []).filter(valid).slice(0, 100);
-    const states = {};
-    for (const id of ids) {
-      const record = await own(env, id);
-      if (record) states[id] = record.verdict || "";
-    }
+    const data = await request.json().catch(() => null);
+    const ids = Array.isArray(data?.ids) ? [...new Set(data.ids.filter(id => typeof id === "string" && valid(id)))].slice(0, 100) : [];
+    if (!ids.length) return Response.json({});
+    const states = await feedback(env, { op: "watch", ids, known: data.known });
     return Response.json(states);
   }
   const id = path.slice("/mine/".length);
@@ -340,6 +443,7 @@ async function mine(request, env, path) {
     await Promise.all([env.REPORTS.delete(`public:${pad(record.n)}`), env.REPORTS.delete(`comments:${pad(record.n)}`)]);
   }
   await env.REPORTS.delete(`own:${id}`);
+  await feedback(env, { op: "delete", id });
   return new Response("deleted");
 }
 

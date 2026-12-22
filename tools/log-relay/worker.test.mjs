@@ -1,6 +1,6 @@
 // node worker.test.mjs - no network: KV and Telegram are stand-ins.
 import assert from "node:assert";
-import worker from "./worker.js";
+import worker, { Feedback } from "./worker.js";
 
 crypto.subtle.timingSafeEqual ??= (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
 const kv = new Map();
@@ -17,7 +17,25 @@ const REPORTS = {
 let telegramOk = true;
 const sent = [];
 globalThis.fetch = async (url, init) => (sent.push({ url: String(url), body: init?.body }), telegramOk ? Response.json({ result: { message_id: 1 } }) : Response.json({ description: "down" }, { status: 500 }));
-const env = { REPORTS, READ_TOKEN: "t", BOT_TOKEN: "b", CHAT_ID: "c", REPORT_BOT_TOKEN: "bugs", FEATURE_BOT_TOKEN: "ideas" };
+const instances = new Map();
+const FEEDBACK = {
+  idFromName: name => name,
+  get(name) {
+    if (!instances.has(name)) {
+      const data = new Map();
+      const storage = {
+        get: async k => Array.isArray(k) ? new Map(k.map(id => [id, data.get(id)])) : data.get(k),
+        put: async (k,v) => data.set(k, structuredClone(v)),
+        delete: async k => data.delete(k),
+        setAlarm: async () => {},
+      };
+      const obj = new Feedback({storage}, {REPORTS});
+      instances.set(name, { obj, data, fetch: (url, init) => obj.fetch(new Request(url, init)) });
+    }
+    return instances.get(name);
+  },
+};
+const env = { FEEDBACK, REPORTS, READ_TOKEN: "t", BOT_TOKEN: "b", CHAT_ID: "c", REPORT_BOT_TOKEN: "bugs", FEATURE_BOT_TOKEN: "ideas" };
 const call = (path, init = {}, token = "t") =>
   worker.fetch(new Request("https://relay" + path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }), env);
 const send = (media) => {
@@ -75,7 +93,7 @@ await tap(feature.secret_token, "stranger");
 assert.equal(sent.length, 0);
 await tap(feature.secret_token, "c");
 assert(sent.every(s => s.url.includes("/botideas/")));
-assert.equal(JSON.parse(kv.get("own:" + ideaId)).verdict, "no");
+assert.equal(FEEDBACK.get("inbox").data.get(ideaId).verdict, "no");
 assert.equal(JSON.parse(sent[0].body).text, "\u274c Cancelled\n#Request 1");
 assert(!JSON.stringify(await (await call("/public")).json()).includes("t.me"), "contact is never public");
 
@@ -93,10 +111,15 @@ const res = await call("/", { method: "POST", body: form, headers: { "X-HMC-Vers
 const id = res.headers.get("X-HMC-Id"), num = (await res.text()).split(" ")[1];
 const states = async () => (await call("/mine", { method: "POST", body: JSON.stringify({ ids: [id, "x"] }) }, "")).json();
 assert.deepEqual(await states(), { [id]: "" });
+const wait = call("/mine", {method:"POST", body:JSON.stringify({ids:[id],known:{[id]:""}})}, "");
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(FEEDBACK.get("inbox").obj.listeners.size, 1);
 sent.length = 0;
 await call("/telegram/report", { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": hook.secret_token },
   body: JSON.stringify({ callback_query: { id: "q", data: `v:again:${id}`, message: { chat: { id: "c" }, message_id: 1, caption: "#9" } } }) }, "");
 assert(sent[0].url.endsWith("/editMessageCaption") && JSON.parse(sent[0].body).caption.endsWith("Reconsider\n#9"));
+assert.deepEqual(await (await wait).json(), { [id]: "again" });
+assert.equal(FEEDBACK.get("inbox").obj.listeners.size, 0);
 assert.deepEqual(await states(), { [id]: "again" });
 const left = (i) => JSON.parse(sent[i].body).reply_markup.inline_keyboard.flat().map((b) => b.callback_data.split(":")[1]);
 assert.deepEqual(left(0), ["ok", "no"], "reconsider leaves the two that settle it");
@@ -121,4 +144,26 @@ kv.set("own:" + id, JSON.stringify({messages:[7],name:"old.txt"}));
 await call("/mine/" + id, {method:"DELETE"});
 assert(sent.at(-1).url.endsWith("/botb/deleteMessage"));
 assert.equal(JSON.parse(sent.at(-1).body).chat_id, "c");
+const install = crypto.randomUUID();
+const post = (body, key=install) => call("/", { method:"POST", headers:{"X-HMC-Version":"1","X-HMC-Install":key}, body });
+const request = () => {
+  const form = new FormData();
+  form.set("type","request");
+  form.set("reason","test");
+  return form;
+};
+telegramOk = false;
+assert.equal((await post(request())).status, 502);
+telegramOk = true;
+assert.equal((await post("log")).status, 200);
+const blocked = await post(request());
+assert.equal(blocked.status, 429);
+assert.equal(blocked.headers.get("Retry-After"), "60");
+assert.equal((await post(request(), crypto.randomUUID())).status, 200);
+FEEDBACK.get(install).data.get("lock").until = Date.now() - 1;
+assert.equal((await post(request())).status, 200);
+assert.equal((await post("log")).status, 429);
+const legacy = "0".repeat(32);
+kv.set("own:" + legacy, JSON.stringify({messages:[8],verdict:"ok"}));
+assert.deepEqual(await (await call("/mine",{method:"POST",body:JSON.stringify({ids:[legacy]})})).json(), {[legacy]:"ok"});
 console.log("ok");

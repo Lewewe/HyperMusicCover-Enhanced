@@ -49,10 +49,31 @@ object LogSender {
     var request = false
         private set
 
+    private fun feedback(context: Context) = context.getSharedPreferences("feedback", Context.MODE_PRIVATE)
+
+    internal fun remaining(context: Context) =
+        secondsLeft(feedback(context).getLong("until", 0L), System.currentTimeMillis())
+
+    internal fun secondsLeft(until: Long, now: Long) =
+        ((until - now).coerceIn(0L, 60_000L) + 999L).toInt() / 1000
+
+    internal fun waitForSend(context: Context, seconds: Int) {
+        feedback(context).edit().putLong("until", System.currentTimeMillis() + seconds.coerceIn(1, 60) * 1000L).apply()
+    }
+
+    // Random per installation. No hardware identifiers or account information.
+    internal fun installation(context: Context): String {
+        val prefs = feedback(context)
+        return prefs.getString("installation", null) ?: java.util.UUID.randomUUID().toString().also {
+            prefs.edit().putString("installation", it).apply()
+        }
+    }
+
     /** [name] is empty for an anonymous report. A [request] is a feature request: no log, no root. */
     fun start(context: Context, reason: String, name: String, contact: String, media: List<Uri>, request: Boolean = false) {
-        this.request = request
         val sending = context.getString(if (request) R.string.request_sending else R.string.logs_sending)
+        if (remaining(context) > 0 || !state.compareAndSet(null, sending to 0)) return
+        this.request = request
         val app = context.applicationContext
         // The picker's grant dies with the activity that asked, and the home screen shortcut's
         // activity finishes as soon as Send is tapped: hold the grants until the upload is over.
@@ -94,6 +115,7 @@ object LogSender {
                 if (now - last >= 250L) { last = now; progress(app, nm, sending, percent) }
             }
             if (sentAs != null) {
+                waitForSend(app, 60)
                 val (id, n) = sentAs
                 // Kept so it can be read, followed and deleted under Settings.
                 if (id.isNotEmpty()) withContext(Dispatchers.IO) {
@@ -109,7 +131,9 @@ object LogSender {
                 nm.cancel(PROGRESS_ID)
             } else {
                 nm.cancel(PROGRESS_ID)
-                share(app, nm, bytes)
+                val seconds = remaining(app)
+                if (seconds > 0) Toast.makeText(app, app.getString(R.string.feedback_wait, seconds), Toast.LENGTH_SHORT).show()
+                else share(app, nm, bytes)
             }
           } finally {
             state.value = null

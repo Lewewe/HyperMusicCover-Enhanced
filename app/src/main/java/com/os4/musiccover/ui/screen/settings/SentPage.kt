@@ -8,6 +8,8 @@ import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -35,6 +37,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.os4.musiccover.R
 import com.os4.musiccover.SentReports
+import com.os4.musiccover.ui.component.GlassTextButton
+import kotlinx.coroutines.CancellationException
 import com.os4.musiccover.ui.component.GlassPanel
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import com.os4.musiccover.ui.util.PageScaffold
@@ -92,17 +96,66 @@ fun SentPageContent(onBack: () -> Unit, isBlurEnabled: Boolean) {
     var items by remember { mutableStateOf(SentReports.list(context)) }
     var expanded by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<SentReports.Item?>(null) }
-    // Asked again while the page is on screen, so a verdict shows up without leaving it.
-    LaunchedEffect(lifecycle) {
-        lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+    var removing by remember { mutableStateOf(false) }
+    val pending = remember(items) { items.filter { it.pending } }
+    if (pending.isNotEmpty() && !removing) LaunchedEffect(lifecycle, pending) {
+        lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var offset = 0
+            var retry = 2_000L
             while (true) {
-                items = SentReports.sync(context)
-                delay(15_000L)
+                val batch = pending.drop(offset).take(100)
+                try {
+                    val started = android.os.SystemClock.elapsedRealtime()
+                    val updated = SentReports.sync(context, batch)
+                    if (updated != items) {
+                        items = updated
+                        if (updated.filter { it.pending } != pending) break
+                    }
+                    offset = if (offset + batch.size >= pending.size) 0 else offset + batch.size
+                    retry = 2_000L
+                    // Older relays return unchanged data immediately.
+                    delay(if (android.os.SystemClock.elapsedRealtime() - started < 1_000L) 15_000L else 500L)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    delay(retry)
+                    retry = (retry * 2).coerceAtMost(60_000L)
+                }
             }
         }
     }
 
-    PageScaffold(title = stringResource(R.string.sent_title), isBlurEnabled = isBlurEnabled, onBack = onBack) {
+    PageScaffold(title = stringResource(R.string.sent_title), isBlurEnabled = isBlurEnabled, onBack = onBack,
+        actions = {
+            deleting?.let { item ->
+                val kind = stringResource(if (item.request) R.string.sent_request else R.string.sent_report)
+                val label = if (item.n > 0) "$kind #${item.n}" else kind
+                var open by remember(item.id) { mutableStateOf(true) }
+                GlassDialog(backdrop = LocalPopupBackdrop.current, show = open,
+                    title = stringResource(R.string.sent_delete_title, label),
+                    summary = stringResource(R.string.sent_delete_summary),
+                    onDismissRequest = { open = false }, onDismissFinished = { deleting = null }) {
+                    val dismiss = LocalDismissState.current
+                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        GlassTextButton(modifier = Modifier.weight(1f), text = stringResource(android.R.string.cancel),
+                            onClick = { dismiss?.invoke() })
+                        GlassTextButton(modifier = Modifier.weight(1f), text = stringResource(R.string.sent_delete),
+                            onClick = {
+                                if (!removing && open) {
+                                    removing = true
+                                    dismiss?.invoke()
+                                    scope.launch {
+                                        try {
+                                            if (SentReports.delete(context, item)) items = SentReports.list(context)
+                                            else Toast.makeText(context, R.string.sent_delete_failed, Toast.LENGTH_SHORT).show()
+                                        } finally { removing = false }
+                                    }
+                                }
+                            })
+                    }
+                }
+            }
+        }) {
         if (items.isEmpty()) item {
             GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
                 BasicComponent(summary = stringResource(R.string.sent_empty))
@@ -155,30 +208,8 @@ fun SentPageContent(onBack: () -> Unit, isBlurEnabled: Boolean) {
                             }
                         },
                     )
-                    ArrowPreference(title = stringResource(R.string.sent_delete), onClick = { deleting = item })
-                    // In the list: a popup outside the page's Scaffold has no host here.
-                    if (deleting?.id == item.id) {
-                        var open by remember(item.id) { mutableStateOf(true) }
-                        GlassDialog(backdrop = LocalPopupBackdrop.current,
-                            show = open,
-                            title = stringResource(R.string.sent_delete),
-                            onDismissRequest = { open = false },
-                            onDismissFinished = { deleting = null },
-                        ) {
-                            val dismiss = LocalDismissState.current
-                            ArrowPreference(
-                                title = stringResource(R.string.sent_delete),
-                                summary = stringResource(R.string.sent_delete_summary),
-                                onClick = {
-                                    dismiss?.invoke()
-                                    scope.launch {
-                                        if (SentReports.delete(context, item)) items = SentReports.list(context)
-                                        else Toast.makeText(context, R.string.sent_delete_failed, Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                            )
-                        }
-                    }
+                    ArrowPreference(title = stringResource(R.string.sent_delete), enabled = !removing,
+                        onClick = { deleting = item })
                 }
             }
         }

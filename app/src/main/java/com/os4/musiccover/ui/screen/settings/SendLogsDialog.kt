@@ -89,6 +89,15 @@ import com.os4.musiccover.ui.util.LocalPopupBackdrop
 @Composable
 fun SendLogsDialog(onDismiss: () -> Unit, request: Boolean = false) {
     val context = LocalContext.current
+    val uploading by LogSender.state.collectAsState()
+    var waitSeconds by remember { mutableStateOf(LogSender.remaining(context)) }
+    LaunchedEffect(uploading == null) {
+        waitSeconds = LogSender.remaining(context)
+        while (waitSeconds > 0) {
+            kotlinx.coroutines.delay(1000L)
+            waitSeconds = LogSender.remaining(context)
+        }
+    }
     var media by remember { mutableStateOf(listOf<Uri>()) }
     var reason by remember { mutableStateOf("") }
     var noReason by remember { mutableStateOf(false) }
@@ -157,8 +166,9 @@ fun SendLogsDialog(onDismiss: () -> Unit, request: Boolean = false) {
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
             GlassTextButton(
-                text = stringResource(R.string.logs_send_action),
-                enabled = (reason.isNotBlank() || noReason) && !tooBig,
+                text = if (waitSeconds > 0) stringResource(R.string.feedback_wait, waitSeconds)
+                    else stringResource(R.string.logs_send_action),
+                enabled = uploading == null && waitSeconds == 0 && (reason.isNotBlank() || noReason) && !tooBig,
                 primary = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 onClick = {
