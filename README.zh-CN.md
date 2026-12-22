@@ -28,15 +28,17 @@
 | 🕐 **时钟显示在日期左侧** | 参考 iOS 27，时钟移到日期左侧，把显示空间留到最大 |
 | 🌈 **渐变背景** | 在背景模糊层之上叠加网格渐变或普通渐变，进一步提升视觉体验 |
 | 🎤 **歌词** | 同步歌词或逐字歌词，不错过歌曲想表达的每一句，还有增强效果 |
+| ✨ **小米沉浸歌词** | 灵感来自小米背屏的歌词模式：MiSans 歌词映出身后的色彩，沿用小米自己的动画曲线 |
 | (・ω・) **颜文字伙伴** | 听纯音乐时的好伙伴：它会跟着节拍跳动，一直陪着你，开着大封面也在 |
 | 📊 **音频可视化** *(Beta)* | 灵感来自 iOS 灵动岛，让你看到音乐真正的节拍，显示位置和颜色都能自定义 |
-| 📱 **iPhone-ify** *(A/B)* | 让小米超级岛尽量接近 iOS 灵动岛，围绕摄像头显示，更好地利用屏幕空间 |
-| 🎛️ **播放器外观** | 封面形状、背景、材质、配色和歌名滚动，锁屏卡片和展开的岛还有 ColorOS 17 样式可选 |
+| 📱 **iPhone-ify** *(A/B)* | 让小米超级岛尽量接近 iOS 灵动岛：围绕摄像头显示，带上它的动画和双岛并存 |
+| 🧩 **锁屏小组件** *(A/B)* | 参考 iOS 27，电量、闹钟和天气小组件直接放在锁屏上，全屏专辑封面出现时自动让开 |
+| 🎛️ **播放器外观** | 专辑封面形状、背景、材质、配色和歌名滚动，锁屏媒体播放器和展开超级岛还有 ColorOS 17 样式可选 |
 | 🔔 **通知与 AOD** | 和通知堆叠、HyperOS 与 ColorOS 风格胶囊、息屏显示都能配合 |
 | 📲 **折叠屏** | 支持小米 MIX Flip 系列，外屏体验也一并改进 |
 | 📟 **平板支持** | 横屏时歌词与大封面并排，锁屏胶囊适配横竖屏，让大屏空间得到充分利用 |
 | 🫧 **个性化界面** | Monet 主题、悬浮导航栏与液态玻璃；平板横屏时提供侧边栏，子页面可以在主页面旁边打开 |
-| ⬆️ **一键更新** | 通过更新卡片直接更新；有 Root 的话还会自动重启作用域 |
+| ⬆️ **一键更新** | 通过更新卡片直接更新；有 Root 的话还会自动重启作用域。Nightly 通道能第一时间用上最新修复 |
 
 每次的改动都写在[发布页](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases)。本页跟着 `main` 分支走，这里列出的功能可能要到下一个版本才有。
 
@@ -49,7 +51,7 @@
 | | |
 | --- | --- |
 | <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** | Spotify 锁屏动态背景 |
-| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Alpha)* | StandBy 风格的待机界面：手机横放充电时，可以看到正在播放的音乐和小组件。平板上从锁屏媒体卡片打开 |
+| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Alpha)* | StandBy 风格的待机界面：手机横放充电时，可以看到正在播放的音乐和小组件。平板上从锁屏媒体播放器打开 |
 | <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(Beta)* | 小米 17 Pro 系列与 18 Pro 系列背屏：全面重新设计背屏音乐播放器，由 HMC-E 提供歌词和频谱 |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(即将推出)* | OriginOS 风格锁屏，在 HyperOS 上流畅、一致地体验 OriginOS |
 
