@@ -1073,7 +1073,8 @@ object MediaCardRuntime {
         private fun tone(): MediaFlowTone = when (flowTheme()) {
             1 -> MediaFlowTone.LIGHT
             2 -> MediaFlowTone.DARK
-            else -> if ((originalContext ?: album.context).resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+            // The Super Island is black whatever the system's mode says (report 38: black text on it).
+            else -> if (scope == "island" || (originalContext ?: album.context).resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
                 MediaFlowTone.DARK else MediaFlowTone.LIGHT
         }
         private fun shouldMove() = MediaCardConfig.animate(playing(), on(scope, "pauseRestore"),
