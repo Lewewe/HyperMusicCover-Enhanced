@@ -12,13 +12,13 @@ New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 $still = if ($cfg.still) { [double]$cfg.still } else { 3 }
 
 # 1. Probe each media file.
-$media = foreach ($d in $cfg.devices) {
+$media = @(foreach ($d in $cfg.devices) {
   $file = (Resolve-Path (& $at $d.media)).Path
   $p = (& ffprobe -v error -select_streams v:0 -show_entries stream=width,height:format=duration -of json $file | Out-String) | ConvertFrom-Json
   $isVideo = $file -notmatch '\.(png|jpe?g|webp|bmp)$'
   [pscustomobject]@{ file = $file; type = $d.type; w = $p.streams[0].width; h = $p.streams[0].height
     video = $isVideo; dur = if ($isVideo) { [double]$p.format.duration } else { 0 } }
-}
+})  # @() so one device still has .Count in PowerShell 5.1
 
 # Footer: config "footer", else the latest release tag of this repo.
 $footer = if ($cfg.footer) { $cfg.footer } else { (& git -C $PSScriptRoot describe --tags --abbrev=0 2>$null) }
