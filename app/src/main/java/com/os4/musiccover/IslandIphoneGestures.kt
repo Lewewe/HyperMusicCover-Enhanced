@@ -1014,11 +1014,29 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     private fun watchContent(owner: View, content: View) {
         val known = watched[content]?.get()
         watched[content] = WeakReference(owner)
-        if (known == null) content.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-            val island = watched[v]?.get() ?: return@addOnLayoutChangeListener
-            runCatching { placeText(island, v) }.onFailure { Xp.w("Island text placement failed: $it") }
+        if (known == null) {
+            content.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                val island = watched[v]?.get() ?: return@addOnLayoutChangeListener
+                runCatching { placeText(island, v) }.onFailure { Xp.w("Island text placement failed: $it") }
+            }
+            keepLowered(content)
         }
         content.post { runCatching { placeText(owner, content) } }
+    }
+
+    /** HyperOS resets a lowered card's translation without laying it out (report 43): put it back before drawing. */
+    private fun keepLowered(content: View) {
+        val keep = android.view.ViewTreeObserver.OnPreDrawListener {
+            val group = content as? android.view.ViewGroup
+            val last = group?.let { lowered[it] }
+            if (last != null && group.translationY != last.ty) lower(group, last.down)
+            true
+        }
+        content.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnPreDrawListener(keep)
+            override fun onViewDetachedFromWindow(v: View) = v.viewTreeObserver.removeOnPreDrawListener(keep)
+        })
+        if (content.isAttachedToWindow) content.viewTreeObserver.addOnPreDrawListener(keep)
     }
 
     /** A setting changed: re-place text in every followed island without waiting for layout. */
