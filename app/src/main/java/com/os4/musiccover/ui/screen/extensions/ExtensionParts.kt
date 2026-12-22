@@ -90,7 +90,14 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 
 /** What every extension's page and card share: its name, its stage and where its releases are. */
 internal class ExtensionInfo(val name: String, val stage: String, val release: ExtensionRelease,
-    val fallbackIcon: Int, val downloading: Int, val needs: Pair<String, String>? = null)
+    val fallbackIcon: Int, val downloading: Int, val needs: Pair<String, String>? = null) {
+    /** The installed version's own suffix (0.4.0-beta); [stage] when it has none or nothing is installed. */
+    fun stageOf(version: String?) = when (version?.substringAfter('-', "")?.takeWhile { it.isLetter() }?.lowercase()) {
+        "alpha" -> "Alpha"
+        "beta" -> "Beta"
+        else -> stage
+    }
+}
 
 /** How an extension is doing, one word for every extension. */
 internal enum class ExtensionStatus { RUNNING, SETUP, OFF }
@@ -344,7 +351,7 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
                     }
                     // The stage and, once installed, whether it is ready.
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StageBadge(info.stage)
+                        StageBadge(info.stageOf(installed))
                         if (installed != null) when (setup.ready) {
                             true -> Chip(stringResource(R.string.extension_status_ready), Color(0xFF388E3C))
                             false -> Chip(stringResource(R.string.extension_status_setup), Color(0xFFE0A100))
@@ -583,7 +590,7 @@ internal fun ExtensionHeader(info: ExtensionInfo, version: String?, status: Exte
         }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            StageBadge(info.stage)
+            StageBadge(info.stageOf(version))
             StatusChip(status)
         }
     }

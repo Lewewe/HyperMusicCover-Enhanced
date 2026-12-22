@@ -74,7 +74,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-internal val HyperImmersiveInfo = ExtensionInfo("HyperImmersive", "Alpha", HyperImmersiveRelease,
+internal val HyperImmersiveInfo = ExtensionInfo("HyperImmersive", "Beta", HyperImmersiveRelease,
     R.drawable.ic_extension_hyperimmersive, R.string.hyperimmersive_downloading)
 
 /** System UI takes this long to come back and load a new hook; the setup step waits for it. */
