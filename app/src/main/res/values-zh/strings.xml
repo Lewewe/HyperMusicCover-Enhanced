@@ -131,6 +131,7 @@
     <string name="donate_saved">已保存到相册</string>
     <string name="donate_save_failed">保存失败</string>
     <string name="card_section">媒体播放器</string>
+    <string name="card_tab">播</string>
     <string name="card_title_tap">点击歌名暂停播放</string>
     <string name="media_bar_glow">进度条光效</string>
     <string name="lyrics_two_finger_tap">双指单击封面切换歌词</string>

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -611,27 +612,24 @@ internal fun CoverPageView(
     }
 
     val enabled = module.alive
-    // One scrolling list groups the cover, clock and media card settings.
+    var tab by rememberSaveable { mutableIntStateOf(0) }
 
     PageScaffold(
         title = stringResource(R.string.features_cover_title),
         isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding,
         onBack = onBack,
+        pinned = {
+            PageTabRow(listOf(stringResource(R.string.cover_section), stringResource(R.string.clock_section),
+                stringResource(R.string.card_tab)), tab) { tab = it }
+        },
     ) {
         item {
-            Column {
-                SmallTitle(text = stringResource(R.string.cover_section))
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    CoverGroup(enabled, module) { module = it }
-                }
-                SmallTitle(text = stringResource(R.string.clock_section))
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    ClockGroup(enabled, module) { module = it }
-                }
-                SmallTitle(text = stringResource(R.string.card_section))
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    CardGroup(enabled, module) { module = it }
+            TabContent(tab) { t ->
+                when (t) {
+                    0 -> CoverGroup(enabled, module) { module = it }
+                    1 -> ClockGroup(enabled, module) { module = it }
+                    else -> CardGroup(enabled, module) { module = it }
                 }
             }
         }
@@ -711,6 +709,11 @@ internal fun ExtrasPageView(
     }
 }
 
+/** Rows that belong together, with no heading: the gap between cards is what separates them. */
+@Composable
+private fun Cluster(content: @Composable ColumnScope.() -> Unit) =
+    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), content = content)
+
 @Composable
 private fun CoverGroup(
     alive: Boolean,
@@ -723,160 +726,166 @@ private fun CoverGroup(
     // Everything below is the cover's own.
     val enabled = alive && module.lockCover
     Column {
-        SwitchPreference(
-            title = stringResource(R.string.lock_cover),
-            summary = stringResource(R.string.lock_cover_summary),
-            checked = module.lockCover,
-            enabled = alive,
-            onCheckedChange = {
-                onChange(module.copy(lockCover = it))
-                ModuleBridge.setLockCover(context, it)
-            },
-        )
-        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-            title = stringResource(R.string.cover_style),
-            items = listOf(stringResource(R.string.cover_style_full),
-                stringResource(R.string.cover_style_card)),
-            selectedIndex = if (module.hidePlayerBackground) 1 else module.coverStyle.coerceIn(0, 1),
-            enabled = enabled && !module.hidePlayerBackground,
-            onSelectedIndexChange = {
-                onChange(module.copy(coverStyle = it))
-                ModuleBridge.setCoverStyle(context, "mode", it.toFloat())
-            },
-        )
-        if (!module.hidePlayerBackground) {
-            ValueSlider(title = stringResource(R.string.cover_full_blur),
-                summary = stringResource(R.string.cover_full_blur_summary),
-                value = module.fullBlur.toFloat(), valueRange = 0f..100f,
-                enabled = enabled, detent = 50f,
-                unit = "%", onValueChange = {
-                    onChange(module.copy(fullBlur = it.toInt()))
-                    ModuleBridge.setFullBlur(context, it.toInt())
-                })
-        }
-        // The square's size, place and corners were sliders here and are fixed - it fills the room
-        // it has, sits in the middle of it, and takes the media card's own corner radius, all of
-        // which are the same answer on every device. See CoverCardStyle.
-        //
-        // The one slider left belongs to the full-screen cover alone, and it is the one that has
-        // to stay a slider: where the cover sits vertically is a share of the screen, and the
-        // screen is not the same on every phone.
-        if (module.coverStyle == 0 && !module.hidePlayerBackground) {
-            ValueSlider(
-                title = stringResource(R.string.cover_bias),
-                value = module.bias,
-                valueRange = 0f..1f,
-                detent = 0.34f,
-                decimal = true,
-                enabled = enabled,
-                onValueChange = {
-                    onChange(module.copy(bias = it))
-                    ModuleBridge.setBias(context, it)
+        Cluster {
+            SwitchPreference(
+                title = stringResource(R.string.lock_cover),
+                summary = stringResource(R.string.lock_cover_summary),
+                checked = module.lockCover,
+                enabled = alive,
+                onCheckedChange = {
+                    onChange(module.copy(lockCover = it))
+                    ModuleBridge.setLockCover(context, it)
                 },
             )
+            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                title = stringResource(R.string.cover_style),
+                items = listOf(stringResource(R.string.cover_style_full),
+                    stringResource(R.string.cover_style_card)),
+                selectedIndex = if (module.hidePlayerBackground) 1 else module.coverStyle.coerceIn(0, 1),
+                enabled = enabled && !module.hidePlayerBackground,
+                onSelectedIndexChange = {
+                    onChange(module.copy(coverStyle = it))
+                    ModuleBridge.setCoverStyle(context, "mode", it.toFloat())
+                },
+            )
+            if (!module.hidePlayerBackground) {
+                ValueSlider(title = stringResource(R.string.cover_full_blur),
+                    summary = stringResource(R.string.cover_full_blur_summary),
+                    value = module.fullBlur.toFloat(), valueRange = 0f..100f,
+                    enabled = enabled, detent = 50f,
+                    unit = "%", onValueChange = {
+                        onChange(module.copy(fullBlur = it.toInt()))
+                        ModuleBridge.setFullBlur(context, it.toInt())
+                    })
+            }
+            // The square's size, place and corners were sliders here and are fixed - it fills the room
+            // it has, sits in the middle of it, and takes the media card's own corner radius, all of
+            // which are the same answer on every device. See CoverCardStyle.
+            //
+            // The one slider left belongs to the full-screen cover alone, and it is the one that has
+            // to stay a slider: where the cover sits vertically is a share of the screen, and the
+            // screen is not the same on every phone.
+            if (module.coverStyle == 0 && !module.hidePlayerBackground) {
+                ValueSlider(
+                    title = stringResource(R.string.cover_bias),
+                    value = module.bias,
+                    valueRange = 0f..1f,
+                    detent = 0.34f,
+                    decimal = true,
+                    enabled = enabled,
+                    onValueChange = {
+                        onChange(module.copy(bias = it))
+                        ModuleBridge.setBias(context, it)
+                    },
+                )
+            }
         }
-        SwitchPreference(
-            title = stringResource(R.string.cover_hide_player_background),
-            summary = stringResource(R.string.cover_hide_player_background_summary),
-            checked = module.hidePlayerBackground,
-            // Cover on tap already puts the player alone on the wallpaper; the open cover keeps its blur.
-            enabled = enabled && !changingBackdrop && !module.coverOnTap,
-            onCheckedChange = { hide ->
-                changingBackdrop = true
-                scope.launch {
-                    try {
-                        if (ModuleBridge.applyHidePlayerBackground(context, hide)) {
-                            onChange(module.copy(hidePlayerBackground = hide))
-                        }
-                    } finally {
-                        changingBackdrop = false
-                    }
-                }
-            },
-        )
-        SwitchPreference(
-            title = stringResource(R.string.cover_on_tap),
-            summary = stringResource(R.string.cover_on_tap_summary),
-            checked = module.coverOnTap,
-            enabled = enabled && !changingBackdrop,
-            onCheckedChange = { on ->
-                if (on && module.hidePlayerBackground) {
-                    // The wallpaper background is blocked while this is on, so it is turned off first.
+        Cluster {
+            SwitchPreference(
+                title = stringResource(R.string.cover_hide_player_background),
+                summary = stringResource(R.string.cover_hide_player_background_summary),
+                checked = module.hidePlayerBackground,
+                // Cover on tap already puts the player alone on the wallpaper; the open cover keeps its blur.
+                enabled = enabled && !changingBackdrop && !module.coverOnTap,
+                onCheckedChange = { hide ->
                     changingBackdrop = true
                     scope.launch {
                         try {
-                            if (ModuleBridge.applyHidePlayerBackground(context, false)) {
-                                onChange(module.copy(hidePlayerBackground = false, coverOnTap = true))
-                                ModuleBridge.setCoverOnTap(context, true)
+                            if (ModuleBridge.applyHidePlayerBackground(context, hide)) {
+                                onChange(module.copy(hidePlayerBackground = hide))
                             }
                         } finally {
                             changingBackdrop = false
                         }
                     }
-                } else {
-                    onChange(module.copy(coverOnTap = on))
-                    ModuleBridge.setCoverOnTap(context, on)
-                }
-            },
-        )
-        if (module.hidePlayerBackground) {
-            ValueSlider(title = stringResource(R.string.cover_wallpaper_dim),
-                summary = stringResource(R.string.cover_wallpaper_dim_summary),
-                value = module.wallpaperDim.toFloat(), valueRange = 0f..80f,
-                enabled = enabled && !changingBackdrop, detent = 35f,
-                unit = "%", onValueChange = {
-                    onChange(module.copy(wallpaperDim = it.toInt()))
-                    ModuleBridge.setWallpaperDim(context, it.toInt())
-                })
-        }
-        SwitchPreference(
-            title = stringResource(R.string.cover_flip),
-            summary = stringResource(R.string.cover_flip_summary),
-            checked = module.coverFlip,
-            // The wallpaper background forces the card, whatever style is saved.
-            enabled = enabled && (module.coverStyle == 1 || module.hidePlayerBackground),
-            onCheckedChange = {
-                onChange(module.copy(coverFlip = it))
-                ModuleBridge.setCoverFlip(context, it)
-            },
-        )
-        SwitchPreference(
-            title = stringResource(R.string.cover_glow_drift),
-            summary = stringResource(R.string.cover_glow_drift_summary),
-            checked = module.glowDrift,
-            enabled = enabled && !module.hidePlayerBackground,
-            onCheckedChange = {
-                onChange(module.copy(glowDrift = it))
-                ModuleBridge.setGlowDrift(context, it)
-            },
-        )
-        if (module.glowDrift && module.coverStyle == 1) {
-            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                title = stringResource(R.string.cover_glow_style),
-                items = listOf(stringResource(R.string.cover_glow_style_gradient),
-                    stringResource(R.string.cover_glow_style_mesh)),
-                selectedIndex = if (module.meshBackdrop) 1 else 0,
-                enabled = enabled && module.coverStyle == 1 && !module.hidePlayerBackground,
-                onSelectedIndexChange = {
-                    onChange(module.copy(meshBackdrop = it == 1))
-                    ModuleBridge.setMeshBackdrop(context, it == 1)
+                },
+            )
+            SwitchPreference(
+                title = stringResource(R.string.cover_on_tap),
+                summary = stringResource(R.string.cover_on_tap_summary),
+                checked = module.coverOnTap,
+                enabled = enabled && !changingBackdrop,
+                onCheckedChange = { on ->
+                    if (on && module.hidePlayerBackground) {
+                        // The wallpaper background is blocked while this is on, so it is turned off first.
+                        changingBackdrop = true
+                        scope.launch {
+                            try {
+                                if (ModuleBridge.applyHidePlayerBackground(context, false)) {
+                                    onChange(module.copy(hidePlayerBackground = false, coverOnTap = true))
+                                    ModuleBridge.setCoverOnTap(context, true)
+                                }
+                            } finally {
+                                changingBackdrop = false
+                            }
+                        }
+                    } else {
+                        onChange(module.copy(coverOnTap = on))
+                        ModuleBridge.setCoverOnTap(context, on)
+                    }
+                },
+            )
+            if (module.hidePlayerBackground) {
+                ValueSlider(title = stringResource(R.string.cover_wallpaper_dim),
+                    summary = stringResource(R.string.cover_wallpaper_dim_summary),
+                    value = module.wallpaperDim.toFloat(), valueRange = 0f..80f,
+                    enabled = enabled && !changingBackdrop, detent = 35f,
+                    unit = "%", onValueChange = {
+                        onChange(module.copy(wallpaperDim = it.toInt()))
+                        ModuleBridge.setWallpaperDim(context, it.toInt())
+                    })
+            }
+            val miniConfig = JSONObject(module.miniConfig)
+            SwitchPreference(
+                title = stringResource(R.string.mini_media_collapsed),
+                summary = stringResource(R.string.mini_media_collapsed_summary),
+                checked = miniConfig.optBoolean(MiniPlayerConfig.MEDIA_COLLAPSED_DEFAULT),
+                enabled = enabled && miniConfig.optBoolean(MiniPlayerConfig.ENABLED),
+                onCheckedChange = { collapsed ->
+                    val next = MiniPlayerConfig.normalizedJson(
+                        JSONObject(module.miniConfig)
+                            .put(MiniPlayerConfig.MEDIA_COLLAPSED_DEFAULT, collapsed).toString())
+                    onChange(module.copy(miniConfig = next))
+                    ModuleBridge.setMiniConfig(context, next)
                 },
             )
         }
-        val miniConfig = JSONObject(module.miniConfig)
-        SwitchPreference(
-            title = stringResource(R.string.mini_media_collapsed),
-            summary = stringResource(R.string.mini_media_collapsed_summary),
-            checked = miniConfig.optBoolean(MiniPlayerConfig.MEDIA_COLLAPSED_DEFAULT),
-            enabled = enabled && miniConfig.optBoolean(MiniPlayerConfig.ENABLED),
-            onCheckedChange = { collapsed ->
-                val next = MiniPlayerConfig.normalizedJson(
-                    JSONObject(module.miniConfig)
-                        .put(MiniPlayerConfig.MEDIA_COLLAPSED_DEFAULT, collapsed).toString())
-                onChange(module.copy(miniConfig = next))
-                ModuleBridge.setMiniConfig(context, next)
-            },
-        )
+        Cluster {
+            SwitchPreference(
+                title = stringResource(R.string.cover_flip),
+                summary = stringResource(R.string.cover_flip_summary),
+                checked = module.coverFlip,
+                // The wallpaper background forces the card, whatever style is saved.
+                enabled = enabled && (module.coverStyle == 1 || module.hidePlayerBackground),
+                onCheckedChange = {
+                    onChange(module.copy(coverFlip = it))
+                    ModuleBridge.setCoverFlip(context, it)
+                },
+            )
+            SwitchPreference(
+                title = stringResource(R.string.cover_glow_drift),
+                summary = stringResource(R.string.cover_glow_drift_summary),
+                checked = module.glowDrift,
+                enabled = enabled && !module.hidePlayerBackground,
+                onCheckedChange = {
+                    onChange(module.copy(glowDrift = it))
+                    ModuleBridge.setGlowDrift(context, it)
+                },
+            )
+            if (module.glowDrift && module.coverStyle == 1) {
+                GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                    title = stringResource(R.string.cover_glow_style),
+                    items = listOf(stringResource(R.string.cover_glow_style_gradient),
+                        stringResource(R.string.cover_glow_style_mesh)),
+                    selectedIndex = if (module.meshBackdrop) 1 else 0,
+                    enabled = enabled && module.coverStyle == 1 && !module.hidePlayerBackground,
+                    onSelectedIndexChange = {
+                        onChange(module.copy(meshBackdrop = it == 1))
+                        ModuleBridge.setMeshBackdrop(context, it == 1)
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -888,58 +897,62 @@ private fun ClockGroup(
 ) {
     val context = LocalContext.current
     Column {
-        // Cap the collapsed clock at 55% to leave enough space for the big artwork.
-        ValueSlider(
-            title = stringResource(R.string.clock_size),
-            summary = stringResource(R.string.clock_size_summary),
-            value = (if (module.clockSize > 0f) module.clockSize else DEFAULT_CLOCK_SIZE)
-                .coerceIn(CLOCK_SIZE_MIN, 0.55f),
-            valueRange = CLOCK_SIZE_MIN..0.55f,
-            detent = DEFAULT_CLOCK_SIZE,
-            enabled = enabled && module.lockCover,
-            unit = "%",
-            displayScale = 100f,
-            onValueChange = {
-                val size = (it * 100f).roundToInt() / 100f
-                onChange(module.copy(clockSize = size))
-                ModuleBridge.setClockSize(context, size)
-            },
-        )
-        SwitchPreference(
-            title = stringResource(R.string.clock_beside_date),
-            summary = stringResource(R.string.clock_beside_date_summary),
-            checked = module.clockBesideDate,
-            enabled = enabled && module.lockCover,
-            onCheckedChange = {
-                onChange(module.copy(clockBesideDate = it))
-                ModuleBridge.setClockBesideDate(context, it)
-            },
-        )
-        // Three rows were here and are gone: how far the date and the clock are moved together,
-        // how solid the liquid-glass styles go, and the spring the whole transition runs on. All
-        // three are fixed now - the first at the value cover mode has always been tuned to, the
-        // second at the OEM's own ramp end, and the spring at the OEM's preset for this
-        // transition, which is also what the wallpaper's crossfade is derived from. A fourth, the
-        // full-screen AOD keeping cover mode's small clock, is fixed on. See Main and LyricStyle
-        // for each value.
-        //
-        // Not a cover setting and not tied to cover mode: it is the clock the lock screen always
-        // has. It sits here because this is the page about the clock, and it is a switch rather
-        // than something always on because it changes what the clock looks like - which the
-        // other restrictions this module lifts do not.
-        //
-        // The summary is the switch's own caveat, asked for by the user: the hook is on the
-        // clock's isColonShow, so it can only speak for a style that has a colon to show.
-        SwitchPreference(
-            title = stringResource(R.string.clock_force_colon),
-            summary = stringResource(R.string.clock_force_colon_summary),
-            checked = module.forceColon,
-            enabled = enabled,
-            onCheckedChange = {
-                onChange(module.copy(forceColon = it))
-                ModuleBridge.setForceColon(context, it)
-            },
-        )
+        Cluster {
+            // Cap the collapsed clock at 55% to leave enough space for the big artwork.
+            ValueSlider(
+                title = stringResource(R.string.clock_size),
+                summary = stringResource(R.string.clock_size_summary),
+                value = (if (module.clockSize > 0f) module.clockSize else DEFAULT_CLOCK_SIZE)
+                    .coerceIn(CLOCK_SIZE_MIN, 0.55f),
+                valueRange = CLOCK_SIZE_MIN..0.55f,
+                detent = DEFAULT_CLOCK_SIZE,
+                enabled = enabled && module.lockCover,
+                unit = "%",
+                displayScale = 100f,
+                onValueChange = {
+                    val size = (it * 100f).roundToInt() / 100f
+                    onChange(module.copy(clockSize = size))
+                    ModuleBridge.setClockSize(context, size)
+                },
+            )
+            SwitchPreference(
+                title = stringResource(R.string.clock_beside_date),
+                summary = stringResource(R.string.clock_beside_date_summary),
+                checked = module.clockBesideDate,
+                enabled = enabled && module.lockCover,
+                onCheckedChange = {
+                    onChange(module.copy(clockBesideDate = it))
+                    ModuleBridge.setClockBesideDate(context, it)
+                },
+            )
+        }
+        Cluster {
+            // Three rows were here and are gone: how far the date and the clock are moved together,
+            // how solid the liquid-glass styles go, and the spring the whole transition runs on. All
+            // three are fixed now - the first at the value cover mode has always been tuned to, the
+            // second at the OEM's own ramp end, and the spring at the OEM's preset for this
+            // transition, which is also what the wallpaper's crossfade is derived from. A fourth, the
+            // full-screen AOD keeping cover mode's small clock, is fixed on. See Main and LyricStyle
+            // for each value.
+            //
+            // Not a cover setting and not tied to cover mode: it is the clock the lock screen always
+            // has. It sits here because this is the page about the clock, and it is a switch rather
+            // than something always on because it changes what the clock looks like - which the
+            // other restrictions this module lifts do not.
+            //
+            // The summary is the switch's own caveat, asked for by the user: the hook is on the
+            // clock's isColonShow, so it can only speak for a style that has a colon to show.
+            SwitchPreference(
+                title = stringResource(R.string.clock_force_colon),
+                summary = stringResource(R.string.clock_force_colon_summary),
+                checked = module.forceColon,
+                enabled = enabled,
+                onCheckedChange = {
+                    onChange(module.copy(forceColon = it))
+                    ModuleBridge.setForceColon(context, it)
+                },
+            )
+        }
     }
 }
 
@@ -1634,7 +1647,7 @@ private fun CardGroup(
     onChange: (ModuleBridge.State) -> Unit,
 ) {
     val context = LocalContext.current
-    Column {
+    Cluster {
         // Two switches were here and are gone: hiding the card's thumbnail, and bringing it back
         // while the lyrics are up. Both are on and neither is a setting - the artwork is the
         // wallpaper in this mode, so the thumbnail is a second copy of it, and the exception that

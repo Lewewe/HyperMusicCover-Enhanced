@@ -131,6 +131,7 @@
     <string name="donate_saved">Đã lưu vào album</string>
     <string name="donate_save_failed">Không lưu được ảnh</string>
     <string name="card_section">Thẻ phát nhạc</string>
+    <string name="card_tab">Trình phát</string>
     <string name="card_title_tap">Chạm vào tên bài hát để tạm dừng</string>
     <string name="media_bar_glow">Hiệu ứng phát sáng cho thanh tiến trình</string>
     <string name="lyrics_two_finger_tap">Chạm hai ngón tay lên ảnh bìa để mở lời bài hát</string>
