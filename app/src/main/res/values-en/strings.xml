@@ -775,4 +775,19 @@
     <string name="card_style_soft">Soft glass</string>
     <string name="card_style_frosted">Frosted glass</string>
     <string name="card_style_liquid">Liquid glass</string>
+    <string name="sent_title">Sent reports and requests</string>
+    <string name="sent_summary">See their status, read them again or delete them</string>
+    <string name="sent_empty">Nothing sent from this phone yet</string>
+    <string name="sent_report">Report</string>
+    <string name="sent_request">Request</string>
+    <string name="sent_state_waiting">Sent</string>
+    <string name="sent_state_ok">OK</string>
+    <string name="sent_state_no">Cancelled</string>
+    <string name="sent_state_again">Being reconsidered</string>
+    <string name="sent_from">From: %1$s</string>
+    <string name="sent_contact">Contact: %1$s</string>
+    <string name="sent_log">Open the sent log</string>
+    <string name="sent_delete">Delete</string>
+    <string name="sent_delete_summary">Removes it from this phone, the server and the developer\'s chat. This cannot be undone</string>
+    <string name="sent_delete_failed">Couldn\'t delete it. Check the connection and try again</string>
 </resources>

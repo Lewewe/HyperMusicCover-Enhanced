@@ -88,12 +88,20 @@ object LogSender {
                 "== reason\n${reason.ifEmpty { "(none)" }}\n\n" +
                 "== scopes\n$scopes\n\n").toByteArray() + log
             var last = 0L
-            val ok = LogExport.send(app, bytes.takeIf { !request }, reason, name, contact, media) { percent ->
+            val sentAs = LogExport.send(app, bytes.takeIf { !request }, reason, name, contact, media) { percent ->
                 // Android drops updates past a few a second; a quarter second is smooth enough.
                 val now = SystemClock.uptimeMillis()
                 if (now - last >= 250L) { last = now; progress(app, nm, sending, percent) }
             }
-            if (ok) {
+            if (sentAs != null) {
+                val (id, n) = sentAs
+                // Kept so it can be read, followed and deleted under Settings.
+                if (id.isNotEmpty()) withContext(Dispatchers.IO) {
+                    runCatching {
+                        SentReports.save(app, SentReports.Item(id, n, request, System.currentTimeMillis(), reason, name,
+                            contact, media.map { LogExport.mediaName(app, it) }), bytes.takeIf { !request }, media)
+                    }
+                }
                 val sent = if (request) R.string.request_sent else R.string.logs_sent
                 progress(app, nm, app.getString(sent), 100)
                 Toast.makeText(app, sent, Toast.LENGTH_SHORT).show()

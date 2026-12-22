@@ -133,11 +133,11 @@ object LogExport {
 
     /**
      * Sends [log] (null: a feature request, which has none), [reason] and any photos or videos through [RELAY] as one multipart form,
-     * calling [onProgress] (0 to 99, off the main thread) as it goes. False on no network or a
-     * refused upload.
+     * calling [onProgress] (0 to 99, off the main thread) as it goes. Null on no network or a
+     * refused upload, else the relay's id for what was sent (empty if it gave none) and its number.
      */
     suspend fun send(context: Context, log: ByteArray?, reason: String, name: String, contact: String, media: List<Uri>,
-                     onProgress: (Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
+                     onProgress: (Int) -> Unit): Pair<String, Int>? = withContext(Dispatchers.IO) {
         runCatching {
             val cr = context.contentResolver
             val boundary = "hmce${System.nanoTime()}"
@@ -146,11 +146,6 @@ object LogExport {
                 if (file != null) append("; filename=\"").append(file.replace(Regex("[\"\\r\\n\\\\]"), "_")).append('"')
                 append("\r\nContent-Type: ").append(type).append("\r\n\r\n")
             }.toByteArray()
-            fun nameOf(uri: Uri) = runCatching {
-                cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                    if (it.moveToFirst()) it.getString(0) else null
-                }
-            }.getOrNull() ?: "media"
             val total = ((log?.size ?: 0) + reason.length).coerceAtLeast(1) + media.sumOf { mediaSize(context, it).coerceAtLeast(0L) }
             var sent = 0L
             val conn = java.net.URL(RELAY).openConnection() as java.net.HttpURLConnection
@@ -192,16 +187,23 @@ object LogExport {
                         out.write("\r\n".toByteArray())
                     }
                     for (uri in media) {
-                        out.write(head("media", nameOf(uri), cr.getType(uri) ?: "application/octet-stream"))
+                        out.write(head("media", mediaName(context, uri), cr.getType(uri) ?: "application/octet-stream"))
                         cr.openInputStream(uri)!!.use(::pipe)
                         out.write("\r\n".toByteArray())
                     }
                     out.write("--$boundary--\r\n".toByteArray())
                 }
-                conn.responseCode == 200
+                if (conn.responseCode != 200) null else conn.getHeaderField("X-HMC-Id").orEmpty() to
+                    (Regex("\\d+").find(conn.inputStream.bufferedReader().readText())?.value?.toInt() ?: 0)
             } finally {
                 conn.disconnect()
             }
-        }.getOrDefault(false)
+        }.getOrNull()
     }
+
+    fun mediaName(context: Context, uri: Uri): String = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }.getOrNull() ?: "media"
 }

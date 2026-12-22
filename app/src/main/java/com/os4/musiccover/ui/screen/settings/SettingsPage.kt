@@ -4,6 +4,7 @@
 package com.os4.musiccover.ui.screen.settings
 
 import android.app.Activity
+import com.os4.musiccover.SentActivity
 import kotlin.math.roundToInt
 import com.os4.musiccover.ui.screen.features.ValueSlider
 import com.os4.musiccover.ui.component.GlassPanel
@@ -322,6 +323,14 @@ fun SettingsPageView(
                             onClick = { showRequest = true },
                         )
                         if (showRequest) SendLogsDialog(onDismiss = { showRequest = false }, request = true)
+                    }
+
+                    if (LogExport.RELAY.isNotEmpty()) GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                        ArrowPreference(
+                            title = stringResource(R.string.sent_title),
+                            summary = stringResource(R.string.sent_summary),
+                            onClick = { context.startActivity(Intent(context, SentActivity::class.java)) },
+                        )
                     }
 
                     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {

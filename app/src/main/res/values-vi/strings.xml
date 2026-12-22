@@ -774,4 +774,19 @@
     <string name="card_style_soft">Soft glass</string>
     <string name="card_style_frosted">Frosted glass</string>
     <string name="card_style_liquid">Liquid glass</string>
+    <string name="sent_title">Report và yêu cầu đã gửi</string>
+    <string name="sent_summary">Xem tình trạng, đọc lại hoặc xóa</string>
+    <string name="sent_empty">Máy này chưa gửi gì</string>
+    <string name="sent_report">Report</string>
+    <string name="sent_request">Yêu cầu</string>
+    <string name="sent_state_waiting">Đã gửi</string>
+    <string name="sent_state_ok">OK</string>
+    <string name="sent_state_no">Đã hủy</string>
+    <string name="sent_state_again">Đang xem xét lại</string>
+    <string name="sent_from">Từ: %1$s</string>
+    <string name="sent_contact">Liên hệ: %1$s</string>
+    <string name="sent_log">Mở log đã gửi</string>
+    <string name="sent_delete">Xóa</string>
+    <string name="sent_delete_summary">Xóa khỏi máy, máy chủ và khung chat của nhà phát triển. Không khôi phục được</string>
+    <string name="sent_delete_failed">Không xóa được. Kiểm tra mạng rồi thử lại</string>
 </resources>
