@@ -586,7 +586,6 @@
     <string name="mini_demo_stack_summary">Swipe down to stack the cards, then again to fold them into the capsule. Swipe up to expand.</string>
     <string name="mini_demo_capsule">Switch between capsules</string>
     <string name="mini_demo_capsule_summary">Swipe left or right across the capsule to switch between live activities.</string>
-    <string name="mini_background_section">Background</string>
     <string name="extension_status_running">Running</string>
     <string name="extension_status_setup">Needs setup</string>
     <string name="extension_status_off">Off</string>

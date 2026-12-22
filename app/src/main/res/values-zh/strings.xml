@@ -593,7 +593,6 @@
     <string name="mini_demo_stack_summary">下滑堆叠通知，再下滑收起为胶囊。上滑可展开。</string>
     <string name="mini_demo_capsule">切换胶囊</string>
     <string name="mini_demo_capsule_summary">左右滑动胶囊可在实时活动之间切换。</string>
-    <string name="mini_background_section">背景</string>
     <string name="extension_status_running">运行中</string>
     <string name="extension_status_setup">需要设置</string>
     <string name="extension_status_off">已关闭</string>

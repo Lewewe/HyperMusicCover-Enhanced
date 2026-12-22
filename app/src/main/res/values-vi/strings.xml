@@ -585,7 +585,6 @@
     <string name="mini_demo_stack_summary">Vuốt xuống để xếp chồng các thẻ, vuốt xuống lần nữa để thu thành một viên nang. Vuốt lên để mở rộng.</string>
     <string name="mini_demo_capsule">Chuyển giữa các viên nang</string>
     <string name="mini_demo_capsule_summary">Vuốt sang trái hoặc phải trên viên nang để chuyển giữa các hoạt động trực tiếp.</string>
-    <string name="mini_background_section">Nền</string>
     <string name="extension_status_running">Đang chạy</string>
     <string name="extension_status_setup">Cần thiết lập</string>
     <string name="extension_status_off">Tắt</string>
