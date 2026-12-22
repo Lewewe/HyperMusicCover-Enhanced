@@ -18,6 +18,7 @@ import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 /** What only a tablet's lock screen does. */
@@ -36,7 +37,8 @@ internal fun TabletPageView(
         onBack = onBack,
     ) {
         item {
-            Column(Modifier.padding(top = 12.dp)) {
+            Column {
+                SmallTitle(text = stringResource(R.string.tablet_landscape_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.tablet_split_lyrics),
@@ -59,6 +61,7 @@ internal fun TabletPageView(
                         },
                     )
                 }
+                SmallTitle(text = stringResource(R.string.tablet_capsule_section))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.tablet_capsule_left),

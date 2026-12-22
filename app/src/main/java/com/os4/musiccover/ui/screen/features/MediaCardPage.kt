@@ -77,6 +77,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
         item { Text(stringResource(R.string.media_style_note), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
         item { TabContent(selectedTab) { tab ->
         if (tab == 0) {
+            SmallTitle(stringResource(R.string.media_super_island_wave))
             Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 BetaSwitch(title = stringResource(R.string.media_audio_wave), summary = stringResource(R.string.media_audio_wave_summary), values.getValue("island.visualizer") != 0, module.alive) { push("island.visualizer", if (it) 1 else 0) }
                 if (values.getValue("island.visualizer") != 0) {
@@ -104,6 +105,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
         } else {
             val scope = if (tab == 1) "notification" else "island"
             val colorOs = values.getValue("notification.style") == MediaCardConfig.STYLE_COLOROS
+            SmallTitle(stringResource(if (scope == "notification") R.string.media_scope_notification else R.string.media_scope_island))
             Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 if (scope == "notification") MediaChoice(scope, "style", R.string.media_player_style,
                     listOf(R.string.media_player_style_hyperos, R.string.media_player_style_coloros), values, module.alive, push)
