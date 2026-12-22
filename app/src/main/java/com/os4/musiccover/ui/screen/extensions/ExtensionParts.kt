@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.extensions
 
+import com.os4.musiccover.ui.component.cardGlass
 import com.os4.musiccover.ui.component.GlassPanel
 import com.os4.musiccover.ui.util.iconColor
 import com.os4.musiccover.ui.component.GlassTextButton
@@ -352,7 +353,7 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
                     }
                 }
                 // What the update brings: the home screen update card's pill, at the top right.
-                if (latest != null) Box(Modifier.align(Alignment.Top).height(22.dp).clip(RoundedCornerShape(50))
+                if (latest != null) Box(Modifier.align(Alignment.Top).height(22.dp).cardGlass(RoundedCornerShape(50)).clip(RoundedCornerShape(50))
                     .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = .16f))
                     .clickable(role = Role.Button) { notes = true }
                     .padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
@@ -454,7 +455,9 @@ private fun CardButton(action: CardAction?, animate: Boolean) {
     val background = if (animate) animateColorAsState(targetColor,
         animationSpec = tween(220), label = "Extension button color").value else targetColor
     val press = action?.run?.let { Modifier.pressSink(it) } ?: Modifier
-    Box(press.clip(RoundedCornerShape(50)).background(background)) {
+    // An empty button slot stays empty: no glass without a button.
+    val glass = if (action == null) Modifier else Modifier.cardGlass(RoundedCornerShape(50))
+    Box(press.then(glass).clip(RoundedCornerShape(50)).background(background)) {
         if (animate) {
             AnimatedContent(targetState = action?.content, contentAlignment = Alignment.CenterEnd,
                 transitionSpec = {

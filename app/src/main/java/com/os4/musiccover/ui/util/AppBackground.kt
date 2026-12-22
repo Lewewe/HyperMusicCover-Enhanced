@@ -55,6 +55,9 @@ object AppBackground {
     /** The same, blurred hard: what a card shows of it, as frosted glass would. */
     var frosted by mutableStateOf<ImageBitmap?>(null)
         private set
+    /** Blurred only a little: what soft glass lets through. */
+    var soft by mutableStateOf<ImageBitmap?>(null)
+        private set
     var blur by mutableStateOf(0)
         private set
     var dim by mutableStateOf(DIM)
@@ -100,6 +103,7 @@ object AppBackground {
         // Blurred copies are small and drawn scaled up: cheap enough to redo while the slider moves.
         val page = source?.let { if (blur == 0) it else soften(it, 480 - blur * 3, 1 + blur / 12) }
         picture = page?.asImageBitmap()
+        soft = page?.let { soften(it, 300, 3).asImageBitmap() }
         frosted = page?.let { soften(it, 120, 6).asImageBitmap() }
     }
 

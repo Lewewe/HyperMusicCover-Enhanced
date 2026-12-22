@@ -3,6 +3,10 @@
 // Modifications Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.util
 
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRowDefaults
+import androidx.compose.foundation.shape.CircleShape
+import com.os4.musiccover.ui.component.cardColors
+import com.os4.musiccover.ui.component.cardGlass
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
@@ -286,5 +290,8 @@ fun PageTabRow(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     // surfaceAlpha 0: no sampling, the row sits over the content it would sample.
     GlassSegmentedTabRow(backdrop = rememberLayerBackdrop(), surfaceAlpha = 0f, tabs = tabs,
         selectedIndex = selected, onSelect = onSelect,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+        // Its track follows the card style, like the cards under it.
+        trackColor = if (AppBackground.cards == AppBackground.CARDS_NORMAL) GlassSegmentedTabRowDefaults.restingTrackColor()
+            else cardColors().color,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp).cardGlass(CircleShape))
 }

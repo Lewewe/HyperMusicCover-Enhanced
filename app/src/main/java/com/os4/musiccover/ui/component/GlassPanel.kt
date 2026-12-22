@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.component
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,7 +23,6 @@ import com.os4.musiccover.ui.util.appBackground
 import com.os4.musiccover.ui.util.pinnedPicture
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -39,23 +39,26 @@ fun GlassPanel(modifier: Modifier = Modifier, glow: Color? = null, content: @Com
         }), content = content)
     }
     appBackground() // loads the saved style along with the picture
-    if (AppBackground.cards == AppBackground.CARDS_SOFT) {
-        GlassCard(modifier.cardGlass(), insideMargin = PaddingValues(0.dp), content = inside)
-    } else {
-        Card(modifier.cardGlass(), colors = cardColors(), insideMargin = PaddingValues(0.dp), content = inside)
-    }
+    Card(modifier.cardGlass(), colors = cardColors(), insideMargin = PaddingValues(0.dp), content = inside)
 }
 
-/** What the picked card style puts on a card, after its outer padding. */
+/** What the picked card style puts on a card, or on a button or tab row of [shape], after its outer padding. */
 @Composable
-fun Modifier.cardGlass(): Modifier {
+fun Modifier.cardGlass(shape: Shape = RoundedCornerShape(CardDefaults.CornerRadius)): Modifier {
     appBackground()
-    val shape = RoundedCornerShape(CardDefaults.CornerRadius)
     return when (AppBackground.cards) {
         AppBackground.CARDS_SOFT -> {
-            // Of the text's colour, so the rim is light on dark and dark on light.
-            val lit = MiuixTheme.colorScheme.onSurface
-            border(1.dp, Brush.linearGradient(listOf(lit.copy(alpha = .18f), lit.copy(alpha = .03f), lit.copy(alpha = .10f))), shape)
+            // Light catching the glass: a rim and a sheen from the top left corner. White on either
+            // theme, plus a faint dark edge on the light one, where white alone would not show.
+            val light = MiuixTheme.colorScheme.surface.luminance() > .5f
+            val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = if (light) .9f else .45f),
+                Color.White.copy(alpha = .05f), Color.White.copy(alpha = if (light) .6f else .22f)))
+            val edge = if (light) Modifier.border(1.dp, Color.Black.copy(alpha = .07f), shape) else Modifier
+            val behind = AppBackground.soft?.let { Modifier.pinnedPicture(it) } ?: Modifier
+            then(edge).border(1.dp, rim, shape).clip(shape).then(behind).drawBehind {
+                drawRect(Brush.linearGradient(0f to Color.White.copy(alpha = .14f), .45f to Color.White.copy(alpha = .03f),
+                    1f to Color.White.copy(alpha = .07f)))
+            }
         }
         // The blurred background picture behind the card. With no picture there is nothing to blur.
         AppBackground.CARDS_FROSTED -> AppBackground.frosted?.let { clip(shape).pinnedPicture(it) } ?: this
@@ -70,6 +73,8 @@ fun cardColors(color: Color = MiuixTheme.colorScheme.surfaceContainer) = CardDef
         AppBackground.cards == AppBackground.CARDS_NORMAL -> color
         // On the bare light page a see-through white all but disappears into it.
         AppBackground.frosted == null && MiuixTheme.colorScheme.surface.luminance() > .5f -> color
-        else -> color.copy(alpha = color.alpha * .6f)
+        // Soft glass lets more of the picture through than frosted does.
+        else -> color.copy(alpha = color.alpha *
+            if (AppBackground.cards == AppBackground.CARDS_SOFT && AppBackground.soft != null) .32f else .6f)
     },
 )
