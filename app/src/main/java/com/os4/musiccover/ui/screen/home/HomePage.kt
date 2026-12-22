@@ -111,7 +111,9 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import top.yukonga.miuix.kmp.utils.SinkFeedback
+import top.yukonga.miuix.kmp.utils.TiltFeedback
+import top.yukonga.miuix.kmp.utils.pressable
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -326,11 +328,11 @@ fun HomePageView(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Card(
-                        modifier = Modifier.fillMaxWidth().cardGlass(),
+                        // Ours, not the card's: its own tilts only the fill, not the glass under it.
+                        modifier = Modifier.fillMaxWidth().pressable(null, remember { TiltFeedback() }).cardGlass(),
                         colors = cardColors(statusColor),
                         onClick = { scope.launch { refresh() } },
-                        showIndication = true,
-                        pressFeedbackType = PressFeedbackType.Tilt
+                        showIndication = true
                     ) {
                         Box {
                             Box(
@@ -679,8 +681,8 @@ private fun HomeActionCard(
     onClick: () -> Unit, corner: @Composable BoxScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().cardGlass(), colors = cardColors(color),
-        onClick = onClick, showIndication = true, pressFeedbackType = PressFeedbackType.Sink) {
+    Card(Modifier.fillMaxWidth().pressable(null, remember { SinkFeedback() }).cardGlass(), colors = cardColors(color),
+        onClick = onClick, showIndication = true) {
         Box(Modifier.fillMaxWidth()) {
             Box(Modifier.matchParentSize()) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Color.White.copy(alpha = 0.2f)))
