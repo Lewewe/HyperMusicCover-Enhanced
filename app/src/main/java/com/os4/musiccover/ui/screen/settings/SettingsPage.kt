@@ -273,27 +273,6 @@ fun SettingsPageView(
                     }
                 } else {
                     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                        val levelNames = listOf(
-                            stringResource(R.string.log_level_normal),
-                            stringResource(R.string.log_level_verbose),
-                        )
-                        val levelValues = listOf(LogLevel.NORMAL, LogLevel.VERBOSE)
-                        var level by remember { mutableStateOf(LsposedService.logLevel(context)) }
-                        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                            title = stringResource(R.string.log_level),
-                            summary = stringResource(R.string.log_level_summary),
-                            items = levelNames,
-                            selectedIndex = levelValues.indexOf(level).coerceAtLeast(0),
-                            onSelectedIndexChange = {
-                                level = levelValues[it]
-                                LsposedService.setLogLevel(context, level)
-                            },
-                        )
-                        ArrowPreference(
-                            title = stringResource(R.string.setup_rerun),
-                            summary = stringResource(R.string.setup_rerun_summary),
-                            onClick = { context.startActivity(Intent(context, com.os4.musiccover.SetupActivity::class.java)) }
-                        )
                         var showLogs by remember { mutableStateOf(false) }
                         var showSend by remember { mutableStateOf(false) }
                         ArrowPreference(
@@ -305,13 +284,6 @@ fun SettingsPageView(
                                 else showLogs = true
                             }
                         )
-                        var showRequest by remember { mutableStateOf(false) }
-                        if (LogExport.RELAY.isNotEmpty()) ArrowPreference(
-                            title = stringResource(R.string.request_feature),
-                            summary = stringResource(R.string.request_feature_summary),
-                            onClick = { showRequest = true },
-                        )
-                        if (showRequest) SendLogsDialog(onDismiss = { showRequest = false }, request = true)
                         if (showLogs) {
                         var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
                         GlassDialog(backdrop = LocalPopupBackdrop.current,
@@ -340,6 +312,40 @@ fun SettingsPageView(
                         }
                         }
                         if (showSend) SendLogsDialog(onDismiss = { showSend = false })
+                    }
+
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                        var showRequest by remember { mutableStateOf(false) }
+                        if (LogExport.RELAY.isNotEmpty()) ArrowPreference(
+                            title = stringResource(R.string.request_feature),
+                            summary = stringResource(R.string.request_feature_summary),
+                            onClick = { showRequest = true },
+                        )
+                        if (showRequest) SendLogsDialog(onDismiss = { showRequest = false }, request = true)
+                    }
+
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                        val levelNames = listOf(
+                            stringResource(R.string.log_level_normal),
+                            stringResource(R.string.log_level_verbose),
+                        )
+                        val levelValues = listOf(LogLevel.NORMAL, LogLevel.VERBOSE)
+                        var level by remember { mutableStateOf(LsposedService.logLevel(context)) }
+                        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                            title = stringResource(R.string.log_level),
+                            summary = stringResource(R.string.log_level_summary),
+                            items = levelNames,
+                            selectedIndex = levelValues.indexOf(level).coerceAtLeast(0),
+                            onSelectedIndexChange = {
+                                level = levelValues[it]
+                                LsposedService.setLogLevel(context, level)
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.setup_rerun),
+                            summary = stringResource(R.string.setup_rerun_summary),
+                            onClick = { context.startActivity(Intent(context, com.os4.musiccover.SetupActivity::class.java)) }
+                        )
                     }
                 }
             }

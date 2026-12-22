@@ -51,13 +51,13 @@ fun Modifier.cardGlass(shape: Shape = RoundedCornerShape(CardDefaults.CornerRadi
             // Light catching the glass: a rim and a sheen from the top left corner. White on either
             // theme, plus a faint dark edge on the light one, where white alone would not show.
             val light = MiuixTheme.colorScheme.surface.luminance() > .5f
-            val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = if (light) .9f else .45f),
-                Color.White.copy(alpha = .05f), Color.White.copy(alpha = if (light) .6f else .22f)))
+            val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = if (light) .5f else .16f),
+                Color.White.copy(alpha = .02f), Color.White.copy(alpha = if (light) .3f else .08f)))
             val edge = if (light) Modifier.border(1.dp, Color.Black.copy(alpha = .07f), shape) else Modifier
             val behind = AppBackground.soft?.let { Modifier.pinnedPicture(it) } ?: Modifier
             then(edge).border(1.dp, rim, shape).clip(shape).then(behind).drawBehind {
-                drawRect(Brush.linearGradient(0f to Color.White.copy(alpha = .14f), .45f to Color.White.copy(alpha = .03f),
-                    1f to Color.White.copy(alpha = .07f)))
+                drawRect(Brush.linearGradient(0f to Color.White.copy(alpha = .07f), .45f to Color.White.copy(alpha = .01f),
+                    1f to Color.White.copy(alpha = .03f)))
             }
         }
         // The blurred background picture behind the card. With no picture there is nothing to blur.
