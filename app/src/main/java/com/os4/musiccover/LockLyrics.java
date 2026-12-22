@@ -2208,9 +2208,13 @@ final class LockLyrics {
             sKey = "";
             onTrack(key, c);
         } else if (!sDemo) {
-            sGen++;
-            unpark();
-            sLoading = false;
+            // A tap lets a lookup still out finish: its answer in the cache is what keeps the
+            // lyrics button up. Dropped, the button stayed away for the whole song (report 38).
+            if (!sTapHidden || !sLoading) {
+                sGen++;
+                unpark();
+                sLoading = false;
+            }
             setLines(Collections.<LyricLine>emptyList(), why);
         }
         refresh();
