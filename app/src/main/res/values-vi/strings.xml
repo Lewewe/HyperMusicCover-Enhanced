@@ -34,7 +34,6 @@
     <string name="tab_settings">Cài đặt</string>
     <string name="tab_about">Giới thiệu</string>
     <string name="settings_interface">Giao diện</string>
-    <string name="settings_updates">Cập nhật</string>
     <string name="update_channel">Kênh cập nhật</string>
     <string name="update_channel_stable">Ổn định</string>
     <string name="update_channel_nightly">Nightly</string>
@@ -399,7 +398,6 @@
     <string name="lyrics_bpm_players_done">Xong</string>
     <string name="media_customization_title">Tùy chỉnh trình phát nhạc</string>
     <string name="media_customization_summary">Kiểu ảnh bìa, nền và chuyển động cho trình phát trong bảng thông báo và viên nang mở rộng</string>
-    <string name="media_scope_notification">Trình phát trên bảng thông báo và màn hình khóa</string>
     <string name="media_scope_island">Trình phát trong viên nang mở rộng</string>
     <string name="media_player_style">Kiểu trình phát</string>
     <string name="media_player_style_coloros">ColorOS 17</string>
@@ -438,7 +436,6 @@
     <string name="media_background_invert">Đảo màu khi ảnh bìa sáng</string>
     <string name="media_style_note">Thay đổi áp dụng ngay, không ảnh hưởng ảnh bìa, lời bài hát và cử chỉ.</string>
     <string name="credits_juren_media">Tùy chỉnh trình phát được chuyển từ HyperLyrics-Enhanced, gồm bộ kết xuất nền, hiệu ứng chuyển động dịu và lấy màu từ ảnh bìa.</string>
-    <string name="media_super_island_wave">Sóng nhạc</string>
     <string name="media_audio_wave">Sóng chuyển động theo âm thanh</string>
     <string name="media_audio_wave_summary">Theo kiểu Dynamic Island của iOS, sóng nhạc quanh camera chuyển động theo âm thanh đang phát. Sóng dừng khi bị ẩn hoặc khi màn hình tắt.</string>
     <string name="media_wave_lock_screen">Sóng nhạc trên màn hình khóa</string>
@@ -496,7 +493,6 @@
     <string name="lyrics_depth_blur">Làm mờ các dòng chưa hoặc đã hát</string>
     <string name="lyrics_depth_blur_summary" formatted="false">Điều chỉnh độ mờ của các dòng trước và sau dòng đang hát. 100% giữ hiệu ứng gốc, 0% tắt làm mờ. Dòng đang hát luôn rõ.</string>
     <string name="tab_experiments">A/B</string>
-    <string name="experiments_iphone">Tùy chỉnh kiểu iPhone</string>
     <string name="island_iphone_gestures">Cử chỉ trên viên nang kiểu iPhone</string>
     <string name="island_iphone_gestures_summary">Theo kiểu iPhone, chạm và giữ để mở rộng viên nang, chạm để mở ứng dụng. Tắt để dùng lại cử chỉ của HyperOS.</string>
     <string name="island_iphone_landing">Ứng dụng thu vào camera</string>
@@ -634,7 +630,6 @@
     <string name="flip_rear_scope_summary">Độ sáng màn hình ngoài phụ thuộc vào màn hình trong. Thêm Khung hệ thống (System Framework) vào phạm vi của mô-đun để chỉnh độ sáng riêng và cho phép màn hình ngoài sáng hơn màn hình trong. Nếu chưa thêm, màn hình ngoài chỉ có thể tối hơn màn hình trong.</string>
     <string name="flip_rear_reboot">Khởi động lại điện thoại</string>
     <string name="flip_rear_reboot_summary">Đã thêm Khung hệ thống (System Framework) vào phạm vi áp dụng. Thay đổi có hiệu lực sau khi khởi động lại.</string>
-    <string name="flip_apps_section">Màn hình ngoài của MIX Flip</string>
     <string name="flip_all_apps">Mở mọi ứng dụng trên màn hình ngoài</string>
     <string name="flip_all_apps_summary">Có thể thêm và mở mọi ứng dụng từ trình khởi chạy trên màn hình ngoài, kể cả các ứng dụng ngoài danh sách mặc định của Xiaomi.</string>
     <string name="flip_all_apps_unsupported">Chỉ hỗ trợ MIX Flip và MIX Flip 2.</string>
@@ -654,7 +649,6 @@
     <string name="tablet_split_lyrics_summary">Chạm nút lời bài hát để ảnh bìa lớn trượt sang trái, nhường chỗ cho lời bên phải. Chạm vào ảnh bìa để thu lại vào trình phát.</string>
     <string name="tablet_hi_button">Nút HyperImmersive</string>
     <string name="tablet_hi_button_summary">Nút bên phải trên trình phát nhạc sẽ thành nút của HyperImmersive, dù ứng dụng nhạc đặt gì ở đó. Chạm vào để mở StandBy — trên máy tính bảng nó không tự mở.</string>
-    <string name="tablet_capsule_section">Viên nang</string>
     <string name="tablet_capsule_left">Viên nang mở rộng bên trái</string>
     <string name="tablet_capsule_left_summary">Trên máy tính bảng, viên nang nằm cạnh đồng hồ bên trái, nên viên nang mở rộng cũng bung ra ngay đó, ngay dưới thanh trạng thái, thay vì ở giữa màn hình.</string>
     <string name="setup_back">Quay lại</string>

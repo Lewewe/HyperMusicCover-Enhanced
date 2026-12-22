@@ -263,7 +263,6 @@ internal fun TweaksPageView(
         item {
             TabContent(tab) { t ->
                 if (t == 0) {
-                SmallTitle(text = stringResource(R.string.tweaks_lock_screen))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.depth_open),
@@ -323,7 +322,6 @@ internal fun TweaksPageView(
                 FlipAllAppsCard(module.alive, refreshKey)
                 }
                 if (t == 1) {
-                SmallTitle(text = stringResource(R.string.tweaks_tab_capsule))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.island_round_ends),
@@ -353,7 +351,6 @@ internal fun TweaksPageView(
                 }
                 }
                 if (t == 2) {
-                SmallTitle(text = stringResource(R.string.experiments_iphone))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.lock_island),
@@ -678,7 +675,6 @@ internal fun ExtrasPageView(
                 )
                 if (t == 0) LyricSearchControls(lyricsOn, module) { module = it }
                 if (t == 1) {
-                SmallTitle(text = stringResource(R.string.lyrics_display_section))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
@@ -1926,7 +1922,6 @@ private fun FlipAllAppsCard(alive: Boolean, refreshKey: Int) {
     var state by remember { mutableStateOf(FlipApps()) }
     val service by com.os4.musiccover.LsposedService.service.collectAsState()
     LaunchedEffect(refreshKey, service) { state = withContext(Dispatchers.IO) { flipApps(context) } }
-    SmallTitle(text = stringResource(R.string.flip_apps_section))
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         SwitchPreference(
             title = stringResource(R.string.flip_all_apps),

@@ -113,8 +113,7 @@ fun SettingsPageView(
         extraBottomPadding = extraBottomPadding,
     ) {
         item {
-            Column {
-                SmallTitle(text = stringResource(R.string.settings_updates))
+            Column(Modifier.padding(top = 12.dp)) {
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
@@ -170,7 +169,6 @@ fun SettingsPageView(
                     )
                 }
 
-                SmallTitle(text = stringResource(R.string.settings_language))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {

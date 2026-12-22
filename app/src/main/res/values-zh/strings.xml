@@ -34,7 +34,6 @@
     <string name="tab_settings">设置</string>
     <string name="tab_about">关于</string>
     <string name="settings_interface">界面</string>
-    <string name="settings_updates">更新</string>
     <string name="update_channel">更新渠道</string>
     <string name="update_channel_stable">稳定版</string>
     <string name="update_channel_nightly">Nightly</string>
@@ -407,7 +406,6 @@
     <string name="lyrics_bpm_companion_summary">纯音乐的好伙伴：歌词和大封面都未显示时，颜文字会随节拍舞动。歌词按钮用于搜索歌词。</string>
     <string name="media_customization_title">媒体播放器自定义</string>
     <string name="media_customization_summary">通知与胶囊展开态播放器的封面样式、背景和动态效果</string>
-    <string name="media_scope_notification">通知与锁屏播放器</string>
     <string name="media_scope_island">超级岛展开态播放器</string>
     <string name="media_player_style">播放器样式</string>
     <string name="media_player_style_coloros">ColorOS 17</string>
@@ -446,7 +444,6 @@
     <string name="media_background_invert">亮色封面自动反色</string>
     <string name="media_style_note">更改立即生效。</string>
     <string name="credits_juren_media">媒体播放器自定义参考 HyperLyrics-Enhanced，包含背景渲染、柔光流动与封面取色。</string>
-    <string name="media_super_island_wave">音频波形</string>
     <string name="media_audio_wave">实时音频波形</string>
     <string name="media_audio_wave_summary">灵感来自 iOS 灵动岛，超级岛上的音乐波形随当前歌曲的节拍跳动，让你感受到节奏。</string>
     <string name="media_wave_lock_screen">锁屏播放器音频波形</string>
@@ -504,7 +501,6 @@
     <string name="lyrics_depth_blur">非当前歌词模糊</string>
     <string name="lyrics_depth_blur_summary" formatted="false">当前歌词前后各行的模糊程度。100% 保持原始效果，0% 关闭模糊。正在演唱的歌词始终明亮。</string>
     <string name="tab_experiments">A/B</string>
-    <string name="experiments_iphone">iPhone-ify</string>
     <string name="island_iphone_gestures">iPhone 风格胶囊手势</string>
     <string name="island_iphone_gestures_summary">与 iPhone 一致：长按展开胶囊，轻点打开对应应用。关闭后恢复 HyperOS 原有操作。</string>
     <string name="island_iphone_landing">应用收进摄像头</string>
@@ -642,7 +638,6 @@
     <string name="flip_rear_scope_summary">外屏的亮度与内屏绑定。将系统框架加入模块作用域后，外屏就有自己的亮度，也能比内屏更亮。没有它，外屏只能比内屏更暗。</string>
     <string name="flip_rear_reboot">重启手机</string>
     <string name="flip_rear_reboot_summary">系统框架已在作用域中，重启后生效。</string>
-    <string name="flip_apps_section">MIX Flip 外屏</string>
     <string name="flip_all_apps">外屏可用所有应用</string>
     <string name="flip_all_apps_summary">所有应用都能加到外屏桌面并在外屏打开，不只是小米挑选的那些。</string>
     <string name="flip_all_apps_unsupported">仅支持 MIX Flip 系列</string>
@@ -662,7 +657,6 @@
     <string name="tablet_split_lyrics_summary">分屏显示专辑封面和歌词，点按大封面返回普通歌词界面。</string>
     <string name="tablet_hi_button">HyperImmersive 按钮</string>
     <string name="tablet_hi_button_summary">在媒体播放器中放一个快速打开 HyperImmersive 的按钮——平板上它不会自己打开。</string>
-    <string name="tablet_capsule_section">展开超级岛</string>
     <string name="tablet_capsule_left">展开超级岛靠左</string>
     <string name="tablet_capsule_left_summary">把展开超级岛移到左侧，更方便操作。</string>
     <string name="setup_back">返回</string>
