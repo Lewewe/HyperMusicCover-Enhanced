@@ -10,6 +10,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Density
+import com.os4.musiccover.ui.component.liquid.lens
+import com.os4.musiccover.ui.component.liquid.vibrancy
+import com.os4.musiccover.ui.util.drawWindowPicture
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.drawBackdrop
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -27,7 +42,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * The app's plain card, in the style picked under Settings: miuix's card as it is, soft glass
- * (HyperOS 4's, with a lit rim) or frosted glass. [glow] is the colour of an extension in the list,
+ * (HyperOS 4's, with a lit rim), frosted glass or liquid glass. [glow] is the colour of an extension in the list,
  * from where its icon sits.
  */
 @Composable
@@ -60,9 +75,47 @@ fun Modifier.cardGlass(shape: Shape = RoundedCornerShape(CardDefaults.CornerRadi
                     1f to Color.White.copy(alpha = .03f)))
             }
         }
+        // The nav bar's glass: what is behind it bends at the rim. Behind a card that is the picture.
+        AppBackground.CARDS_LIQUID -> {
+            val light = MiuixTheme.colorScheme.surface.luminance() > .5f
+            val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = if (light) .5f else .2f),
+                Color.White.copy(alpha = .02f), Color.White.copy(alpha = if (light) .3f else .1f)))
+            val picture = AppBackground.picture
+            val glass = if (picture == null) clip(shape) else {
+                val backdrop = rememberPictureBackdrop(picture)
+                drawBackdrop(backdrop = backdrop, shape = { shape }, effects = {
+                    vibrancy()
+                    blur(2.dp.toPx(), 2.dp.toPx())
+                    lens(refractionHeight = 20.dp.toPx(), refractionAmount = 28.dp.toPx(), chromaticAberration = .15f)
+                })
+            }
+            glass.border(1.dp, rim, shape)
+        }
         // The blurred background picture behind the card. With no picture there is nothing to blur.
         AppBackground.CARDS_FROSTED -> AppBackground.frosted?.let { clip(shape).pinnedPicture(it) } ?: this
         else -> this
+    }
+}
+
+/** The background picture as liquid glass sees it: whatever part of it is under the element. */
+@Composable
+private fun rememberPictureBackdrop(picture: ImageBitmap): Backdrop {
+    val dim = AppBackground.dim / 100f
+    val surface = MiuixTheme.colorScheme.surface
+    val veil = if (surface.luminance() > .5f) surface.copy(alpha = .35f) else Color.Transparent
+    return remember(picture, dim, veil) {
+        object : Backdrop {
+            override val isCoordinatesDependent = true
+            override val offsetResidualX = 0f
+            override val offsetResidualY = 0f
+            override fun DrawScope.drawBackdrop(density: Density, coordinates: LayoutCoordinates?,
+                layerBlock: (GraphicsLayerScope.() -> Unit)?, downscaleFactor: Float) {
+                val at = coordinates?.takeIf { it.isAttached } ?: return
+                scale(1f / downscaleFactor, Offset.Zero) {
+                    drawWindowPicture(picture, at.positionInRoot(), at.findRootCoordinates().size, dim, veil)
+                }
+            }
+        }
     }
 }
 
@@ -74,7 +127,11 @@ fun cardColors(color: Color = MiuixTheme.colorScheme.surfaceContainer) = CardDef
         // On the bare light page a see-through white all but disappears into it.
         AppBackground.frosted == null && MiuixTheme.colorScheme.surface.luminance() > .5f -> color
         // Soft glass lets more of the picture through than frosted does.
-        else -> color.copy(alpha = color.alpha *
-            if (AppBackground.cards == AppBackground.CARDS_SOFT && AppBackground.soft != null) .32f else .6f)
+        else -> color.copy(alpha = color.alpha * when {
+            AppBackground.picture == null -> .6f
+            AppBackground.cards == AppBackground.CARDS_SOFT -> .32f
+            AppBackground.cards == AppBackground.CARDS_LIQUID -> .25f
+            else -> .6f
+        })
     },
 )

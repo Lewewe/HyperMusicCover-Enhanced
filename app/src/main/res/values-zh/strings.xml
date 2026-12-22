@@ -781,4 +781,5 @@
     <string name="card_style_normal">默认</string>
     <string name="card_style_soft">柔光玻璃</string>
     <string name="card_style_frosted">磨砂玻璃</string>
+    <string name="card_style_liquid">液态玻璃</string>
 </resources>

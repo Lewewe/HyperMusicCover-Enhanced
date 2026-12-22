@@ -206,7 +206,7 @@ fun SettingsPageView(
                     GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                         title = stringResource(R.string.card_style),
                         items = listOf(stringResource(R.string.card_style_normal), stringResource(R.string.card_style_soft),
-                            stringResource(R.string.card_style_frosted)),
+                            stringResource(R.string.card_style_frosted), stringResource(R.string.card_style_liquid)),
                         selectedIndex = AppBackground.cards,
                         onSelectedIndexChange = { AppBackground.setCards(context, it) },
                     )

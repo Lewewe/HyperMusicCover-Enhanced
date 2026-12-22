@@ -773,4 +773,5 @@
     <string name="card_style_normal">Thường</string>
     <string name="card_style_soft">Soft glass</string>
     <string name="card_style_frosted">Frosted glass</string>
+    <string name="card_style_liquid">Liquid glass</string>
 </resources>

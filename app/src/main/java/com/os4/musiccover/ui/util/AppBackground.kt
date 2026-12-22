@@ -45,6 +45,7 @@ object AppBackground {
     const val CARDS_NORMAL = 0
     const val CARDS_SOFT = 1
     const val CARDS_FROSTED = 2
+    const val CARDS_LIQUID = 3
     private var loaded = false
     private var sharp: Bitmap? = null
 
@@ -169,17 +170,19 @@ fun Modifier.pinnedPicture(picture: ImageBitmap): Modifier {
         window = it.findRootCoordinates().size
     }.drawBehind {
         if (window.width == 0) return@drawBehind
-        clipRect {
-            translate(-at.x, -at.y) {
-                val scale = max(window.width.toFloat() / picture.width, window.height.toFloat() / picture.height)
-                val w = (picture.width * scale).roundToInt()
-                val h = (picture.height * scale).roundToInt()
-                drawImage(picture, dstOffset = IntOffset((window.width - w) / 2, (window.height - h) / 2),
-                    dstSize = IntSize(w, h))
-                val whole = Size(window.width.toFloat(), window.height.toFloat())
-                drawRect(Color.Black.copy(alpha = dim), Offset.Zero, whole)
-                drawRect(veil, Offset.Zero, whole)
-            }
-        }
+        clipRect { drawWindowPicture(picture, at, window, dim, veil) }
     }
 }
+
+/** The part of [picture], laid over the whole [window], that lies under something placed [at]. */
+fun DrawScope.drawWindowPicture(picture: ImageBitmap, at: Offset, window: IntSize, dim: Float, veil: Color) =
+    translate(-at.x, -at.y) {
+        val scale = max(window.width.toFloat() / picture.width, window.height.toFloat() / picture.height)
+        val w = (picture.width * scale).roundToInt()
+        val h = (picture.height * scale).roundToInt()
+        drawImage(picture, dstOffset = IntOffset((window.width - w) / 2, (window.height - h) / 2),
+            dstSize = IntSize(w, h))
+        val whole = Size(window.width.toFloat(), window.height.toFloat())
+        drawRect(Color.Black.copy(alpha = dim), Offset.Zero, whole)
+        drawRect(veil, Offset.Zero, whole)
+    }
