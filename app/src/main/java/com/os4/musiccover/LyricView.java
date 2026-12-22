@@ -226,7 +226,7 @@ final class LyricView extends View {
     private static final double W_XIAOMI_LIGHT = 2 * Math.PI / 0.3;
     private float[] emphV = new float[0], blurV = new float[0];
 
-    private boolean xiaomi() { return outer == null && Main.sHyperGradient; }
+    private boolean xiaomi() { return Main.sHyperGradient; }
 
     /** One critically damped step, exact for any dt. */
     private static float light(float[] v, int i, float x, float to, float dt) {
@@ -495,7 +495,9 @@ final class LyricView extends View {
 
     /** The outer screen's page has its own size (MIX Flip settings): the inner one filled its card's column. */
     private LyricStyle displayStyle() {
-        return outer != null ? LockLyrics.sStyle.sized(Main.sFlipLyricSp) : LockLyrics.displayStyle();
+        if (outer == null) return LockLyrics.displayStyle();
+        LyricStyle style = xiaomi() ? LockLyrics.sStyle.hyper() : LockLyrics.sStyle;
+        return style.sized(Main.sFlipLyricSp);
     }
 
     /** The view is wanted where it is: the lock screen's page while cover mode wants it, the outer one always. */

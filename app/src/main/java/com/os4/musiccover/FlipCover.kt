@@ -136,7 +136,7 @@ internal class FlipCover(
                 apply()
                 // Off its parent after the layout pass: removing a child mid-layout crashes it.
                 (parent as? ViewGroup)?.let { host -> host.post { if (motion.value == 0f && parent === host) host.removeView(this@FlipCover) } }
-                lyrics?.let { l -> lyrics = null; l.removeCallbacks(lyricTick); (l.parent as? ViewGroup)?.let { it.post { it.removeView(l) } } }
+                dropLyrics()
             }
         })
         item.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> item.post(::relayout) }
@@ -165,6 +165,8 @@ internal class FlipCover(
 
     /** The lyric page up while the card is the list's one row and its lines are in. */
     private fun syncLyrics() {
+        // The immersive switch moved: the page is rebuilt, its material is its parent's.
+        lyrics?.let { if ((it.parent is LyricGlass) != Main.sHyperGradient) dropLyrics() }
         if (lyrics != null || !item.isAttachedToWindow || !LockLyrics.outerWanted()
             || (item.parent as? ViewGroup)?.childCount != 1) return
         val host = item.parent?.parent as? ViewGroup ?: return
@@ -195,9 +197,23 @@ internal class FlipCover(
         }
         lyrics = v
         // Under the big cover's view, so a tap on the open square still reaches it.
-        host.addView(v, host.indexOfChild(this).takeIf { it >= 0 } ?: -1,
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val under = host.indexOfChild(this).takeIf { it >= 0 } ?: -1
+        val full = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        if (Main.sHyperGradient) {
+            val glass = LyricGlass.over(host)
+            host.removeView(glass)
+            host.addView(glass, under, full)
+            glass.addView(v, full)
+            LyricGlass.wear(v, true)
+        } else host.addView(v, under, full)
         v.post(lyricTick)
+    }
+
+    private fun dropLyrics() {
+        val l = lyrics ?: return
+        lyrics = null
+        l.removeCallbacks(lyricTick)
+        (l.parent as? ViewGroup)?.let { it.post { it.removeView(l) } }
     }
 
     private fun host(): ViewGroup? {

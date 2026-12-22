@@ -28,7 +28,7 @@ internal class LyricGlass private constructor(context: Context) : FrameLayout(co
     override fun onViewRemoved(child: View) {
         super.onViewRemoved(child)
         wear(child, false)
-        (parent as? ViewGroup)?.removeView(this)
+        if (childCount == 0) (parent as? ViewGroup)?.removeView(this)
     }
 
     companion object {
