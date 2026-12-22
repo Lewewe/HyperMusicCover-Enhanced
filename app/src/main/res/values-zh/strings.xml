@@ -306,7 +306,7 @@
     <string name="scope_request">请求</string>
     <string name="scope_restart">重启</string>
     <string name="scope_no_root">缺少 Root 权限</string>
-    <string name="extras_lyric_effects">歌词效果</string>
+    <string name="lyrics_tab_effects">特效</string>
     <string name="extras_lyric_providers">歌词来源</string>
     <string name="extras_online_translation">在线翻译</string>
     <string name="extras_provider_kugou">酷狗音乐</string>

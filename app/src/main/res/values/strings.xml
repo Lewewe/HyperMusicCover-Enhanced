@@ -300,7 +300,7 @@
     <string name="scope_request">Request</string>
     <string name="scope_restart">Restart</string>
     <string name="scope_no_root">Missing root access</string>
-    <string name="extras_lyric_effects">Lyric Effects</string>
+    <string name="lyrics_tab_effects">Effects</string>
     <string name="extras_lyric_providers">Lyric Providers</string>
     <string name="extras_online_translation">Online translation</string>
     <string name="extras_provider_kugou">KuGou</string>

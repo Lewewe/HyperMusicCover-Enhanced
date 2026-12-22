@@ -300,7 +300,7 @@
     <string name="scope_request">Yêu cầu</string>
     <string name="scope_restart">Khởi động lại</string>
     <string name="scope_no_root">Thiếu quyền root</string>
-    <string name="extras_lyric_effects">Hiệu ứng lời bài hát</string>
+    <string name="lyrics_tab_effects">Hiệu ứng</string>
     <string name="extras_lyric_providers">Nguồn lời bài hát</string>
     <string name="extras_online_translation">Dịch trực tuyến</string>
     <string name="extras_provider_kugou">KuGou</string>

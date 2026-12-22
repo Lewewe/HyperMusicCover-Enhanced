@@ -661,7 +661,8 @@ internal fun ExtrasPageView(
         extraBottomPadding = extraBottomPadding,
         onBack = onBack,
         pinned = {
-            PageTabRow(listOf(stringResource(R.string.lyrics_tab_sources), stringResource(R.string.lyrics_display_section)), tab) { tab = it }
+            PageTabRow(listOf(stringResource(R.string.lyrics_tab_sources), stringResource(R.string.lyrics_display_section),
+                stringResource(R.string.lyrics_tab_effects)), tab) { tab = it }
         },
     ) {
         item {
@@ -684,12 +685,12 @@ internal fun ExtrasPageView(
                         onChange = { module = it },
                     )
                 }
-                LyricEffectsControls(
+                }
+                if (t == 2) LyricEffectsControls(
                     enabled = lyricsOn,
                     module = module,
                     onChange = { module = it },
                 )
-                }
                 if (t == 0) OnlineTranslationControls(lyricsOn, module) { module = it }
                 if (t == 1) {
                 LyricBehaviorControls(lyricsOn, module) { module = it }
@@ -1437,7 +1438,18 @@ private fun LyricEffectsControls(
     val context = LocalContext.current
     var showBpmPlayers by remember { mutableStateOf(false) }
     Column {
-        SmallTitle(text = stringResource(R.string.extras_lyric_effects))
+        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            SwitchPreference(
+                title = stringResource(R.string.hyper_gradient),
+                summary = stringResource(R.string.hyper_gradient_summary),
+                checked = module.hyperGradient,
+                enabled = enabled,
+                onCheckedChange = {
+                    onChange(module.copy(hyperGradient = it))
+                    ModuleBridge.setHyperGradient(context, it)
+                },
+            )
+        }
         Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             val aliveModes = listOf(
                 stringResource(R.string.lyrics_alive_off),
@@ -1473,16 +1485,6 @@ private fun LyricEffectsControls(
                     val percent = it.toInt()
                     onChange(module.copy(lyricsDepthBlur = percent))
                     ModuleBridge.setLyricsDepthBlur(context, percent)
-                },
-            )
-            SwitchPreference(
-                title = stringResource(R.string.hyper_gradient),
-                summary = stringResource(R.string.hyper_gradient_summary),
-                checked = module.hyperGradient,
-                enabled = enabled,
-                onCheckedChange = {
-                    onChange(module.copy(hyperGradient = it))
-                    ModuleBridge.setHyperGradient(context, it)
                 },
             )
             SwitchPreference(

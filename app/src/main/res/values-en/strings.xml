@@ -277,7 +277,7 @@
     <string name="mini_widen_summary">Extend the capsule to two shortcuts when there are no shortcuts</string>
     <string name="mini_status_at_date">Status next to the date</string>
     <string name="mini_status_at_date_summary">Shows Do Not Disturb and charging status next to the date</string>
-    <string name="extras_lyric_effects">Lyric Effects</string>
+    <string name="lyrics_tab_effects">Effects</string>
     <string name="extras_lyric_providers">Lyric Providers</string>
     <string name="extras_online_translation">Online translation</string>
     <string name="extras_provider_kugou">KuGou</string>
