@@ -289,14 +289,15 @@ private class CapsuleDemoRenderer {
             val height = mix(ch, 49f, visible) - if (stacked) 2 * i * pile else 0f
             val cy = if (stacked) capsule.cy() + (stackY - capsule.cy()) * pile +
                 (listY - capsule.cy()) * list + bounce else {
-                val hiddenY = capsule.cy() - floatArrayOf(0f, 37f, 91f)[i]
+                // The list's own order, so no card passes through another on the way in or out.
+                val hiddenY = capsule.cy() + 13f * i
                 mix(mix(listY, hiddenY, g(f, 28f, 54f - i * 5)),
                     listY, g(f, 95f + 1.5f * i, 125f + i)) +
                     (if (i == 0) 8 * rebound(54f) else 0f) - 8 * rebound(125f + i)
             }
             val alpha = if (i == 0) 1f else if (stacked)
                 CapsuleDemoMotion.smooth(visible / .45f) * mix(.73f - i * .17f, 1f, list)
-                else 1 - g(f, 45f - 6 * i, 57f - 7 * i) + g(f, 95f + 2 * i, 104f + 3 * i)
+                else 1 - g(f, 45f - 6 * i, 57f - 7 * i) + g(f, 100f + 2 * i, 109f + 3 * i)
             val color = if (i == 0) NativeColor.rgb(
                 kotlin.math.round(mix(194f, 23f, visible)).toInt(),
                 kotlin.math.round(mix(226f, 48f, visible)).toInt(),
