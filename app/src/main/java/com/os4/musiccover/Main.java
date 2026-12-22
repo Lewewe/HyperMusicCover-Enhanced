@@ -9790,11 +9790,16 @@ public class Main extends XposedModule {
                     refreshMediaCardForMorph();
                 } else if (sCoverMode && LockLyrics.compactWithoutLyrics()) {
                     boolean resting = coverOnTapResting();
-                    beginCompactArtworkMorph(true);
                     LockLyrics.setPlayerChosen(false);
-                    // The pop grows the sharp cover; with the lyrics coming up it showed for ~0.5s
-                    // before their frost took over, read as a flicker (report #19, 2026-12-10).
-                    if (!LockLyrics.wantsAttached()) FullCoverPop.play(true);
+                    // The pop and the cover flight both grow the sharp cover; with the lyrics
+                    // coming up they showed over the lines until it timed out, read as a
+                    // flicker (report #19, 2026-12-10).
+                    if (LockLyrics.wantsAttached()) {
+                        CoverMorphLayer.cancel();
+                    } else {
+                        beginCompactArtworkMorph(true);
+                        FullCoverPop.play(true);
+                    }
                     if (resting) CoverBackdrop.sync(true);
                     LockLyrics.setArtworkCompact(false);
                     // With lyrics the line above does nothing, and the blur still has to lift.
