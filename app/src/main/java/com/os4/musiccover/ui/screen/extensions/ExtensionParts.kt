@@ -75,7 +75,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ColumnScope
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -314,15 +317,8 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
             onDismiss = { notes = false },
             onConfirm = if (!update) null else ({ notes = false; scope.launch { release.download(context, resources) } }))
     }
-    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-        Column(Modifier.fillMaxWidth()
-            .drawBehind {
-                drawRect(androidx.compose.ui.graphics.Brush.radialGradient(
-                    listOf(glow.copy(alpha = .28f), Color.Transparent),
-                    center = androidx.compose.ui.geometry.Offset(42.dp.toPx(), 42.dp.toPx()),
-                    radius = 150.dp.toPx()))
-            }
-            .padding(16.dp)) {
+    GlassPanel(glow) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AndroidView(modifier = Modifier.size(52.dp),
                     factory = { android.widget.ImageView(it).apply {
@@ -400,7 +396,27 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
         }
         if (release.status.isNotEmpty() && !release.fetching &&
             (release.rateLimited || installed == null || (release.githubOnly && release.canDownload)))
-            Text(release.status, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Text(release.status, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+    }
+}
+
+/**
+ * Every card of the extension pages: miuix's glass card with a lit rim, and, for an extension in
+ * the list, the glow of its colour from where its icon sits.
+ */
+@Composable
+internal fun GlassPanel(glow: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+    val rim = androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(Color.White.copy(alpha = .18f), Color.White.copy(alpha = .03f), Color.White.copy(alpha = .10f)))
+    GlassCard(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
+        .border(1.dp, rim, RoundedCornerShape(GlassCardDefaults.CornerRadius)), insideMargin = PaddingValues(0.dp)) {
+        Column(Modifier.fillMaxWidth().then(if (glow == null) Modifier else Modifier.drawBehind {
+            drawRect(androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(glow.copy(alpha = .28f), Color.Transparent),
+                center = androidx.compose.ui.geometry.Offset(42.dp.toPx(), 42.dp.toPx()),
+                radius = 180.dp.toPx()))
+        }), content = content)
     }
 }
 
@@ -411,15 +427,8 @@ internal fun ComingSoonCard(name: String, icon: Int, summary: String) {
     val drawable = remember(icon) { resources.getDrawable(icon, null) }
     val glow = remember(drawable) { iconColor(drawable) }
     val colors = MiuixTheme.colorScheme
-    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-        Column(Modifier.fillMaxWidth()
-            .drawBehind {
-                drawRect(androidx.compose.ui.graphics.Brush.radialGradient(
-                    listOf(glow.copy(alpha = .28f), Color.Transparent),
-                    center = androidx.compose.ui.geometry.Offset(42.dp.toPx(), 42.dp.toPx()),
-                    radius = 150.dp.toPx()))
-            }
-            .padding(16.dp)) {
+    GlassPanel(glow) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon),
                     contentDescription = null, modifier = Modifier.size(52.dp))
@@ -468,7 +477,7 @@ private fun CardButton(action: CardAction?, animate: Boolean) {
     val background = if (animate) animateColorAsState(targetColor,
         animationSpec = tween(220), label = "Extension button color").value else targetColor
     val press = action?.run?.let { Modifier.pressSink(it) } ?: Modifier
-    Box(press.clip(RoundedCornerShape(10.dp)).background(background)) {
+    Box(press.clip(RoundedCornerShape(50)).background(background)) {
         if (animate) {
             AnimatedContent(targetState = action?.content, contentAlignment = Alignment.CenterEnd,
                 transitionSpec = {
@@ -486,7 +495,7 @@ private fun CardButton(action: CardAction?, animate: Boolean) {
 @Composable
 private fun CardButtonLabel(content: CardButtonContent) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.height(34.dp).padding(horizontal = 14.dp)) {
+        modifier = Modifier.height(36.dp).padding(horizontal = 16.dp)) {
         content.icon?.let {
             Icon(it, contentDescription = null, tint = content.color, modifier = Modifier.size(14.dp))
         }
@@ -617,7 +626,7 @@ internal fun rememberExtensionGlow(info: ExtensionInfo, version: String?): Color
 internal fun ExtensionGroup(title: Int?, content: @Composable () -> Unit) {
     Column {
         title?.let { SmallTitle(text = stringResource(it)) }
-        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) { content() }
+        GlassPanel { content() }
     }
 }
 

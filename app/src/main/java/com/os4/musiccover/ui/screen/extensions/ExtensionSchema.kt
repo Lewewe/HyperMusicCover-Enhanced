@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.ui.screen.features.ValueSlider
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -51,7 +50,7 @@ internal fun LazyListScope.extensionSchemaItems(schema: Bundle, state: Bundle, a
     @Composable
     fun Group(group: Bundle) = Column {
         group.getString("title")?.let { SmallTitle(text = it) }
-        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        GlassPanel {
             group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, available, onAction, onSet) }
         }
     }
