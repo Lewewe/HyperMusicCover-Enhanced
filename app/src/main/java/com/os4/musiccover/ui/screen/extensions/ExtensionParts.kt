@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.extensions
 
-import com.os4.musiccover.ui.component.GlassPanel
+import top.yukonga.miuix.kmp.basic.Card
 import com.os4.musiccover.ui.util.iconColor
 import com.os4.musiccover.ui.component.GlassTextButton
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
@@ -75,6 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import androidx.compose.foundation.layout.ColumnScope
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -313,7 +314,7 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
             onDismiss = { notes = false },
             onConfirm = if (!update) null else ({ notes = false; scope.launch { release.download(context, resources) } }))
     }
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), glow) {
+    GlowCard(glow) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AndroidView(modifier = Modifier.size(52.dp),
@@ -397,6 +398,17 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
     }
 }
 
+/** A card of the extension list: the glow of its colour, over all of it, from where its icon sits. */
+@Composable
+private fun GlowCard(glow: Color, content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        Column(Modifier.fillMaxWidth().drawBehind {
+            drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(glow.copy(alpha = .28f), Color.Transparent),
+                center = androidx.compose.ui.geometry.Offset(42.dp.toPx(), 42.dp.toPx()), radius = 180.dp.toPx()))
+        }, content = content)
+    }
+}
+
 /** An extension not out yet: the hero card's look, with a grey "Coming soon" in place of the action. */
 @Composable
 internal fun ComingSoonCard(name: String, icon: Int, summary: String) {
@@ -404,7 +416,7 @@ internal fun ComingSoonCard(name: String, icon: Int, summary: String) {
     val drawable = remember(icon) { resources.getDrawable(icon, null) }
     val glow = remember(drawable) { iconColor(drawable) }
     val colors = MiuixTheme.colorScheme
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), glow) {
+    GlowCard(glow) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon),
@@ -603,7 +615,7 @@ internal fun rememberExtensionGlow(info: ExtensionInfo, version: String?): Color
 internal fun ExtensionGroup(title: Int?, content: @Composable () -> Unit) {
     Column {
         title?.let { SmallTitle(text = stringResource(it)) }
-        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) { content() }
+        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) { content() }
     }
 }
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.extensions
 
-import com.os4.musiccover.ui.component.GlassPanel
+import top.yukonga.miuix.kmp.basic.Card
 import android.os.Bundle
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import com.os4.musiccover.ui.util.PageTabRow
@@ -51,7 +51,7 @@ internal fun LazyListScope.extensionSchemaItems(schema: Bundle, state: Bundle, a
     @Composable
     fun Group(group: Bundle) = Column {
         group.getString("title")?.let { SmallTitle(text = it) }
-        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, available, onAction, onSet) }
         }
     }

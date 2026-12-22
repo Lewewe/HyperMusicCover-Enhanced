@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.experiments
 
-import com.os4.musiccover.ui.component.GlassPanel
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
@@ -203,7 +202,7 @@ internal fun LockWidgetsSection(module: ModuleBridge.State, onChange: (ModuleBri
     DeviceDialog(pick != null, devices, { pick = null }) { device ->
         pick?.let { p -> save(slots.take(p.index) + p.slot.copy(device = device) + slots.drop(p.index + 1)) }
     }
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         SwitchPreference(
             title = stringResource(R.string.lock_widgets_title),
             summary = stringResource(R.string.lock_widgets_summary),

@@ -7,7 +7,6 @@
  */
 package com.os4.musiccover.ui.screen.about
 
-import com.os4.musiccover.ui.component.GlassPanel
 import com.os4.musiccover.ui.util.tabletColumn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +38,7 @@ import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageBackButton
 import com.os4.musiccover.ui.util.pageScrollModifiers
 import com.os4.musiccover.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
@@ -136,7 +136,7 @@ fun LicensePageContent(
                 ),
             ) {
                 items(libraries, key = { it.name }) { library ->
-                    GlassPanel(
+                    Card(
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
                             .padding(top = 12.dp)

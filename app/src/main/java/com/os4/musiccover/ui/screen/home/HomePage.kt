@@ -7,7 +7,6 @@
  */
 package com.os4.musiccover.ui.screen.home
 
-import com.os4.musiccover.ui.component.GlassPanel
 import android.annotation.SuppressLint
 import com.os4.musiccover.ui.component.GlassTextButton
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
@@ -391,7 +390,7 @@ fun HomePageView(
         if (waiting) item { LsposedWaitCard() }
         if (stale > 0 && !waiting) {
             item {
-                GlassPanel(
+                Card(
                     modifier = Modifier
                         .padding(top = 12.dp)
                         .padding(horizontal = 12.dp)
@@ -411,7 +410,7 @@ fun HomePageView(
         // The module's own version was a fifth row and is gone: the status card above already
         // carries it, and the same number twice on one page is one of them to read.
         item {
-            GlassPanel(
+            Card(
                 modifier = Modifier
                     .padding(top = 12.dp)
                     .padding(horizontal = 12.dp)
@@ -444,7 +443,7 @@ fun HomePageView(
         //
         // No top padding of its own: the device card above already carries 12dp underneath it.
         item {
-            GlassPanel(
+            Card(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .padding(bottom = 12.dp)

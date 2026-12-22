@@ -3,7 +3,6 @@
 // Modifications Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.about
 
-import com.os4.musiccover.ui.component.GlassPanel
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
@@ -164,7 +164,7 @@ fun CreditsPageContent(
         onBack = onBack,
     ) {
         item {
-            GlassPanel(
+            Card(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .padding(top = 12.dp)
@@ -179,7 +179,7 @@ fun CreditsPageContent(
                     text = stringResource(heading),
                     modifier = Modifier.padding(top = 12.dp),
                 )
-                GlassPanel(modifier = Modifier.padding(horizontal = 12.dp)) {
+                Card(modifier = Modifier.padding(horizontal = 12.dp)) {
                     credits.forEach { credit ->
                         ArrowPreference(
                             title = credit.name,

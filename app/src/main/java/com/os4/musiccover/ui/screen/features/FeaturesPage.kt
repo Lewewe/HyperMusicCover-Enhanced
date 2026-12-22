@@ -5,7 +5,6 @@
 // Modifications Copyright (C) 2026 puhboo
 package com.os4.musiccover.ui.screen.features
 
-import com.os4.musiccover.ui.component.GlassPanel
 import org.json.JSONObject
 import com.os4.musiccover.ui.component.GlassTextButton
 import top.yukonga.miuix.kmp.glass.GlassTextField
@@ -67,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -132,7 +132,7 @@ private fun FeatureList(
                 // The 12dp under the bar that every other list page in this app leaves. It was
                 // missing on this one card, which put it flush against the title.
                 // The order is the user's (2026-09-30): the islands, the cover, the shade.
-                GlassPanel(
+                Card(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
                 ) {
                     ArrowPreference(
@@ -142,7 +142,7 @@ private fun FeatureList(
                         onClick = { onOpen(MiniPlayerActivity::class.java) },
                     )
                 }
-                GlassPanel(
+                Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     ArrowPreference(
@@ -152,7 +152,7 @@ private fun FeatureList(
                         onClick = { onOpen(CoverActivity::class.java) },
                     )
                 }
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
                         title = stringResource(R.string.media_customization_title),
                         startAction = { FeatureIcon(R.drawable.ic_features_media) },
@@ -160,7 +160,7 @@ private fun FeatureList(
                         onClick = { onOpen(MediaCardActivity::class.java) },
                     )
                 }
-                GlassPanel(
+                Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     ArrowPreference(
@@ -172,7 +172,7 @@ private fun FeatureList(
                 }
                 // MIX Flip (ruyi) and MIX Flip 2 (bixi); anywhere else the page is greyed out.
                 val flip = android.os.Build.DEVICE == "ruyi" || android.os.Build.DEVICE == "bixi"
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
                         title = stringResource(R.string.flip_title),
                         startAction = { FeatureIcon(R.drawable.ic_features_flip, enabled = flip) },
@@ -186,7 +186,7 @@ private fun FeatureList(
                 val tablet = remember {
                     com.os4.musiccover.ui.screen.home.SystemVersion.prop("ro.build.characteristics").contains("tablet")
                 }
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
                         title = stringResource(R.string.tablet_title),
                         startAction = { FeatureIcon(R.drawable.ic_features_tablet, enabled = tablet) },
@@ -195,7 +195,7 @@ private fun FeatureList(
                         onClick = { onOpen(com.os4.musiccover.TabletActivity::class.java) },
                     )
                 }
-                GlassPanel(
+                Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     ArrowPreference(
@@ -263,7 +263,7 @@ internal fun TweaksPageView(
         item {
             TabContent(tab) { t ->
                 if (t == 0) {
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.depth_open),
                         summary = stringResource(R.string.depth_open_summary),
@@ -322,7 +322,7 @@ internal fun TweaksPageView(
                 FlipAllAppsCard(module.alive, refreshKey)
                 }
                 if (t == 1) {
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.island_round_ends),
                         summary = stringResource(R.string.island_round_ends_summary),
@@ -351,7 +351,7 @@ internal fun TweaksPageView(
                 }
                 }
                 if (t == 2) {
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.lock_island),
                         summary = stringResource(R.string.lock_island_summary),
@@ -449,7 +449,7 @@ internal fun TweaksPageView(
                 SmallTitle(text = stringResource(R.string.fingerprint_section))
                 // No in-display print (none, or on the power key): nothing here has anything to act on.
                 val fpEnabled = module.alive && module.fingerprintSensor
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     // These controls apply independently of cover mode. No onCardRestyled(): the
                     // preview draws no fingerprint.
                     SwitchPreference(
@@ -676,7 +676,7 @@ internal fun ExtrasPageView(
                 )
                 if (t == 0) LyricSearchControls(lyricsOn, module) { module = it }
                 if (t == 1) {
-                GlassPanel(
+                Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     LyricDisplayControls(
@@ -709,7 +709,7 @@ internal fun ExtrasPageView(
 /** Rows that belong together, with no heading: the gap between cards is what separates them. */
 @Composable
 private fun Cluster(content: @Composable ColumnScope.() -> Unit) =
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), content = content)
+    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), content = content)
 
 @Composable
 private fun CoverGroup(
@@ -1144,7 +1144,7 @@ private fun OnlineTranslationControls(
     val enabled = lyricsOn && module.lyricsTrans
     var showCredentials by remember { mutableStateOf(false) }
     SmallTitle(text = stringResource(R.string.extras_online_translation))
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         val modes = listOf(
             stringResource(R.string.lyrics_online_mode_off),
             stringResource(R.string.lyrics_online_mode_dual),
@@ -1362,7 +1362,7 @@ private fun LyricSearchControls(
     val context = LocalContext.current
     Column {
         SmallTitle(text = stringResource(R.string.lyrics_search_section))
-        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             LyricSourceStatus(module)
             GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                 title = stringResource(R.string.lyrics_search_mode),
@@ -1381,7 +1381,7 @@ private fun LyricSearchControls(
         }
         if (module.lyricsSearchMode == 1) {
             SmallTitle(text = stringResource(R.string.extras_lyric_providers))
-            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             SwitchPreference(
                 title = stringResource(R.string.extras_provider_variants),
                 summary = stringResource(R.string.extras_provider_variants_summary),
@@ -1438,7 +1438,7 @@ private fun LyricEffectsControls(
     val context = LocalContext.current
     var showBpmPlayers by remember { mutableStateOf(false) }
     Column {
-        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             SwitchPreference(
                 title = stringResource(R.string.hyper_gradient),
                 summary = stringResource(R.string.hyper_gradient_summary),
@@ -1450,7 +1450,7 @@ private fun LyricEffectsControls(
                 },
             )
         }
-        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             val aliveModes = listOf(
                 stringResource(R.string.lyrics_alive_off),
                 stringResource(R.string.lyrics_alive_subtle),
@@ -1599,7 +1599,7 @@ private fun LyricBehaviorControls(
 ) {
     val context = LocalContext.current
     SmallTitle(text = stringResource(R.string.lyrics_behavior_section))
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         SwitchPreference(
             title = stringResource(R.string.lyrics_offline_cache),
             summary = stringResource(R.string.lyrics_offline_cache_summary),
@@ -1924,7 +1924,7 @@ private fun FlipAllAppsCard(alive: Boolean, refreshKey: Int) {
     var state by remember { mutableStateOf(FlipApps()) }
     val service by com.os4.musiccover.LsposedService.service.collectAsState()
     LaunchedEffect(refreshKey, service) { state = withContext(Dispatchers.IO) { flipApps(context) } }
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         SwitchPreference(
             title = stringResource(R.string.flip_all_apps),
             summary = stringResource(if (flip) R.string.flip_all_apps_summary else R.string.flip_all_apps_unsupported),

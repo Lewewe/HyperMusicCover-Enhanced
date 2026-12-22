@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.features
 
-import com.os4.musiccover.ui.component.GlassPanel
 import androidx.compose.foundation.border
 import com.os4.musiccover.ui.component.GlassTextButton
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
@@ -50,6 +49,7 @@ import com.os4.musiccover.R
 import com.os4.musiccover.ui.util.PageScaffold
 import com.os4.musiccover.ui.util.TabContent
 import com.os4.musiccover.ui.util.PageTabRow
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -77,7 +77,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
         item { Text(stringResource(R.string.media_style_note), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
         item { TabContent(selectedTab) { tab ->
         if (tab == 0) {
-            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 BetaSwitch(title = stringResource(R.string.media_audio_wave), summary = stringResource(R.string.media_audio_wave_summary), values.getValue("island.visualizer") != 0, module.alive) { push("island.visualizer", if (it) 1 else 0) }
                 if (values.getValue("island.visualizer") != 0) {
                     WaveColorChoice(values, module.alive, pushAll)
@@ -85,7 +85,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                 }
             }
             if (values.getValue("island.visualizer") != 0) {
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     MediaSwitch("island", "btSync", R.string.media_wave_bt_sync, values, module.alive, push, R.string.media_wave_bt_sync_summary)
                     if (values.getValue("island.btSync") != 0) {
                         ValueSlider(title = stringResource(R.string.media_wave_bt_adjustment),
@@ -95,7 +95,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                             onValueChange = { push("island.btOffset", it.toInt()) })
                     }
                 }
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     MediaSwitch("notification", "lockOutputWave", R.string.media_wave_lock_screen, values, module.alive, push, R.string.media_output_wave_summary)
                     MediaSwitch("notification", "outputWave", R.string.media_wave_notification, values, module.alive, push, R.string.media_output_wave_summary)
                     MediaSwitch("island", "outputWave", R.string.media_wave_island, values, module.alive, push, R.string.media_output_wave_summary)
@@ -106,7 +106,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
             val colorOs = values.getValue("notification.style") == MediaCardConfig.STYLE_COLOROS
             // The Island tab holds two islands, so each card says which.
             if (scope == "island") SmallTitle(stringResource(R.string.media_scope_island))
-            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 if (scope == "notification") MediaChoice(scope, "style", R.string.media_player_style,
                     listOf(R.string.media_player_style_hyperos, R.string.media_player_style_coloros), values, module.alive, push)
                 MediaChoice(scope, "cover", R.string.media_style_cover,
@@ -120,13 +120,13 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                     values, module.alive, push, R.string.media_scroll_text_summary)
             }
             // The ColorOS card has its own background: of the HyperOS options only the motion applies to it.
-            if (colorOs) GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
+            if (colorOs) Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
                 MotionChoice(scope, values, module.alive, push, listOf(R.string.media_style_native,
                     R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork))
                 if (values.getValue("$scope.flow") in 1..3)
                     MediaSwitch(scope, "animate", R.string.media_background_animate, values, module.alive, push)
             } else {
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
                     MediaChoice(scope, "background", R.string.media_background_style,
                         listOf(R.string.media_style_native, R.string.media_background_mosaic, R.string.media_background_blur,
                             R.string.media_background_radial, R.string.media_background_linear, R.string.media_background_soft), values, module.alive, push)
@@ -162,7 +162,7 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
             // The island at the camera is HyperOS's own small music island: its cover is a rounded square.
             if (tab == 2) {
                 SmallTitle(stringResource(R.string.media_scope_camera_island))
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     MediaSwitch("island", "roundCover", R.string.media_round_cover, values, module.alive, push, R.string.media_round_cover_summary)
                 }
             }
