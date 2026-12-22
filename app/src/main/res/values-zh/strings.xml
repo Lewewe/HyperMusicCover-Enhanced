@@ -483,8 +483,8 @@
     <string name="cover_on_tap_summary">仅在打开大封面或歌词时显示背景模糊。只有媒体播放器时隐藏背景模糊，恢复你的壁纸。</string>
     <string name="hypercanvas_background_blocked">请先关闭“使用锁屏壁纸背景”。</string>
     <string name="hypercanvas_open_wallpaper_background">在“锁屏封面”中打开此开关</string>
-    <string name="media_visualization_tab">音频可视化</string>
-    <string name="media_appearance_tab">外观</string>
+    <string name="media_tab_visualizer">可视化</string>
+    <string name="media_tab_island">超级岛</string>
     <string name="cover_wallpaper_dim">壁纸暗度</string>
     <string name="cover_wallpaper_dim_summary">使用「使用锁屏壁纸背景」时调整壁纸亮度，保证观感舒适。</string>
     <string name="hypercanvas_fetching">正在检查 GitHub 发布版本…</string>

@@ -71,102 +71,95 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
     val push: (String, Int) -> Unit = { key, value -> pushAll(listOf(key to value)) }
     PageScaffold(title = stringResource(R.string.media_customization_title), isBlurEnabled = isBlurEnabled, onBack = onBack,
         pinned = {
-            PageTabRow(listOf(stringResource(R.string.media_visualization_tab), stringResource(R.string.media_appearance_tab)), selectedTab) { selectedTab = it }
+            PageTabRow(listOf(stringResource(R.string.media_tab_visualizer), stringResource(R.string.card_tab),
+                stringResource(R.string.media_tab_island)), selectedTab) { selectedTab = it }
         }) {
         item { Text(stringResource(R.string.media_style_note), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
         item { TabContent(selectedTab) { tab ->
         if (tab == 0) {
-            run { SmallTitle(stringResource(R.string.media_super_island_wave)) }
-            run {
+            Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                BetaSwitch(title = stringResource(R.string.media_audio_wave), summary = stringResource(R.string.media_audio_wave_summary), values.getValue("island.visualizer") != 0, module.alive) { push("island.visualizer", if (it) 1 else 0) }
+                if (values.getValue("island.visualizer") != 0) {
+                    WaveColorChoice(values, module.alive, pushAll)
+                    MediaSwitch("island", "hideWaveDevice", R.string.media_wave_hide_device, values, module.alive, push, R.string.media_wave_hide_device_summary)
+                }
+            }
+            if (values.getValue("island.visualizer") != 0) {
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    BetaSwitch(title = stringResource(R.string.media_audio_wave), summary = stringResource(R.string.media_audio_wave_summary), values.getValue("island.visualizer") != 0, module.alive) { push("island.visualizer", if (it) 1 else 0) }
-                    if (values.getValue("island.visualizer") != 0) {
-                        WaveColorChoice(values, module.alive, pushAll)
-                        MediaSwitch("island", "btSync", R.string.media_wave_bt_sync, values, module.alive, push, R.string.media_wave_bt_sync_summary)
-                        if (values.getValue("island.btSync") != 0) {
-                            ValueSlider(title = stringResource(R.string.media_wave_bt_adjustment),
-                                summary = stringResource(R.string.media_wave_bt_adjustment_summary),
-                                value = values.getValue("island.btOffset").toFloat(), valueRange = -250f..250f,
-                                enabled = module.alive, detent = 0f, unit = " ms",
-                                onValueChange = { push("island.btOffset", it.toInt()) })
-                        }
-                        MediaSwitch("island", "hideWaveDevice", R.string.media_wave_hide_device, values, module.alive, push, R.string.media_wave_hide_device_summary)
-                        MediaSwitch("notification", "lockOutputWave", R.string.media_wave_lock_screen, values, module.alive, push, R.string.media_output_wave_summary)
-                        MediaSwitch("notification", "outputWave", R.string.media_wave_notification, values, module.alive, push, R.string.media_output_wave_summary)
-                        MediaSwitch("island", "outputWave", R.string.media_wave_island, values, module.alive, push, R.string.media_output_wave_summary)
+                    MediaSwitch("island", "btSync", R.string.media_wave_bt_sync, values, module.alive, push, R.string.media_wave_bt_sync_summary)
+                    if (values.getValue("island.btSync") != 0) {
+                        ValueSlider(title = stringResource(R.string.media_wave_bt_adjustment),
+                            summary = stringResource(R.string.media_wave_bt_adjustment_summary),
+                            value = values.getValue("island.btOffset").toFloat(), valueRange = -250f..250f,
+                            enabled = module.alive, detent = 0f, unit = " ms",
+                            onValueChange = { push("island.btOffset", it.toInt()) })
                     }
+                }
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    MediaSwitch("notification", "lockOutputWave", R.string.media_wave_lock_screen, values, module.alive, push, R.string.media_output_wave_summary)
+                    MediaSwitch("notification", "outputWave", R.string.media_wave_notification, values, module.alive, push, R.string.media_output_wave_summary)
+                    MediaSwitch("island", "outputWave", R.string.media_wave_island, values, module.alive, push, R.string.media_output_wave_summary)
                 }
             }
         } else {
-            run { SmallTitle(stringResource(R.string.media_scroll_text)) }
-            run {
-                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    MediaSwitch("notification", "scrollText", R.string.media_scope_notification,
-                        values, module.alive, push, R.string.media_scroll_text_summary)
-                    MediaSwitch("island", "scrollText", R.string.media_scope_island,
-                        values, module.alive, push, R.string.media_scroll_text_summary)
-                }
-            }
+            val scope = if (tab == 1) "notification" else "island"
             val colorOs = values.getValue("notification.style") == MediaCardConfig.STYLE_COLOROS
-            for (scope in MediaCardConfig.scopes) {
-                run { SmallTitle(stringResource(if (scope == "notification") R.string.media_scope_notification else R.string.media_scope_island)) }
-                run {
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                        if (scope == "notification") MediaChoice(scope, "style", R.string.media_player_style,
-                            listOf(R.string.media_player_style_hyperos, R.string.media_player_style_coloros), values, module.alive, push)
-                        MediaChoice(scope, "cover", R.string.media_style_cover,
-                            listOf(R.string.media_style_native, R.string.media_style_circle, R.string.media_style_rotating, R.string.media_style_hidden), values, module.alive, push)
-                        MediaSwitch(scope, "hideSource", R.string.media_hide_source, values, module.alive && !colorOs, push)
-                        // The live wave already takes that button's place, on both lock screen and panel for this card.
-                    val waveThere = values.getValue("island.visualizer") != 0 && values.getValue("$scope.outputWave") != 0 &&
-                        (scope == "island" || values.getValue("notification.lockOutputWave") != 0)
-                    MediaSwitch(scope, "hideDevice", R.string.media_hide_device, values, module.alive && !waveThere, push)
+            Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                if (scope == "notification") MediaChoice(scope, "style", R.string.media_player_style,
+                    listOf(R.string.media_player_style_hyperos, R.string.media_player_style_coloros), values, module.alive, push)
+                MediaChoice(scope, "cover", R.string.media_style_cover,
+                    listOf(R.string.media_style_native, R.string.media_style_circle, R.string.media_style_rotating, R.string.media_style_hidden), values, module.alive, push)
+                MediaSwitch(scope, "hideSource", R.string.media_hide_source, values, module.alive && !colorOs, push)
+                // The live wave already takes that button's place, on both lock screen and panel for this card.
+            val waveThere = values.getValue("island.visualizer") != 0 && values.getValue("$scope.outputWave") != 0 &&
+                (scope == "island" || values.getValue("notification.lockOutputWave") != 0)
+            MediaSwitch(scope, "hideDevice", R.string.media_hide_device, values, module.alive && !waveThere, push)
+                MediaSwitch(scope, "scrollText", R.string.media_scroll_text,
+                    values, module.alive, push, R.string.media_scroll_text_summary)
+            }
+            // The ColorOS card has its own background: of the HyperOS options only the motion applies to it.
+            if (colorOs) Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
+                MotionChoice(scope, values, module.alive, push, listOf(R.string.media_style_native,
+                    R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork))
+                if (values.getValue("$scope.flow") in 1..3)
+                    MediaSwitch(scope, "animate", R.string.media_background_animate, values, module.alive, push)
+            } else {
+                Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
+                    MediaChoice(scope, "background", R.string.media_background_style,
+                        listOf(R.string.media_style_native, R.string.media_background_mosaic, R.string.media_background_blur,
+                            R.string.media_background_radial, R.string.media_background_linear, R.string.media_background_soft), values, module.alive, push)
+                    val style = values.getValue("$scope.background")
+                    if (style == 0) {
+                        if (scope == "island") GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = stringResource(R.string.media_theme),
+                            items = listOf(stringResource(R.string.media_theme_default), stringResource(R.string.media_theme_oled)),
+                            // At the camera the card is always OLED black; the saved choice returns with the switch off.
+                            selectedIndex = if (module.islandIphoneTop || values.getValue("island.theme") == MediaCardConfig.ISLAND_THEME_OLED) 1 else 0,
+                            enabled = module.alive && !module.islandIphoneTop,
+                            onSelectedIndexChange = { push("island.theme", if (it == 1) MediaCardConfig.ISLAND_THEME_OLED else MediaCardConfig.ISLAND_THEME_DEFAULT) })
+                        else MediaChoice(scope, "theme", R.string.media_theme,
+                            listOf(R.string.media_theme_system, R.string.media_theme_light, R.string.media_theme_dark), values, module.alive, push)
+                        MotionChoice(scope, values, module.alive, push, listOf(R.string.media_style_native,
+                            R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork, R.string.media_flow_disabled))
                     }
-                }
-                // The ColorOS card has its own background: of the HyperOS options only the motion applies to it.
-                if (colorOs) Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
-                    MotionChoice(scope, values, module.alive, push, listOf(R.string.media_style_native,
-                        R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork))
-                    if (values.getValue("$scope.flow") in 1..3)
+                    if (style == 5) {
+                        MediaChoice(scope, "tone", R.string.media_background_tone,
+                            listOf(R.string.media_theme_light, R.string.media_theme_dark), values, module.alive, push)
+                    }
+                    if (style > 0 || values.getValue("$scope.flow") in 1..3) {
                         MediaSwitch(scope, "animate", R.string.media_background_animate, values, module.alive, push)
-                } else run {
-                    Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
-                        MediaChoice(scope, "background", R.string.media_background_style,
-                            listOf(R.string.media_style_native, R.string.media_background_mosaic, R.string.media_background_blur,
-                                R.string.media_background_radial, R.string.media_background_linear, R.string.media_background_soft), values, module.alive, push)
-                        val style = values.getValue("$scope.background")
-                        if (style == 0) {
-                            if (scope == "island") GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = stringResource(R.string.media_theme),
-                                items = listOf(stringResource(R.string.media_theme_default), stringResource(R.string.media_theme_oled)),
-                                // At the camera the card is always OLED black; the saved choice returns with the switch off.
-                                selectedIndex = if (module.islandIphoneTop || values.getValue("island.theme") == MediaCardConfig.ISLAND_THEME_OLED) 1 else 0,
-                                enabled = module.alive && !module.islandIphoneTop,
-                                onSelectedIndexChange = { push("island.theme", if (it == 1) MediaCardConfig.ISLAND_THEME_OLED else MediaCardConfig.ISLAND_THEME_DEFAULT) })
-                            else MediaChoice(scope, "theme", R.string.media_theme,
-                                listOf(R.string.media_theme_system, R.string.media_theme_light, R.string.media_theme_dark), values, module.alive, push)
-                            MotionChoice(scope, values, module.alive, push, listOf(R.string.media_style_native,
-                                R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork, R.string.media_flow_disabled))
-                        }
-                        if (style == 5) {
-                            MediaChoice(scope, "tone", R.string.media_background_tone,
-                                listOf(R.string.media_theme_light, R.string.media_theme_dark), values, module.alive, push)
-                        }
-                        if (style > 0 || values.getValue("$scope.flow") in 1..3) {
-                            MediaSwitch(scope, "animate", R.string.media_background_animate, values, module.alive, push)
-                        }
-                        if (style == 2) {
-                            ValueSlider(title = stringResource(R.string.media_background_amount),
-                                value = values.getValue("$scope.blur").toFloat(), valueRange = 1f..20f,
-                                enabled = module.alive, detent = 8f,
-                                onValueChange = { push("$scope.blur", it.toInt()) })
-                        }
-                        if (style == 4) MediaSwitch(scope, "invert", R.string.media_background_invert, values, module.alive, push)
                     }
+                    if (style == 2) {
+                        ValueSlider(title = stringResource(R.string.media_background_amount),
+                            value = values.getValue("$scope.blur").toFloat(), valueRange = 1f..20f,
+                            enabled = module.alive, detent = 8f,
+                            onValueChange = { push("$scope.blur", it.toInt()) })
+                    }
+                    if (style == 4) MediaSwitch(scope, "invert", R.string.media_background_invert, values, module.alive, push)
                 }
             }
             // The island at the camera is HyperOS's own small music island: its cover is a rounded square.
-            run { SmallTitle(stringResource(R.string.media_scope_camera_island)) }
-            run {
+            if (tab == 2) {
+                SmallTitle(stringResource(R.string.media_scope_camera_island))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     MediaSwitch("island", "roundCover", R.string.media_round_cover, values, module.alive, push, R.string.media_round_cover_summary)
                 }

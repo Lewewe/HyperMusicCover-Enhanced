@@ -37,7 +37,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.os4.musiccover.ui.util.PageScaffold
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
@@ -113,8 +112,7 @@ fun SettingsPageView(
         extraBottomPadding = extraBottomPadding,
     ) {
         item {
-            Column {
-                SmallTitle(text = stringResource(R.string.settings_updates))
+            Column(Modifier.padding(top = 12.dp)) {
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
@@ -138,7 +136,6 @@ fun SettingsPageView(
                     )
                 }
 
-                SmallTitle(text = stringResource(R.string.settings_interface))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
@@ -170,7 +167,6 @@ fun SettingsPageView(
                     )
                 }
 
-                SmallTitle(text = stringResource(R.string.settings_language))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
@@ -207,7 +203,6 @@ fun SettingsPageView(
                 // For the user filing a report rather than for everyday use, so it comes after
                 // everything that changes the app and before the data rows only for grouping's
                 // sake. Every process the module is in follows it at once (LsposedService).
-                SmallTitle(text = stringResource(R.string.settings_debug))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
@@ -274,7 +269,6 @@ fun SettingsPageView(
                     SendingDialog()
                 }
 
-                SmallTitle(text = stringResource(R.string.settings_data))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {

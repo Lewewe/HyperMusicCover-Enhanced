@@ -475,8 +475,8 @@
     <string name="cover_on_tap_summary">Khi phát nhạc, màn hình khóa chỉ hiện trình phát trên hình nền. Chạm vào ảnh bìa để mở ảnh bìa lớn.</string>
     <string name="hypercanvas_background_blocked">Trước tiên, hãy tắt “Dùng hình nền hệ thống”.</string>
     <string name="hypercanvas_open_wallpaper_background">Mở tùy chọn trong mục Ảnh bìa trên màn hình khóa.</string>
-    <string name="media_visualization_tab">Sóng nhạc</string>
-    <string name="media_appearance_tab">Giao diện</string>
+    <string name="media_tab_visualizer">Sóng nhạc</string>
+    <string name="media_tab_island">Đảo</string>
     <string name="cover_wallpaper_dim">Giảm độ sáng hình nền</string>
     <string name="cover_wallpaper_dim_summary">Làm tối hình nền khi hiện ảnh bìa nổi hoặc lời bài hát để dễ nhìn hơn.</string>
     <string name="hypercanvas_fetching">Đang kiểm tra các bản phát hành trên GitHub…</string>

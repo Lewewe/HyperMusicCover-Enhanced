@@ -67,9 +67,9 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -263,7 +263,6 @@ internal fun TweaksPageView(
         item {
             TabContent(tab) { t ->
                 if (t == 0) {
-                SmallTitle(text = stringResource(R.string.tweaks_lock_screen))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.depth_open),
@@ -323,7 +322,6 @@ internal fun TweaksPageView(
                 FlipAllAppsCard(module.alive, refreshKey)
                 }
                 if (t == 1) {
-                SmallTitle(text = stringResource(R.string.tweaks_tab_capsule))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.island_round_ends),
@@ -353,7 +351,6 @@ internal fun TweaksPageView(
                 }
                 }
                 if (t == 2) {
-                SmallTitle(text = stringResource(R.string.experiments_iphone))
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.lock_island),
@@ -449,7 +446,6 @@ internal fun TweaksPageView(
                 }
                 }
                 if (t == 0) {
-                SmallTitle(text = stringResource(R.string.fingerprint_section))
                 // No in-display print (none, or on the power key): nothing here has anything to act on.
                 val fpEnabled = module.alive && module.fingerprintSensor
                 Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -678,7 +674,6 @@ internal fun ExtrasPageView(
                 )
                 if (t == 0) LyricSearchControls(lyricsOn, module) { module = it }
                 if (t == 1) {
-                SmallTitle(text = stringResource(R.string.lyrics_display_section))
                 Card(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
@@ -1146,7 +1141,6 @@ private fun OnlineTranslationControls(
     // It fills the translation line, so it goes with it.
     val enabled = lyricsOn && module.lyricsTrans
     var showCredentials by remember { mutableStateOf(false) }
-    SmallTitle(text = stringResource(R.string.extras_online_translation))
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         val modes = listOf(
             stringResource(R.string.lyrics_online_mode_off),
@@ -1364,7 +1358,6 @@ private fun LyricSearchControls(
 ) {
     val context = LocalContext.current
     Column {
-        SmallTitle(text = stringResource(R.string.lyrics_search_section))
         Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             LyricSourceStatus(module)
             GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
@@ -1441,7 +1434,6 @@ private fun LyricEffectsControls(
     val context = LocalContext.current
     var showBpmPlayers by remember { mutableStateOf(false) }
     Column {
-        SmallTitle(text = stringResource(R.string.extras_lyric_effects))
         Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             val aliveModes = listOf(
                 stringResource(R.string.lyrics_alive_off),
@@ -1600,7 +1592,6 @@ private fun LyricBehaviorControls(
     onChange: (ModuleBridge.State) -> Unit,
 ) {
     val context = LocalContext.current
-    SmallTitle(text = stringResource(R.string.lyrics_behavior_section))
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         SwitchPreference(
             title = stringResource(R.string.lyrics_offline_cache),
@@ -1926,7 +1917,6 @@ private fun FlipAllAppsCard(alive: Boolean, refreshKey: Int) {
     var state by remember { mutableStateOf(FlipApps()) }
     val service by com.os4.musiccover.LsposedService.service.collectAsState()
     LaunchedEffect(refreshKey, service) { state = withContext(Dispatchers.IO) { flipApps(context) } }
-    SmallTitle(text = stringResource(R.string.flip_apps_section))
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         SwitchPreference(
             title = stringResource(R.string.flip_all_apps),

@@ -475,8 +475,8 @@
     <string name="cover_on_tap_summary">The background blur only appears when you open the Big cover art or Lyrics. With only the media player, the background blur is hidden, and your wallpaper is restored.</string>
     <string name="hypercanvas_background_blocked">Turn off “Use wallpaper background” first.</string>
     <string name="hypercanvas_open_wallpaper_background">Opens it in Lock screen cover art</string>
-    <string name="media_visualization_tab">Audio visualization</string>
-    <string name="media_appearance_tab">Appearance</string>
+    <string name="media_tab_visualizer">Visualizer</string>
+    <string name="media_tab_island">Island</string>
     <string name="cover_wallpaper_dim">Wallpaper dimming</string>
     <string name="cover_wallpaper_dim_summary">Adjust the wallpaper\'s brightness when you use “Use wallpaper as background” to ensure visual comfort</string>
     <string name="hypercanvas_fetching">Checking GitHub releases…</string>
