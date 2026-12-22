@@ -17,7 +17,7 @@ const REPORTS = {
 let telegramOk = true;
 const sent = [];
 globalThis.fetch = async (url, init) => (sent.push({ url: String(url), body: init?.body }), telegramOk ? Response.json({ result: { message_id: 1 } }) : Response.json({ description: "down" }, { status: 500 }));
-const env = { REPORTS, READ_TOKEN: "t", BOT_TOKEN: "b", CHAT_ID: "c" };
+const env = { REPORTS, READ_TOKEN: "t", BOT_TOKEN: "b", CHAT_ID: "c", REPORT_BOT_TOKEN: "bugs", FEATURE_BOT_TOKEN: "ideas" };
 const call = (path, init = {}, token = "t") =>
   worker.fetch(new Request("https://relay" + path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }), env);
 const send = (media) => {
@@ -48,19 +48,34 @@ assert.equal((await call("/media", { method: "DELETE" })).status, 405);
 telegramOk = true;
 const wish = new FormData();
 for (const [k, v] of [["type", "request"], ["reason", "a feature"], ["contact", "t.me/me\nFrom: x"]]) wish.append(k, v);
-assert.equal((await call("/", { method: "POST", body: wish, headers: { "X-HMC-Version": "1" } }, "")).status, 200);
+wish.append("media", new File(["pic"], "idea.jpg"));
+assert(sent.every(s => s.url.includes("/botbugs/sendDocument")));
+sent.length = 0;
+const idea = await call("/", { method: "POST", body: wish, headers: { "X-HMC-Version": "1" } }, "");
+assert.equal(idea.status, 200);
+const ideaId = idea.headers.get("X-HMC-Id");
+assert.deepEqual(sent.map(s => s.url.split(".org/")[1]), ["botideas/sendMessage", "botideas/sendDocument"]);
+assert.equal(sent[1].body.get("chat_id"), "c");
 const message = JSON.parse(sent.find((s) => s.url.endsWith("/sendMessage")).body);
 assert(message.text.startsWith("#Request 1\n") && message.text.includes("Contact: t.me/me From: x"), message.text);
 assert.equal(message.reply_markup.inline_keyboard[0][1].callback_data.slice(0, 5), "v:no:");
-const hook = JSON.parse(sent.find((s) => s.url.endsWith("/setWebhook")).body);
-assert.equal(hook.url, "https://relay/telegram");
-const tap = (secret, chat) => call("/telegram", { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": secret },
-  body: JSON.stringify({ callback_query: { id: "q", data: "req:no:1", message: { chat: { id: chat }, message_id: 1, text: "\u2705 OK\n#Request 1" } } }) }, "");
+await call("/webhook/report", {method:"POST"});
+await call("/webhook/feature", {method:"POST"});
+const hook = JSON.parse(sent.at(-2).body), feature = JSON.parse(sent.at(-1).body);
+assert.equal(feature.url, "https://relay/telegram/feature");
+assert.notEqual(hook.secret_token, feature.secret_token);
+assert.equal(hook.url, "https://relay/telegram/report");
+const tap = (secret, chat, route = "feature") => call("/telegram/" + route, { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": secret },
+  body: JSON.stringify({ callback_query: { id: "q", data: "v:no:" + ideaId, message: { chat: { id: chat }, message_id: 1, text: "\u2705 OK\n#Request 1" } } }) }, "");
 sent.length = 0;
 assert.equal((await tap("wrong", "c")).status, 401);
-await tap(hook.secret_token, "stranger");
+assert.equal((await tap(hook.secret_token, "c")).status, 401);
+await tap(hook.secret_token, "c", "report");
+await tap(feature.secret_token, "stranger");
 assert.equal(sent.length, 0);
-await tap(hook.secret_token, "c");
+await tap(feature.secret_token, "c");
+assert(sent.every(s => s.url.includes("/botideas/")));
+assert.equal(JSON.parse(kv.get("own:" + ideaId)).verdict, "no");
 assert.equal(JSON.parse(sent[0].body).text, "\u274c Cancelled\n#Request 1");
 assert(!JSON.stringify(await (await call("/public")).json()).includes("t.me"), "contact is never public");
 
@@ -79,13 +94,13 @@ const id = res.headers.get("X-HMC-Id"), num = (await res.text()).split(" ")[1];
 const states = async () => (await call("/mine", { method: "POST", body: JSON.stringify({ ids: [id, "x"] }) }, "")).json();
 assert.deepEqual(await states(), { [id]: "" });
 sent.length = 0;
-await call("/telegram", { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": hook.secret_token },
+await call("/telegram/report", { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": hook.secret_token },
   body: JSON.stringify({ callback_query: { id: "q", data: `v:again:${id}`, message: { chat: { id: "c" }, message_id: 1, caption: "#9" } } }) }, "");
 assert(sent[0].url.endsWith("/editMessageCaption") && JSON.parse(sent[0].body).caption.endsWith("Reconsider\n#9"));
 assert.deepEqual(await states(), { [id]: "again" });
 const left = (i) => JSON.parse(sent[i].body).reply_markup.inline_keyboard.flat().map((b) => b.callback_data.split(":")[1]);
 assert.deepEqual(left(0), ["ok", "no"], "reconsider leaves the two that settle it");
-assert.equal((await call("/webhook", {}, "wrong")).status, 401);
+assert.equal((await call("/webhook/report", {}, "wrong")).status, 401);
 assert.equal((await call("/reports/own%3A" + id)).status, 404);
 telegramOk = false;
 assert.equal((await call("/mine/" + id, { method: "DELETE" }, "")).status, 502);
@@ -97,4 +112,13 @@ assert.equal(sent.filter((s) => s.url.endsWith("/deleteMessage")).length, 2, "th
 assert.deepEqual(await states(), {});
 assert.equal((await call(`/public/${num}`)).status, 404);
 assert(![...kv.keys()].some((k) => k.includes(`hmce_${num}_`)), "log and media gone");
+assert(sent.every(s => s.url.includes("/botbugs/")));
+sent.length = 0;
+await call("/mine/" + ideaId, {method:"DELETE"});
+assert.equal(sent.length, 2);
+assert(sent.every(s => s.url.includes("/botideas/deleteMessage")));
+kv.set("own:" + id, JSON.stringify({messages:[7],name:"old.txt"}));
+await call("/mine/" + id, {method:"DELETE"});
+assert(sent.at(-1).url.endsWith("/botb/deleteMessage"));
+assert.equal(JSON.parse(sent.at(-1).body).chat_id, "c");
 console.log("ok");

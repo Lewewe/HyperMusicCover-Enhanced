@@ -1,5 +1,6 @@
 // HMC-E log relay: the app POSTs a log here, this hands it to the maintainer's Telegram bot.
-// The bot token never ships in the APK. Secrets: BOT_TOKEN, CHAT_ID (wrangler secret put ...).
+// The bot token never ships in the APK. Secrets: REPORT_BOT_TOKEN, FEATURE_BOT_TOKEN, CHAT_ID.
+// Keep BOT_TOKEN for deleting messages sent before the split.
 // shortcut: no rate limit, anyone can post junk to the chat; add a Cloudflare rate-limit rule if it gets spammed.
 //
 // Two forms: text/plain is the log alone (up to v1.1.5); multipart/form-data carries "log",
@@ -10,12 +11,12 @@
 // Both kinds may carry "contact", which only reaches the maintainer.
 //
 // Reports and requests come with OK, Cancel and Reconsider buttons. A tapped button comes back to
-// POST /telegram, whose webhook each send registers: that takes the bot away from anything reading it
-// with getUpdates. A send answers with "X-HMC-Id", a random id only the sender holds ("own:<id>"):
+// POST /telegram/report or /telegram/feature. Register each once, not on every upload.
+// A send answers with "X-HMC-Id", a random id only the sender holds ("own:<id>"):
 //   POST /mine {ids: [...]}              {id: "ok"|"no"|"again"|""}, without the ids deleted since
 //   DELETE /mine/<id>                    deletes what was sent, from Telegram and from here
 // OK and Cancel take the buttons away; Reconsider leaves those two, to settle it later.
-// Buttons doing nothing: GET /webhook (read token) is Telegram's getWebhookInfo, POST /webhook sets it again.
+// Buttons doing nothing: GET /webhook/{report,feature} (read token) is Telegram's getWebhookInfo, POST to the same path sets it again.
 //
 // Each report's caption and log is also kept in KV (REPORTS) for 30 days, so pull.py can fetch
 // them: GET /reports lists, GET /reports/<key> reads, both with "Authorization: Bearer <READ_TOKEN>".
@@ -44,13 +45,24 @@ const PART = 20 * 1024 * 1024;
 
 export default { fetch: async (request, env) => cors(await handle(request, env)) };
 
+// Keep credentials scoped to this request, including attachments and later edits.
+function sender(env, bot) {
+  if (!bot) return env;
+  const token = bot === "feature" ? env.FEATURE_BOT_TOKEN : env.REPORT_BOT_TOKEN;
+  if (!token || !env.CHAT_ID) throw new Error("Missing Telegram configuration");
+  return { ...env, bot, BOT_TOKEN: token };
+}
+
 async function handle(request, env) {
   {
     const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
     if (request.method === "POST" && path === "/telegram") return button(request, env);
     if (path === "/mine" || path.startsWith("/mine/")) return mine(request, env, path);
-    if (path === "/webhook") {
+    const route = /^\/(telegram|webhook)\/(report|feature)$/.exec(path);
+    if (route) {
+      env = sender(env, route[2]);
+      if (route[1] === "telegram") return request.method === "POST" ? button(request, env) : new Response("POST", { status: 405 });
       if (!allowed(request, env)) return new Response("no", { status: 401 });
       const res = request.method === "POST" ? await setHook(request, env) : await api(env, "getWebhookInfo", {});
       return new Response(await res.text(), { status: res.status });
@@ -85,7 +97,7 @@ async function handle(request, env) {
         if (!reason) return new Response("empty request", { status: 400 });
         const who = `HMC-E ${version}\nDevice: ${device}\nOS: ${os}\nTime: ${time || new Date().toISOString()}` +
           `\nFrom: ${from || "Anonymous"}${contact ? `\nContact: ${contact}` : ""}`;
-        return featureRequest(request, env, who, reason, media, stamp);
+        return featureRequest(sender(env, "feature"), who, reason, media, stamp);
       }
     } else {
       if (Number(request.headers.get("Content-Length") || 0) > MAX_BYTES) return new Response("too large", { status: 413 });
@@ -113,7 +125,7 @@ async function handle(request, env) {
     // Old text/plain reports have no reason section, so their log never goes public.
     if (reason !== null && n) await save(env, summary(`${caption}\n\n${await log.slice(0, 64 * 1024).text()}`)).catch(() => {});
     const id = newId();
-    await hook(request, env);
+    env = sender(env, "report");
     const first = await telegram(env, { caption: caption.slice(0, 1000), reply_markup: JSON.stringify(buttons(id)) }, log, name);
     if (!first.ok) return refused(first);
     return delivered(env, first, media, { id, n, name, report: reason !== null });
@@ -122,9 +134,8 @@ async function handle(request, env) {
 
 const newId = () => crypto.randomUUID().replaceAll("-", "");
 
-const setHook = async (request, env) => api(env, "setWebhook", { url: new URL("/telegram", request.url).href,
+const setHook = async (request, env) => api(env, "setWebhook", { url: new URL("/telegram/" + env.bot, request.url).href,
   secret_token: await hookSecret(env), allowed_updates: ["callback_query"] });
-const hook = (request, env) => setHook(request, env).catch(() => {});
 
 // What is needed to show the sender the verdict and to delete it all. No expiry: Telegram keeps the messages.
 const own = async (env, id) => env.REPORTS.get(`own:${id}`, "json");
@@ -135,6 +146,7 @@ const keep = (env, id, record) => env.REPORTS.put(`own:${id}`, JSON.stringify(re
 async function delivered(env, first, media, sent) {
   const { id, ...record } = sent;
   const message = (await first.json()).result.message_id;
+  record.bot = env.bot;
   record.messages = [message];
   // Before the media, so a button tapped while they upload is not lost.
   await keep(env, id, record).catch(() => {});
@@ -157,14 +169,13 @@ async function delivered(env, first, media, sent) {
   return new Response(failed ? `sent ${sent.n}, ${failed} media refused` : `sent ${sent.n}`, { headers: { "X-HMC-Id": id } });
 }
 
-async function featureRequest(request, env, who, reason, media, stamp) {
+async function featureRequest(env, who, reason, media, stamp) {
   const n = await nextNumber(env, "meta:requests");
   const text = `${n ? `#Request ${n}` : "#Request"}\n${who}\n\n${reason}`.slice(0, 4000);
   const name = `request_${n}_${stamp}.txt`;
   await env.REPORTS.put(name, text, { expirationTtl: KEEP_SECONDS }).catch(() => {});
   await keepMedia(env, name, media).catch(() => {});
   const id = newId();
-  await hook(request, env);
   const first = await api(env, "sendMessage", { chat_id: env.CHAT_ID, text, reply_markup: buttons(id) });
   if (!first.ok) return refused(first);
   return delivered(env, first, media, { id, n, name, text: true });
@@ -186,7 +197,9 @@ async function button(request, env) {
   if (!verdict || (String(chat?.id) !== String(env.CHAT_ID) && `@${chat?.username}` !== env.CHAT_ID)) return new Response("ignored");
   if (kind === "v") {
     const record = await own(env, id);
-    if (record) await keep(env, id, { ...record, verdict });
+    if (!record || record.bot !== env.bot || record.messages[0] !== q.message.message_id)
+      return new Response("ignored");
+    await keep(env, id, { ...record, verdict });
   }
   const { message_id, text, caption } = q.message;
   const body = (text ?? caption ?? "").replace(/^(\u2705 OK|\u274c (Dropped|Cancelled)|\ud83d\udd01 Reconsider)\n/, "");
@@ -316,6 +329,7 @@ async function mine(request, env, path) {
   if (request.method !== "DELETE" || !valid(id)) return new Response("no such thing", { status: 405 });
   const record = await own(env, id);
   if (!record) return new Response("deleted");
+  env = sender(env, record.bot);
   for (const [i, message_id] of record.messages.entries()) {
     if (!await erase(env, message_id, record.text && i === 0)) return new Response("telegram refused", { status: 502 });
   }
