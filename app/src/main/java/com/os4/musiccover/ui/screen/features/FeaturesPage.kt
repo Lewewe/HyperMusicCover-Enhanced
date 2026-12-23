@@ -139,9 +139,7 @@ private fun FeatureList(
         extraBottomPadding = extraBottomPadding,
     ) {
         item {
-            TextField(value = query, onValueChange = { query = it }, singleLine = true,
-                label = stringResource(R.string.search_settings), useLabelAsPlaceholder = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp))
+            SearchBar(query, { query = it }, Modifier.padding(horizontal = 12.dp).padding(top = 12.dp))
         }
         item {
             if (query.isNotBlank()) Column(Modifier.padding(top = 12.dp)) {

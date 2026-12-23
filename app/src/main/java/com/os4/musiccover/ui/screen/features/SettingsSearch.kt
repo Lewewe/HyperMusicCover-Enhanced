@@ -3,6 +3,32 @@
 package com.os4.musiccover.ui.screen.features
 
 import android.app.Activity
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import com.os4.musiccover.ui.component.cardColors
+import com.os4.musiccover.ui.component.cardGlass
+import com.os4.musiccover.ui.util.appBackground
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.padding
@@ -83,6 +109,38 @@ private val PAGES = listOf(
             R.string.hide_launcher_icon, R.string.card_style, R.string.app_background, R.string.settings_language,
             R.string.export_logs, R.string.request_feature, R.string.log_level, R.string.setup_rerun)),
 )
+
+/** A pill in the picked card style: soft, frosted or liquid glass, like the cards under it. */
+@Composable
+internal fun SearchBar(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val focus = LocalFocusManager.current
+    val radius = 26.dp
+    val muted = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    appBackground() // loads the saved style, as GlassPanel does
+    Card(modifier.fillMaxWidth().cardGlass(RoundedCornerShape(radius)), cornerRadius = radius,
+        colors = cardColors(), insideMargin = PaddingValues(0.dp)) {
+        BasicTextField(value = query, onValueChange = onQueryChange, singleLine = true,
+            textStyle = MiuixTheme.textStyles.main.copy(color = MiuixTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { field ->
+                Row(Modifier.height(52.dp).padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(MiuixIcons.Symbol.Search.toImageVector(), null, Modifier.size(20.dp), tint = muted)
+                    Box(Modifier.weight(1f).padding(start = 12.dp)) {
+                        if (query.isEmpty()) Text(stringResource(R.string.search_settings), color = muted)
+                        field()
+                    }
+                    if (query.isNotEmpty()) IconButton(onClick = { onQueryChange(""); focus.clearFocus() },
+                        modifier = Modifier.padding(end = 6.dp)) {
+                        Icon(MiuixIcons.Symbol.Close1.toImageVector(), stringResource(R.string.search_clear),
+                            Modifier.size(20.dp), tint = muted)
+                    }
+                }
+            })
+    }
+}
 
 /** Every setting whose name or page holds [query]; a tap opens the page it is on. */
 @Composable

@@ -805,4 +805,5 @@
     <string name="hyperstanza_restart_failed">Không khởi động lại được Giao diện hệ thống. Hãy kiểm tra quyền root rồi thử lại.</string>
     <string name="search_settings">Tìm cài đặt</string>
     <string name="search_nothing">Không tìm thấy cài đặt nào</string>
+    <string name="search_clear">Xóa</string>
 </resources>
