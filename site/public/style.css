@@ -185,25 +185,14 @@ a.card.link:hover { border-color: var(--accent); }
     .btn:hover, .toc-btn:hover, .report-btn:hover { filter: brightness(1.1); }
   }
 
-  /* The button morphs into the menu: the same 40px circle grows into the list, its rows fading in */
-  .toc {
-    width: 40px; height: 40px; padding: 0 12px; border-radius: 20px; overflow: hidden; opacity: 0;
-    transition: width .45s var(--spring), height .45s var(--spring), padding .45s var(--spring), border-radius .45s var(--spring),
-      opacity .12s .3s, overlay .45s allow-discrete, display .45s allow-discrete;
-  }
-  .toc:popover-open {
-    width: min(300px, 85vw); height: auto; padding: 8px 12px 16px; border-radius: 24px; overflow: hidden auto; scrollbar-width: none; opacity: 1;
-    transition-delay: 0s;
-  }
-  /* Rows keep their open width, so nothing rewraps while the shape grows */
-  .toc > * { width: calc(min(300px, 85vw) - 26px); opacity: 0; transition: opacity .15s, scale .5s var(--spring), background-color .25s; }
-  .toc:popover-open > * { opacity: 1; transition: opacity .3s .1s, scale .5s var(--spring), background-color .25s; }
-  .toc-btn { transition: scale .5s var(--spring), filter .25s, opacity .12s .3s; }
-  .toc::backdrop { opacity: 0; transition: opacity .3s, overlay .45s allow-discrete, display .45s allow-discrete; }
+  /* The menu fades in over its button, growing just a little from that corner */
+  .toc { opacity: 0; scale: .96; transform-origin: top left; transition: opacity .18s ease, scale .18s ease, overlay .18s allow-discrete, display .18s allow-discrete; }
+  .toc:popover-open { opacity: 1; scale: 1; }
+  .toc::backdrop { opacity: 0; transition: opacity .18s, overlay .18s allow-discrete, display .18s allow-discrete; }
   .toc:popover-open::backdrop { opacity: 1; }
   @starting-style {
-    .toc:popover-open { width: 40px; height: 40px; padding: 0 12px; border-radius: 20px; }
-    .toc:popover-open > *, .toc:popover-open::backdrop { opacity: 0; }
+    .toc:popover-open { opacity: 0; scale: .96; }
+    .toc:popover-open::backdrop { opacity: 0; }
   }
 
   /* Releases unfold */
