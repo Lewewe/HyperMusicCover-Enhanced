@@ -205,11 +205,11 @@ a.card.link:hover { border-color: var(--accent); }
     .toc:popover-open::backdrop { opacity: 0; }
   }
 
-  /* The mesh drifts, slowly enough to read over */
-  @keyframes drift-a { to { transform: translate(9%, 7%) rotate(14deg) scale(1.1); } }
-  @keyframes drift-b { to { transform: translate(-10%, -6%) rotate(-18deg) scale(1.15); } }
-  body::before { animation: drift-a 18s ease-in-out infinite alternate; }
-  body::after { animation: drift-b 23s ease-in-out infinite alternate; }
+  /* The mesh keeps flowing */
+  @keyframes drift-a { 33% { transform: translate(14%, -8%) rotate(40deg) scale(1.15); } 66% { transform: translate(-10%, 12%) rotate(-20deg) scale(.95); } }
+  @keyframes drift-b { 33% { transform: translate(-15%, 9%) rotate(-50deg) scale(1.2); } 66% { transform: translate(11%, -12%) rotate(30deg) scale(.95); } }
+  body::before { animation: drift-a 14s ease-in-out infinite; }
+  body::after { animation: drift-b 17s ease-in-out infinite; }
 
   /* Releases unfold */
   details::details-content { height: 0; overflow: clip; transition: height .45s var(--spring), content-visibility .45s allow-discrete; }
