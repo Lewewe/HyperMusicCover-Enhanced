@@ -37,7 +37,7 @@
   nav.addEventListener("click", (e) => { if (e.target.closest("a")) nav.hidePopover(); });
   const button = document.createElement("button");
   button.className = "toc-btn";
-  button.textContent = "☰";
+  button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h7M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>';
   button.title = title;
   button.setAttribute("aria-label", title);
   button.setAttribute("popovertarget", "toc");
