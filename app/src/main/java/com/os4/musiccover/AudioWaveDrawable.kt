@@ -47,8 +47,8 @@ internal class AudioWaveDrawable(private val contentScale: Float = 1f, private v
     fun colorReport() = "${Integer.toHexString(top)}/${Integer.toHexString(bottom)}" +
         "<${Integer.toHexString(nativeTop)}/${Integer.toHexString(nativeBottom)}"
     fun step(target: FloatArray, frameScale: Float = 1f) {
-        val attack = if (frameScale == 1f) .6f else 1f - Math.pow(.4, frameScale.toDouble()).toFloat()
-        val release = if (frameScale == 1f) .28f else 1f - Math.pow(.72, frameScale.toDouble()).toFloat()
+        val attack = if (frameScale == 1f) .45f else 1f - Math.pow(.55, frameScale.toDouble()).toFloat()
+        val release = if (frameScale == 1f) .25f else 1f - Math.pow(.75, frameScale.toDouble()).toFloat()
         for (i in values.indices) values[i] += (target[i] - values[i]) * if (target[i] > values[i]) attack else release
         invalidateSelf()
     }
