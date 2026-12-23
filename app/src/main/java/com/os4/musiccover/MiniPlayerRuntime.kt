@@ -13395,7 +13395,7 @@ private class MiniPlayerController(
     private fun clearOfFingerprint(centerY: Float, height: Int): Float {
         fingerprintLift = 0f
         // A rect given by `op fod` stands in for a print that is what unlocks.
-        if (!MiniPlayerConfig.fullSizeButtons(config) ||
+        if (Main.alwaysSink() || !MiniPlayerConfig.fullSizeButtons(config) ||
             MiniPlayerScene.canDismissLockScreen && MiniPlayerRuntime.fodProbe == null) return centerY
         val fod = fingerprintInHost() ?: return centerY
         if (fod.bottom <= centerY - height / 2f) return centerY

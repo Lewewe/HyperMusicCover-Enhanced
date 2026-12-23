@@ -708,6 +708,10 @@ public class Main extends XposedModule {
      */
     private static volatile int sFpAvoid;
     private static int sFpAvoidLogged;
+    /** Notification sink set to "always": nothing keeps clear of the sensor (#46). */
+    static boolean alwaysSink() {
+        return sFpAvoid == 1;
+    }
     /**
      * Every fingerprint icon view built since SystemUI started, weakly held. The alpha is set at
      * construction, but the switch can move afterwards, and a hidden icon has to be able to come
