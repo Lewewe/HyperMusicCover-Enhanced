@@ -14,7 +14,7 @@
   --on-accent: #fff;
   --rim: inset 1px 1px 0 rgb(255 255 255 / .9), inset -1px -1px 0 rgb(255 255 255 / .55);
   --sheen: linear-gradient(135deg, rgb(255 255 255 / .35), rgb(255 255 255 / .05) 45%, rgb(255 255 255 / .15));
-  --blob: .2;
+  --blob: .42;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -31,7 +31,7 @@
     --accent-soft: rgb(39 122 247 / .22);
     --rim: inset 1px 1px 0 rgb(255 255 255 / .16), inset -1px -1px 0 rgb(255 255 255 / .08);
     --sheen: linear-gradient(135deg, rgb(255 255 255 / .07), rgb(255 255 255 / .01) 45%, rgb(255 255 255 / .03));
-    --blob: .3;
+    --blob: .38;
   }
 }
 * { box-sizing: border-box; }
@@ -41,14 +41,24 @@ body {
   color: var(--text);
   font: 16px/1.6 "MiSans", "MiSans VF", system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
-/* The colours the glass lets through, after the app icon and the Mesh Gradient. */
+/* Mesh Gradient: two layers of soft colour points, drifting against each other like the app's */
+body::before, body::after {
+  content: ""; position: fixed; inset: -25%; z-index: -1; opacity: var(--blob); pointer-events: none;
+}
 body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; opacity: var(--blob);
   background:
-    radial-gradient(60% 50% at 12% 8%, #ff8fb4, transparent 70%),
-    radial-gradient(55% 45% at 92% 22%, #5c9dff, transparent 70%),
-    radial-gradient(60% 50% at 20% 85%, #9d7bff, transparent 70%),
-    radial-gradient(50% 45% at 88% 90%, #ffb48a, transparent 70%);
+    radial-gradient(at 22% 24%, #ff6f9f 0, transparent 38%),
+    radial-gradient(at 74% 22%, #4f8dff 0, transparent 40%),
+    radial-gradient(at 50% 55%, #b56cff 0, transparent 36%),
+    radial-gradient(at 26% 76%, #ffa25c 0, transparent 38%),
+    radial-gradient(at 78% 74%, #3fd0c9 0, transparent 36%);
+}
+body::after {
+  background:
+    radial-gradient(at 48% 24%, #ffb38a 0, transparent 30%),
+    radial-gradient(at 24% 50%, #6d7bff 0, transparent 32%),
+    radial-gradient(at 76% 48%, #ff7fb8 0, transparent 32%),
+    radial-gradient(at 54% 80%, #7a5cff 0, transparent 34%);
 }
 a { color: var(--link); }
 main, header, footer { max-width: 880px; margin: 0 auto; padding: 0 16px; }
@@ -194,6 +204,12 @@ a.card.link:hover { border-color: var(--accent); }
     .toc:popover-open { opacity: 0; scale: .96; }
     .toc:popover-open::backdrop { opacity: 0; }
   }
+
+  /* The mesh drifts, slowly enough to read over */
+  @keyframes drift-a { to { transform: translate(9%, 7%) rotate(14deg) scale(1.1); } }
+  @keyframes drift-b { to { transform: translate(-10%, -6%) rotate(-18deg) scale(1.15); } }
+  body::before { animation: drift-a 18s ease-in-out infinite alternate; }
+  body::after { animation: drift-b 23s ease-in-out infinite alternate; }
 
   /* Releases unfold */
   details::details-content { height: 0; overflow: clip; transition: height .45s var(--spring), content-visibility .45s allow-discrete; }
