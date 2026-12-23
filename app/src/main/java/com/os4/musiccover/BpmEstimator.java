@@ -65,58 +65,6 @@ final class BpmEstimator {
     private static int challengerBpm;
     private static int challengerObservations;
     private static boolean publishedTempo;
-    private static final String[] FACES = {
-            // Face-only glyphs, all about the width of (≧ω≦) so they size evenly.
-            "(≧ω≦)", "(≦ω≧)", "(≧▽≦)", "(＞ω＜)",
-            "(☆ω☆)", "(☆▽☆)", "(◕‿◕)", "(◠‿◠)",
-            "(◡‿◡)", "(¬‿¬)", "(・ω・)",
-            "(´ω｀)", "(°▽°)", "(^▽^)", "(＾ω＾)",
-            "(￣▽￣)", "(✿ω✿)"
-    };
-    private static final String[] MESSAGES_EN = {
-            "we have no lyrics, but here's a friend",
-            "dance alongside the kaomoji for now..",
-            "this song has no lyrics, but the beat is still here",
-            "don't worry buddy, it'll be alright",
-            "there are no lyrics.."
-    };
-    private static final String[] MESSAGES_ZH = {
-            "我们没有歌词，但还有一个朋友陪着你",
-            "暂时和颜文字一起跳舞吧..",
-            "这首歌没有歌词，但节拍依然在",
-            "别担心，一切都会好起来的",
-            "没有歌词.."
-    };
-    private static final String[] SEARCH_FACES = {
-            "(・ω・)?", "(☆ω☆)?", "(¬‿¬)?", "(￣ω￣)?"
-    };
-    private static final String[] SEARCH_MESSAGES_EN = {
-            "looking for your lyrics…", "checking for lyrics…", "searching for lyrics…"
-    };
-    private static final String[] SEARCH_MESSAGES_ZH = {
-            "正在寻找歌词…", "正在检查歌词…", "正在搜索歌词…"
-    };
-
-    static String presentationFace(int seed) {
-        return FACES[Math.floorMod(seed, FACES.length)];
-    }
-
-    static String presentationMessage(int seed) {
-        String[] messages = SystemUiLanguage.isChinese()
-                ? MESSAGES_ZH : MESSAGES_EN;
-        return messages[Math.floorMod(seed, messages.length)];
-    }
-
-    static String searchingFace(int seed) {
-        return SEARCH_FACES[Math.floorMod(seed, SEARCH_FACES.length)];
-    }
-
-    static String searchingMessage(int seed) {
-        String[] messages = SystemUiLanguage.isChinese()
-                ? SEARCH_MESSAGES_ZH : SEARCH_MESSAGES_EN;
-        return messages[Math.floorMod(seed, messages.length)];
-    }
-
     private static synchronized android.os.Handler worker() {
         if (worker == null) {
             android.os.HandlerThread thread = new android.os.HandlerThread("MCBpm",
@@ -482,6 +430,7 @@ final class BpmEstimator {
     static long beatAt() { return capturing() ? beatAt : 0L; }
     static long beatCount() { return capturing() ? beatCount : 0L; }
     static int beatDirection() { return capturing() ? beatDirection : 1; }
+    static int bpm() { return capturing() ? stableBpm : 0; }
     private static void addTempoObservation(int bpm) {
         if (bpm < 40 || bpm > 220) return;
         for (int candidate = Math.max(40, bpm - 2); candidate <= Math.min(220, bpm + 2); candidate++) {

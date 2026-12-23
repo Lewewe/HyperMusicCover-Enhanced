@@ -178,6 +178,9 @@ final class LyricView extends View {
     /** Karaoke letters ease in over a short, softly blurred offset. */
     /** The last timed token needs a finite, calm focus transition. */
     private static final int EYE_WORD_FLY_MS = 200;
+    /** Let a finished line's eye-candy fly-out land before the interlude takes the band. */
+    private static final int EYE_INTERLUDE_DELAY_MS = 420;
+    private static final int EYE_INTERLUDE_FADE_MS = 170;
     /** A syllable at least this long is a held note, and glows. */
     private static final int GLOW_MIN_MS = 1000;
     /** Shorter sung words get a gentler HDR lift, and fade back to normal sooner. */
@@ -295,6 +298,8 @@ final class LyricView extends View {
     private static final float DOT_GAP_EM = 0.43f;
     private static final float DOT_CENTER_EM = 0.9f;
     private static final float DOTS_SLOT_EM = 1.8f;
+    /** The companion face is a picture with its countdown, so it needs more room than dots. */
+    private static final float FACE_SLOT_EM = 2.6f;
     private static final float DOT_DIM = 0.18f;
     private static final float DOT_RAMP = 0.7f;
     /**
@@ -782,7 +787,7 @@ final class LyricView extends View {
                 // the layout in use was built with, not against the field.
                 || LockLyrics.sAlign != builtAlign
                 // The face's slots are in the layout too: switching the companion moves them.
-                || LockLyrics.kaomojiInterludes() != builtFaces
+                || LockLyrics.companionInterludes() != builtFaces
                 || !displayStyle().sameLayout(layoutStyle))
                 && (attachedWanted() || show == 0f)
                 && !(swapping && pageFade > 0f)) {
@@ -857,7 +862,8 @@ final class LyricView extends View {
             });
             return changed;
         }
-        if (lines.isEmpty()) return changed || (show > 0f && LockLyrics.companionAnimating());
+        if (lines.isEmpty()) return changed || (show > 0f
+                && (LockLyrics.companionAnimating() || LockLyrics.bpmSearchingLyrics()));
         // Borrowed translations fading in: a frame each until they are all the way in.
         if (transRevealAt != 0L) {
             if (now - transRevealAt >= TRANS_REVEAL_MS) transRevealAt = 0L;
@@ -1186,7 +1192,10 @@ final class LyricView extends View {
         LyricLine l = lines.get(i);
         // In a quick group only the highlight advances, exactly when the next line is sung.
         if (rapidGrouped(i) || rapidGrouped(i - 1)) return l.start;
-        long early = (long) l.start - (xiaomi() ? XIAOMI_LEAD_MS : LEAD_MS);
+        // Eye-candy previews no line before its own start, so it must not move focus early.
+        long lead = xiaomi() ? XIAOMI_LEAD_MS
+                : AliveLyricsEffects.eyeCandy(LockLyrics.sAliveFx) ? 0L : LEAD_MS;
+        long early = (long) l.start - lead;
         if (i == 0) return early;
         long prevEnd = lines.get(i - 1).end;
         return Math.min(l.start, Math.max(early, prevEnd));
@@ -1633,7 +1642,8 @@ final class LyricView extends View {
         ClockCollapse.Phase p = ClockCollapse.phase();
         if (p == ClockCollapse.Phase.ENTER || p == ClockCollapse.Phase.EXIT) return true;
         if (lines.isEmpty()) {
-            return show > 0f && !LockLyrics.still() && LockLyrics.companionAnimating();
+            return show > 0f && !LockLyrics.still()
+                    && (LockLyrics.companionAnimating() || LockLyrics.bpmSearchingLyrics());
         }
         if (focus < 0 || show == 0f) return false;
         if (metaphorActive()) return !LockLyrics.still() && LockLyrics.playing();
@@ -1987,7 +1997,7 @@ final class LyricView extends View {
         b.style = style;
         b.transOn = transOn;
         b.align = alignOn;
-        b.faces = LockLyrics.kaomojiInterludes();
+        b.faces = LockLyrics.companionInterludes();
         int lull = b.faces ? FACE_LULL_MS : LULL_MS;
         b.lines = ls;
         int n = ls.size();
@@ -2013,7 +2023,7 @@ final class LyricView extends View {
             long gapStart = i == 0 ? 0L : ls.get(i - 1).end;
             if (l.start - gapStart >= lull) {
                 b.dotsTop[i] = y;
-                y += DOTS_SLOT_EM * buildTextPx + gap;
+                y += (b.faces ? FACE_SLOT_EM : DOTS_SLOT_EM) * buildTextPx + gap;
             } else {
                 b.dotsTop[i] = Float.NaN;
             }
@@ -2583,7 +2593,7 @@ final class LyricView extends View {
 
     /** The lyrics and the companion are about to trade the page. */
     private boolean pageSwapping() {
-        return LockLyrics.sBpmEnabled && lines.isEmpty() != LockLyrics.lines().isEmpty();
+        return LockLyrics.companionInterludes() && lines.isEmpty() != LockLyrics.lines().isEmpty();
     }
 
     /**
@@ -2593,6 +2603,7 @@ final class LyricView extends View {
     void drawHdrOverlay(Canvas canvas, float alphaMul) {
         if (hdrPass || !LockLyrics.sHdr || alphaMul <= 0.003f || show <= 0.003f
                 || lines.isEmpty() || focus < 0) return;
+        if (companionInterludeTakeover()) return;
         if (metaphorActive()) {
             hdrPass = true;
             hdrAlphaMul = alphaMul;
@@ -2648,7 +2659,6 @@ final class LyricView extends View {
     private void drawLyrics(Canvas canvas) {
         if (!hdrPass) {
             drawCount++;
-            faceHitOk = false;
         }
         if (show <= 0.003f) return;
         if (lines.isEmpty()) {
@@ -2706,32 +2716,45 @@ final class LyricView extends View {
             canvas.scale(sc, sc, getWidth() / 2f, homeY());
         }
         canvas.clipRect(0f, bandTop, getWidth(), bandBottom);
-        if (!hdrPass && AliveLyricsEffects.interludeTakeover(LockLyrics.sAliveFx)
-                && LockLyrics.kaomojiInterludes() && dotsFor >= 0 && dotsFor < n) {
+        boolean takeover = !hdrPass && companionInterludeTakeover();
+        long takeoverGap = takeover ? (dotsFor == 0 ? 0L : lines.get(dotsFor - 1).end) : 0L;
+        boolean takeoverReady = takeover && ms >= takeoverGap + EYE_INTERLUDE_DELAY_MS;
+        boolean takeoverFading = takeover && !takeoverReady;
+        if (takeoverReady) {
             drawEyeCandyInterlude(canvas, dotsFor, vis);
             canvas.restoreToCount(save);
             return;
+        }
+        float takeoverFade = 1f;
+        if (takeoverFading) {
+            float u = clamp01((ms - takeoverGap) / (float) EYE_INTERLUDE_DELAY_MS);
+            takeoverFade = 1f - u * u * (3f - 2f * u);
         }
         for (int i = Math.max(0, focus - 12); i < n; i++) {
             if (simultaneousStage && !simultaneousDrawn(i)) continue;
             // The interlude slot above this line, if it has one: its dots move with the line, and
             // sit there dim from the start rather than leaving a hole until their turn.
             if (!hdrPass && !simultaneousStage && !Float.isNaN(dotsTop[i])) {
-                boolean kaomoji = LockLyrics.kaomojiInterludes();
+                boolean companion = LockLyrics.companionInterludes();
                 // Eye-candy previews no line before its time, so no face before its pause either.
                 // Only the face waits: the row under the slot is drawn below as usual.
-                boolean early = kaomoji && AliveLyricsEffects.interludeDelayed(LockLyrics.sAliveFx)
+                boolean early = companion && AliveLyricsEffects.interludeDelayed(LockLyrics.sAliveFx)
                         && ms < (i == 0 ? 0L : lines.get(i - 1).end);
                 float dy = anchor + dotsTop[i] - scroll[i];
                 if (dy > bandBottom) break;
-                float dh = DOTS_SLOT_EM * textPx;
+                float dh = (companion ? FACE_SLOT_EM : DOTS_SLOT_EM) * textPx;
                 float dEdge = Math.min(clamp01((dy - bandTop) / fade),
                         clamp01((bandBottom - (dy + dh)) / fade));
                 float da = vis * dEdge;
-                if (!kaomoji && (dotsFor >= 0 ? i < dotsFor : i <= focus)) da *= ABOVE_ALPHA;
+                if (!companion && (dotsFor >= 0 ? i < dotsFor : i <= focus)) da *= ABOVE_ALPHA;
                 if (da > 0.003f && !early) {
-                    if (kaomoji) drawInterludeFace(canvas, i, da, dy);
-                    else drawDots(canvas, i, side, dy, da);
+                    if (companion) {
+                        // Future pauses preview the face dimly, but only the interlude in progress
+                        // gets the countdown label.
+                        if (!takeoverFading) drawInterludeFace(canvas, i, da, dy);
+                    } else {
+                        drawDots(canvas, i, side, dy, da);
+                    }
                 }
             }
             // Eye-candy never previews a future lyric line before its own timestamp.
@@ -2746,7 +2769,7 @@ final class LyricView extends View {
             // Both edges are masks (drawEdgeRows), so a next line under a long focus peeks in and
             // rises into view, and a sung line over it stays until it has left: faded by its own
             // top, a tall one vanished while most of it still fit, leaving the room above empty.
-            float a = vis;
+            float a = vis * takeoverFade;
             a *= simultaneousDepartureAlpha(i);
             // Lines already sung, above the focus, sit further back than the ones to come.
             // Keep finished rows bright until their Gentle lyric flow group is released.
@@ -2812,29 +2835,10 @@ final class LyricView extends View {
         canvas.restoreToCount(layer);
     }
 
-    private final TextPaint companionPaint = new TextPaint();
-    private final Paint companionGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Matrix glowMatrix = new Matrix();
-    private RadialGradient glowShader;
-    private int glowShaderColor;
-    private final Paint.FontMetrics companionMetrics = new Paint.FontMetrics();
-    private static final Typeface COMPANION_TYPEFACE = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL);
-
-    /** The face the companion dozes off to when the beat stops for a while. */
-    private static final String CALM_FACE = "(￣ω￣)";
-    private static final long CALM_AFTER_MS = 4000L;
-    private static final float BPM_BOUNCE_SCALE = .38f;
-    private float calm;
-    private long calmAt;
-    private long bpmLastBounceAt;
-    private boolean bpmMirror = true;
-    private long bpmLastFlipAt;
-    /** The face's drawn rect in view coordinates, for tapping the kaomoji itself. */
-    private float faceHitLeft, faceHitTop, faceHitRight, faceHitBottom;
-    private boolean faceHitOk;
-
+    /** The companion's drawn rect is the extension's; tapping it toggles the page. */
     boolean companionFaceHit(float screenX, float screenY) {
-        if (!faceHitOk) return false;
+        com.os4.musiccover.aliveapi.AliveCompanion companion = LockLyrics.companion();
+        if (companion == null) return false;
         int[] loc = new int[2];
         getLocationOnScreen(loc);
         float sx = getScaleX(), sy = getScaleY();
@@ -2846,178 +2850,70 @@ final class LyricView extends View {
         if (sx == 0f || sy == 0f) return false;
         float x = (screenX - loc[0]) / sx;
         float y = (screenY - loc[1]) / sy;
-        return x >= faceHitLeft && x <= faceHitRight && y >= faceHitTop && y <= faceHitBottom;
+        return companion.pageHit(x, y);
     }
 
+    /** The lyricless page: the extension draws the mascot, its line and its bass bop. */
     private void drawBpmCompanion(Canvas canvas) {
-        faceHitOk = false;
         if (!bandOk || bandBottom <= bandTop) return;
-        long now = now();
+        com.os4.musiccover.aliveapi.AliveCompanion companion = LockLyrics.companion();
+        if (companion == null) return;
         if (!pageSwapping()) companionSearching = LockLyrics.bpmSearchingLyrics();
-        boolean searchingLyrics = companionSearching;
-        long bounceAt = searchingLyrics ? 0L : LockLyrics.bpmBounceAt();
-        float bounceStrength = searchingLyrics ? 0f : LockLyrics.bpmBounceStrength();
-        float bounce = bounceAt == 0L ? 0f
-                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 170f);
-        boolean animating = LockLyrics.companionAnimating();
-        if (bounceAt != 0L && bounceAt != bpmLastBounceAt) {
-            bpmLastBounceAt = bounceAt;
-            if (now - bpmLastFlipAt >= 320L) {
-                bpmMirror = !bpmMirror;
-                bpmLastFlipAt = now;
-            }
-        }
-        // A quiet stretch (a breakdown, an intro) eases into the calm face; the next hit wakes it.
-        float calmWant = !searchingLyrics && bounceAt != 0L
-                && now - bounceAt > CALM_AFTER_MS ? 1f : 0f;
-        // Eased only while frames keep coming; a still or paused face shows its state outright.
-        calm = !animating ? calmWant
-                : calm + (calmWant - calm) * Math.min(1f, Math.max(0L, now - calmAt) / 350f);
-        calmAt = now;
-        String face = searchingLyrics ? LockLyrics.bpmSearchingFace() : LockLyrics.bpmFace();
-        String label = searchingLyrics ? LockLyrics.bpmSearchingMessage() : LockLyrics.bpmMessage();
-        TextPaint p = companionPaint;
-        p.set(paint);
-        p.setTypeface(COMPANION_TYPEFACE);
-        p.setTextSize(textPx * 1.18f);
-        p.getFontMetrics(companionMetrics);
-        float faceTop = companionMetrics.top, faceBottom = companionMetrics.bottom;
-        float faceHeight = faceBottom - faceTop;
-        float faceWidth = p.measureText(face);
-        float calmWidth = p.measureText(CALM_FACE);
-        // Reserve the peak reaction size so pulses never enter the clock or the media card.
-        float peak = 1f + BPM_BOUNCE_SCALE;
-        p.setTextSize(textPx * .48f);
-        p.getFontMetrics(companionMetrics);
-        float lineGap = textPx * .22f;
-        float faceCenterY = faceHeight * peak * .5f;
-        float faceBaseline = faceCenterY - (faceTop + faceBottom) * .5f;
-        float labelBaseline = faceHeight * peak + lineGap - companionMetrics.top;
-        float contentHeight = labelBaseline + companionMetrics.bottom;
-        float contentWidth = Math.max(Math.max(faceWidth, calmWidth) * peak
-                + textPx * 1.35f, p.measureText(label));
-        float fit = CompanionLayout.fitScale(getWidth() - 2f * CoverCardStyle.GAP_DP * density,
-                bandBottom - bandTop, contentWidth, contentHeight);
-        if (!(fit > 0f)) return;
-        float cx = getWidth() * .5f;
-        float top = (bandTop + bandBottom - contentHeight * fit) * .5f;
-        float hitPad = 16f * density;
-        faceHitLeft = cx - contentWidth * fit * .5f - hitPad;
-        faceHitRight = cx + contentWidth * fit * .5f + hitPad;
-        faceHitTop = top - hitPad;
-        faceHitBottom = top + contentHeight * fit + hitPad;
-        faceHitOk = true;
-        int blockSave = canvas.save();
-        // Never let fallback glyphs or a moving beat draw over the media player.
-        canvas.clipRect(0f, bandTop, getWidth(), bandBottom);
-        canvas.translate(cx, top);
-        canvas.scale(fit, fit);
-        p.setTextSize(textPx * 1.18f);
-        float faceAlpha = 255 * show * .82f;
-        float mirror = searchingLyrics ? 1f : (bpmMirror ? 1f : -1f);
-        float scaleY = 1f + bounce * BPM_BOUNCE_SCALE;
-        float scaleX = 1f + bounce * BPM_BOUNCE_SCALE * .55f;
-        int faceSave = canvas.save();
-        float bounceTilt = (float) Math.sin(now / 85f) * bounce * 5.5f;
-        canvas.rotate(bounceTilt, 0f, faceCenterY);
-        canvas.scale(mirror * scaleX, scaleY, 0f, faceCenterY);
-        p.setShadowLayer(textPx * .10f, 0f, 0f, 0x55FFFFFF);
-        if (calm < .999f) {
-            p.setAlpha((int) (faceAlpha * (1f - calm)));
-            canvas.drawText(face, -faceWidth * .5f, faceBaseline, p);
-        }
-        if (calm > .001f) {
-            p.setAlpha((int) (faceAlpha * calm));
-            canvas.drawText(CALM_FACE, -calmWidth * .5f, faceBaseline, p);
-        }
-        p.clearShadowLayer();
-        canvas.restoreToCount(faceSave);
-        p.setTextSize(textPx * .48f);
-        p.setAlpha((int) (255 * show * .72f));
-        canvas.drawText(label, -p.measureText(label) * .5f, labelBaseline, p);
-        canvas.restoreToCount(blockSave);
+        companion.drawPage(canvas, getWidth(), bandTop, bandBottom, textPx,
+                LockLyrics.bpmPresentationSeed(), show, companionSearching, LockLyrics.still(),
+                now(), LockLyrics.bpmLowBounceAt(), LockLyrics.bpmLowBounceStrength(),
+                LockLyrics.bpmBeatAt(), LockLyrics.bpmBeatCount(),
+                CoverAliveHost.INSTANCE.coverTint());
+    }
+
+    /** The companion owns the band during an eye-candy interlude. */
+    private boolean companionInterludeTakeover() {
+        return AliveLyricsEffects.interludeTakeover(LockLyrics.sAliveFx)
+                && LockLyrics.companionInterludes()
+                && dotsFor >= 0 && dotsFor < lines.size();
     }
 
     /** Eye-Candy: the interlude takes over the lyric band and hides the surrounding lines. */
     private void drawEyeCandyInterlude(Canvas c, int d, float alphaMul) {
         if (!bandOk || bandBottom <= bandTop) return;
+        com.os4.musiccover.aliveapi.AliveCompanion companion = LockLyrics.companion();
+        if (companion == null) return;
         long gapStart = d == 0 ? 0L : lines.get(d - 1).end;
+        long enterStart = gapStart + EYE_INTERLUDE_DELAY_MS;
         long sw = switchAt(d);
-        long exitStart = Math.max(gapStart, sw - FACE_EXIT_MS);
+        long exitStart = Math.max(enterStart, sw - FACE_EXIT_MS);
         float scaleAnim = 1f, fade = 1f;
         if (!LockLyrics.still()) {
+            float enter = clamp01((ms - enterStart) / (float) EYE_INTERLUDE_FADE_MS);
+            enter = enter * enter * (3f - 2f * enter);
+            fade *= enter;
+            scaleAnim *= 0.94f + 0.06f * enter;
             float breath = (float) Math.sin((ms - gapStart) / 1200f);
-            scaleAnim = 1f + .025f * breath;
+            scaleAnim *= 1f + .025f * breath;
             if (ms >= exitStart) {
                 float e = clamp01((ms - exitStart) / (float) Math.max(1L, sw - exitStart));
                 scaleAnim *= 1f - .10f * e;
-                fade = 1f - clamp01((e - .55f) / .45f);
+                fade *= 1f - clamp01((e - .55f) / .45f);
             }
         }
-        long now = now();
-        long bounceAt = LockLyrics.bpmBounceAt();
-        float bounceStrength = LockLyrics.bpmBounceStrength();
-        float bounce = bounceAt == 0L ? 0f
-                : bounceStrength * (float) Math.exp(-Math.max(0L, now - bounceAt) / 170f);
-        if (bounceAt != 0L && bounceAt != bpmLastBounceAt) {
-            bpmLastBounceAt = bounceAt;
-            if (now - bpmLastFlipAt >= 320L) {
-                bpmMirror = !bpmMirror;
-                bpmLastFlipAt = now;
-            }
-        }
-        String face = LockLyrics.bpmFace(d);
-        String timer = Math.max(1, (int) Math.ceil((sw - ms) / 1000f)) + "s";
-        TextPaint p = companionPaint;
-        p.set(paint);
-        p.setTypeface(COMPANION_TYPEFACE);
-        p.setTextSize(textPx * 1.18f);
-        p.getFontMetrics(companionMetrics);
-        float faceTop = companionMetrics.top, faceBottom = companionMetrics.bottom;
-        float faceHeight = faceBottom - faceTop;
-        float faceWidth = p.measureText(face);
-        float peak = 1f + BPM_BOUNCE_SCALE;
-        p.setTextSize(textPx * .48f);
-        p.getFontMetrics(companionMetrics);
-        float lineGap = textPx * .22f;
-        float faceCenterY = faceHeight * peak * .5f;
-        float faceBaseline = faceCenterY - (faceTop + faceBottom) * .5f;
-        float labelBaseline = faceHeight * peak + lineGap - companionMetrics.top;
-        float contentHeight = labelBaseline + companionMetrics.bottom;
-        float contentWidth = Math.max(faceWidth * peak, p.measureText(timer));
-        float availW = Math.max(1f, getWidth() - 2f * CoverCardStyle.GAP_DP * density);
-        float availH = Math.max(1f, bandBottom - bandTop);
-        float fit = CompanionLayout.fitScale(availW, availH, contentWidth, contentHeight);
-        if (!(fit > 0f) || !Float.isFinite(fit)) return;
+        float size = Math.min((bandBottom - bandTop) * .86f, textPx * 4.0f);
         float cx = getWidth() * .5f;
         float cy = (bandTop + bandBottom) * .5f;
-        int blockSave = c.save();
-        c.translate(cx, cy);
-        c.scale(fit * scaleAnim, fit * scaleAnim);
-        c.translate(0f, -contentHeight * .5f);
-        p.setTextSize(textPx * 1.18f);
-        float faceAlpha = 255 * alphaMul * fade * .90f;
-        float mirror = bpmMirror ? 1f : -1f;
-        float scaleY = 1f + bounce * BPM_BOUNCE_SCALE;
-        float scaleX = 1f + bounce * BPM_BOUNCE_SCALE * .55f;
-        int faceSave = c.save();
-        float tilt = (float) Math.sin(now / 85f) * bounce * 5.5f;
-        c.rotate(tilt, 0f, faceCenterY);
-        c.scale(mirror * scaleX, scaleY, 0f, faceCenterY);
-        p.setShadowLayer(textPx * .10f, 0f, 0f, 0x55FFFFFF);
-        p.setAlpha((int) faceAlpha);
-        c.drawText(face, -faceWidth * .5f, faceBaseline, p);
-        p.clearShadowLayer();
-        c.restoreToCount(faceSave);
-        p.setTextSize(textPx * .48f);
-        float timerW = p.measureText(timer);
-        p.setAlpha((int) (255 * alphaMul * fade * .78f));
-        c.drawText(timer, -timerW * .5f, labelBaseline, p);
-        c.restoreToCount(blockSave);
+        int save = c.save();
+        c.scale(scaleAnim, scaleAnim, cx, cy);
+        companion.drawInterlude(c, cx, cy - size * .5f, size, LockLyrics.bpmPresentationSeed(),
+                Math.max(0L, sw - ms), LockLyrics.bpmStableBpm(),
+                CoverAliveHost.INSTANCE.coverTint(), textPx, alphaMul * fade, true,
+                LockLyrics.still(), now(), LockLyrics.bpmLowBounceAt(),
+                LockLyrics.bpmLowBounceStrength(), LockLyrics.bpmBeatAt(),
+                LockLyrics.bpmBeatCount());
+        c.restoreToCount(save);
     }
 
-    /** The kaomoji rests centered in a long lyric pause, then fades before the next line arrives. */
+    /** The companion rests in a long lyric pause, then fades before the next line arrives. */
     private void drawInterludeFace(Canvas c, int d, float alphaMul, float lyricTop) {
+        com.os4.musiccover.aliveapi.AliveCompanion companion = LockLyrics.companion();
+        if (companion == null) return;
         long gapStart = d == 0 ? 0L : lines.get(d - 1).end;
         long sw = switchAt(d);
         boolean preview = AliveLyricsEffects.interludePreview(LockLyrics.sAliveFx);
@@ -3037,78 +2933,32 @@ final class LyricView extends View {
                 fade = 1f - clamp01((e - 0.55f) / 0.45f);
             }
         }
-        long beatAt = LockLyrics.bpmBeatAt();
-        long sinceBeat = !active || beatAt == 0L ? Long.MAX_VALUE
-                : Math.max(0L, now() - beatAt);
-        float hop = sinceBeat == Long.MAX_VALUE ? 0f
-                : (float) Math.exp(-sinceBeat / 190f);
-        long until = sw - ms;
-        String face = LockLyrics.bpmFace(d);
-        TextPaint p = companionPaint;
-        p.set(paint);
-        float faceTextScale = AliveLyricsEffects.interludeFaceScale(LockLyrics.sAliveFx);
-        p.setTextSize(textPx * faceTextScale);
-        p.setTypeface(COMPANION_TYPEFACE);
-        p.getFontMetrics(companionMetrics);
-        float width = p.measureText(face);
-        float faceGlyphTop = companionMetrics.top;
-        float faceBottom = companionMetrics.bottom;
-        float faceHeight = faceBottom - faceGlyphTop;
-        String countdownText = Math.max(1, (int) Math.ceil(until / 1000f)) + "s";
-        p.setTextSize(textPx * .42f);
-        p.getFontMetrics(companionMetrics);
-        String label = countdownText;
-        float labelWidth = p.measureText(label);
-        float lineGap = textPx * .1f;
-        float faceCenterY = faceHeight * 1.09f * .5f;
-        float faceBaseline = faceCenterY - (faceGlyphTop + faceBottom) * .5f;
-        float labelBaseline = faceHeight * 1.09f + lineGap - companionMetrics.top;
-        float contentWidth = Math.max(width, labelWidth);
-        float contentHeight = labelBaseline + companionMetrics.bottom;
+        float faceScale = AliveLyricsEffects.interludeFaceScale(LockLyrics.sAliveFx);
+        if (!(faceScale > 0f)) faceScale = 0.85f;
+        float size = FACE_SLOT_EM * textPx * Math.max(0.65f, Math.min(1.25f, faceScale));
         Layout.Alignment align = alignFor(lines.get(d).opposite, builtAlign);
         float columnLeft = sidePx;
         float columnWidth = main[d].getWidth();
         float blockLeft = align == Layout.Alignment.ALIGN_CENTER
-                ? columnLeft + (columnWidth - contentWidth) * .5f
+                ? columnLeft + (columnWidth - size) * .5f
                 : align == Layout.Alignment.ALIGN_OPPOSITE
-                        ? columnLeft + columnWidth - contentWidth : columnLeft;
-        float faceLeft = blockLeft + (contentWidth - width) * .5f;
-        float labelLeft = blockLeft + (contentWidth - labelWidth) * .5f;
-        float blockCenterX = blockLeft + contentWidth * .5f;
-        float pulse = 1f + .025f * hop;
-        float centeredTop = (bandTop + bandBottom - contentHeight) * .5f;
+                        ? columnLeft + columnWidth - size : columnLeft;
+        float blockCenterX = blockLeft + size * .5f;
+        float centeredTop = (bandTop + bandBottom - size) * .5f;
         boolean followsLyrics = AliveLyricsEffects.interludeFollowsLyrics(LockLyrics.sAliveFx);
         float faceTop = followsLyrics ? lyricTop : centeredTop;
-        p.setAlpha((int) (255f * alphaMul * fade * (active ? .88f : INACTIVE)));
-        c.save();
-        c.translate(0f, Math.max(bandTop, faceTop) - textPx * .12f * hop);
-        c.scale(scale * pulse, scale * pulse, blockCenterX, contentHeight * .5f);
-        if (hop > .01f) {
-            float glowRadius = Math.max(width * .62f, textPx * .8f) * (1f + .12f * hop);
-            int glowColor = android.graphics.Color.rgb(Math.round(tintR * 255f),
-                    Math.round(tintG * 255f), Math.round(tintB * 255f));
-            // A unit gradient made once per cover colour, placed by its matrix: this runs a frame.
-            if (glowShader == null || glowShaderColor != glowColor) {
-                glowShader = new RadialGradient(0f, 0f, 1f, glowColor, glowColor & 0x00FFFFFF,
-                        Shader.TileMode.CLAMP);
-                glowShaderColor = glowColor;
-            }
-            glowMatrix.setScale(glowRadius, glowRadius);
-            glowMatrix.postTranslate(blockCenterX, faceCenterY);
-            glowShader.setLocalMatrix(glowMatrix);
-            companionGlowPaint.setShader(glowShader);
-            companionGlowPaint.setAlpha((int) (34f * hop * alphaMul));
-            c.drawCircle(blockCenterX, faceCenterY, glowRadius, companionGlowPaint);
-        }
-        p.setTextSize(textPx * faceTextScale);
-        c.drawText(face, faceLeft, faceBaseline, p);
-        p.setTextSize(textPx * .42f);
-        // Still, nothing redraws it each second, so a countdown would stand at a stale number.
-        if (active && !LockLyrics.still()) {
-            p.setAlpha((int) (255f * alphaMul * fade * .78f));
-            c.drawText(label, labelLeft, labelBaseline, p);
-        }
-        c.restore();
+        float alpha = alphaMul * fade * (active ? .88f : INACTIVE);
+        boolean focused = active && d == dotsFor;
+        int save = c.save();
+        c.translate(0f, Math.max(bandTop, faceTop));
+        c.scale(scale, scale, blockCenterX, size * .5f);
+        companion.drawInterlude(c, blockCenterX, 0f, size, LockLyrics.bpmPresentationSeed(),
+                Math.max(0L, sw - ms), LockLyrics.bpmStableBpm(),
+                CoverAliveHost.INSTANCE.coverTint(), textPx, alpha, focused,
+                LockLyrics.still(), now(), LockLyrics.bpmLowBounceAt(),
+                LockLyrics.bpmLowBounceStrength(), LockLyrics.bpmBeatAt(),
+                LockLyrics.bpmBeatCount());
+        c.restoreToCount(save);
     }
 
     /**

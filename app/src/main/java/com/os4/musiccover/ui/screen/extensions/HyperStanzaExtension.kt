@@ -158,12 +158,16 @@ internal class HyperStanzaModel(private val context: Context, private val scope:
             when (value) {
                 is Boolean -> putBoolean(key, value)
                 is Int -> putInt(key, value)
+                is List<*> -> putStringArrayList(key, ArrayList(value.filterIsInstance<String>()))
             }
         }
         state = Bundle(state).apply { putAll(values) }
         scope.launch {
             HyperStanzaBridge.configure(context, values).takeIf { it.size() > 0 }?.let { state = it }
             if (key == "mode" && value is Int) ModuleBridge.setLyricsAliveFx(context, value)
+            if (key == "companion" || key == "companionPlayers") {
+                ModuleBridge.refreshCompanion(context)
+            }
         }
     }
 }
