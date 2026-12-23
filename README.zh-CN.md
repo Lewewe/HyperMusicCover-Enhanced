@@ -53,6 +53,7 @@
 | <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** | Spotify 锁屏动态背景 |
 | <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Beta)* | StandBy 风格的待机界面：手机横放充电时，可以看到正在播放的音乐和小组件。平板上从锁屏媒体播放器打开 |
 | <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(Beta)* | 小米 17 Pro 系列与 18 Pro 系列背屏：全面重新设计背屏音乐播放器，由 HMC-E 提供歌词和频谱 |
+| <img src="https://raw.githubusercontent.com/puhboo/HyperStanza/HEAD/docs/images/app-icon.png" alt="" width="24" height="24" align="center" /> **[HyperStanza](https://github.com/puhboo/HyperStanza)** *(Alpha)* | 由 puhboo 开发，让锁屏歌词动起来：从柔和的逐字发光，到灵感来自 Folia 的全屏“隐喻”风格 |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(即将推出)* | OriginOS 风格锁屏，在 HyperOS 上流畅、一致地体验 OriginOS |
 
 ## 安装
