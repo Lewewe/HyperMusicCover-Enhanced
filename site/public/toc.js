@@ -30,7 +30,7 @@
     box.id ||= `s${i + 1}`;
     return [h.textContent, `#${box.id}`];
   }));
-  group(pages, [[home, root], ...["HMC-E", "HyperCanvas", "HyperImmersive", "HyperRear"].map((n) =>
+  group(pages, [[home, root], ...["HMC-E", "HyperCanvas", "HyperImmersive", "HyperRear", "HyperStanza"].map((n) =>
     [`Wiki: ${n}`, `${root}wiki/${n === "HMC-E" ? "hmce" : n.toLowerCase()}/`]), [reports, `${root}reports/`]]);
   group(langs, [...document.querySelectorAll(".lang a[lang], .lang strong")].map((e) =>
     [e.textContent, e.getAttribute("href") || location.pathname]));
