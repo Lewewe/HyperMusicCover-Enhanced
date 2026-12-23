@@ -115,7 +115,7 @@ object UpdateInstaller {
     private var cancelled = false
 
     /** [apkUrl] is the release asset's own URL; the hosts to try it through are worked out here. */
-    fun start(context: Context, apkUrl: String, fileName: String, expectedPackage: String = context.packageName, reuseCached: Boolean = false): Job? {
+    fun start(context: Context, apkUrl: String, fileName: String, expectedPackage: String = context.packageName, reuseCached: Boolean = false, allowDifferentSigner: Boolean = false): Job? {
         // Locked like migrationDownload: the UI and UpdateJob can call this at the same moment.
         synchronized(UpdateInstaller) {
             if (inFlight || PackageMigration.state.value.running) return null
@@ -128,10 +128,11 @@ object UpdateInstaller {
         return scope.launch {
             val outcome = try {
                 val cached = File(File(app.cacheDir, DOWNLOAD_DIR), fileName)
-                val file = if (reuseCached && cached.isFile && UpdateApi.isOurs(app, cached, expectedPackage)) {
+                val file = if (reuseCached && cached.isFile
+                        && UpdateApi.isOurs(app, cached, expectedPackage, allowDifferentSigner)) {
                     cached
                 } else unwrapArtifact(download(app, apkUrl, fileName))
-                if (!UpdateApi.isOurs(app, file, expectedPackage)) {
+                if (!UpdateApi.isOurs(app, file, expectedPackage, allowDifferentSigner)) {
                     file.delete()
                     InstallOutcome.NotOurs
                 } else {

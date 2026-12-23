@@ -8,7 +8,8 @@ import org.json.JSONArray
 
 /** An optional extension's GitHub releases. Prereleases count: these extensions are experimental. */
 internal open class ExtensionRelease(val PACKAGE: String, private val name: String,
-                                    private val owner: String = "Lewewe") {
+                                    private val owner: String = "Lewewe",
+                                    val allowDifferentSigner: Boolean = false) {
     /** [notes]: every published version's notes, newest first, for the changelog. */
     data class Release(val version: String, val asset: GithubAsset, val notes: List<Pair<String, String>> = emptyList()) {
         /** What changed since [installed], in the same stacked shape as the module's own changelog. */
@@ -72,4 +73,5 @@ internal object HyperImmersiveRelease : ExtensionRelease("com.yzc26623.HyperImme
 internal object HyperRearRelease : ExtensionRelease("com.yzc26623.HyperRear", "HyperRear")
 
 // Change the owner/name here if the HyperStanza repository lives under another GitHub account.
-internal object HyperStanzaRelease : ExtensionRelease("com.puhboo.hyperstanza", "HyperStanza", "puhboo")
+internal object HyperStanzaRelease : ExtensionRelease("com.puhboo.hyperstanza", "HyperStanza", "puhboo",
+    allowDifferentSigner = true)
