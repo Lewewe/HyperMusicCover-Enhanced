@@ -34,7 +34,6 @@
   }
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
 body {
   margin: 0;
   background: var(--bg);
@@ -94,9 +93,8 @@ section { scroll-margin-top: 8px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 24px 0 8px; }
 .btn {
   display: inline-block; padding: 12px 22px; border-radius: 16px;
-  text-decoration: none; font-weight: 600; color: var(--text); transition: transform .15s;
+  text-decoration: none; font-weight: 600; color: var(--text);
 }
-.btn:active { transform: scale(.96); }
 .btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 .btn.tg { background: #26a5e4; border-color: transparent; color: #fff; }
 .btn.coolapk img { border-radius: 0; box-shadow: none; vertical-align: -5px; margin-right: 8px; }
@@ -114,10 +112,9 @@ h2 { font-size: 24px; margin: 0 0 12px; }
 .req ul { margin: 0; padding-left: 20px; }
 ol li, ul li { margin: 4px 0; }
 footer { padding: 40px 16px; font-size: 14px; color: var(--muted); text-align: center; }
-a.card.link { display: block; text-decoration: none; color: inherit; transition: transform .15s; }
+a.card.link { display: block; text-decoration: none; color: inherit; }
 a.card.link h3 { color: var(--link); }
 a.card.link:hover { border-color: var(--accent); }
-a.card.link:active { transform: scale(.98); }
 .release { margin-bottom: 12px; border-radius: 20px; }
 .release summary { cursor: pointer; font-weight: 600; }
 .release img { width: auto; max-width: 100%; height: auto; display: inline; margin: 0; border-radius: 0; }
@@ -157,4 +154,52 @@ a.card.link:active { transform: scale(.98); }
 .linkish { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font: inherit; text-decoration: underline; }
 #detail .form { margin-top: 16px; }
 #detail .form input, #detail .form textarea { margin: 0 0 12px; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn, a.card.link { transition: none; } }
+
+/* Miuix motion: spring easing, sink on press. All of it is off when the visitor asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --spring: linear(0, .09 4%, .3 9%, .68 18%, .9 26%, 1.01 34%, 1.043 43%, 1.03 54%, 1.004 70%, .998 84%, 1);
+    interpolate-size: allow-keywords;
+  }
+  html { scroll-behavior: smooth; }
+  @view-transition { navigation: auto; }
+  /* The raised tab slides to the picked language across pages */
+  .seg strong { view-transition-name: seg; }
+  .toc-btn { view-transition-name: toc-btn; }
+  ::view-transition-group(*) { animation-duration: .45s; animation-timing-function: var(--spring); }
+
+  a, button, summary, .card, .seg > * {
+    -webkit-tap-highlight-color: transparent;
+    transition: scale .5s var(--spring), translate .5s var(--spring), background-color .25s, color .25s, border-color .25s, box-shadow .25s, filter .25s;
+  }
+  :is(.btn, a.card, .report-btn, .toc-btn, .seg a, .toc a, button, summary):active { scale: .94; transition-duration: .1s; }
+  a.card:active, .toc a:active, summary:active { scale: .97; }
+  @media (hover: hover) {
+    a.card:hover { translate: 0 -3px; }
+    .btn:hover, .toc-btn:hover, .report-btn:hover { filter: brightness(1.1); }
+  }
+
+  /* The contents drawer springs in from the left, its backdrop fades */
+  .toc { translate: -110% 0; transition: translate .5s var(--spring), overlay .5s allow-discrete, display .5s allow-discrete; }
+  .toc:popover-open { translate: 0 0; }
+  .toc::backdrop { opacity: 0; transition: opacity .3s, overlay .5s allow-discrete, display .5s allow-discrete; }
+  .toc:popover-open::backdrop { opacity: 1; }
+  @starting-style {
+    .toc:popover-open { translate: -110% 0; }
+    .toc:popover-open::backdrop { opacity: 0; }
+  }
+
+  /* Releases unfold */
+  details::details-content { height: 0; overflow: clip; transition: height .45s var(--spring), content-visibility .45s allow-discrete; }
+  details[open]::details-content { height: auto; }
+
+  /* Things rise in as the page opens, and cards further down as they scroll into view */
+  @keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+  .hero > * { animation: rise .7s var(--spring) backwards; }
+  .hero > :nth-child(2) { animation-delay: .05s; }
+  .hero > :nth-child(3) { animation-delay: .1s; }
+  .hero > :nth-child(n+4) { animation-delay: .15s; }
+  @supports (animation-timeline: view()) {
+    .card, .req, .wiki section { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 120px; }
+  }
+}
