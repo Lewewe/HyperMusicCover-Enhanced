@@ -1,7 +1,7 @@
 /* Miuix (HyperOS) look with the app's Soft glass cards: values from ui/component/GlassPanel.kt. */
 :root {
   --edge: max(12px, calc(50% - 424px));
-  --bg: #f7f7f7;
+  --bg: #e9e9ee;
   --card: rgb(255 255 255 / .6);
   --sheet: rgb(255 255 255 / .82);
   --field: rgb(0 0 0 / .06);
@@ -31,7 +31,7 @@
     --accent-soft: rgb(39 122 247 / .22);
     --rim: inset 1px 1px 0 rgb(255 255 255 / .16), inset -1px -1px 0 rgb(255 255 255 / .08);
     --sheen: linear-gradient(135deg, rgb(255 255 255 / .07), rgb(255 255 255 / .01) 45%, rgb(255 255 255 / .03));
-    --blob: .38;
+    --blob: .27;
   }
 }
 * { box-sizing: border-box; }
