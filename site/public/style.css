@@ -45,22 +45,22 @@ body {
 }
 /* Mesh Gradient: two layers of soft colour points, drifting against each other like the app's */
 body::before, body::after {
-  content: ""; position: fixed; inset: -25%; z-index: -1; opacity: var(--blob); pointer-events: none;
+  content: ""; position: fixed; inset: -50%; z-index: -1; opacity: var(--blob); pointer-events: none;
 }
 body::before {
   background:
-    radial-gradient(at 22% 24%, #ff6f9f 0, transparent 38%),
-    radial-gradient(at 74% 22%, #4f8dff 0, transparent 40%),
-    radial-gradient(at 50% 55%, #b56cff 0, transparent 36%),
-    radial-gradient(at 26% 76%, #ffa25c 0, transparent 38%),
-    radial-gradient(at 78% 74%, #3fd0c9 0, transparent 36%);
+    radial-gradient(at 36% 37%, #ff6f9f 0, transparent 28%),
+    radial-gradient(at 62% 36%, #4f8dff 0, transparent 29%),
+    radial-gradient(at 50% 52.5%, #b56cff 0, transparent 26%),
+    radial-gradient(at 38% 63%, #ffa25c 0, transparent 28%),
+    radial-gradient(at 64% 62%, #3fd0c9 0, transparent 26%);
 }
 body::after {
   background:
-    radial-gradient(at 48% 24%, #ffb38a 0, transparent 30%),
-    radial-gradient(at 24% 50%, #6d7bff 0, transparent 32%),
-    radial-gradient(at 76% 48%, #ff7fb8 0, transparent 32%),
-    radial-gradient(at 54% 80%, #7a5cff 0, transparent 34%);
+    radial-gradient(at 49% 37%, #ffb38a 0, transparent 22%),
+    radial-gradient(at 37% 50%, #6d7bff 0, transparent 23%),
+    radial-gradient(at 63% 49%, #ff7fb8 0, transparent 23%),
+    radial-gradient(at 52% 65%, #7a5cff 0, transparent 25%);
 }
 a { color: var(--link); }
 main, header, footer { max-width: 880px; margin: 0 auto; padding: 0 16px; }
@@ -216,8 +216,8 @@ a.card.link:hover { border-color: var(--accent); }
   }
 
   /* The mesh keeps flowing */
-  @keyframes drift-a { 33% { transform: translate(14%, -8%) rotate(40deg) scale(1.15); } 66% { transform: translate(-10%, 12%) rotate(-20deg) scale(.95); } }
-  @keyframes drift-b { 33% { transform: translate(-15%, 9%) rotate(-50deg) scale(1.2); } 66% { transform: translate(11%, -12%) rotate(30deg) scale(.95); } }
+  @keyframes drift-a { 33% { transform: translate(8%, -6%) scale(1.15); } 66% { transform: translate(-7%, 8%) scale(.95); } }
+  @keyframes drift-b { 33% { transform: translate(-9%, 6%) scale(1.2); } 66% { transform: translate(7%, -8%) scale(.95); } }
   body::before { animation: drift-a 14s ease-in-out infinite; }
   body::after { animation: drift-b 17s ease-in-out infinite; }
 
