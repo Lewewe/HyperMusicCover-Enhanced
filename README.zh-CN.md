@@ -88,7 +88,12 @@ cd HyperMusicCover-Enhanced
 ## 致谢
 
 - [Lewewe](https://github.com/Lewewe)：分支开发
-- [puhboo](https://github.com/puhboo)：歌词功能及 HyperCanvas 渲染器贡献
+- [puhboo](https://github.com/puhboo)：歌词、翻译和 HyperCanvas 渲染器贡献，以及 [HyperStanza](https://github.com/puhboo/HyperStanza)
+- [kienvu020404-design](https://github.com/kienvu020404-design)：HyperOS 歌词渐变、ColorOS 17 柔光玻璃与壁纸修复
+- [TakeKazeX](https://github.com/TakeKazeX)：锁屏超级岛岛位
+- [Leaf-lsgtky](https://github.com/Leaf-lsgtky)：视频壁纸和景深视频壁纸
+- [DaguDuiyuan](https://github.com/DaguDuiyuan)：歌词对齐与逐字时间轴
+- [CialloUM](https://www.coolapk.com/u/37608778)：方形封面卡片与歌词设置
 - [tuankietcom3130-lgtm](https://github.com/tuankietcom3130-lgtm)：越南语翻译
 - [zyl6932](https://github.com/zyl6932/HyperMusicCover)：原始 HyperMusicCover 项目
 - [juren233 / HyperLyrics-Enhanced](https://github.com/juren233/HyperLyrics-Enhanced)：播放器外观功能基础（[详情](docs/media-card-customization.md)）

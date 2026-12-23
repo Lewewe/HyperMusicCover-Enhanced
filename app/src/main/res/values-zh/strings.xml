@@ -82,7 +82,13 @@
     <string name="credits_group_lyrics">锁屏</string>
     <string name="credits_group_tools">运行与分发</string>
     <string name="credits_lewewe">维护面向 HyperOS 4 的 Enhanced 分支，改进封面、歌词、状态栏图标、通知手势、息屏显示和播放器自定义。</string>
-    <string name="credits_puhboo">贡献了基于 LibreTranslate、Google Cloud 和 DeepL 的歌词在线翻译，支持歌曲名和歌手别名的 Extended 歌词搜索，以及 BiniLyrics 接入和歌词源缓存。还贡献了歌词解析与逐字时间轴改进、原生翻译与罗马音整合，以及可选的 Alive 歌词效果，包括 Eye-Candy 暂停时保留已显示文字的修复。</string>
+    <string name="credits_puhboo">歌词在线翻译、带 BiniLyrics 与缓存的扩展歌词搜索、更准确的逐字时间轴、本地音译、颜文字伙伴、流动背景、HDR 高光，以及 Alive 歌词效果（现为 HyperStanza 扩展）</string>
+    <string name="credits_kienvu">锁屏歌词的可选 HyperOS 渐变、ColorOS 17 媒体卡片的柔光玻璃与光效，以及视频壁纸和 Blend 时钟的修复</string>
+    <string name="credits_takekazex">锁屏超级岛的自适应岛位，让超级岛切换和手势更顺畅</string>
+    <string name="credits_dagu">锁屏歌词的左、中、右对齐，以及行末逐字时间轴的改进</string>
+    <string name="credits_tuankiet">越南语翻译</string>
+    <string name="credits_kernelsu">菜单项，以及主页状态卡片的布局</string>
+    <string name="credits_material">歌词按钮图标里的音符</string>
     <string name="credits_hypernavbar">整套界面骨架：主题、悬浮导航栏、液态玻璃、背景模糊、关于页和多语言</string>
     <string name="credits_miuix">这个界面用到的全部组件</string>
     <string name="credits_liquid_glass">液态玻璃的透镜、内阴影和鲜艳度</string>

@@ -65,6 +65,16 @@ fun CreditsPageContent(
             stringResource(R.string.credits_markdown_css),
             "https://github.com/sindresorhus/github-markdown-css",
         ),
+        Credit(
+            "KernelSU",
+            stringResource(R.string.credits_kernelsu),
+            "https://github.com/tiann/KernelSU",
+        ),
+        Credit(
+            "Material Design Icons",
+            stringResource(R.string.credits_material),
+            "https://github.com/google/material-design-icons",
+        ),
     )
 
     val lyricCredits = listOf(
@@ -77,6 +87,26 @@ fun CreditsPageContent(
             "@puhboo",
             stringResource(R.string.credits_puhboo),
             "https://github.com/puhboo",
+        ),
+        Credit(
+            "@kienvu020404-design",
+            stringResource(R.string.credits_kienvu),
+            "https://github.com/kienvu020404-design",
+        ),
+        Credit(
+            "@TakeKazeX",
+            stringResource(R.string.credits_takekazex),
+            "https://github.com/TakeKazeX",
+        ),
+        Credit(
+            "@DaguDuiyuan",
+            stringResource(R.string.credits_dagu),
+            "https://github.com/DaguDuiyuan",
+        ),
+        Credit(
+            "@tuankietcom3130-lgtm",
+            stringResource(R.string.credits_tuankiet),
+            "https://github.com/tuankietcom3130-lgtm",
         ),
         Credit(
             "@juren233",

@@ -111,7 +111,13 @@
     <string name="credits_group_lyrics">Lock screen</string>
     <string name="credits_group_tools">Framework and distribution</string>
     <string name="credits_lewewe">Maintains the Enhanced fork for HyperOS 4, improving artwork, lyrics, status icons, notification gestures, AOD, and player customization.</string>
-    <string name="credits_puhboo">Online lyric translation with LibreTranslate, Google Cloud and DeepL, extended lyric search with title and artist aliases, BiniLyrics support and provider caching. Also better parsing and word timing, native translation and romanization, and the optional Alive lyric effects, including the Eye-Candy pause fix.</string>
+    <string name="credits_puhboo">Online lyric translation, extended lyric search with BiniLyrics and caching, better word timing, on-device transliteration, the Kaomoji companion, flow backgrounds, HDR highlights and the Alive lyric effects, now the HyperStanza extension</string>
+    <string name="credits_kienvu">The optional HyperOS Gradient for lock screen lyrics, Soft Glass and lighting on ColorOS 17 media cards, and fixes for video wallpapers and Blend clocks</string>
+    <string name="credits_takekazex">Adaptive Super Island slots on the lock screen, with smoother island switching and gestures</string>
+    <string name="credits_dagu">Left, centre or right alignment for lock screen lyrics, and fuller word-by-word timing at the end of a line</string>
+    <string name="credits_tuankiet">Vietnamese translation</string>
+    <string name="credits_kernelsu">The menu row, and the layout of the home page\'s status card</string>
+    <string name="credits_material">The music note in the lyrics button\'s icon</string>
     <string name="credits_hypernavbar">The app\'s UI foundation: theme, floating and liquid glass navigation bars, background blur, the About page and language switching</string>
     <string name="credits_miuix">The UI component library used throughout the app</string>
     <string name="credits_liquid_glass">Lens, inner shadow and vibrancy effects for liquid glass</string>

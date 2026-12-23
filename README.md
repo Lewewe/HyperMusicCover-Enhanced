@@ -88,7 +88,12 @@ You'll need Android SDK 37, sign the app and extensions with the same key (`keys
 ## Credits
 
 - [Lewewe](https://github.com/Lewewe): fork development
-- [puhboo](https://github.com/puhboo): lyrics and HyperCanvas renderer contributions
+- [puhboo](https://github.com/puhboo): lyrics, translation and HyperCanvas renderer contributions, and [HyperStanza](https://github.com/puhboo/HyperStanza)
+- [kienvu020404-design](https://github.com/kienvu020404-design): HyperOS lyric gradient, ColorOS 17 Soft Glass and wallpaper fixes
+- [TakeKazeX](https://github.com/TakeKazeX): lock screen Super Island slots
+- [Leaf-lsgtky](https://github.com/Leaf-lsgtky): video and depth video wallpaper
+- [DaguDuiyuan](https://github.com/DaguDuiyuan): lyric alignment and word timing
+- [CialloUM](https://www.coolapk.com/u/37608778): square cover card and lyric settings
 - [tuankietcom3130-lgtm](https://github.com/tuankietcom3130-lgtm): Vietnamese translation
 - [zyl6932](https://github.com/zyl6932/HyperMusicCover): original HyperMusicCover
 - [juren233 / HyperLyrics-Enhanced](https://github.com/juren233/HyperLyrics-Enhanced): player styling foundation ([details](docs/media-card-customization.md))

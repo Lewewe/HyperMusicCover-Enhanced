@@ -82,7 +82,13 @@
     <string name="credits_group_lyrics">Màn hình khóa</string>
     <string name="credits_group_tools">Framework và phân phối</string>
     <string name="credits_lewewe">Duy trì bản Enhanced cho HyperOS 4, cải tiến ảnh bìa, lời bài hát, biểu tượng trạng thái, cử chỉ thông báo, màn hình luôn bật (AOD) và khả năng tùy chỉnh trình phát.</string>
-    <string name="credits_puhboo">Dịch lời trực tuyến qua LibreTranslate, Google Cloud và DeepL, mở rộng tìm kiếm theo tên bài hát và nghệ sĩ, hỗ trợ BiniLyrics và lưu đệm dữ liệu từ các nguồn. Cải thiện việc đọc định dạng lời và đồng bộ từng từ, hỗ trợ bản dịch và phiên âm có sẵn, bổ sung hiệu ứng lời Alive và sửa lỗi tạm dừng của Eye-Candy.</string>
+    <string name="credits_puhboo">Dịch lời trực tuyến, tìm lời mở rộng với BiniLyrics và lưu đệm, đồng bộ từng từ tốt hơn, phiên âm trên máy, bạn đồng hành Kaomoji, nền chuyển động, điểm sáng HDR và hiệu ứng lời Alive, nay là tiện ích HyperStanza</string>
+    <string name="credits_kienvu">Tùy chọn HyperOS Gradient cho lời bài hát, Soft Glass và hiệu ứng ánh sáng cho thẻ nhạc ColorOS 17, sửa lỗi hình nền video và đồng hồ Blend</string>
+    <string name="credits_takekazex">Vị trí Super Island tự thích ứng trên màn hình khóa, chuyển đảo và thao tác mượt hơn</string>
+    <string name="credits_dagu">Căn lời bài hát trái, giữa hoặc phải trên màn hình khóa, và đồng bộ từng từ đầy đủ hơn ở cuối dòng</string>
+    <string name="credits_tuankiet">Bản dịch tiếng Việt</string>
+    <string name="credits_kernelsu">Hàng menu và bố cục thẻ trạng thái ở trang chủ</string>
+    <string name="credits_material">Nốt nhạc trong biểu tượng nút lời bài hát</string>
     <string name="credits_hypernavbar">Nền tảng giao diện của ứng dụng, gồm chủ đề, thanh điều hướng nổi và Liquid Glass, làm mờ nền, trang Giới thiệu và chuyển ngôn ngữ.</string>
     <string name="credits_miuix">Thư viện thành phần giao diện dùng trong ứng dụng.</string>
     <string name="credits_liquid_glass">Hiệu ứng thấu kính, đổ bóng trong và tăng độ sống động của màu sắc cho Liquid Glass.</string>
