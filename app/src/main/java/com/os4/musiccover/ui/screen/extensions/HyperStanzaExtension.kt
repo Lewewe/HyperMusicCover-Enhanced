@@ -240,8 +240,8 @@ private fun HyperStanzaRestartCard(model: HyperStanzaModel) {
 internal fun AlivePreviewCard(mode: Int, version: String?) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
-    var previewMode by rememberSaveable { mutableIntStateOf(mode.coerceIn(0, 5)) }
-    LaunchedEffect(mode) { previewMode = mode.coerceIn(0, 5) }
+    var previewMode by rememberSaveable { mutableIntStateOf(mode.coerceIn(0, 6)) }
+    LaunchedEffect(mode) { previewMode = mode.coerceIn(0, 6) }
     var preview by remember { mutableStateOf<AlivePreview?>(null) }
     LaunchedEffect(previewMode, version) {
         preview = withContext(Dispatchers.IO) { HyperStanzaBridge.preview(context, density, previewMode) }
@@ -260,10 +260,10 @@ internal fun AlivePreviewCard(mode: Int, version: String?) {
         p.setLiveLine(l?.lyricText ?: "", l?.lyricLineStart ?: 0,
             l?.lyricLineEnd ?: 0, l?.lyricPositionMs ?: 0, l?.lyricPlaying ?: false)
     }
-    // Cut-out arrived in HyperStanza 0.1.2 (version code 3).
-    val hasCutout = remember(version) {
-        runCatching { context.packageManager.getPackageInfo("com.puhboo.hyperstanza", 0).longVersionCode >= 3 }
-            .getOrDefault(false)
+    // Cut-out arrived in HyperStanza 0.1.2 (version code 3), Poster in 0.1.3 (4).
+    val stanza = remember(version) {
+        runCatching { context.packageManager.getPackageInfo("com.puhboo.hyperstanza", 0).longVersionCode }
+            .getOrDefault(0L)
     }
     val tabs = listOfNotNull(
         R.string.lyrics_alive_off to 0,
@@ -271,7 +271,8 @@ internal fun AlivePreviewCard(mode: Int, version: String?) {
         R.string.lyrics_alive_dramatic to 2,
         R.string.lyrics_alive_eye_candy to 3,
         R.string.lyrics_alive_metaphor to 4,
-        (R.string.lyrics_alive_cutout to 5).takeIf { hasCutout }
+        (R.string.lyrics_alive_cutout to 5).takeIf { stanza >= 3 },
+        (R.string.lyrics_alive_poster to 6).takeIf { stanza >= 4 }
     )
     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         Column(Modifier.fillMaxWidth().padding(10.dp)) {

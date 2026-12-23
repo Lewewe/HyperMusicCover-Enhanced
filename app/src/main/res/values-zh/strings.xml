@@ -326,6 +326,7 @@
     <string name="extras_provider_variants">尝试不同的歌曲和歌手名称</string>
     <string name="extras_provider_variants_summary">搜索不同的合作歌手组合和歌曲名称，以提高匹配率。</string>
 
+    <string name="lyrics_alive_poster">海报字</string>
     <string name="lyrics_alive_cutout">剪贴字</string>
     <string name="lyrics_alive_dramatic">鲜明</string>
     <string name="lyrics_alive_eye_candy">绚丽</string>

@@ -320,6 +320,7 @@
     <string name="extras_provider_variants">Thử cách viết khác của tên bài hát và nghệ sĩ</string>
     <string name="extras_provider_variants_summary">Thử bỏ tên nghệ sĩ góp giọng và tìm theo các cách viết khác của tên bài để tìm được lời cho nhiều bài hát hơn.</string>
 
+    <string name="lyrics_alive_poster">Áp phích</string>
     <string name="lyrics_alive_cutout">Cắt dán</string>
     <string name="lyrics_alive_dramatic">Mạnh</string>
     <string name="lyrics_alive_eye_candy">Bắt mắt</string>

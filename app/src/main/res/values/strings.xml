@@ -320,6 +320,7 @@
     <string name="extras_provider_variants">Try title and artist variants</string>
     <string name="extras_provider_variants_summary">Also search without featured artists and with other ways of writing the title, to find lyrics for more songs.</string>
 
+    <string name="lyrics_alive_poster">Poster</string>
     <string name="lyrics_alive_cutout">Cut-out</string>
     <string name="lyrics_alive_dramatic">Dramatic</string>
     <string name="lyrics_alive_eye_candy">Eye-candy</string>

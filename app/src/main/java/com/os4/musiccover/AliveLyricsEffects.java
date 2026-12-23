@@ -26,6 +26,8 @@ public final class AliveLyricsEffects {
     public static final int METAPHOR = 4;
     /** HyperStanza 0.1.2: ransom-note letters. */
     public static final int CUTOUT = 5;
+    /** HyperStanza 0.1.3: music-video poster type. */
+    public static final int POSTER = 6;
 
     private static AliveEngine engine() {
         return AliveExtension.engine();
@@ -33,7 +35,7 @@ public final class AliveLyricsEffects {
 
     public static int clampMode(int mode) {
         if (mode <= OFF) return OFF;
-        return Math.min(mode, CUTOUT);
+        return Math.min(mode, POSTER);
     }
 
     public static boolean enabled(int mode) {
