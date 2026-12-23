@@ -61,6 +61,9 @@ object MiniPlayerConfig {
     /** ColorOS's torch, camera and capsule at their full size; the capsule gets shorter to fit. */
     const val COLOROS_FULL_SIZE = "colorOsFullSize"
 
+    /** ColorOS's blur of the wallpaper toward the screen's foot, under the capsule. */
+    const val COLOROS_FOOT_BLUR = "colorOsFootBlur"
+
     /** Only a swipe up on the pill opens the notifications; HyperOS's swipe on the stack is off. */
     const val PILL_ONLY_NOTIFICATIONS = "pillOnlyNotifications"
     const val NOTIFICATION_STYLE = "ordinaryNotifications"
@@ -113,6 +116,7 @@ object MiniPlayerConfig {
         LIST_WITHOUT_PLAYER to false,
         NOTE_TEXT_SCROLL to true,
         COLOROS_FULL_SIZE to false,
+        COLOROS_FOOT_BLUR to true,
         COMPACT_NOTIFICATIONS to false,
         PILL_ONLY_NOTIFICATIONS to false,
         NOTIFICATION_STYLE to NOTIFICATIONS_CAPSULE,

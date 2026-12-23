@@ -85,7 +85,8 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
         ModuleBridge.setMiniConfig(context, configText)
     }
 
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val startTab = com.os4.musiccover.ui.screen.features.initialTab()
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
     PageScaffold(title = stringResource(R.string.mini_page_title), isBlurEnabled = blur,
         onBack = onBack) {
         item {
@@ -128,6 +129,11 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                                 checked = config.optBoolean(MiniPlayerConfig.COLOROS_FULL_SIZE),
                                 enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
                                 onCheckedChange = { push(MiniPlayerConfig.COLOROS_FULL_SIZE, it) })
+                            SwitchPreference(title = stringResource(R.string.mini_coloros_foot_blur),
+                                summary = stringResource(R.string.mini_coloros_foot_blur_summary),
+                                checked = config.optBoolean(MiniPlayerConfig.COLOROS_FOOT_BLUR, true),
+                                enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
+                                onCheckedChange = { push(MiniPlayerConfig.COLOROS_FOOT_BLUR, it) })
                         }
                         SwitchPreference(title = stringResource(R.string.mini_custom_row_size),
                             checked = config.optBoolean(MiniPlayerConfig.CUSTOM_ROW_SIZE),

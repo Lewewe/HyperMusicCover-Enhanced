@@ -259,6 +259,8 @@
     <string name="mini_style_summary">Chọn cách sắp xếp khi có nhiều viên nang trên cùng một hàng.</string>
     <string name="mini_coloros_full_size">Nút kích thước đầy đủ</string>
     <string name="mini_coloros_full_size_summary" formatted="false">Hiện nút đèn pin và camera ở 100% kích thước thay vì 80%. Viên nang cao bằng các nút và thu ngắn để vừa với hàng.</string>
+    <string name="mini_coloros_foot_blur">Làm mờ dưới viên nang</string>
+    <string name="mini_coloros_foot_blur_summary">Giống ColorOS, hình nền mờ dần về phía đáy màn hình</string>
     <string name="mini_style_coloros">ColorOS · hiện từng viên nang, vuốt để chuyển</string>
     <string name="mini_style_hyperos">HyperOS · một viên nang lớn và một viên nang nhỏ bên cạnh</string>
     <string name="mini_widen">Mở rộng khi tắt lối tắt</string>
@@ -801,4 +803,6 @@
     <string name="hyperstanza_restart_needed">Khởi động lại Giao diện hệ thống để nạp HyperStanza</string>
     <string name="hyperstanza_restart_summary">Giao diện hệ thống vẫn đang chạy HyperStanza cũ. Khởi động lại sẽ nạp phiên bản đã cài; màn hình sẽ chớp rồi hiện lại.</string>
     <string name="hyperstanza_restart_failed">Không khởi động lại được Giao diện hệ thống. Hãy kiểm tra quyền root rồi thử lại.</string>
+    <string name="search_settings">Tìm cài đặt</string>
+    <string name="search_nothing">Không tìm thấy cài đặt nào</string>
 </resources>

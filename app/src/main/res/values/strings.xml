@@ -259,6 +259,8 @@
     <string name="mini_style_summary">How multiple capsules share the row</string>
     <string name="mini_coloros_full_size">Full size capsule</string>
     <string name="mini_coloros_full_size_summary" formatted="false">Capsule now returns to its original 100% size, and the shortcuts have also been scaled up accordingly</string>
+    <string name="mini_coloros_foot_blur">Blur under the capsule</string>
+    <string name="mini_coloros_foot_blur_summary">Just like ColorOS, the wallpaper blurs towards the bottom of the screen</string>
     <string name="mini_style_coloros">ColorOS 17</string>
     <string name="mini_style_hyperos">HyperOS</string>
     <string name="mini_widen">Capsule extends when no shortcut</string>
@@ -802,4 +804,6 @@
     <string name="hyperstanza_restart_needed">Restart System UI to load HyperStanza</string>
     <string name="hyperstanza_restart_summary">System UI is still running an older HyperStanza. Restarting loads the installed version; the screen blinks and comes back.</string>
     <string name="hyperstanza_restart_failed">Could not restart System UI. Check root access and try again.</string>
+    <string name="search_settings">Search settings</string>
+    <string name="search_nothing">No setting found</string>
 </resources>

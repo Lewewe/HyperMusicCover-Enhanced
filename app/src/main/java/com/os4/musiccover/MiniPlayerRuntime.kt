@@ -2561,7 +2561,8 @@ private class MiniPlayerController(
     private fun updateFootBlur() {
         val locked = colorOs() && player?.visibility == View.VISIBLE && !MiniPlayerScene.aodActive &&
             !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked()
-        val onLock = locked && !Main.coverSceneActive()
+        val onLock = locked && !Main.coverSceneActive() &&
+            config.optBoolean(MiniPlayerConfig.COLOROS_FOOT_BLUR, true)
         if (!onLock && footBlur == null) return
         val view = footBlur ?: ColorOsFootBlur(context).also {
             footBlur = it

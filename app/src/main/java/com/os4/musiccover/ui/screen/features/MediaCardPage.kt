@@ -59,7 +59,8 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: () -> Unit) {
     val context = LocalContext.current
     var module by remember { mutableStateOf(ModuleBridge.State()) }
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val startTab = initialTab()
+    var selectedTab by rememberSaveable { mutableIntStateOf(startTab) }
     val lost by ModuleBridge.lost.collectAsState()
     LaunchedEffect(refreshKey, lost) { module = ModuleBridge.queryAlive(context) }
     val values = remember(module.mediaCardConfig) { MediaCardConfig.parse(module.mediaCardConfig) }

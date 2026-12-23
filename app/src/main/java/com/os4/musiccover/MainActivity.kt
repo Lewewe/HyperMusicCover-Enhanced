@@ -471,6 +471,7 @@ private fun MainScreen(
                     1 -> FeaturesPageView(
                         isBlurEnabled = isBlurEnabled,
                         extraBottomPadding = navBarHeight,
+                        onSettingsTab = { goToPage(3) },
                     )
 
                     2 -> ExtensionsPageView(

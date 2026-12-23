@@ -237,6 +237,8 @@
     <string name="mini_style_summary">多个胶囊如何共用一行</string>
     <string name="mini_coloros_full_size">全尺寸胶囊</string>
     <string name="mini_coloros_full_size_summary" formatted="false">胶囊恢复 100% 原始大小，快捷按钮也相应放大。</string>
+    <string name="mini_coloros_foot_blur">胶囊下方模糊</string>
+    <string name="mini_coloros_foot_blur_summary">就像 ColorOS 一样，壁纸向屏幕底部逐渐模糊</string>
     <string name="mini_style_coloros">ColorOS 17</string>
     <string name="mini_style_hyperos">HyperOS</string>
     <string name="mini_widen">无快捷方式时胶囊加长</string>
@@ -809,4 +811,6 @@
     <string name="hyperstanza_restart_needed">重启系统界面以加载 HyperStanza</string>
     <string name="hyperstanza_restart_summary">系统界面仍在运行旧版 HyperStanza。重启后将加载已安装的版本，屏幕会闪一下后恢复。</string>
     <string name="hyperstanza_restart_failed">无法重启系统界面。请检查 Root 权限后重试。</string>
+    <string name="search_settings">搜索设置</string>
+    <string name="search_nothing">没有找到相关设置</string>
 </resources>

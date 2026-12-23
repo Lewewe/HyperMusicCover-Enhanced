@@ -97,15 +97,17 @@ import top.yukonga.miuix.kmp.basic.Text as MiuixText
 fun FeaturesPageView(
     isBlurEnabled: Boolean,
     extraBottomPadding: Dp = 0.dp,
+    onSettingsTab: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    FeatureList(isBlurEnabled, extraBottomPadding) { target ->
+    FeatureList(isBlurEnabled, extraBottomPadding, { target, tab ->
         // An Activity, not a page swapped in place - the same thing AboutPage does to reach the
         // licence list, and the reason is the transition: a whole screen arriving is the
         // platform's own animation, it brings its own back handling, and nothing here has to
         // imitate any of it. A sub-page animated inside this one only ever approximates that.
-        context.startActivity(Intent(context, target))
-    }
+        if (target == null) onSettingsTab()
+        else context.startActivity(Intent(context, target).putExtra(EXTRA_TAB, tab))
+    }) { target -> context.startActivity(Intent(context, target)) }
 }
 
 /**
@@ -120,15 +122,31 @@ fun FeaturesPageView(
 private fun FeatureList(
     isBlurEnabled: Boolean,
     extraBottomPadding: Dp,
+    onResult: (Class<*>?, Int) -> Unit,
     onOpen: (Class<*>) -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    // MIX Flip (ruyi) and MIX Flip 2 (bixi); anywhere else the page is greyed out.
+    val flip = android.os.Build.DEVICE == "ruyi" || android.os.Build.DEVICE == "bixi"
+    // Tablets only, as the device itself says (ro.build.characteristics); greyed out
+    // elsewhere, like the Flip page. Not a dp check: a window beside a sub-page is narrow.
+    val tablet = remember {
+        com.os4.musiccover.ui.screen.home.SystemVersion.prop("ro.build.characteristics").contains("tablet")
+    }
     PageScaffold(
         title = stringResource(R.string.tab_features),
         isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding,
     ) {
         item {
-            Column {
+            TextField(value = query, onValueChange = { query = it }, singleLine = true,
+                label = stringResource(R.string.search_settings), useLabelAsPlaceholder = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp))
+        }
+        item {
+            if (query.isNotBlank()) Column(Modifier.padding(top = 12.dp)) {
+                SearchResults(query, flip, tablet, onResult)
+            } else Column {
                 // The 12dp under the bar that every other list page in this app leaves. It was
                 // missing on this one card, which put it flush against the title.
                 // The order is the user's (2026-09-30): the islands, the cover, the shade.
@@ -170,8 +188,6 @@ private fun FeatureList(
                         onClick = { onOpen(ExtrasActivity::class.java) },
                     )
                 }
-                // MIX Flip (ruyi) and MIX Flip 2 (bixi); anywhere else the page is greyed out.
-                val flip = android.os.Build.DEVICE == "ruyi" || android.os.Build.DEVICE == "bixi"
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
                         title = stringResource(R.string.flip_title),
@@ -180,11 +196,6 @@ private fun FeatureList(
                         enabled = flip,
                         onClick = { onOpen(com.os4.musiccover.FlipActivity::class.java) },
                     )
-                }
-                // Tablets only, as the device itself says (ro.build.characteristics); greyed out
-                // elsewhere, like the Flip page. Not a dp check: a window beside a sub-page is narrow.
-                val tablet = remember {
-                    com.os4.musiccover.ui.screen.home.SystemVersion.prop("ro.build.characteristics").contains("tablet")
                 }
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
@@ -251,7 +262,8 @@ internal fun TweaksPageView(
     var sinkRestartPending by rememberSaveable { mutableStateOf(false) }
     var sinkRestarting by remember { mutableStateOf(false) }
     var sinkRestartFailed by remember { mutableStateOf(false) }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val startTab = initialTab()
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
     PageScaffold(
         title = stringResource(R.string.features_tweaks_title),
         isBlurEnabled = isBlurEnabled,
@@ -609,7 +621,8 @@ internal fun CoverPageView(
     }
 
     val enabled = module.alive
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val startTab = initialTab()
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
 
     PageScaffold(
         title = stringResource(R.string.features_cover_title),
@@ -654,7 +667,8 @@ internal fun ExtrasPageView(
             module = ModuleBridge.query(context)
         }
     }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val startTab = initialTab()
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
     PageScaffold(
         title = stringResource(R.string.extras_section),
         isBlurEnabled = isBlurEnabled,
