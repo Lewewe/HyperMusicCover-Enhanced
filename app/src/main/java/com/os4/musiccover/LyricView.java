@@ -337,6 +337,7 @@ final class LyricView extends View {
     /** Set while the sibling overlay is drawing; only the HDR highlight passes are drawn. */
     private boolean hdrPass;
     private LyricHdrOverlay hdrOverlay;
+    private LyricCompanionOverlay companionOverlay;
     private final TextPaint shimmerPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private LinearGradient shimmerShader;
     private long shimmerHi, shimmerColorHi, shimmerGlintHi, shimmerGlintLo;
@@ -1126,6 +1127,15 @@ final class LyricView extends View {
         syncHdrOverlay();
     }
 
+    void setCompanionOverlay(LyricCompanionOverlay overlay) {
+        companionOverlay = overlay;
+        if (overlay != null) overlay.invalidate();
+    }
+
+    LyricCompanionOverlay companionOverlay() {
+        return companionOverlay;
+    }
+
     /** The overlay maps this view's full transform each frame; only visibility needs syncing. */
     private void syncHdrOverlay() {
         LyricHdrOverlay o = hdrOverlay;
@@ -1151,6 +1161,8 @@ final class LyricView extends View {
             syncHdrOverlay();
             o.invalidate();
         }
+        LyricCompanionOverlay c = companionOverlay;
+        if (c != null) c.invalidate();
     }
 
     private void readingRange(int line, int dots) {
@@ -2662,9 +2674,14 @@ final class LyricView extends View {
         }
         if (show <= 0.003f) return;
         if (lines.isEmpty()) {
-            if (!hdrPass && (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics()
-                    || pageSwapping())) {
-                drawBpmCompanion(canvas);
+            if (!hdrPass) {
+                boolean page = LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics()
+                        || pageSwapping();
+                if (companionOverlay == null) {
+                    if (page) drawBpmCompanion(canvas);
+                } else if (page && companionSplitsPage()) {
+                    drawBpmCompanionPart(canvas, false);
+                }
             }
             return;
         }
@@ -2721,7 +2738,7 @@ final class LyricView extends View {
         boolean takeoverReady = takeover && ms >= takeoverGap + EYE_INTERLUDE_DELAY_MS;
         boolean takeoverFading = takeover && !takeoverReady;
         if (takeoverReady) {
-            drawEyeCandyInterlude(canvas, dotsFor, vis);
+            if (companionOverlay == null) drawEyeCandyInterlude(canvas, dotsFor, vis);
             canvas.restoreToCount(save);
             return;
         }
@@ -2736,24 +2753,28 @@ final class LyricView extends View {
             // sit there dim from the start rather than leaving a hole until their turn.
             if (!hdrPass && !simultaneousStage && !Float.isNaN(dotsTop[i])) {
                 boolean companion = LockLyrics.companionInterludes();
-                // Eye-candy previews no line before its time, so no face before its pause either.
-                // Only the face waits: the row under the slot is drawn below as usual.
-                boolean early = companion && AliveLyricsEffects.interludeDelayed(LockLyrics.sAliveFx)
-                        && ms < (i == 0 ? 0L : lines.get(i - 1).end);
                 float dy = anchor + dotsTop[i] - scroll[i];
                 if (dy > bandBottom) break;
-                float dh = (companion ? FACE_SLOT_EM : DOTS_SLOT_EM) * textPx;
-                float dEdge = Math.min(clamp01((dy - bandTop) / fade),
-                        clamp01((bandBottom - (dy + dh)) / fade));
-                float da = vis * dEdge;
-                if (!companion && (dotsFor >= 0 ? i < dotsFor : i <= focus)) da *= ABOVE_ALPHA;
-                if (da > 0.003f && !early) {
-                    if (companion) {
-                        // Future pauses preview the face dimly, but only the interlude in progress
-                        // gets the countdown label.
-                        if (!takeoverFading) drawInterludeFace(canvas, i, da, dy);
-                    } else {
-                        drawDots(canvas, i, side, dy, da);
+                // With the glass material on, the companion draws in its own unworn sibling view.
+                boolean faceHere = companion && companionOverlay == null;
+                if (faceHere || !companion) {
+                    // Eye-candy previews no line before its time, so no face before its pause either.
+                    // Only the face waits: the row under the slot is drawn below as usual.
+                    boolean early = companion && AliveLyricsEffects.interludeDelayed(LockLyrics.sAliveFx)
+                            && ms < (i == 0 ? 0L : lines.get(i - 1).end);
+                    float dh = (companion ? FACE_SLOT_EM : DOTS_SLOT_EM) * textPx;
+                    float dEdge = Math.min(clamp01((dy - bandTop) / fade),
+                            clamp01((bandBottom - (dy + dh)) / fade));
+                    float da = vis * dEdge;
+                    if (!companion && (dotsFor >= 0 ? i < dotsFor : i <= focus)) da *= ABOVE_ALPHA;
+                    if (da > 0.003f && !early) {
+                        if (companion) {
+                            // Future pauses preview the face dimly, but only the interlude in progress
+                            // gets the countdown label.
+                            if (!takeoverFading) drawInterludeFace(canvas, i, da, dy);
+                        } else {
+                            drawDots(canvas, i, side, dy, da);
+                        }
                     }
                 }
             }
@@ -2835,6 +2856,76 @@ final class LyricView extends View {
         canvas.restoreToCount(layer);
     }
 
+    /** Draws the companion pass in the sibling view that does not wear the lyric glass blend. */
+    void drawCompanionOverlay(Canvas canvas) {
+        if (pageFade >= 1f) drawCompanionPass(canvas);
+        else if (pageFade > 0f) {
+            int page = canvas.saveLayerAlpha(0f, 0f, getWidth(), getHeight(),
+                    (int) (255 * pageFade));
+            drawCompanionPass(canvas);
+            canvas.restoreToCount(page);
+        }
+    }
+
+    private void drawCompanionPass(Canvas canvas) {
+        if (show <= 0.003f) return;
+        if (lines.isEmpty()) {
+            if (LockLyrics.hasBpmCompanion() || LockLyrics.bpmSearchingLyrics()
+                    || pageSwapping()) {
+                if (companionSplitsPage()) drawBpmCompanionPart(canvas, true);
+                else drawBpmCompanion(canvas);
+            }
+            return;
+        }
+        if (metaphorActive() || focus < 0 || main.length != lines.size()
+                || !LockLyrics.companionInterludes()) return;
+        float bandH = bandBottom - bandTop;
+        if (bandH <= 0f) return;
+        int n = lines.size();
+        float anchor = anchorY() + (popped ? 0f : (1f - show) * FLOAT_DP * density);
+        float vis = show * clamp01(popA.x);
+        int save = canvas.save();
+        if (popped) {
+            canvas.translate(popX.x, popY.x);
+            float sc = Math.max(0f, popS.x);
+            canvas.scale(sc, sc, getWidth() / 2f, homeY());
+        }
+        canvas.clipRect(0f, bandTop, getWidth(), bandBottom);
+        boolean takeover = companionInterludeTakeover();
+        long takeoverGap = takeover ? (dotsFor == 0 ? 0L : lines.get(dotsFor - 1).end) : 0L;
+        boolean takeoverReady = takeover && ms >= takeoverGap + EYE_INTERLUDE_DELAY_MS;
+        boolean takeoverFading = takeover && !takeoverReady;
+        if (takeoverReady) {
+            drawEyeCandyInterlude(canvas, dotsFor, vis);
+            canvas.restoreToCount(save);
+            return;
+        }
+        if (takeoverFading) {
+            canvas.restoreToCount(save);
+            return;
+        }
+        float fade = Math.min(EDGE_FADE_DP * density, bandH / 3f);
+        boolean simultaneousStage = simultaneousCount() >= 2;
+        int revealThrough = AliveLyricsEffects.visibleThrough(LockLyrics.sAliveFx,
+                indexAt(ms), n);
+        for (int i = Math.max(0, focus - 12); i < n; i++) {
+            if (simultaneousStage && !simultaneousDrawn(i)) continue;
+            if (!Float.isNaN(dotsTop[i])) {
+                boolean early = AliveLyricsEffects.interludeDelayed(LockLyrics.sAliveFx)
+                        && ms < (i == 0 ? 0L : lines.get(i - 1).end);
+                float dy = anchor + dotsTop[i] - scroll[i];
+                if (dy > bandBottom) break;
+                float dh = FACE_SLOT_EM * textPx;
+                float dEdge = Math.min(clamp01((dy - bandTop) / fade),
+                        clamp01((bandBottom - (dy + dh)) / fade));
+                float da = vis * dEdge;
+                if (da > 0.003f && !early) drawInterludeFace(canvas, i, da, dy);
+            }
+            if (i > revealThrough) break;
+        }
+        canvas.restoreToCount(save);
+    }
+
     /** The companion's drawn rect is the extension's; tapping it toggles the page. */
     boolean companionFaceHit(float screenX, float screenY) {
         com.os4.musiccover.aliveapi.AliveCompanion companion = LockLyrics.companion();
@@ -2864,6 +2955,38 @@ final class LyricView extends View {
                 now(), LockLyrics.bpmLowBounceAt(), LockLyrics.bpmLowBounceStrength(),
                 LockLyrics.bpmBeatAt(), LockLyrics.bpmBeatCount(),
                 CoverAliveHost.INSTANCE.coverTint());
+    }
+
+    /** Whether the extension can keep the mascot and its message on separate canvases. */
+    private boolean companionSplitsPage() {
+        com.os4.musiccover.aliveapi.AliveCompanion companion = LockLyrics.companion();
+        return companion != null && companion.splitsPageText();
+    }
+
+    /** One pass of the lyricless page: mascot on the unworn overlay, or text on the worn view. */
+    private void drawBpmCompanionPart(Canvas canvas, boolean mascot) {
+        if (!bandOk || bandBottom <= bandTop) return;
+        com.os4.musiccover.aliveapi.AliveCompanion companion = LockLyrics.companion();
+        if (companion == null) return;
+        if (!pageSwapping()) companionSearching = LockLyrics.bpmSearchingLyrics();
+        int seed = LockLyrics.bpmPresentationSeed();
+        float alpha = show;
+        boolean still = LockLyrics.still();
+        long now = now();
+        long bassAt = LockLyrics.bpmLowBounceAt();
+        float bassStrength = LockLyrics.bpmLowBounceStrength();
+        long beatAt = LockLyrics.bpmBeatAt();
+        long beatCount = LockLyrics.bpmBeatCount();
+        int tint = CoverAliveHost.INSTANCE.coverTint();
+        if (mascot) {
+            companion.drawPageMascot(canvas, getWidth(), bandTop, bandBottom, textPx,
+                    seed, alpha, companionSearching, still, now, bassAt, bassStrength,
+                    beatAt, beatCount, tint);
+        } else {
+            companion.drawPageText(canvas, getWidth(), bandTop, bandBottom, textPx,
+                    seed, alpha, companionSearching, still, now, bassAt, bassStrength,
+                    beatAt, beatCount, tint);
+        }
     }
 
     /** The companion owns the band during an eye-candy interlude. */

@@ -2066,11 +2066,18 @@ final class LockLyrics {
             wear = false;
         }
         if (v.getParent() != home) {
+            LyricCompanionOverlay.detach(v);
             if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
             home.addView(v, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             LyricGlass.wear(v, wear);
             Xp.log(TAG + "view attached, " + sLines.size() + " lines");
+        }
+        // The companion draws above the unworn sibling so the glass blend does not flatten it.
+        if (glass) {
+            if (v.companionOverlay() == null) LyricCompanionOverlay.attach(v, home);
+        } else {
+            LyricCompanionOverlay.detach(v);
         }
         return v;
     }
@@ -2083,6 +2090,7 @@ final class LockLyrics {
     private static void unhost(LyricView v) {
         BpmEstimator.stop();
         if (v == null) return;
+        LyricCompanionOverlay.detach(v);
         if (sHolding) {
             sHolding = false;
             v.setKeepScreenOn(false);

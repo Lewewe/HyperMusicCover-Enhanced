@@ -205,6 +205,7 @@ internal class FlipCover(
             host.addView(glass, under, full)
             glass.addView(v, full)
             LyricGlass.wear(v, true)
+            LyricCompanionOverlay.attach(v, glass)
         } else host.addView(v, under, full)
         v.post(lyricTick)
     }
@@ -213,6 +214,7 @@ internal class FlipCover(
         val l = lyrics ?: return
         lyrics = null
         l.removeCallbacks(lyricTick)
+        LyricCompanionOverlay.detach(l)
         (l.parent as? ViewGroup)?.let { it.post { it.removeView(l) } }
     }
 

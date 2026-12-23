@@ -25,6 +25,28 @@ public interface AliveCompanion {
                   int backgroundTint);
 
     /**
+     * Whether the extension can draw the page in two passes so the host can keep the mascot out
+     * of its lyric glass material while the message keeps it.
+     */
+    default boolean splitsPageText() {
+        return false;
+    }
+
+    /** Draws only the mascot of the lyricless companion page. */
+    default void drawPageMascot(Canvas canvas, int width, float bandTop, float bandBottom,
+                                float textPx, int seed, float alpha, boolean searching,
+                                boolean still, long nowMs, long bassAt, float bassStrength,
+                                long beatAt, long beatCount, int backgroundTint) {
+    }
+
+    /** Draws only the message pill and text of the lyricless companion page. */
+    default void drawPageText(Canvas canvas, int width, float bandTop, float bandBottom,
+                              float textPx, int seed, float alpha, boolean searching,
+                              boolean still, long nowMs, long bassAt, float bassStrength,
+                              long beatAt, long beatCount, int backgroundTint) {
+    }
+
+    /**
      * Draws the mascot in a square interlude slot spanning [top, top + size], centred on cx.
      * The host has already applied the slot's position, fade and scale. {@code focused} is true
      * only for the interlude currently in progress; preview slots stay bare of countdown text.
