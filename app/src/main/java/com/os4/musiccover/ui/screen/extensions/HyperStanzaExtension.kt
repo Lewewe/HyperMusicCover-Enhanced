@@ -240,8 +240,8 @@ private fun HyperStanzaRestartCard(model: HyperStanzaModel) {
 internal fun AlivePreviewCard(mode: Int, version: String?) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
-    var previewMode by rememberSaveable { mutableIntStateOf(mode.coerceIn(0, 4)) }
-    LaunchedEffect(mode) { previewMode = mode.coerceIn(0, 4) }
+    var previewMode by rememberSaveable { mutableIntStateOf(mode.coerceIn(0, 5)) }
+    LaunchedEffect(mode) { previewMode = mode.coerceIn(0, 5) }
     var preview by remember { mutableStateOf<AlivePreview?>(null) }
     LaunchedEffect(previewMode, version) {
         preview = withContext(Dispatchers.IO) { HyperStanzaBridge.preview(context, density, previewMode) }
@@ -260,12 +260,18 @@ internal fun AlivePreviewCard(mode: Int, version: String?) {
         p.setLiveLine(l?.lyricText ?: "", l?.lyricLineStart ?: 0,
             l?.lyricLineEnd ?: 0, l?.lyricPositionMs ?: 0, l?.lyricPlaying ?: false)
     }
-    val tabs = listOf(
+    // Cut-out arrived in HyperStanza 0.1.2 (version code 3).
+    val hasCutout = remember(version) {
+        runCatching { context.packageManager.getPackageInfo("com.puhboo.hyperstanza", 0).longVersionCode >= 3 }
+            .getOrDefault(false)
+    }
+    val tabs = listOfNotNull(
         R.string.lyrics_alive_off to 0,
         R.string.lyrics_alive_subtle to 1,
         R.string.lyrics_alive_dramatic to 2,
         R.string.lyrics_alive_eye_candy to 3,
-        R.string.lyrics_alive_metaphor to 4
+        R.string.lyrics_alive_metaphor to 4,
+        (R.string.lyrics_alive_cutout to 5).takeIf { hasCutout }
     )
     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         Column(Modifier.fillMaxWidth().padding(10.dp)) {

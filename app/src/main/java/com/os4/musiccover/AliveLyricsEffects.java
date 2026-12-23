@@ -24,6 +24,8 @@ public final class AliveLyricsEffects {
     public static final int DRAMATIC = 2;
     public static final int EYE_CANDY = 3;
     public static final int METAPHOR = 4;
+    /** HyperStanza 0.1.2: ransom-note letters. */
+    public static final int CUTOUT = 5;
 
     private static AliveEngine engine() {
         return AliveExtension.engine();
@@ -31,7 +33,7 @@ public final class AliveLyricsEffects {
 
     public static int clampMode(int mode) {
         if (mode <= OFF) return OFF;
-        return Math.min(mode, METAPHOR);
+        return Math.min(mode, CUTOUT);
     }
 
     public static boolean enabled(int mode) {
