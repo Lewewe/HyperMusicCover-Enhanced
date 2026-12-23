@@ -24,6 +24,8 @@ final class AliveExtension {
     static final String PACKAGE = "com.puhboo.hyperstanza";
     private static final String ENGINE_CLASS = "com.os4.alive.AliveEngineImpl";
 
+    private static final byte[] SIGNER = bytes(com.os4.musiccover.updater.HyperCanvasReleaseKt.HYPERSTANZA_SIGNER);
+
     private static volatile AliveEngine sEngine;
     private static volatile String sLoadedKey;
     private static volatile String sLoadedVersionName;
@@ -36,6 +38,12 @@ final class AliveExtension {
     private static volatile Context sCtx;
 
     private AliveExtension() {
+    }
+
+    private static byte[] bytes(String hex) {
+        byte[] out = new byte[hex.length() / 2];
+        for (int i = 0; i < out.length; i++) out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
+        return out;
     }
 
     static AliveEngine engine() {
@@ -68,7 +76,9 @@ final class AliveExtension {
             info = pm.getPackageInfo(PACKAGE, 0);
         } catch (PackageManager.NameNotFoundException ignored) {
         }
-        if (info == null || info.applicationInfo == null || info.applicationInfo.sourceDir == null) {
+        if (info == null || info.applicationInfo == null || info.applicationInfo.sourceDir == null
+                // Its code runs inside SystemUI, so the package name alone is not enough.
+                || !pm.hasSigningCertificate(PACKAGE, SIGNER, PackageManager.CERT_INPUT_SHA256)) {
             if (sEngine != null || sLoadedKey != null) {
                 sEngine = null;
                 sLoadedVersionName = null;
@@ -79,7 +89,7 @@ final class AliveExtension {
                 sPreview = null;
                 sPreviewKey = null;
                 sLoadedKey = null;
-                android.util.Log.i("MCAlive", "alive extension not installed");
+                android.util.Log.i("MCAlive", "alive extension not installed, or not signed by its author");
             }
             return;
         }

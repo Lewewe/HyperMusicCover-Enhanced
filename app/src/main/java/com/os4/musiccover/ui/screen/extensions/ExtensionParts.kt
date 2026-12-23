@@ -160,7 +160,7 @@ internal class ReleaseState(val info: ExtensionInfo) {
         fetching = true
         try {
             githubOnly = !downloadExtension(context, resources, asset, info.release.PACKAGE,
-                info.release.allowDifferentSigner, info.downloading) { status = it }
+                info.release.pinnedSigner, info.downloading) { status = it }
         } finally {
             refreshLocal(context)
             fetching = false
@@ -178,11 +178,11 @@ private const val DOWNLOAD_STALL_MS = 60_000L
  * the APK did not get anywhere.
  */
 private suspend fun downloadExtension(context: Context, resources: Resources,
-    asset: com.os4.musiccover.updater.GithubAsset, pkg: String, allowDifferentSigner: Boolean, downloading: Int, onStatus: (String) -> Unit): Boolean {
+    asset: com.os4.musiccover.updater.GithubAsset, pkg: String, pinnedSigner: String?, downloading: Int, onStatus: (String) -> Unit): Boolean {
     try {
         onStatus(resources.getString(R.string.hypercanvas_fetching))
         UpdateInstaller.start(context, asset.url, asset.name, pkg, reuseCached = true,
-            allowDifferentSigner = allowDifferentSigner)
+            pinnedSigner = pinnedSigner)
         var seen = UpdateInstaller.progress
         var movedAt = System.currentTimeMillis()
         var stalled = false

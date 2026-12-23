@@ -214,13 +214,14 @@ object UpdateApi {
      * check patched out - CorePatch and its kin - goes through. Refusing here would take that
      * decision away from the people who have made it possible.
      *
-     * Extensions can opt into [allowDifferentSigner] to use their own signing key; the package
-     * name must still match [expectedPackage].
+     * An extension signed with its own key passes [pinnedSigner], and then only that certificate
+     * is accepted.
      */
     fun isOurs(context: Context, file: File, expectedPackage: String = context.packageName,
-               allowDifferentSigner: Boolean = false): Boolean {
+               pinnedSigner: String? = null): Boolean {
         val signer = signerOf(context, file, expectedPackage) ?: return false
-        return allowDifferentSigner || signer == RELEASE_CERT_SHA256 || signer == ownSigner(context)
+        if (pinnedSigner != null) return signer == pinnedSigner
+        return signer == RELEASE_CERT_SHA256 || signer == ownSigner(context)
     }
 
     /** SHA-256 of the certificate [file] is signed with, lowercase hex, or null if unreadable. */

@@ -6,10 +6,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
+/** SHA-256 of puhboo's HyperStanza signing certificate: the only one installed or loaded. */
+internal const val HYPERSTANZA_SIGNER = "d8e662a9e40fea664412c0bc91aeb8e4eef737a4c6a4aaf74faa9763fa55c133"
+
 /** An optional extension's GitHub releases. Prereleases count: these extensions are experimental. */
 internal open class ExtensionRelease(val PACKAGE: String, private val name: String,
                                     private val owner: String = "Lewewe",
-                                    val allowDifferentSigner: Boolean = false) {
+                                    val pinnedSigner: String? = null) {
     /** [notes]: every published version's notes, newest first, for the changelog. */
     data class Release(val version: String, val asset: GithubAsset, val notes: List<Pair<String, String>> = emptyList()) {
         /** What changed since [installed], in the same stacked shape as the module's own changelog. */
@@ -74,4 +77,4 @@ internal object HyperRearRelease : ExtensionRelease("com.yzc26623.HyperRear", "H
 
 // Change the owner/name here if the HyperStanza repository lives under another GitHub account.
 internal object HyperStanzaRelease : ExtensionRelease("com.puhboo.hyperstanza", "HyperStanza", "puhboo",
-    allowDifferentSigner = true)
+    pinnedSigner = HYPERSTANZA_SIGNER)
