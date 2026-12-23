@@ -868,7 +868,27 @@ object LyricParse {
             for (m in k..last) ends[m] = from + (to - from) * (m - k + 1) / count
             k = last + 1
         }
+        // A provider can clip the final syllable to a few tens of milliseconds at the line's
+        // end. Give it a short sweep where the gap before the next line has room, never crossing
+        // into the next line and never touching any earlier syllable.
+        if (starts.isNotEmpty() && starts.size == ends.size) {
+            val k = starts.lastIndex
+            val dur = ends[k] - starts[k]
+            // A held final word before a long pause (a gap that becomes an interlude) gets more
+            // room than an ordinary clipped syllable; both stop well before the next line.
+            val minDur = if (nextStart > lineEnd && nextStart - lineEnd >= 1500)
+                HELD_LAST_SYLLABLE_MS else MIN_LAST_SYLLABLE_MS
+            if (dur in 1 until minDur) {
+                val want = starts[k] + minDur
+                val limit = if (nextStart > starts[k] + 20) nextStart - 20 else lineEnd
+                val to = minOf(want, maxOf(ends[k], limit))
+                if (to > ends[k]) ends[k] = to
+            }
+        }
     }
+
+    private const val MIN_LAST_SYLLABLE_MS = 160
+    private const val HELD_LAST_SYLLABLE_MS = 300
 
     /**
      * What a word is given when even the line it sits in has no end left to reach. Only a file

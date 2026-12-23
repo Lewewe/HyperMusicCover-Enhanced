@@ -346,6 +346,16 @@ class LyricParseTest {
     }
 
     @Test
+    fun clippedLastSyllableGetsRoomBeforeTheNextLine() {
+        val ends = intArrayOf(35196)
+        LyricParse.closeUntimedTail(intArrayOf(35155), ends, 35196, 36276)
+        assertEquals(35315, ends.single())
+        val tight = intArrayOf(35196)
+        LyricParse.closeUntimedTail(intArrayOf(35155), tight, 35196, 35250)
+        assertEquals(35230, tight.single())
+    }
+
+    @Test
     fun startOnlyEnhancedLrcSweepsThreeWordsAndExtendsParserEnd() {
         val line = LyricParse.parse("[00:01.00]<00:01.00>One <00:02.00>two <00:03.00>three").single()
         timing(line, intArrayOf(1000, 2000, 3000), intArrayOf(2000, 3000, 3300),
