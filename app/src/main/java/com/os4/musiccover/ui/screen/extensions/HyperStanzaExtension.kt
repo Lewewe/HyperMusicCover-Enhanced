@@ -200,7 +200,7 @@ internal fun HyperStanzaPage(model: HyperStanzaModel, isBlurEnabled: Boolean, ex
         if (model.restartNeeded) item { HyperStanzaRestartCard(model) }
         item {
             AlivePreviewCard(state.getInt("mode", 0),
-                state.getString("version") ?: model.release.installedVersion)
+                state.getString("version") ?: model.release.installedVersion, model.schema)
         }
         model.schema?.let { extensionSchemaItems(it, state, onSet = model::set) }
         item {
@@ -237,11 +237,11 @@ private fun HyperStanzaRestartCard(model: HyperStanzaModel) {
 
 /** Looping showcase of the current mode, drawn by the extension's own renderer. */
 @Composable
-internal fun AlivePreviewCard(mode: Int, version: String?) {
+internal fun AlivePreviewCard(mode: Int, version: String?, schema: Bundle?) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
-    var previewMode by rememberSaveable { mutableIntStateOf(mode.coerceIn(0, 6)) }
-    LaunchedEffect(mode) { previewMode = mode.coerceIn(0, 6) }
+    var previewMode by rememberSaveable { mutableIntStateOf(mode.coerceAtLeast(0)) }
+    LaunchedEffect(mode) { previewMode = mode.coerceAtLeast(0) }
     var preview by remember { mutableStateOf<AlivePreview?>(null) }
     LaunchedEffect(previewMode, version) {
         preview = withContext(Dispatchers.IO) { HyperStanzaBridge.preview(context, density, previewMode) }
@@ -260,32 +260,23 @@ internal fun AlivePreviewCard(mode: Int, version: String?) {
         p.setLiveLine(l?.lyricText ?: "", l?.lyricLineStart ?: 0,
             l?.lyricLineEnd ?: 0, l?.lyricPositionMs ?: 0, l?.lyricPlaying ?: false)
     }
-    // Cut-out arrived in HyperStanza 0.1.2 (version code 3), Poster in 0.1.3 (4).
-    val stanza = remember(version) {
-        runCatching { context.packageManager.getPackageInfo("com.puhboo.hyperstanza", 0).longVersionCode }
-            .getOrDefault(0L)
-    }
-    val tabs = listOfNotNull(
-        R.string.lyrics_alive_off to 0,
-        R.string.lyrics_alive_subtle to 1,
-        R.string.lyrics_alive_dramatic to 2,
-        R.string.lyrics_alive_eye_candy to 3,
-        R.string.lyrics_alive_metaphor to 4,
-        (R.string.lyrics_alive_cutout to 5).takeIf { stanza >= 3 },
-        (R.string.lyrics_alive_poster to 6).takeIf { stanza >= 4 }
-    )
+    // The extension's own settings page names its modes, in order: a new style needs no app update.
+    val tabs = schema?.getParcelableArrayList<Bundle>("groups").orEmpty()
+        .flatMap { it.getParcelableArrayList<Bundle>("items").orEmpty() }
+        .firstOrNull { it.getString("key") == "mode" }
+        ?.getStringArrayList("choices").orEmpty()
     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         Column(Modifier.fillMaxWidth().padding(10.dp)) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tabs.forEach { (label, value) ->
+                tabs.forEachIndexed { value, label ->
                     val selected = previewMode == value
                     val colors = MiuixTheme.colorScheme
                     Box(Modifier.height(28.dp).clip(RoundedCornerShape(50))
                         .background(if (selected) colors.primary else colors.onSurfaceVariantSummary.copy(alpha = .16f))
                         .clickable { previewMode = value }
                         .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(label),
+                        Text(label,
                             color = if (selected) Color.White else colors.onSurface,
                             fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }

@@ -24,18 +24,14 @@ public final class AliveLyricsEffects {
     public static final int DRAMATIC = 2;
     public static final int EYE_CANDY = 3;
     public static final int METAPHOR = 4;
-    /** HyperStanza 0.1.2: ransom-note letters. */
-    public static final int CUTOUT = 5;
-    /** HyperStanza 0.1.3: music-video poster type. */
-    public static final int POSTER = 6;
 
     private static AliveEngine engine() {
         return AliveExtension.engine();
     }
 
     public static int clampMode(int mode) {
-        if (mode <= OFF) return OFF;
-        return Math.min(mode, POSTER);
+        // No upper bound: the extension lists its own modes, and newer ones must get through.
+        return Math.max(mode, OFF);
     }
 
     public static boolean enabled(int mode) {

@@ -297,13 +297,6 @@
     <string name="extras_provider_variants">Try title and artist variants</string>
     <string name="extras_provider_variants_summary">Also search without featured artists and with other ways of writing the title, to find lyrics for more songs.</string>
 
-    <string name="lyrics_alive_poster">Poster</string>
-    <string name="lyrics_alive_cutout">Cut-out</string>
-    <string name="lyrics_alive_dramatic">Dramatic</string>
-    <string name="lyrics_alive_eye_candy">Eye-candy</string>
-    <string name="lyrics_alive_metaphor">Metaphor</string>
-    <string name="lyrics_alive_off">Off</string>
-    <string name="lyrics_alive_subtle">Subtle</string>
     <string name="lyrics_online_api_key_hint">API key (optional)</string>
     <string name="lyrics_online_api_key_required">Your API key (required)</string>
     <string name="lyrics_online_backend">Translation backend</string>
