@@ -79,8 +79,14 @@ main, header, footer { max-width: 880px; margin: 0 auto; padding: 0 16px; }
 .toc a[aria-current] { background: var(--accent-soft); color: var(--link); font-weight: 600; }
 section { scroll-margin-top: 8px; }
 
-.lang { text-align: right; padding-top: 16px; padding-left: 48px; font-size: 14px; color: var(--muted); }
+.lang { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 12px; padding-left: 48px; font-size: 14px; }
 .lang a { text-decoration: none; }
+/* Language picker: a Miuix tab row, the current one raised */
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--field); }
+.seg > * { padding: 4px 12px; border-radius: 999px; white-space: nowrap; font-weight: 500; line-height: 20px; }
+.seg a { color: var(--muted); }
+.seg a:hover { color: var(--text); }
+.seg strong { background: var(--card); box-shadow: var(--rim), 0 1px 4px rgb(0 0 0 / .15); color: var(--text); font-weight: 600; }
 .hero { text-align: center; padding: 32px 0 16px; }
 .hero img { border-radius: 28px; box-shadow: 0 12px 40px rgb(255 120 160 / .3); }
 .hero h1 { margin: 16px 0 4px; font-size: clamp(26px, 6vw, 40px); overflow-wrap: anywhere; }
@@ -134,7 +140,7 @@ a.card.link:active { transform: scale(.98); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .card .reason { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 16px; }
 .report-btn {
-  display: inline-flex; align-items: center; gap: 6px; margin-right: 8px;
+  display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 14px; border-radius: 999px; min-height: 32px;
   background: var(--accent-soft); color: var(--link); font-weight: 600; text-decoration: none; vertical-align: middle;
 }
