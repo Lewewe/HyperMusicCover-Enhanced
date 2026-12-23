@@ -19,5 +19,8 @@
 # field names; renamed, every one of them came back null.
 -keepclassmembers class com.os4.musiccover.MediaCardRuntime$FlipViews { <fields>; }
 
+# HyperStanza is a separate APK compiled against these names; renamed, its engine fails to load.
+-keep class com.os4.musiccover.aliveapi.** { *; }
+
 -repackageclasses
 
