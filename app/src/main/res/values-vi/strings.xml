@@ -312,15 +312,11 @@
     <string name="extras_provider_variants">Thử cách viết khác của tên bài hát và nghệ sĩ</string>
     <string name="extras_provider_variants_summary">Thử bỏ tên nghệ sĩ góp giọng và tìm theo các cách viết khác của tên bài để tìm được lời cho nhiều bài hát hơn.</string>
 
-    <string name="lyrics_alive">Hiệu ứng lời hát Alive</string>
     <string name="lyrics_alive_dramatic">Mạnh</string>
-    <string name="lyrics_alive_dramatic_summary">Tăng chuyển động, độ phát sáng và hiệu ứng của bản dịch để mỗi dòng nổi bật hơn.</string>
     <string name="lyrics_alive_eye_candy">Bắt mắt</string>
-    <string name="lyrics_alive_eye_candy_summary">Chữ cái xuất hiện theo nhạc, từng từ có hiệu ứng xuất hiện riêng và lời bài hát chuyển động nhiều hơn.</string>
+    <string name="lyrics_alive_metaphor">Ẩn dụ</string>
     <string name="lyrics_alive_off">Tắt</string>
-    <string name="lyrics_alive_off_summary">Dùng hiệu ứng gốc với chuyển động nâng từng âm tiết và tùy chọn HDR.</string>
     <string name="lyrics_alive_subtle">Nhẹ</string>
-    <string name="lyrics_alive_subtle_summary">Từng từ nhô lên nhẹ, bản dịch chuyển động nhẹ nhàng và ít hiệu ứng hình ảnh.</string>
     <string name="lyrics_online_api_key_hint">Khóa API (không bắt buộc)</string>
     <string name="lyrics_online_api_key_required">Khóa API của bạn (bắt buộc)</string>
     <string name="lyrics_online_backend">Dịch vụ dịch</string>
@@ -791,4 +787,12 @@
     <string name="sent_delete_title">Xóa %1$s?</string>
     <string name="sent_delete_summary">Xóa khỏi máy, máy chủ và khung chat của nhà phát triển. Không khôi phục được</string>
     <string name="sent_delete_failed">Không xóa được. Kiểm tra mạng rồi thử lại</string>
+    <string name="hyperstanza_list_summary">Hiệu ứng lời hát trên màn hình khóa: Nhẹ, Mạnh, Bắt mắt và phong cách phim mực Ẩn dụ</string>
+    <string name="hyperstanza_downloading">Đang tải HyperStanza…</string>
+    <string name="hyperstanza_uninstall_summary">Gỡ tiện ích bằng quyền root.</string>
+    <string name="hyperstanza_removed">Đã gỡ HyperStanza.</string>
+    <string name="hyperstanza_remove_failed">Không thể gỡ HyperStanza. Hãy kiểm tra quyền root và thử lại.</string>
+    <string name="hyperstanza_restart_needed">Khởi động lại Giao diện hệ thống để nạp HyperStanza</string>
+    <string name="hyperstanza_restart_summary">Giao diện hệ thống vẫn đang chạy HyperStanza cũ. Khởi động lại sẽ nạp phiên bản đã cài; màn hình sẽ chớp rồi hiện lại.</string>
+    <string name="hyperstanza_restart_failed">Không khởi động lại được Giao diện hệ thống. Hãy kiểm tra quyền root rồi thử lại.</string>
 </resources>

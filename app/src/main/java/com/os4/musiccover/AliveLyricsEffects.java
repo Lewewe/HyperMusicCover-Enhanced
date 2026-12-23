@@ -3,140 +3,143 @@
 // Modifications Copyright (C) 2026 puhboo
 package com.os4.musiccover;
 
-final class AliveLyricsEffects {
+import android.graphics.Canvas;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+
+import com.os4.musiccover.aliveapi.AliveEngine;
+import com.os4.musiccover.aliveapi.AliveKaraokeHost;
+import com.os4.musiccover.aliveapi.AliveLyricLine;
+
+/**
+ * Core-facing facade for the alive-lyrics extension. Every effect parameter comes from the
+ * extension's engine when it is installed and loaded; without it alive lyrics are simply Off.
+ */
+public final class AliveLyricsEffects {
     private AliveLyricsEffects() {
     }
 
-    static final int OFF = 0;
-    static final int SUBTLE = 1;
-    static final int DRAMATIC = 2;
-    static final int EYE_CANDY = 3;
+    public static final int OFF = 0;
+    public static final int SUBTLE = 1;
+    public static final int DRAMATIC = 2;
+    public static final int EYE_CANDY = 3;
+    public static final int METAPHOR = 4;
 
-    private static final int TRAIL_MS_SUBTLE = 320;
-    private static final int TRAIL_MS_DRAMATIC = 420;
-    private static final int TRANS_MS_SUBTLE = 260;
-    private static final int TRANS_MS_DRAMATIC = 340;
-    /** A translation follows the lyric, but should finish before it competes with the next word. */
-    private static final int TRANS_MS_EYE_CANDY = 400;
+    private static AliveEngine engine() {
+        return AliveExtension.engine();
+    }
 
-    static int clampMode(int mode) {
+    public static int clampMode(int mode) {
         if (mode <= OFF) return OFF;
-        return Math.min(mode, EYE_CANDY);
+        return Math.min(mode, METAPHOR);
     }
 
-    static boolean enabled(int mode) {
-        return clampMode(mode) != OFF;
+    public static boolean enabled(int mode) {
+        AliveEngine e = engine();
+        return e != null && e.enabled(mode);
     }
 
-    static boolean eyeCandy(int mode) {
-        return clampMode(mode) == EYE_CANDY;
+    public static boolean eyeCandy(int mode) {
+        AliveEngine e = engine();
+        return e != null && e.eyeCandy(mode);
     }
 
-    static int wordEntranceMs(int mode, boolean backing) {
-        int m = clampMode(mode);
-        // Eye-candy is a quick focus pull, not a spring. Backing vocals remain a little quieter.
-        if (m == EYE_CANDY) return backing ? 180 : 200;
-        return m >= DRAMATIC ? 250 : 210;
+    public static boolean metaphor(int mode) {
+        AliveEngine e = engine();
+        return e != null && e.metaphor(mode);
     }
 
-    static float wordEntranceOffsetDp(int mode, boolean backing) {
-        int m = clampMode(mode);
-        // The preview stays in its final text position; its soft focus alone signals "next".
-        if (m == EYE_CANDY) return 0f;
-        return m >= DRAMATIC ? 3f : 1.5f;
+    public static float glowMultiplier(int mode) {
+        AliveEngine e = engine();
+        return e != null ? e.glowMultiplier(mode) : 1f;
     }
 
-    static float wordEntranceRotation(int mode, boolean backing) {
-        int m = clampMode(mode);
-        // Rotation reads as a bounce when several lyric tokens arrive in quick succession.
-        if (m == EYE_CANDY) return 0f;
-        return 0f;
+    public static float wordTrailIntensity(int mode, int nowMs, int sylEndMs, int sylDurMs,
+                                           int glowMinMs) {
+        AliveEngine e = engine();
+        return e != null ? e.wordTrailIntensity(mode, nowMs, sylEndMs, sylDurMs, glowMinMs) : 0f;
     }
 
-    static float wordEntranceScale(int mode, boolean backing) {
-        int m = clampMode(mode);
-        if (m == EYE_CANDY) return backing ? 0.004f : 0.008f;
-        return m >= DRAMATIC ? 0.01f : 0f;
+    public static float glowWidthScale(int mode, int sylDurMs, int glowMinMs, float glow) {
+        AliveEngine e = engine();
+        return e != null ? e.glowWidthScale(mode, sylDurMs, glowMinMs, glow) : 1f;
     }
 
-    static float wordEntranceBlurDp(int mode, boolean backing) {
-        int m = clampMode(mode);
-        // The staged token should read like the current word's unsung letters, with only a
-        // hint of depth to say "next" rather than a visibly separate fuzzy layer.
-        if (m == EYE_CANDY) return backing ? 0.6f : 0.9f;
-        return m >= DRAMATIC ? 1.2f : 0f;
+    public static float translationFade(int mode, boolean playing, boolean still, long elapsedMs) {
+        AliveEngine e = engine();
+        return e != null ? e.translationFade(mode, playing, still, elapsedMs) : 1f;
     }
 
-    static float glowMultiplier(int mode) {
-        int m = clampMode(mode);
-        if (m == EYE_CANDY) return 1.35f;
-        if (m == DRAMATIC) return 1.15f;
-        return 1f;
+    public static float translationLiftDp(int mode, float fade) {
+        AliveEngine e = engine();
+        return e != null ? e.translationLiftDp(mode, fade) : 0f;
     }
 
-    static float breathingScale(int mode, boolean active, boolean playing, boolean still,
-                                int ms, int lineStart, int lineEnd, float sungChars) {
-        if (!enabled(mode) || !active || !playing || still) return 1f;
-        float span = Math.max(1f, lineEnd - lineStart);
-        float progress = clamp01((ms - lineStart) / span);
-        float cycles = mode >= DRAMATIC ? 1.9f : 1.35f;
-        float phase = (float) (Math.PI * 2f * (progress * cycles + sungChars * 0.015f));
-        float pulse = 0.5f + 0.5f * (float) Math.sin(phase);
-        float depth = mode >= DRAMATIC ? 0.018f : 0.012f;
-        return 1f + depth * pulse;
+    public static boolean translationNeedsFrame(int mode, boolean playing, boolean still,
+                                                long startedAt, long now) {
+        AliveEngine e = engine();
+        return e != null && e.translationNeedsFrame(mode, playing, still, startedAt, now);
     }
 
-    static int trailDurationMs(int mode) {
-        int m = clampMode(mode);
-        if (m <= OFF) return 0;
-        return m >= DRAMATIC ? TRAIL_MS_DRAMATIC : TRAIL_MS_SUBTLE;
+    public static boolean suppressLineBlur(int mode) {
+        AliveEngine e = engine();
+        return e != null && e.suppressLineBlur(mode);
     }
 
-    static float wordTrailIntensity(int mode, int nowMs, int sylEndMs, int sylDurMs,
-                                    int glowMinMs) {
-        int tail = trailDurationMs(mode);
-        if (tail <= 0 || nowMs <= sylEndMs || nowMs >= sylEndMs + tail) return 0f;
-        float u = clamp01((nowMs - sylEndMs) / (float) tail);
-        float decay = (1f - u) * (1f - u);
-        float base = mode == EYE_CANDY ? 0.58f : mode >= DRAMATIC ? 0.42f : 0.28f;
-        float held = sylDurMs <= glowMinMs ? 0f
-                : clamp01((sylDurMs - glowMinMs) / (float) Math.max(1, glowMinMs));
-        float heldBoost = mode == EYE_CANDY ? 0.48f : mode >= DRAMATIC ? 0.35f : 0.22f;
-        return (base + heldBoost * held) * decay;
+    public static boolean hideBackingUntilStart(int mode) {
+        AliveEngine e = engine();
+        return e != null && e.hideBackingUntilStart(mode);
     }
 
-    static float glowWidthScale(int mode, int sylDurMs, int glowMinMs, float glow) {
-        if (!enabled(mode) || glow <= 0f) return 1f;
-        if (sylDurMs <= glowMinMs) return 1f;
-        float held = clamp01((sylDurMs - glowMinMs) / (float) Math.max(1, glowMinMs));
-        float max = mode == EYE_CANDY ? 1.7f : mode >= DRAMATIC ? 1.45f : 1.28f;
-        return 1f + (max - 1f) * held * clamp01(glow);
+    public static int visibleThrough(int mode, int indexAtMs, int total) {
+        AliveEngine e = engine();
+        return e != null ? e.visibleThrough(mode, indexAtMs, total) : total - 1;
     }
 
-    static float translationFade(int mode, boolean playing, boolean still, long elapsedMs) {
-        if (!enabled(mode) || still || !playing) return 1f;
-        if (elapsedMs <= 0L) return 0f;
-        int span = mode == EYE_CANDY ? TRANS_MS_EYE_CANDY
-                : mode >= DRAMATIC ? TRANS_MS_DRAMATIC : TRANS_MS_SUBTLE;
-        return clamp01(elapsedMs / (float) span);
+    public static boolean interludeTakeover(int mode) {
+        AliveEngine e = engine();
+        return e != null && e.interludeTakeover(mode);
     }
 
-    static float translationLiftDp(int mode, float fade) {
-        if (!enabled(mode)) return 0f;
-        float max = mode == EYE_CANDY ? 2f : mode >= DRAMATIC ? 5f : 3f;
-        float t = 1f - clamp01(fade);
-        return max * t * t;
+    public static boolean interludeDelayed(int mode) {
+        AliveEngine e = engine();
+        return e != null && e.interludeDelayed(mode);
     }
 
-    static boolean translationNeedsFrame(int mode, boolean playing, boolean still,
-                                         long startedAt, long now) {
-        if (!enabled(mode) || still || !playing || startedAt <= 0L || now <= startedAt) return false;
-        int span = mode == EYE_CANDY ? TRANS_MS_EYE_CANDY
-                : mode >= DRAMATIC ? TRANS_MS_DRAMATIC : TRANS_MS_SUBTLE;
-        return now - startedAt < span;
+    public static boolean interludePreview(int mode) {
+        AliveEngine e = engine();
+        return e == null || e.interludePreview(mode);
     }
 
-    private static float clamp01(float v) {
-        return v < 0f ? 0f : (v > 1f ? 1f : v);
+    public static float interludeFaceScale(int mode) {
+        AliveEngine e = engine();
+        return e != null ? e.interludeFaceScale(mode) : 0.85f;
+    }
+
+    public static boolean interludeFollowsLyrics(int mode) {
+        AliveEngine e = engine();
+        return e == null || e.interludeFollowsLyrics(mode);
+    }
+
+    public static boolean translationReveal(int mode) {
+        AliveEngine e = engine();
+        return e != null && e.translationReveal(mode);
+    }
+
+    public static int wordTailMs(int mode, int defaultMinMs) {
+        AliveEngine e = engine();
+        return e != null ? e.wordTailMs(mode, defaultMinMs) : defaultMinMs;
+    }
+
+    public static void drawSyllableInk(AliveKaraokeHost host, Canvas canvas, AliveLyricLine line,
+                                       StaticLayout layout, TextPaint paint, float[] xs,
+                                       int cs, int ce, int rs, int re, int syllable, int start,
+                                       int end, float baseline, float whiteness, boolean lead,
+                                       float gain) {
+        AliveEngine e = engine();
+        if (e != null) {
+            e.drawSyllableInk(host, canvas, line, layout, paint, xs, cs, ce, rs, re,
+                    syllable, start, end, baseline, whiteness, lead, gain);
+        }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -29,19 +30,22 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
  */
 @Composable
 internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiveModel, rear: HyperRearModel,
-    isBlurEnabled: Boolean, isCurrent: Boolean, extraBottomPadding: Dp) {
+    alive: HyperStanzaModel, isBlurEnabled: Boolean, isCurrent: Boolean, extraBottomPadding: Dp) {
     val context = LocalContext.current
     HyperCanvasUpdates(canvas, isCurrent)
     HyperImmersiveUpdates(standby, isCurrent)
     HyperRearUpdates(rear, isCurrent)
+    HyperStanzaUpdates(alive, isCurrent)
     LaunchedEffect(isCurrent) {
         if (isCurrent) {
             canvas.release.refreshLocal(context)
             standby.release.refreshLocal(context)
             rear.release.refreshLocal(context)
+            alive.release.refreshLocal(context)
             canvas.release.check(context)
             standby.release.check(context)
             rear.release.check(context) // Unsupported phones too: its changelog is still readable.
+            alive.release.check(context)
         }
     }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -57,6 +61,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
             HyperCanvasInfo.name -> HyperCanvasPage(canvas, isBlurEnabled, extraBottomPadding, back)
             HyperImmersiveInfo.name -> HyperImmersivePage(standby, isBlurEnabled, extraBottomPadding, back)
             HyperRearInfo.name -> HyperRearPage(rear, isBlurEnabled, extraBottomPadding, back)
+            HyperStanzaInfo.name -> HyperStanzaPage(alive, isBlurEnabled, extraBottomPadding, back)
             else -> PageScaffold(title = stringResource(R.string.tab_extensions), isBlurEnabled = isBlurEnabled,
                 extraBottomPadding = extraBottomPadding, onBack = null) {
                 item {
@@ -68,6 +73,12 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
                     ExtensionHeroCard(HyperImmersiveInfo, standby.release, stringResource(R.string.hyperimmersive_list_summary),
                         standby.cardSetup, onOpen = { if (standby.canOpen) selected = HyperImmersiveInfo.name },
                         animateButton = isCurrent)
+                }
+                item {
+                    ExtensionHeroCard(HyperStanzaInfo, alive.release, stringResource(R.string.hyperstanza_list_summary),
+                        alive.cardSetup, onOpen = { if (alive.canOpen) selected = HyperStanzaInfo.name },
+                        animateButton = isCurrent,
+                        lines = if (alive.restartNeeded) listOf(stringResource(R.string.hyperstanza_restart_needed) to Color(0xFFE0A100)) else emptyList())
                 }
                 item {
                     ExtensionHeroCard(HyperRearInfo, rear.release, stringResource(R.string.hyperrear_list_summary),

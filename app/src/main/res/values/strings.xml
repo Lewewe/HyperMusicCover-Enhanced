@@ -312,15 +312,11 @@
     <string name="extras_provider_variants">Try title and artist variants</string>
     <string name="extras_provider_variants_summary">Also search without featured artists and with other ways of writing the title, to find lyrics for more songs.</string>
 
-    <string name="lyrics_alive">Alive lyrics</string>
     <string name="lyrics_alive_dramatic">Dramatic</string>
-    <string name="lyrics_alive_dramatic_summary">Bolder lyric movement, glow and translation animation that make every line stand out.</string>
     <string name="lyrics_alive_eye_candy">Eye-candy</string>
-    <string name="lyrics_alive_eye_candy_summary">Letters appear in time with the song, words make an entrance, and the lyrics move more than ever.</string>
+    <string name="lyrics_alive_metaphor">Metaphor</string>
     <string name="lyrics_alive_off">Off</string>
-    <string name="lyrics_alive_off_summary">The original lyric animation, with syllable rise and the HDR option.</string>
     <string name="lyrics_alive_subtle">Subtle</string>
-    <string name="lyrics_alive_subtle_summary">Gentle word rise and translation motion with restrained visual effects.</string>
     <string name="lyrics_online_api_key_hint">API key (optional)</string>
     <string name="lyrics_online_api_key_required">Your API key (required)</string>
     <string name="lyrics_online_backend">Translation backend</string>
@@ -792,4 +788,12 @@
     <string name="sent_delete_title">Delete %1$s?</string>
     <string name="sent_delete_summary">Removes it from this phone, the server and the developer\'s chat. This cannot be undone</string>
     <string name="sent_delete_failed">Couldn\'t delete it. Check the connection and try again</string>
+    <string name="hyperstanza_list_summary">Alive lyric effects for the lock screen: Subtle, Dramatic, Eye-candy and the Metaphor ink film</string>
+    <string name="hyperstanza_downloading">Downloading HyperStanza…</string>
+    <string name="hyperstanza_uninstall_summary">Remove the extension using root.</string>
+    <string name="hyperstanza_removed">HyperStanza was removed.</string>
+    <string name="hyperstanza_remove_failed">Could not remove HyperStanza. Check root access and try again.</string>
+    <string name="hyperstanza_restart_needed">Restart System UI to load HyperStanza</string>
+    <string name="hyperstanza_restart_summary">System UI is still running an older HyperStanza. Restarting loads the installed version; the screen blinks and comes back.</string>
+    <string name="hyperstanza_restart_failed">Could not restart System UI. Check root access and try again.</string>
 </resources>

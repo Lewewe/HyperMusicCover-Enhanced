@@ -1451,30 +1451,6 @@ private fun LyricEffectsControls(
             )
         }
         GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-            val aliveModes = listOf(
-                stringResource(R.string.lyrics_alive_off),
-                stringResource(R.string.lyrics_alive_subtle),
-                stringResource(R.string.lyrics_alive_dramatic),
-                stringResource(R.string.lyrics_alive_eye_candy),
-            )
-            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                title = stringResource(R.string.lyrics_alive),
-                summary = stringResource(
-                    when (module.lyricsAliveFx.coerceIn(0, 3)) {
-                        1 -> R.string.lyrics_alive_subtle_summary
-                        2 -> R.string.lyrics_alive_dramatic_summary
-                        3 -> R.string.lyrics_alive_eye_candy_summary
-                        else -> R.string.lyrics_alive_off_summary
-                    },
-                ),
-                items = aliveModes,
-                selectedIndex = module.lyricsAliveFx.coerceIn(0, aliveModes.lastIndex),
-                enabled = enabled,
-                onSelectedIndexChange = {
-                    onChange(module.copy(lyricsAliveFx = it))
-                    ModuleBridge.setLyricsAliveFx(context, it)
-                },
-            )
             ValueSlider(
                 title = stringResource(R.string.lyrics_depth_blur),
                 summary = stringResource(R.string.lyrics_depth_blur_summary),
