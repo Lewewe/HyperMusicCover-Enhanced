@@ -4,7 +4,7 @@ package com.os4.musiccover;
 
 /**
  * Five real FFT bands weighted the way iPhone's Now Playing bars are, measured from an iOS
- * screen recording against its own audio (2026-12-23).
+ * screen recordings of two songs against their own audio (2026-12-23).
  *
  * - Each bar is one band against the whole mix's recent peak, so a quiet passage stays quiet.
  * - Each band has its own gain and curve: the bass bar is nearly linear and swings from a dot,
@@ -15,8 +15,8 @@ package com.os4.musiccover;
 final class IslandSpectrum {
     // iOS's six bands folded into five bars: its fourth and fifth are one here.
     private static final float[] EDGES = {20f, 60f, 180f, 700f, 5600f, 20000f};
-    private static final float[] GAIN = {4.8f, .62f, 2.1f, 4.5f, 9.2f};
-    private static final double[] CURVE = {.67, .81, .51, .47, .5};
+    private static final float[] GAIN = {6.5f, .87f, 1.76f, 5.1f, 10.4f};
+    private static final double[] CURVE = {.8, 1.2, .5, .6, .6};
     private static final double PEAK_RELEASE_NS = 5_000_000_000d;
     /** Integrated amplitude, in byte-format units, below which the capture is silence. */
     private static final float SILENCE = .8f;
