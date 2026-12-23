@@ -93,7 +93,7 @@ section { scroll-margin-top: 8px; }
 .btn:active { transform: scale(.96); }
 .btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 .btn.tg { background: #26a5e4; border-color: transparent; color: #fff; }
-.btn.coolapk { background: #11b86a; border-color: transparent; color: #fff; }
+.btn.coolapk img { border-radius: 0; box-shadow: none; vertical-align: -5px; margin-right: 8px; }
 .actions + .actions { margin-top: 0; }
 .note { text-align: center; font-size: 14px; color: var(--muted); }
 section { padding: 32px 0 8px; }
