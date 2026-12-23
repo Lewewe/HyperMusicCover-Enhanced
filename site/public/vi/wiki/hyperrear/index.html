@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperRear · Wiki</title>
+<meta name="description" content="Trình phát nhạc màn hình sau được thiết kế lại cho dòng Xiaomi 17 Pro và 18 Pro">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/wiki/hyperrear/">
+<link rel="alternate" hreflang="zh-CN" href="/zh/wiki/hyperrear/">
+<link rel="stylesheet" href="/style.css">
+<script src="/toc.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/vi/">Trang chủ</a> · <a class="report-btn" href="/vi/reports/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Báo cáo</a> <a href="/wiki/hyperrear/" lang="en">English</a> · <a href="/zh/wiki/hyperrear/" lang="zh-CN">简体中文</a> · <strong>Tiếng Việt</strong></div>
+  <nav class="wiki-nav">Wiki: <a href="/vi/wiki/hmce/">HMC-E</a> · <a href="/vi/wiki/hypercanvas/">HyperCanvas</a> · <a href="/vi/wiki/hyperimmersive/">HyperImmersive</a> · <strong>HyperRear</strong></nav>
+  <div class="hero">
+    <img src="/images/extensions/hyperrear.png" alt="" width="96" height="96">
+    <h1>HyperRear</h1>
+    <p><strong>Trình phát nhạc màn hình sau được thiết kế lại cho dòng Xiaomi 17 Pro và 18 Pro</strong></p>
+    <p class="note">Vuốt xuống trên màn hình sau khi đang phát nhạc, bình thường bạn thấy thẻ nhạc của Xiaomi, chỉ hiện với ứng dụng trong danh sách của hệ thống. HyperRear thay nó bằng trình phát nhạc màn hình sau được thiết kế lại hoàn toàn, có lời và sóng nhạc do HMC-E cung cấp.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperRear/releases/latest">Bản phát hành</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperRear">Mã nguồn trên GitHub</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>Nó làm gì</h2>
+    <p>Sắp có: giao diện cho màn hình luôn bật ở mặt sau.</p>
+    <ul>
+      <li><strong>🎵 Mọi trình phát:</strong> thẻ hiện cho bất kỳ ứng dụng nào phát nhạc, không chỉ những cái trong danh sách của Xiaomi.</li>
+      <li><strong>🖼️ Ảnh bìa:</strong> ảnh thu nhỏ khi bạn tạm dừng và lật khi đổi bài, như trong HyperMusicCover-Enhanced.</li>
+      <li><strong>🎚️ Điều khiển HyperOS:</strong> chính các nút có hoạt ảnh và thanh tua phát sáng của hệ thống. Kéo thanh để tua.</li>
+      <li><strong>🎤 Lời và sóng nhạc:</strong> đều đến từ HyperMusicCover-Enhanced. Nhấn nút lời để đổi ảnh bìa thành lời.</li>
+      <li><strong>⭕ Vòng camera:</strong> một vòng quanh camera trên hiện âm lượng khi bạn chỉnh. Khi mở lời, thanh tua chuyển thành vòng quanh camera dưới và nhường chỗ cho lời.</li>
+      <li><strong>🔔 Viên thông báo:</strong> giống Dynamic Island trên iOS, thông báo mới mọc ra từ góc trên bên phải của thẻ thay vì che cả màn hình sau.</li>
+      <li><strong>🔋 Nghỉ:</strong> sau một phút không chạm, màn hình sau hạ tần số quét để tiết kiệm pin. Bạn đổi được thời gian này, từ 10 giây đến 60 phút.</li>
+      <li><strong>🌫️ Phông ảnh bìa:</strong> ảnh bìa hiện tại, làm mờ phía sau thẻ.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Yêu cầu</h2>
+    <ul>
+      <li>Xiaomi 17 Pro (đã thử), 17 Pro Max, 18 Pro hoặc 18 Pro Max (chưa thử), chạy HyperOS 4</li>
+      <li>Bootloader đã mở khóa, root và LSPosed</li>
+      <li>HyperMusicCover-Enhanced, ký cùng khóa</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Thiết lập</h2>
+    <ol>
+      <li>Lấy APK từ thẻ HyperRear trong trang <strong>Tiện ích mở rộng</strong> của HyperMusicCover-Enhanced, hoặc từ Releases.</li>
+      <li>Làm theo thẻ HyperRear: bật trong LSPosed, đồng ý scope <strong>com.xiaomi.subscreencenter</strong>, rồi để nó khởi động lại màn hình sau.</li>
+      <li>Bật <strong>Trình phát trên màn hình sau</strong> ở trang HyperRear. Mặc định tắt, và chỉ HyperMusicCover-Enhanced bật được.</li>
+      <li>Phát nhạc và vuốt xuống trên màn hình sau.</li>
+    </ol>
+    <p>Trang HyperRear bật hoặc tắt trình phát, vòng âm lượng và vòng tiến trình, và đặt thời gian chờ trước khi màn hình sau nghỉ.</p>
+  </section>
+  <section>
+    <h2>Trạng thái</h2>
+    <p><em>(beta)</em> Đã thử trên Xiaomi 17 Pro. Ứng dụng màn hình sau thay đổi theo bản cập nhật hệ thống. HyperRear nhận biết các bản đã thử và tự tìm những tên cần thiết trên bản mới hơn, nên đa số bản cập nhật vẫn chạy. Nếu không tìm được, hoặc màn hình sau bị văng năm lần liên tiếp, HyperRear tự lui và bạn có lại thẻ gốc. Khi đó thẻ HyperRear trong HMC-E cho biết lý do và có nút <strong>Báo cáo</strong> để gửi nhật ký cho nhà phát triển. Trên 18 Pro và 18 Pro Max, các vòng nằm trên ống kính riêng của máy; nếu thấy lệch, hãy báo cho chúng tôi.</p>
+  </section>
+</main>
+<footer>
+  <p>Ủng hộ phát triển: <a href="https://ko-fi.com/yzc26623">Ko-fi</a> (quốc tế) · <a href="https://afdian.com/a/yzc26623">Afdian</a> (Trung Quốc đại lục) · Giấy phép: <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gửi báo cáo · HyperMusicCover-Enhanced</title>
+<meta name="description" content="Gửi báo cáo cho nhà phát triển HMC-E">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/reports/new/">
+<link rel="alternate" hreflang="zh-CN" href="/zh/reports/new/">
+<link rel="stylesheet" href="/style.css">
+<script src="/toc.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/vi/">Trang chủ</a> · <a aria-current="page" class="report-btn" href="/vi/reports/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Báo cáo</a> <a href="/reports/new/" lang="en">English</a> · <a href="/zh/reports/new/" lang="zh-CN">简体中文</a> · <strong>Tiếng Việt</strong></div>
+  <div class="hero">
+    <h1>Gửi báo cáo</h1>
+    <p>Có gì không chạy? Kể cho chúng tôi ở đây, hoặc nhấn Gửi nhật ký trong ứng dụng, nhật ký sẽ được đính kèm sẵn.</p>
+  </div>
+</header>
+<main>
+  <section>
+      <form id="send" class="card form">
+        <label>Tên của bạn <span class="tag">(không bắt buộc)</span><input name="name" maxlength="60"></label>
+        <label>Thiết bị<input name="device" maxlength="80" required placeholder="Xiaomi 17 Pro"></label>
+        <label>Hệ điều hành <span class="tag">(không bắt buộc)</span><input name="os" maxlength="80" placeholder="HyperOS 4.0.2 · Android 16"></label>
+        <label>Phiên bản HMC-E<input name="version" maxlength="30" required placeholder="1.1.9"></label>
+        <label>Lỗi gì đã xảy ra?<textarea name="reason" rows="6" required></textarea></label>
+        <label>Tệp nhật ký <span class="tag">(không bắt buộc, lấy từ Xuất nhật ký trong ứng dụng)</span><input name="log" type="file" accept=".txt,.log,text/plain"></label>
+        <label>Ảnh hoặc video <span class="tag">(không bắt buộc, chỉ nhà phát triển xem được)</span><input name="media" type="file" accept="image/*,video/*" multiple></label>
+        <p class="tag">Nội dung bạn viết sẽ công khai ngay trên trang Báo cáo, ai cũng đọc và bình luận được. Nhật ký, ảnh, video và múi giờ của bạn thì không bao giờ.</p>
+        <button class="btn primary" type="submit">Gửi</button>
+      </form>
+      <div id="sent"></div>
+    </section>
+</main>
+<footer>
+  <p><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">Issue trên GitHub</a> · <a href="https://t.me/HyperMusicCoverEnhanced">Nhóm Telegram</a></p>
+</footer>
+<script src="/reports.js" defer></script>
+</body>
+</html>

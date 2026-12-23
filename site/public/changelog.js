@@ -1,6 +1,8 @@
 // Fills #changelog from /api/releases. Notes have "## English" and "## 简体中文" sections; older
 // releases without them are shown whole. On any failure the static GitHub link stays.
 const zh = document.documentElement.lang.startsWith("zh");
+// Release notes are only written in English and Chinese, so Vietnamese pages show the English part.
+const locale = zh ? "zh-CN" : document.documentElement.lang;
 const LANGS = ["English", "简体中文"];
 
 function section(html, lang) {
@@ -23,7 +25,7 @@ fetch("/api/releases")
       d.className = "card release";
       d.open = i === 0;
       const s = document.createElement("summary");
-      s.textContent = `${r.tag} · ${new Date(r.date).toLocaleDateString(zh ? "zh-CN" : "en")}`;
+      s.textContent = `${r.tag} · ${new Date(r.date).toLocaleDateString(locale)}`;
       const body = document.createElement("div");
       body.append(...section(r.html, zh ? "简体中文" : "English"));
       d.append(s, body);

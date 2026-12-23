@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperCanvas · Wiki</title>
+<meta name="description" content="Đưa Spotify Canvas lên màn hình khóa HyperOS 4">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/wiki/hypercanvas/">
+<link rel="alternate" hreflang="zh-CN" href="/zh/wiki/hypercanvas/">
+<link rel="stylesheet" href="/style.css">
+<script src="/toc.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/vi/">Trang chủ</a> · <a class="report-btn" href="/vi/reports/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Báo cáo</a> <a href="/wiki/hypercanvas/" lang="en">English</a> · <a href="/zh/wiki/hypercanvas/" lang="zh-CN">简体中文</a> · <strong>Tiếng Việt</strong></div>
+  <nav class="wiki-nav">Wiki: <a href="/vi/wiki/hmce/">HMC-E</a> · <strong>HyperCanvas</strong> · <a href="/vi/wiki/hyperimmersive/">HyperImmersive</a> · <a href="/vi/wiki/hyperrear/">HyperRear</a></nav>
+  <div class="hero">
+    <img src="/images/extensions/hypercanvas.png" alt="" width="96" height="96">
+    <h1>HyperCanvas</h1>
+    <p><strong>Đưa Spotify Canvas lên màn hình khóa HyperOS 4</strong></p>
+    <p class="note">HyperCanvas chỉ chạy như một tiện ích của HyperMusicCover-Enhanced. Mọi cài đặt nằm trong HMC-E.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperCanvas/releases/latest">Bản phát hành</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperCanvas">Mã nguồn trên GitHub</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>Nó làm gì</h2>
+    <p>Bài không có Canvas thì giữ nền ảnh bìa như thường. Khi bật <strong>Dùng hình nền hệ thống</strong>, Canvas tạm dừng.</p>
+    <ul>
+      <li><strong>🎬 Nền Canvas:</strong> video lặp mà Spotify làm cho bài đang nghe chạy phía sau trình phát trên màn hình khóa, giống trong ứng dụng Spotify. Khi video sẵn sàng, ảnh bìa lớn thu vào thẻ phát nhạc.</li>
+      <li><strong>🌫️ Mờ &amp; tối:</strong> mở ảnh bìa lớn hoặc lời thì video mờ và tối dần một cách mượt, để vẫn dễ đọc.</li>
+      <li><strong>💊 Cả trong viên nang:</strong> Canvas vẫn hiện khi trình phát thu vào viên nang. Tắt đi thì video bị ẩn và tạm dừng.</li>
+      <li><strong>🕐 Kính đồng hồ:</strong> khi Canvas đang chạy, lớp kính trên đồng hồ màn hình khóa làm mờ video thay vì hình nền.</li>
+      <li><strong>⏸️ Tạm dừng thông minh:</strong> dừng khi nhạc dừng hoặc màn hình mật khẩu hiện lên, và giữ một khung hình tĩnh trên AOD để tiết kiệm pin.</li>
+      <li><strong>💾 Bộ đệm nhỏ:</strong> chỉ giữ tối đa ba video trên máy, nên không bao giờ ăn hết bộ nhớ.</li>
+      <li><strong>⚙️ Hai trình kết xuất:</strong> mặc định là TextureView. OpenGL ES với làm mờ bằng GPU có để thử nhưng còn thử nghiệm, và quay về TextureView nếu không khởi động được.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Yêu cầu</h2>
+    <ul>
+      <li>HyperOS 4 đã root (Android 15+) có LSPosed</li>
+      <li>HyperMusicCover-Enhanced</li>
+      <li>Spotify</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Thiết lập</h2>
+    <ol>
+      <li>Trong HyperMusicCover-Enhanced, mở <strong>Tiện ích mở rộng → HyperCanvas → Tải xuống</strong>.</li>
+      <li>Nhấn <strong>Request hook permissions</strong> và bật Spotify cùng SystemUI trong LSPosed.</li>
+      <li>Nhấn <strong>Restart hooks to finish setup</strong>, rồi bật Canvas.</li>
+      <li>Phát một bài có Canvas trên Spotify, rồi khóa màn hình.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Trạng thái</h2>
+    <p><em>(beta)</em> Đã thử trên Xiaomi 17 Pro, nên máy khác và phiên bản Spotify khác có thể chạy khác.</p>
+  </section>
+</main>
+<footer>
+  <p>Ủng hộ phát triển: <a href="https://ko-fi.com/yzc26623">Ko-fi</a> (quốc tế) · <a href="https://afdian.com/a/yzc26623">Afdian</a> (Trung Quốc đại lục) · Giấy phép: <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>

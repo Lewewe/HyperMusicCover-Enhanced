@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperImmersive · Wiki</title>
+<meta name="description" content="Màn hình kiểu iOS StandBy cho HyperOS 4, ngay trên màn hình khóa">
+<link rel="icon" href="/images/app-icon.png">
+<link rel="alternate" hreflang="en" href="/wiki/hyperimmersive/">
+<link rel="alternate" hreflang="zh-CN" href="/zh/wiki/hyperimmersive/">
+<link rel="stylesheet" href="/style.css">
+<script src="/toc.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="lang"><a href="/vi/">Trang chủ</a> · <a class="report-btn" href="/vi/reports/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Báo cáo</a> <a href="/wiki/hyperimmersive/" lang="en">English</a> · <a href="/zh/wiki/hyperimmersive/" lang="zh-CN">简体中文</a> · <strong>Tiếng Việt</strong></div>
+  <nav class="wiki-nav">Wiki: <a href="/vi/wiki/hmce/">HMC-E</a> · <a href="/vi/wiki/hypercanvas/">HyperCanvas</a> · <strong>HyperImmersive</strong> · <a href="/vi/wiki/hyperrear/">HyperRear</a></nav>
+  <div class="hero">
+    <img src="/images/extensions/hyperimmersive.png" alt="" width="96" height="96">
+    <h1>HyperImmersive</h1>
+    <p><strong>Màn hình kiểu iOS StandBy cho HyperOS 4, ngay trên màn hình khóa</strong></p>
+    <p class="note">Bạn cần HyperMusicCover-Enhanced để dùng HyperImmersive. Nó không có màn hình cài đặt riêng: mọi thứ nằm trong HMC-E, nơi cũng cung cấp lời, sóng nhạc và phông nền màn hình khóa.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperImmersive/releases/latest">Bản phát hành</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperImmersive">Mã nguồn trên GitHub</a>
+    </div>
+  </div>
+</header>
+<main class="wiki">
+  <section>
+    <h2>Nó làm gì</h2>
+    <ul>
+      <li><strong>🌙 StandBy:</strong> lấy cảm hứng từ iOS StandBy, hiện đè lên màn hình khóa khi bạn sạc máy trong tư thế nằm ngang.</li>
+      <li><strong>📟 Máy tính bảng <span class="tag">(alpha)</span>:</strong> StandBy ngang đúng nghĩa, phủ kín màn hình. Nó không bao giờ tự mở: nhấn nút HyperImmersive mà HMC-E đặt trên thẻ phát nhạc ở màn hình khóa, và dấu X dưới vòng trạng thái đưa bạn ra.</li>
+      <li><strong>🧩 Widget:</strong> đồng hồ, lịch và hơn nữa, xếp thành trang và chồng mà bạn sửa ngay trên màn hình.</li>
+      <li><strong>🎵 Trang nhạc:</strong> xem bài đang phát với ảnh bìa và nút điều khiển, thêm lời và sóng nhạc do HMC-E cung cấp.</li>
+      <li><strong>🎤 Lời cạnh ảnh bìa:</strong> ảnh bìa có thể ở lại màn hình khi lời đang mở.</li>
+      <li><strong>🖼️ Nền ảnh bìa:</strong> ảnh bìa bài đang phát, làm mờ, nằm phía sau mọi thứ.</li>
+      <li><strong>🔋 Trạng thái trong tầm mắt:</strong> pin, Wi-Fi và sóng gộp vào một ký hiệu nhỏ, giữ màn hình gọn.</li>
+      <li><strong>🛌 Nghỉ &amp; ngủ:</strong> không chạm một lúc (10 giây đến 60 phút, tùy bạn), StandBy giảm sáng và hạ tần số quét. Sau đó nó có thể đóng và tắt màn hình; dựng máy đứng lên để dùng StandBy lại.</li>
+      <li><strong>🚫 Không cử chỉ hệ thống:</strong> LSPosed giữ cho thanh hệ thống và vuốt cạnh không cản trở.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Yêu cầu</h2>
+    <ul>
+      <li>HyperOS 4 đã root (Android 15+) có LSPosed</li>
+      <li>HyperMusicCover-Enhanced mới hơn v1.0.1, ký cùng khóa</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Thiết lập</h2>
+    <ol>
+      <li>Trong HyperMusicCover-Enhanced, mở <strong>Tiện ích mở rộng → HyperImmersive → Tải xuống</strong>.</li>
+      <li>Nhấn <strong>Request hook permissions</strong> và bật HyperImmersive trong LSPosed với System UI trong scope.</li>
+      <li>Nhấn <strong>Restart hooks to finish setup</strong>.</li>
+      <li>Mở <strong>HyperImmersive</strong> và nhấn <strong>Cấp quyền (cần root)</strong>.</li>
+      <li>Khóa máy, cắm sạc và đặt nằm ngang. Muốn xem ngay thì nhấn <strong>Xem trước StandBy</strong>. Trên máy tính bảng, bật <strong>Nút HyperImmersive</strong> trong phần <strong>Dành riêng cho máy tính bảng</strong> của HMC-E rồi nhấn nó trên màn hình khóa.</li>
+    </ol>
+    <p>Không có biểu tượng trên launcher. Mọi cài đặt, kể cả <strong>Uninstall HyperImmersive</strong>, nằm trong HyperMusicCover-Enhanced.</p>
+  </section>
+  <section>
+    <h2>Trạng thái</h2>
+    <p><em>(alpha)</em> Đã thử trên Xiaomi 17 Pro và, cho máy tính bảng, OnePlus Pad 2, nên thiết bị khác có thể chạy khác.</p>
+  </section>
+</main>
+<footer>
+  <p>Ủng hộ phát triển: <a href="https://ko-fi.com/yzc26623">Ko-fi</a> (quốc tế) · <a href="https://afdian.com/a/yzc26623">Afdian</a> (Trung Quốc đại lục) · Giấy phép: <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p>
+</footer>
+</body>
+</html>

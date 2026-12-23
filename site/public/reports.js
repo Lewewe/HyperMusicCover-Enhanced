@@ -2,8 +2,19 @@
 // /reports/new/ sends one. The relay never hands out logs, photos, videos or time zones; this only renders text.
 const RELAY = "https://log.yzc26623.top";
 const zh = document.documentElement.lang.startsWith("zh");
-const home = zh ? "/zh/reports/" : "/reports/";
-const t = zh ? {
+const lang = document.documentElement.lang.slice(0, 2);
+const home = lang === "en" ? "/reports/" : `/${lang}/reports/`;
+const t = lang === "vi" ? {
+  none: "Chưa có báo cáo nào.", fail: "Không tải được báo cáo. Thử lại sau nhé.", gone: "Báo cáo này không tồn tại hoặc đã bị gỡ.",
+  report: "Báo cáo", anon: "Ẩn danh", device: "Thiết bị", os: "Hệ điều hành", version: "Phiên bản HMC-E", time: "Thời gian", from: "Người gửi",
+  sending: "Đang gửi…", big: "Ảnh và video cộng lại tối đa 45 MB.", logBig: "Tệp nhật ký tối đa 20 MB.",
+  sent: (n) => n ? `Đã gửi thành báo cáo ${n}. Báo cáo đã công khai.` : "Đã gửi.", open: "Mở báo cáo",
+  media: (names) => `Chỉ nhà phát triển xem được ảnh và video bạn đính kèm: ${names}`, error: "Không gửi được: ",
+  states: { open: "Đang mở", confirmed: "Đã xác nhận", closed: "Đã đóng" },
+  comments: "Bình luận", noComments: "Chưa có bình luận.", dev: "Nhà phát triển", name: "Tên của bạn (không bắt buộc)", say: "Viết bình luận", post: "Bình luận",
+  confirm: "Xác nhận lỗi", close: "Đóng", reopen: "Mở lại", del: "Xóa", signIn: "Đăng nhập nhà phát triển", signOut: "Đăng xuất",
+  token: "Nhập token nhà phát triển", denied: "Token sai, đã đăng xuất.",
+} : zh ? {
   none: "还没有报告。", fail: "暂时读不到报告，请稍后再试。", gone: "这份报告不存在或已被撤下。",
   report: "报告", anon: "匿名", device: "设备", os: "系统", version: "HMC-E 版本", time: "时间", from: "发送者",
   sending: "正在发送…", big: "照片和视频加起来最多 45 MB。", logBig: "日志文件最多 20 MB。",

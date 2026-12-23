@@ -30,6 +30,21 @@ body {
 }
 a { color: var(--accent); }
 main, header, footer { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+/* Contents button, top left, and the drawer it opens (popover: no script needed to open or close) */
+.toc-btn {
+  position: fixed; top: 10px; left: 10px; z-index: 2; width: 40px; height: 40px; border-radius: 999px; cursor: pointer;
+  font-size: 20px; line-height: 1; color: var(--text); background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px #0002;
+}
+.toc {
+  position: fixed; inset: 0 auto 0 0; margin: 0; height: 100%; max-height: none; width: min(300px, 85vw); overflow: auto;
+  padding: 16px 20px 32px; background: var(--card); color: var(--text); border: 0; border-right: 1px solid var(--line);
+}
+.toc::backdrop { background: #0006; }
+.toc h2 { font-size: 13px; margin: 20px 0 4px; color: var(--muted); }
+.toc a { display: block; padding: 7px 0; text-decoration: none; color: var(--text); }
+.toc a[aria-current] { color: var(--accent); font-weight: 600; }
+section { scroll-margin-top: 8px; }
+.lang { padding-left: 48px; }
 .lang { text-align: right; padding-top: 16px; font-size: 14px; color: var(--muted); }
 .hero { text-align: center; padding: 32px 0 16px; }
 .hero img { border-radius: 28px; }
