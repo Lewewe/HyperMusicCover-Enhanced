@@ -6,8 +6,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
+/** SHA-256 of puhboo's HyperStanza signing certificate: the only one installed or loaded. */
+internal const val HYPERSTANZA_SIGNER = "d8e662a9e40fea664412c0bc91aeb8e4eef737a4c6a4aaf74faa9763fa55c133"
+
 /** An optional extension's GitHub releases. Prereleases count: these extensions are experimental. */
-internal open class ExtensionRelease(val PACKAGE: String, private val name: String) {
+internal open class ExtensionRelease(val PACKAGE: String, private val name: String,
+                                    private val owner: String = "Lewewe",
+                                    val pinnedSigner: String? = null) {
     /** [notes]: every published version's notes, newest first, for the changelog. */
     data class Release(val version: String, val asset: GithubAsset, val notes: List<Pair<String, String>> = emptyList()) {
         /** What changed since [installed], in the same stacked shape as the module's own changelog. */
@@ -18,7 +23,7 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
     }
 
     /** Newest first. Not /releases/latest: that skips prereleases, and every release so far is one. */
-    val releasesPage = "https://github.com/Lewewe/$name/releases"
+    val releasesPage = "https://github.com/$owner/$name/releases"
 
     fun installedVersion(context: android.content.Context): String? = try {
         context.packageManager.getPackageInfo(PACKAGE, 0).versionName
@@ -38,7 +43,7 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
     }
 
     suspend fun latest(context: android.content.Context): Release = withContext(Dispatchers.IO) {
-        GithubRateLimit.request(context, "https://api.github.com/repos/Lewewe/$name/releases?per_page=20") { connection ->
+        GithubRateLimit.request(context, "https://api.github.com/repos/$owner/$name/releases?per_page=20") { connection ->
             check(connection.responseCode == 200) { "GitHub HTTP ${connection.responseCode}" }
             val releases = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
             val notes = (0 until releases.length()).map { releases.getJSONObject(it) }
@@ -54,7 +59,7 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
                     val assetName = asset.optString("name")
                     val url = asset.optString("browser_download_url")
                     if (assetName.matches(Regex("$name-[A-Za-z0-9._-]+\\.apk"))
-                        && url.startsWith("https://github.com/Lewewe/$name/releases/download/")) {
+                        && url.startsWith("https://github.com/$owner/$name/releases/download/")) {
                         return@request Release(release.getString("tag_name").removePrefix("v"), GithubAsset(assetName, url), notes)
                     }
                 }
@@ -69,3 +74,7 @@ internal object HyperCanvasRelease : ExtensionRelease("com.yzc26623.HyperCanvas"
 internal object HyperImmersiveRelease : ExtensionRelease("com.yzc26623.HyperImmersive", "HyperImmersive")
 
 internal object HyperRearRelease : ExtensionRelease("com.yzc26623.HyperRear", "HyperRear")
+
+// Change the owner/name here if the HyperStanza repository lives under another GitHub account.
+internal object HyperStanzaRelease : ExtensionRelease("com.puhboo.hyperstanza", "HyperStanza", "puhboo",
+    pinnedSigner = HYPERSTANZA_SIGNER)

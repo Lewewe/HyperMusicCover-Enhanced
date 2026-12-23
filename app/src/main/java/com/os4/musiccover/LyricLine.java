@@ -5,13 +5,15 @@
 // Modifications Copyright (C) 2026 puhboo
 package com.os4.musiccover;
 
+import com.os4.musiccover.aliveapi.AliveLyricLine;
+
 /**
  * One lyric line, as the renderer draws it. Times are milliseconds from the start of the track.
  *
  * Public only because the parser is Kotlin, and Kotlin refuses to let a public function return a
  * package-private Java type.
  */
-public final class LyricLine {
+public final class LyricLine implements AliveLyricLine {
     final String text;
     /** Null when the file has no native translation or romanisation for this line. */
     final String translation;
@@ -51,6 +53,16 @@ public final class LyricLine {
      * with its own word timing. Null for most lines.
      */
     LyricLine bg;
+
+    @Override public String aliveText() { return text; }
+    @Override public int aliveStart() { return start; }
+    @Override public int aliveEnd() { return end; }
+    @Override public int[] aliveSylStart() { return sylStart; }
+    @Override public int[] aliveSylEnd() { return sylEnd; }
+    @Override public int[] aliveCharEnd() { return charEnd; }
+    @Override public boolean aliveHasWords() { return hasWords(); }
+    @Override public AliveLyricLine aliveBacking() { return bg; }
+    @Override public float aliveSungChars(int ms) { return sungChars(ms); }
 
     public LyricLine(String text, String translation, int start, int end, boolean opposite,
                      int[] sylStart, int[] sylEnd, int[] charEnd) {

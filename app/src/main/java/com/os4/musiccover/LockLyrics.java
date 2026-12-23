@@ -358,12 +358,9 @@ final class LockLyrics {
         int next = AliveLyricsEffects.clampMode(mode);
         if (next == sAliveFx) return false;
         sAliveFx = next;
-        LyricView view = sView;
-        if (!AliveLyricsEffects.enabled(next)) {
-            if (view != null) view.kick();
-        } else if (view != null) {
-            view.kick();
-        }
+        AliveExtension.refresh(Main.sAppCtx);
+        // Metaphor changes the view's home (glass wrapper vs plain layer), so re-attach it.
+        if (sView != null) refresh();
         if (sStill) {
             cancelStillWake();
             scheduleStillWake();
@@ -761,11 +758,14 @@ final class LockLyrics {
 
     /** Reconcile capture when the page, lock screen, display, track or playback changes. */
     static void syncBpmCapture() {
-        boolean interlude = kaomojiInterludes() && sView != null && sView.dotsLive();
+        boolean metaphor = AliveLyricsEffects.metaphor(sAliveFx);
+        boolean interlude = !metaphor && kaomojiInterludes() && sView != null && sView.dotsLive();
         // Only beat-reactive pages need the tighter spectrum cadence.
         BpmEstimator.setHighRate(lyricsShowing() || companionPage() || interlude);
         // Lyrics and the animated cover backdrop react to the same beats as the kaomoji, and only
         // where the beat companion is on: listening to the output all the time costs battery.
+        // Metaphor's ink is now transparent over the cover backdrop, so the flow/beats are live
+        // for it too; it still never uses the kaomoji face (interlude stays false).
         boolean capture = kaomojiInterludes() && (BpmCompanionPolicy.capture(
                 hasBpmCompanion() && !bpmSearchingLyrics() || interlude || lyricsShowing(),
                 wantsShown(), sView != null && sView.isAttachedToWindow(),
@@ -1385,6 +1385,19 @@ final class LockLyrics {
         if (src == sBandSrc) return;
         sBandSrc = src;
         Xp.log(TAG + "band anchored to the " + bandSource() + " card position");
+    }
+
+    /** The line around the current playback position, for the settings preview. */
+    static LyricLine previewLine() {
+        List<LyricLine> lines = sLines;
+        if (lines == null || lines.isEmpty()) return null;
+        int pos = positionMs();
+        LyricLine current = null;
+        for (LyricLine line : lines) {
+            if (line.start <= pos) current = line;
+            else break;
+        }
+        return current != null ? current : lines.get(0);
     }
 
     /** Where the singing is, extrapolated from the last position the session reported. */
@@ -2040,12 +2053,29 @@ final class LockLyrics {
             sView = new LyricView(anchor.getContext());
         }
         LyricView v = sView;
-        ViewGroup home = Main.sHyperGradient ? LyricGlass.over((ViewGroup) layer) : (ViewGroup) layer;
+        // Resolve any alive mode restored before the extension was installed or loaded.
+        AliveExtension.refresh(Main.sAppCtx);
+        boolean metaphor = AliveLyricsEffects.metaphor(LockLyrics.sAliveFx);
+        boolean glass = Main.sHyperGradient && !metaphor;
+        ViewGroup home;
+        boolean wear;
+        if (metaphor) {
+            // The full-screen ink page sits behind the clock and the card, like the square cover.
+            ViewGroup bg = CoverPush.coverLayer();
+            home = bg != null ? bg : (ViewGroup) layer;
+            wear = false;
+        } else if (glass) {
+            home = LyricGlass.over((ViewGroup) layer);
+            wear = true;
+        } else {
+            home = (ViewGroup) layer;
+            wear = false;
+        }
         if (v.getParent() != home) {
             if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
             home.addView(v, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            LyricGlass.wear(v, home != layer);
+            LyricGlass.wear(v, wear);
             Xp.log(TAG + "view attached, " + sLines.size() + " lines");
         }
         return v;
@@ -2599,6 +2629,7 @@ final class LockLyrics {
             }
             long delay = 1000L;
             holdScreen(v);
+            AliveExtension.refresh(Main.sAppCtx);
             updateHdr();
             updateStill();
             syncBpmCapture();

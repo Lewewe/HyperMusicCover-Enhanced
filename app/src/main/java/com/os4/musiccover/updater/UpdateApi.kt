@@ -213,9 +213,14 @@ object UpdateApi {
      * business and not this app's: a stock device refuses it, and a device with the signature
      * check patched out - CorePatch and its kin - goes through. Refusing here would take that
      * decision away from the people who have made it possible.
+     *
+     * An extension signed with its own key passes [pinnedSigner], and then only that certificate
+     * is accepted.
      */
-    fun isOurs(context: Context, file: File, expectedPackage: String = context.packageName): Boolean {
+    fun isOurs(context: Context, file: File, expectedPackage: String = context.packageName,
+               pinnedSigner: String? = null): Boolean {
         val signer = signerOf(context, file, expectedPackage) ?: return false
+        if (pinnedSigner != null) return signer == pinnedSigner
         return signer == RELEASE_CERT_SHA256 || signer == ownSigner(context)
     }
 

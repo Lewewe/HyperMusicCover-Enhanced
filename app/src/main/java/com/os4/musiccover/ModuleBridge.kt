@@ -196,8 +196,17 @@ object ModuleBridge {
         val lyricTranslateSource: String = "auto",
         /** Target language for online translation ("en" by default). */
         val lyricTranslateTarget: String = "en",
-        /** Alive lyric effects: 0 off, 1 subtle, 2 dramatic, 3 eye-candy. */
+        /** Alive lyric effects: 0 off, 1 subtle, 2 dramatic, 3 eye-candy, 4 metaphor. */
         val lyricsAliveFx: Int = 0,
+        /** HyperStanza loaded inside SystemUI; empty/0 until it has been loaded there. */
+        val stanzaVersion: String = "",
+        val stanzaVersionCode: Int = 0,
+        val stanzaUpdateTime: Long = 0L,
+        val lyricText: String = "",
+        val lyricLineStart: Int = 0,
+        val lyricLineEnd: Int = 0,
+        val lyricPositionMs: Int = 0,
+        val lyricPlaying: Boolean = false,
         val lyricsDepthBlur: Int = 100,
         val islandIphoneGestures: Boolean = false,
         val islandIphoneLanding: Boolean = false,
@@ -1114,6 +1123,14 @@ object ModuleBridge {
             lyricTranslateSource = b.getString("lyrictrsource") ?: "auto",
             lyricTranslateTarget = b.getString("lyrictrtarget") ?: "en",
             lyricsAliveFx = b.getInt("lyricalive", 0),
+            stanzaVersion = b.getString("stanzaver") ?: "",
+            stanzaVersionCode = b.getInt("stanzacode", 0),
+            stanzaUpdateTime = b.getLong("stanzatime", 0L),
+            lyricText = b.getString("previewlyrictext") ?: "",
+            lyricLineStart = b.getInt("previewlyricstart", 0),
+            lyricLineEnd = b.getInt("previewlyricend", 0),
+            lyricPositionMs = b.getInt("previewlyricpos", 0),
+            lyricPlaying = b.getBoolean("previewlyricplaying", false),
             lyricsDepthBlur = b.getInt("lyricdepthblur", 100).coerceIn(0, 200),
             islandIphoneGestures = b.getBoolean("islandiphonegestures", false),
             islandIphoneLanding = b.getBoolean("islandiphoneland", false),

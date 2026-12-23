@@ -3514,6 +3514,12 @@ public class Main extends XposedModule {
                         android.os.Bundle out = new android.os.Bundle();
                         out.putBoolean("alive", true);
                         out.putInt("build", BuildConfig.VERSION_CODE);
+                        // Load the installed extension on first query: after a SystemUI restart
+                        // nothing has needed it yet, and reporting "none" would look stale.
+                        if (AliveExtension.engine() == null) AliveExtension.refresh(c);
+                        out.putString("stanzaver", AliveExtension.loadedVersionName());
+                        out.putInt("stanzacode", AliveExtension.loadedVersionCode());
+                        out.putLong("stanzatime", AliveExtension.loadedUpdateTime());
                         out.putBoolean("cover", sCoverMode);
                         out.putString("mediastyle", MediaCardRuntime.configJson());
                         out.putString("minicfg", MiniPlayerRuntime.configJson(c));
@@ -3606,6 +3612,14 @@ public class Main extends XposedModule {
                         out.putString("lyrictrsource", LockLyrics.sTranslateSourceLang);
                         out.putString("lyrictrtarget", LockLyrics.sTranslateTargetLang);
                         out.putInt("lyricalive", LockLyrics.sAliveFx);
+                        LyricLine liveLine = LockLyrics.previewLine();
+                        if (liveLine != null) {
+                            out.putString("previewlyrictext", liveLine.text);
+                            out.putInt("previewlyricstart", liveLine.start);
+                            out.putInt("previewlyricend", liveLine.end);
+                            out.putInt("previewlyricpos", LockLyrics.positionMs());
+                            out.putBoolean("previewlyricplaying", LockLyrics.playing());
+                        }
                         out.putInt("lyricdepthblur", LockLyrics.sDepthBlur);
                         out.putBoolean("islandiphonegestures", IslandIphoneGestures.enabled());
                         out.putBoolean("islandiphoneland", IslandIphoneGestures.landingWanted());

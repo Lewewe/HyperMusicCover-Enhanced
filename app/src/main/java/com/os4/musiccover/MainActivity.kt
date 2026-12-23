@@ -96,6 +96,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import com.os4.musiccover.ui.screen.extensions.ExtensionsPageView
+import com.os4.musiccover.ui.screen.extensions.HyperStanzaModel
 import com.os4.musiccover.ui.screen.extensions.HyperCanvasModel
 import com.os4.musiccover.ui.screen.extensions.HyperImmersiveModel
 import com.os4.musiccover.ui.screen.extensions.HyperRearModel
@@ -306,10 +307,12 @@ private fun MainScreen(
     val canvas = remember(context, extensionResources, scope) { HyperCanvasModel(context, extensionResources, scope) }
     val standby = remember(context, scope) { HyperImmersiveModel(context, scope) }
     val rear = remember(context, scope) { HyperRearModel(context, scope) }
-    LaunchedEffect(canvas, standby, rear) {
+    val alive = remember(context, scope) { HyperStanzaModel(context, scope) }
+    LaunchedEffect(canvas, standby, rear, alive) {
         canvas.release.refreshLocal(context)
         standby.release.refreshLocal(context)
         rear.release.refreshLocal(context)
+        alive.release.refreshLocal(context)
     }
     val items = listOf(
         stringResource(R.string.tab_home),
@@ -474,6 +477,7 @@ private fun MainScreen(
                         canvas = canvas,
                         standby = standby,
                         rear = rear,
+                        alive = alive,
                         isBlurEnabled = isBlurEnabled,
                         isCurrent = pagerState.settledPage == 2 && !pagerState.isScrollInProgress,
                         extraBottomPadding = navBarHeight,
