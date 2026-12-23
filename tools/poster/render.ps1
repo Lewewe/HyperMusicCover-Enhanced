@@ -7,6 +7,7 @@ $cfgPath = (Resolve-Path $Config).Path
 $cfgDir = Split-Path $cfgPath
 $cfg = [IO.File]::ReadAllText($cfgPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
 $at = { param($p) if ([IO.Path]::IsPathRooted($p)) { $p } else { Join-Path $cfgDir $p } }
+$uri = { param($p) if ($p) { ([Uri](Resolve-Path (& $at $p)).Path).AbsoluteUri } }  # images the page loads
 $out = & $at $cfg.out
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 $still = if ($cfg.still) { [double]$cfg.still } else { 3 }
@@ -34,7 +35,7 @@ $tmp = Join-Path $env:TEMP "hmce-poster-$PID"
 New-Item -ItemType Directory -Force $tmp | Out-Null
 $page = ([Uri](Join-Path $PSScriptRoot 'poster.html')).AbsoluteUri
 function Invoke-Edge($layer, [string[]]$extra, $only = -1) {
-  $c = [ordered]@{ layer = $layer; badge = $cfg.badge; title = @($cfg.title); accent = $cfg.accent; bullets = @($cfg.bullets); size = $size; only = $only
+  $c = [ordered]@{ layer = $layer; badge = $cfg.badge; name = $cfg.name; icon = (& $uri $cfg.icon); hero = (& $uri $cfg.hero); title = @($cfg.title); accent = $cfg.accent; bullets = @($cfg.bullets); size = $size; only = $only
     footer = $footer; tagline = $cfg.tagline; theme = $cfg.theme; devices = @($media | ForEach-Object { @{ type = $_.type; w = $_.w; h = $_.h } }) }
   $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($c | ConvertTo-Json -Depth 5 -Compress)))
   # Own profile dir so a running Edge does not swallow the call; Start-Process -Wait because Edge is a GUI exe.
@@ -47,6 +48,9 @@ $dom = Get-Content "$tmp\stdout.txt" -Raw -Encoding UTF8
 if ($dom -notmatch 'data-slots="([^"]+)"') { throw "No slots in Edge output, see $tmp" }
 $slots = @(([Net.WebUtility]::HtmlDecode($Matches[1]) | ConvertFrom-Json) | ForEach-Object { $_ })  # back to front; .i = index in devices
 Invoke-Edge 'bg' @("--screenshot=$tmp\bg.png")
+if (-not $media) {  # no devices: the background layer is the whole picture
+  Copy-Item "$tmp\bg.png" "$out.png"; Write-Host "wrote $out.png"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue; return
+}
 Invoke-Edge 'mask' @("--screenshot=$tmp\mask.png")
 # One frame layer per device so a front device's bezel and shadow land on top of the screens behind it.
 for ($z = 0; $z -lt $slots.Count; $z++) { Invoke-Edge 'frame' @("--screenshot=$tmp\frame$z.png", '--default-background-color=00000000') $z }

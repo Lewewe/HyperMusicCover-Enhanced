@@ -61,14 +61,17 @@
   body.dark footer { color: #6E6E78; }
   body.dark.frame .dev { box-shadow: 0 0 0 var(--ring) #5A5A62, 0 0 0 calc(var(--ring) + 1px) rgba(255,255,255,.10),
     0 40px 90px var(--ring) rgba(0,0,0,.55); }
+  /* No devices: one big image (config "hero") in their place, e.g. an extension icon. */
+  .hero { position: absolute; left: 50%; top: 50%; width: 520px; transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0 120px rgba(255,110,160,.45)) drop-shadow(0 30px 60px rgba(120,60,200,.35)); }
   footer { text-align: center; font-size: 26px; color: #a4a4ac; letter-spacing: 1px; margin-top: 36px; }
 </style>
 </head>
 <body>
 <div class="glow"></div>
 <div class="brand text">
-  <img src="../../docs/images/app-icon.png" alt="">
-  <div><b>HyperMusicCover-Enhanced</b><span id="tagline"></span></div>
+  <img id="icon" src="../../docs/images/app-icon.png" alt="">
+  <div><b id="name">HyperMusicCover-Enhanced</b><span id="tagline"></span></div>
 </div>
 <div class="badge text" id="badge"></div>
 <h1 class="text" id="title"></h1>
@@ -87,6 +90,9 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
 
 const accentBg = accent.includes('gradient') ? accent : `linear-gradient(${accent},${accent})`;
+if (cfg.icon) $('icon').src = cfg.icon;
+if (cfg.name) $('name').textContent = cfg.name;
+if (cfg.hero) { const h = el('img', 'hero', $('devices')); h.src = cfg.hero; }
 $('tagline').textContent = cfg.tagline || '全面增强 HyperOS 4 锁屏体验的 LSPosed 模块';
 // Outlined pill: accent border via a padding-box white fill over a border-box gradient, accent text.
 const bt = el('span', 'accent', $('badge'));

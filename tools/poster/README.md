@@ -46,6 +46,8 @@ curl.exe -sSLo "tools\poster\fonts\GoogleSans[GRAD,opsz,wght].ttf" "https://raw.
 | `webp` | Optional width in px. Also writes an animated WebP from the MP4, 15 fps, full colour (no GIF banding); the GitHub README preview uses this. |
 | `gif` | Optional width in px (e.g. `960`). Also writes a GIF from the MP4, 15 fps; Smaller palette, so soft glows band; prefer `webp`. |
 | `loop` | Optional `true`. Runs to the longest clip, holds the shorter ones on their last frame, and crossfades the end into the start, so the MP4 and GIF loop without a jump. Without it, shorter clips restart until the longest ends. |
+| `name`, `icon` | Optional. Replace the app name and icon at the top left, e.g. for an extension. `icon` is a path relative to the config. |
+| `hero` | Optional image shown large in place of the devices. With `devices: []` the result is a still banner (PNG only). |
 | `still` | Optional. Second of each video used for the PNG (default 3). |
 | `out` | Output path without extension. Relative paths in the config resolve against the config file. |
 
