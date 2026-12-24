@@ -815,7 +815,7 @@
     <string name="glass_settings">Liquid glass</string>
     <string name="glass_settings_summary">The app and system parts</string>
     <string name="glass_section_system">System</string>
-    <string name="glass_system_note">Not applied yet, your choices are saved for when the glass reaches each part</string>
+    <string name="glass_system_note">Super Island, lock screen shortcuts and widgets are not ready yet, your choices are saved for later</string>
     <string name="glass_section_app">App</string>
     <string name="glass_reset">Reset to original</string>
     <string-array name="glass_groups">

@@ -822,7 +822,7 @@
     <string name="glass_settings">液态玻璃</string>
     <string name="glass_settings_summary">应用与系统组件</string>
     <string name="glass_section_system">系统</string>
-    <string name="glass_system_note">尚未生效，你的选择会先保存，等液态玻璃用到对应组件时启用</string>
+    <string name="glass_system_note">超级岛、锁屏快捷方式和锁屏小组件暂未支持，你的选择会先保存</string>
     <string name="glass_section_app">应用</string>
     <string name="glass_reset">恢复默认</string>
     <string-array name="glass_groups">

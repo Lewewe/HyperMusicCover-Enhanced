@@ -47,9 +47,12 @@ object GlassDebug {
     /** Same order as R.array.glass_groups. */
     private val app = listOf(Group("card", cardStart), Group("bar", barStart), Group("indicator", dotStart))
 
-    // shortcut: only media and capsule draw yet; the rest are saved until glass reaches them.
+    // shortcut: island, shortcuts and widgets are only saved until glass reaches them.
     private val system = listOf("notification", "media", "capsule", "island", "cc_tiles", "cc_sliders",
-        "volume", "shortcuts", "widgets").map { Group(it, systemStart) } +
+        "volume", "shortcuts", "widgets").map { key ->
+        // The control center dims its ground, which the glass over it does not see.
+        Group(key, if (key.startsWith("cc_")) systemStart.toMutableList().also { it[5] = -.35f } else systemStart)
+    } +
         // Thin digits need more white than a card to stay readable.
         Group("clock", systemStart.toMutableList().also { it[5] = .3f })
 

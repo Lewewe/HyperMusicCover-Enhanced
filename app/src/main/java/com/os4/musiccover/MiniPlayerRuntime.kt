@@ -91,6 +91,7 @@ object MiniPlayerRuntime {
         val card = Main.miniPlayerMediaHeader()?.let { Main.miniPlayerMediaBg(it) }
         card?.post { mediaGlass(card) }
         SystemLiquidGlass.redrawClocks()
+        ControlCenterGlass.changed()
         NativeNotificationMaterial.refreshAll()
         materialGeneration++
         refresh()

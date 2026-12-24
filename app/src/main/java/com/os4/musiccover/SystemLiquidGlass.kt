@@ -29,7 +29,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Liquid glass for SystemUI's lock screen parts. The glass is each part's own background, so it
+ * Liquid glass for SystemUI's parts. The glass is each part's own background, so it
  * moves, fades and is clipped with the part; what it bends is [GlassBehind]'s picture.
  */
 internal object SystemLiquidGlass {
@@ -63,24 +63,31 @@ internal object SystemLiquidGlass {
     @Volatile private var dozing = false
 
     /** Whether there is anything to take a picture for. */
-    fun wanted() = !dozing && parts.values.any { it[0] == 1f } && Main.keyguardLocked()
+    fun wanted() = !dozing && lockOn() && Main.keyguardLocked()
+
+    /** Parts that sit over an app as often as over the lock screen, on a blurred ground. */
+    private val shade = setOf("cc_tiles", "cc_sliders", "volume")
+
+    private fun lockOn() = parts.any { it.key !in shade && it.value[0] == 1f }
 
     /** On the always-on display there is no glass: the clock draws itself again. */
     @JvmStatic fun aod(on: Boolean) {
         val changed = dozing != on
         dozing = on
         // The wallpaper zooms into place for a while after waking.
-        if (!on) GlassBehind.refresh(1500)
+        if (!on) GlassBehind.lock.refresh(1500)
         if (changed) Main.main().post { redrawAll() }
     }
 
     /** The wallpaper process drew a new frame. */
-    @JvmStatic fun wallpaperDrew() = GlassBehind.refresh(100)
+    @JvmStatic fun wallpaperDrew() = GlassBehind.lock.refresh(100)
 
     fun redrawAll() {
-        worn.keys.toList().forEach { it.invalidate() }
+        worn.entries.filter { it.value.key !in shade }.forEach { it.key.invalidate() }
         clocks.toList().forEach { it.invalidate() }
     }
+
+    fun redrawShade() = worn.entries.filter { it.value.key in shade }.forEach { it.key.invalidate() }
 
     fun set(key: String, on: Boolean, values: FloatArray) {
         if (values.size != 8) return
@@ -103,11 +110,16 @@ internal object SystemLiquidGlass {
         val context = Main.appContext() ?: return
         ProbeGuard.send(context, Intent("com.os4.musiccover.WPROBE").setPackage("com.miui.miwallpaper")
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-            .putExtra("op", "glass").putExtra("on", parts.values.any { it[0] == 1f }))
-        GlassBehind.refresh(300)
+            .putExtra("op", "glass").putExtra("on", lockOn()))
+        GlassBehind.lock.refresh(300)
     }
 
     fun isWorn(view: View) = view in worn
+
+    /** [wear] for a view its owner dresses again and again: only when the glass is not on it. */
+    fun keep(view: View, key: String) {
+        if (worn[view]?.key != key || view.background !is Glass) wear(view, key)
+    }
 
     /**
      * Puts [key]'s glass on [view]. False when it is off. [background] off is for a view whose own
@@ -121,9 +133,10 @@ internal object SystemLiquidGlass {
             // Moved by a parent, the view is not drawn again, and would show what was behind it before.
             override fun onPreDraw(): Boolean {
                 val item = worn[view] ?: return true
-                if (view.isShown) {
+                if (view.isShown && (key !in shade || visible(view))) {
                     toScreen(view).getValues(now)
                     if (!now.contentEquals(item.at)) view.invalidate()
+                    if (key in shade) GlassBehind.shade.keepFresh()
                 }
                 return true
             }
@@ -140,12 +153,22 @@ internal object SystemLiquidGlass {
         }
         if (background) view.background = Glass(view, view.background)
         view.invalidate()
-        GlassBehind.refresh(0)
+        if (key !in shade) GlassBehind.lock.refresh(0)
         return true
     }
 
     fun unwear(view: View) {
         worn.remove(view)?.stop?.invoke()
+    }
+
+    /** The control center stays laid out, faded to nothing, while it is closed. */
+    private fun visible(view: View): Boolean {
+        var at: View? = view
+        while (at != null) {
+            if (at.alpha == 0f) return false
+            at = at.parent as? View
+        }
+        return true
     }
 
     fun cornerOf(view: View, fallbackDp: Float): Float =
@@ -156,6 +179,12 @@ internal object SystemLiquidGlass {
         outline.setEmpty()
         view.outlineProvider?.getOutline(view, outline)
         return outline.radius
+    }
+
+    /** The plugin's own corner for whatever is not round. */
+    private fun cardCorner(view: View): Float = view.resources.run {
+        val id = getIdentifier("control_center_universal_corner_radius", "dimen", "miui.systemui.plugin")
+        if (id != 0) getDimension(id) else Float.MAX_VALUE
     }
 
     private val matrix = Matrix()
@@ -184,7 +213,8 @@ internal object SystemLiquidGlass {
     fun paint(view: View, canvas: Canvas) {
         val item = worn[view] ?: return
         val part = parts[item.key] ?: return
-        val art = GlassBehind.picture ?: return
+        val behind = if (item.key in shade) GlassBehind.shade else GlassBehind.lock
+        val art = behind.picture ?: return
         if (dozing || !canvas.isHardwareAccelerated) return
         val d = view.resources.displayMetrics.density
         box.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
@@ -197,6 +227,9 @@ internal object SystemLiquidGlass {
             view.clipBounds?.let { if (!box.intersect(RectF(it))) return }
             if (view.clipToOutline) outlineRadius(view).let { if (it >= 0f) radius = it }
         }
+        // A tile's corners follow its size.
+        if (item.key in shade) radius = outlineRadius(view).takeIf { it > 0f }
+            ?: if (view.width == view.height) radius else cardCorner(view)
         if (box.width() < 1f || box.height() < 1f) return
         toScreen(view).getValues(item.at)
         val m = item.at
@@ -204,7 +237,7 @@ internal object SystemLiquidGlass {
             setInputShader("art", art)
             item.mask?.let { setInputShader("mask", it) }
             setFloatUniform("shaped", if (item.mask == null) 0f else 1f)
-            setFloatUniform("artScale", GlassBehind.SCALE)
+            setFloatUniform("artScale", behind.scale)
             setFloatUniform("turn", floatArrayOf(m[0], m[3], m[1], m[4]))
             setFloatUniform("move", m[2], m[5])
             setFloatUniform("box", box.left, box.top, box.width(), box.height())
@@ -236,7 +269,7 @@ internal object SystemLiquidGlass {
         clocks.add(view)
         pending = null
         if (!on("clock") || dozing || view.width <= 1 || view.height <= 1 || !Main.keyguardLocked() ||
-            GlassBehind.picture == null) {
+            GlassBehind.lock.picture == null) {
             unwear(view)
             return null
         }
@@ -287,20 +320,22 @@ internal object SystemLiquidGlass {
             Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
     }
 
-    /** A box blur, across then down. */
-    private fun blur(from: IntArray, width: Int, radius: Int): IntArray {
+    /** A box blur, across then down. Past the edges is nothing, or with [stretch] the edge itself. */
+    fun blur(from: IntArray, width: Int, radius: Int, stretch: Boolean = false): IntArray {
         val height = from.size / width
         fun pass(source: IntArray, lines: Int, length: Int, step: Int, stride: Int): IntArray {
             val out = IntArray(source.size)
             val window = radius * 2 + 1
             for (line in 0 until lines) {
                 val start = line * stride
+                fun at(i: Int) = if (stretch || i in 0 until length)
+                    source[start + i.coerceIn(0, length - 1) * step] else 0
                 var sum = 0
-                for (i in -radius..radius) if (i in 0 until length) sum += source[start + i * step]
+                for (i in -radius..radius) sum += at(i)
                 for (i in 0 until length) {
                     out[start + i * step] = sum / window
-                    if (i + radius + 1 < length) sum += source[start + (i + radius + 1) * step]
-                    if (i - radius >= 0) sum -= source[start + (i - radius) * step]
+                    sum += at(i + radius + 1)
+                    sum -= at(i - radius)
                 }
             }
             return out
@@ -380,9 +415,26 @@ half4 main(float2 at) {
 """
 }
 
-/** What is on screen behind SystemUI's own windows: on the lock screen, the wallpaper. */
-internal object GlassBehind {
-    const val SCALE = 0.5f
+/**
+ * What is on screen behind SystemUI's own windows, at [scale], and blurred if [soft].
+ */
+internal class GlassBehind private constructor(
+    val scale: Float, private val soft: Boolean, private val wanted: () -> Boolean, private val fresh: () -> Unit,
+) {
+    companion object {
+        /** The wallpaper, on the lock screen. */
+        val lock = GlassBehind(.5f, false, SystemLiquidGlass::wanted, SystemLiquidGlass::redrawAll)
+
+        /** Behind the control center, whose ground is blurred: a tiny picture is cheap to blur too. */
+        val shade = GlassBehind(1 / 16f, true, { true }, SystemLiquidGlass::redrawShade)
+    }
+
+    private var taken = 0L
+
+    /** For every frame a part is on screen: at most ten pictures a second. */
+    fun keepFresh() {
+        if (SystemClock.uptimeMillis() - taken >= 100) take()
+    }
 
     var picture: BitmapShader? = null
         private set
@@ -400,24 +452,46 @@ internal object GlassBehind {
     }
 
     private fun take() {
-        if (busy || broken || !SystemLiquidGlass.wanted()) return
+        if (busy || broken || !wanted()) return
         busy = true
+        taken = SystemClock.uptimeMillis()
         runCatching(::capture).onFailure {
             broken = true
             Xp.w("MCGlass: no screen capture: $it")
         }
     }
 
-    private fun got(shot: Any?) {
+    private fun read(shot: Any?): Bitmap? = runCatching {
+        val bitmap = shot?.let { Xp.callMethod(it, "asBitmap") as Bitmap? }
+        if (soft && bitmap != null) softened(bitmap) else bitmap
+    }.getOrNull()
+
+    private fun softened(hard: Bitmap): Bitmap {
+        val copy = hard.copy(Bitmap.Config.ARGB_8888, false)
+        hard.recycle()
+        val width = copy.width
+        val height = copy.height
+        val pixels = IntArray(width * height)
+        copy.getPixels(pixels, 0, width, 0, 0, width, height)
+        copy.recycle()
+        val out = IntArray(pixels.size) { -0x1000000 }
+        for (shift in intArrayOf(16, 8, 0)) {
+            var channel = IntArray(pixels.size) { pixels[it] ushr shift and 255 }
+            repeat(2) { channel = SystemLiquidGlass.blur(channel, width, 2, stretch = true) }
+            for (i in out.indices) out[i] = out[i] or (channel[i] shl shift)
+        }
+        return Bitmap.createBitmap(out, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    private fun got(bitmap: Bitmap?) {
         busy = false
-        val bitmap = runCatching { shot?.let { Xp.callMethod(it, "asBitmap") as Bitmap? } }.getOrNull()
         if (bitmap != null) {
             picture = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
                 .apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
             bitmaps.addLast(bitmap)
             // The last frames may still be on their way to the screen.
             if (bitmaps.size > 4) bitmaps.removeFirst().recycle()
-            SystemLiquidGlass.redrawAll()
+            fresh()
         }
         if (SystemClock.uptimeMillis() < until) Main.main().postDelayed(::take, 25)
     }
@@ -431,7 +505,7 @@ internal object GlassBehind {
         val float = Float::class.javaPrimitiveType
         val windows = ourWindows()
         val builder = builderClass.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
-        builderClass.getMethod("setFrameScale", float, float).invoke(builder, SCALE, SCALE)
+        builderClass.getMethod("setFrameScale", float, float).invoke(builder, scale, scale)
         builderClass.getMethod("setExcludeLayers", Array<SurfaceControl>::class.java)
             .invoke(builder, windows.mapNotNull { it.second }.toTypedArray())
         // HyperOS goes by layer names, and only in this mode: without it our own glass is in the
@@ -444,7 +518,10 @@ internal object GlassBehind {
                 .invoke(builder, windows.map { it.first + "#" }.toTypedArray())
         }
         val listener = listenerClass.getConstructor(ObjIntConsumer::class.java)
-            .newInstance(ObjIntConsumer<Any?> { shot, _ -> Main.main().post { got(shot) } })
+            .newInstance(ObjIntConsumer<Any?> { shot, _ ->
+                val bitmap = read(shot)
+                Main.main().post { got(bitmap) }
+            })
         val global = Class.forName("android.view.WindowManagerGlobal")
         val service = global.getMethod("getWindowManagerService").invoke(null)!!
         Class.forName("android.view.IWindowManager")

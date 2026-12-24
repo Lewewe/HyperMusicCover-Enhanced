@@ -1039,6 +1039,7 @@ final class HyperTweaks {
             }
             forceThemeFlags(themeUtils);
             pluginMaterialGuards(themeUtils.getClassLoader() == null ? cl : themeUtils.getClassLoader());
+            ControlCenterGlass.install(themeUtils.getClassLoader() == null ? cl : themeUtils.getClassLoader());
             sPluginHooked = true;
             ok("glass-plugin:" + where);
         } catch (Throwable t) {
