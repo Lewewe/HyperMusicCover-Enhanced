@@ -57,10 +57,15 @@ internal fun ExperimentsPageView(isBlurEnabled: Boolean, isCurrent: Boolean,
     var lastTap by remember { mutableLongStateOf(0L) }
     var glassPage by rememberSaveable { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = isCurrent && glassPage) { glassPage = false }
+    var glassTab by rememberSaveable { mutableIntStateOf(0) }
     if (glassPage) {
         PageScaffold(title = stringResource(R.string.glass_settings), isBlurEnabled = isBlurEnabled,
-            extraBottomPadding = extraBottomPadding, onBack = { glassPage = false }) {
-            item { com.os4.musiccover.ui.component.GlassDebug.Sliders(context) }
+            extraBottomPadding = extraBottomPadding, onBack = { glassPage = false },
+            pinned = {
+                com.os4.musiccover.ui.util.PageTabRow(listOf(stringResource(R.string.glass_section_system),
+                    stringResource(R.string.glass_section_app)), glassTab) { glassTab = it }
+            }) {
+            item { com.os4.musiccover.ui.component.GlassDebug.Sliders(context, glassTab == 0) }
         }
         return
     }

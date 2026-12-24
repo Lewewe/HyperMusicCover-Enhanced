@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -19,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.screen.features.ValueSlider
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yzc26623.hyperliquidglass.GlassStyle
 
@@ -55,6 +55,20 @@ object GlassDebug {
     val bar: List<Float> get() = app[1].values
     val indicator: List<Float> get() = app[2].values
 
+    /** The system parts, in the order of R.array.glass_groups after the app's. */
+    val systemGroups: List<Group> get() = system
+    val appGroupCount get() = app.size
+
+    /** Which system parts are switched on; all off until asked for. */
+    private val on = mutableStateMapOf<String, Boolean>()
+
+    fun isOn(group: Group) = on[group.key] == true
+
+    fun setOn(context: Context, group: Group, value: Boolean) {
+        on[group.key] = value
+        prefs(context).edit().putBoolean("on_${group.key}", value).apply()
+    }
+
     var unlocked by mutableStateOf(false)
         private set
     private var loaded = false
@@ -67,6 +81,7 @@ object GlassDebug {
         val saved = prefs(context)
         // Values are saved only by the two settings pages, so untouched ones stay original.
         unlocked = saved.getBoolean("unlocked", false)
+        for (group in system) on[group.key] = saved.getBoolean("on_${group.key}", false)
         for (group in app + system)
             for (i in group.values.indices)
                 group.values[i] = saved.getFloat("${group.key}$i", group.defaults[i])
@@ -99,25 +114,16 @@ object GlassDebug {
     )
 
     @Composable
-    fun Sliders(context: Context) {
+    fun Sliders(context: Context, systemTab: Boolean) {
         load(context)
         val titles = stringArrayResource(R.array.glass_groups)
         val names = stringArrayResource(R.array.glass_slider_names)
         // One group open at a time: all of them unfolded is a hundred sliders.
         var open by rememberSaveable { mutableStateOf<String?>(null) }
-        SmallTitle("HMC-E")
-        (app + system).forEachIndexed { g, group ->
-            if (g == app.size) {
-                SmallTitle(stringResource(R.string.glass_section_system))
-                top.yukonga.miuix.kmp.basic.Text(
-                    text = stringResource(R.string.glass_system_note),
-                    modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp),
-                    style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
-                    color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
-            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                ArrowPreference(title = titles[g],
+        if (systemTab) SystemNote()
+        (if (systemTab) system else app).forEachIndexed { g, group ->
+            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = if (g == 0) 12.dp else 0.dp, bottom = 12.dp)) {
+                ArrowPreference(title = titles[if (systemTab) app.size + g else g],
                     onClick = { open = if (open == group.key) null else group.key })
                 if (open != group.key) return@GlassPanel
                 ArrowPreference(title = stringResource(R.string.glass_reset), onClick = { reset(context, group) })
@@ -129,5 +135,15 @@ object GlassDebug {
                 }
             }
         }
+    }
+
+    @Composable
+    fun SystemNote() {
+        top.yukonga.miuix.kmp.basic.Text(
+            text = stringResource(R.string.glass_system_note),
+            modifier = Modifier.padding(horizontal = 24.dp).padding(top = 12.dp),
+            style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
+            color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
 }

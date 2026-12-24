@@ -4,6 +4,12 @@ package com.os4.musiccover.ui.screen.features
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringArrayResource
+import com.os4.musiccover.ui.util.PageTabRow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -29,12 +35,32 @@ internal fun GlassPageView(
 ) {
     val context = LocalContext.current
     GlassDebug.load(context)
+    val start = initialTab()
+    var tab by rememberSaveable { mutableIntStateOf(start) }
     PageScaffold(
         title = stringResource(R.string.glass_settings),
         isBlurEnabled = settings.isBlurEnabled,
         onBack = onBack,
+        pinned = {
+            PageTabRow(listOf(stringResource(R.string.glass_section_system),
+                stringResource(R.string.glass_section_app)), tab) { tab = it }
+        },
     ) {
-        item {
+        if (tab == 0) item {
+            val titles = stringArrayResource(R.array.glass_groups)
+            GlassDebug.SystemNote()
+            GlassDebug.systemGroups.forEachIndexed { i, group ->
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = if (i == 0) 12.dp else 0.dp, bottom = 12.dp)) {
+                    SwitchPreference(
+                        title = titles[GlassDebug.appGroupCount + i],
+                        checked = GlassDebug.isOn(group),
+                        onCheckedChange = { GlassDebug.setOn(context, group, it) },
+                    )
+                    if (GlassDebug.isOn(group)) Sliders(group)
+                }
+            }
+        }
+        if (tab == 1) item {
             val cards = AppBackground.cards == AppBackground.CARDS_LIQUID
             val hasPicture = AppBackground.picture != null
             GlassPanel(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
@@ -52,7 +78,7 @@ internal fun GlassPageView(
                 if (cards && hasPicture) Sliders(GlassDebug.cardGroup)
             }
         }
-        item {
+        if (tab == 1) item {
             // The glass is a style of the floating bar and draws only with blur on: the switch
             // turns all three on, or it would look as if it did nothing.
             val bar = settings.isFloatingNavbar && settings.isLiquidGlass && settings.isBlurEnabled
