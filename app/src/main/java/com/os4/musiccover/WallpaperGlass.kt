@@ -22,6 +22,8 @@ internal object WallpaperGlass {
     @Volatile private var panes: FloatArray? = null
     const val PANE = 14
 
+    // Not 0: the wallpaper's own quad lives there, and turning it off blacks the wallpaper out.
+    private const val ATTR = 6
     private var context: EGLContext? = null
     private var program = 0
     private var copy = 0
@@ -75,9 +77,9 @@ internal object WallpaperGlass {
             GLES20.glUseProgram(program)
             if (oldVao != 0) GLES30.glBindVertexArray(0)
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
-            GLES20.glEnableVertexAttribArray(0)
+            GLES20.glEnableVertexAttribArray(ATTR)
             quad.position(0)
-            GLES20.glVertexAttribPointer(0, 2, GLES20.GL_FLOAT, false, 0, quad)
+            GLES20.glVertexAttribPointer(ATTR, 2, GLES20.GL_FLOAT, false, 0, quad)
             GLES20.glEnable(GLES20.GL_BLEND)
             GLES20.glBlendFuncSeparate(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA,
                 GLES20.GL_ZERO, GLES20.GL_ONE)
@@ -110,7 +112,7 @@ internal object WallpaperGlass {
                 GLES20.glUniform1f(u("uAlpha"), p[13])
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             }
-            GLES20.glDisableVertexAttribArray(0)
+            GLES20.glDisableVertexAttribArray(ATTR)
         } finally {
             GLES20.glBlendFuncSeparate(from[0], from[1], from[2], from[3])
             if (!blend) GLES20.glDisable(GLES20.GL_BLEND)
@@ -124,7 +126,8 @@ internal object WallpaperGlass {
 
     private fun prepare(): Boolean {
         val now = EGL14.eglGetCurrentContext()
-        if (now == context && program != 0) return true
+        // A new context can come back with the old handle, and then our names are someone else's.
+        if (now == context && GLES20.glIsProgram(program) && GLES20.glGetUniformLocation(program, "uArt") >= 0) return true
         context = now
         uniforms.clear()
         fun shader(type: Int, source: String) = GLES20.glCreateShader(type).also {
@@ -136,7 +139,7 @@ internal object WallpaperGlass {
         program = GLES20.glCreateProgram()
         GLES20.glAttachShader(program, vertex)
         GLES20.glAttachShader(program, fragment)
-        GLES20.glBindAttribLocation(program, 0, "aCorner")
+        GLES20.glBindAttribLocation(program, ATTR, "aCorner")
         GLES20.glLinkProgram(program)
         val linked = IntArray(1).also { GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, it, 0) }[0]
         if (linked == 0) {
