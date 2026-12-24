@@ -35,7 +35,7 @@ $tmp = Join-Path $env:TEMP "hmce-poster-$PID"
 New-Item -ItemType Directory -Force $tmp | Out-Null
 $page = ([Uri](Join-Path $PSScriptRoot 'poster.html')).AbsoluteUri
 function Invoke-Edge($layer, [string[]]$extra, $only = -1) {
-  $c = [ordered]@{ layer = $layer; layout = $cfg.layout; badge = $cfg.badge; name = $cfg.name; icon = (& $uri $cfg.icon); hero = (& $uri $cfg.hero); title = @($cfg.title); accent = $cfg.accent; bullets = @($cfg.bullets); size = $size; only = $only
+  $c = [ordered]@{ layer = $layer; layout = $cfg.layout; extension = @{ name = $cfg.extension.name; tagline = $cfg.extension.tagline; icon = (& $uri $cfg.extension.icon) }; badge = $cfg.badge; name = $cfg.name; icon = (& $uri $cfg.icon); hero = (& $uri $cfg.hero); title = @($cfg.title); accent = $cfg.accent; bullets = @($cfg.bullets); size = $size; only = $only
     footer = $footer; tagline = $cfg.tagline; theme = $cfg.theme; devices = @($media | ForEach-Object { @{ type = $_.type; w = $_.w; h = $_.h; label = $_.label } }) }
   $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($c | ConvertTo-Json -Depth 5 -Compress)))
   # Own profile dir so a running Edge does not swallow the call; Start-Process -Wait because Edge is a GUI exe.

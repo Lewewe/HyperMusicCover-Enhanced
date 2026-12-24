@@ -102,6 +102,16 @@ const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cl
 const accentBg = accent.includes('gradient') ? accent : `linear-gradient(${accent},${accent})`;
 if (cfg.icon) $('icon').src = cfg.icon;
 if (cfg.name) $('name').textContent = cfg.name;
+// Config "extension": a second brand row under the first, for an extension announced in the same poster.
+if (cfg.extension && cfg.extension.name) {
+  const b = $('icon').closest('.brand').cloneNode(true);
+  b.querySelector('img').src = cfg.extension.icon;
+  b.querySelector('b').textContent = cfg.extension.name;
+  b.querySelector('span').textContent = cfg.extension.tagline || '';
+  b.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  b.style.marginTop = '36px';
+  $('badge').before(b);
+}
 if (cfg.hero) { const h = el('img', 'hero', $('devices')); h.src = cfg.hero; }
 $('tagline').textContent = cfg.tagline || '全面增强 HyperOS 4 锁屏体验的 LSPosed 模块';
 // Outlined pill: accent border via a padding-box white fill over a border-box gradient, accent text.
