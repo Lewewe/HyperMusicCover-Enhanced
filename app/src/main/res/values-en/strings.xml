@@ -67,6 +67,11 @@
     <string name="export_settings_summary">Save the current settings as a JSON file</string>
     <string name="import_settings">Import Settings</string>
     <string name="import_settings_summary">Import settings from a JSON file</string>
+    <string name="reset_settings">Reset to default</string>
+    <string name="reset_settings_summary">Put every module setting back to how it was on first install</string>
+    <string name="reset_settings_confirm">All module settings go back to default and SystemUI restarts. The app\'s theme, language and background stay.</string>
+    <string name="reset_settings_button">Reset</string>
+    <string name="reset_failed">Couldn\'t reach the module, nothing was changed</string>
     <string name="settings_debug">Debugging</string>
     <string name="log_level">Log level</string>
     <string name="log_level_summary">Before you report a problem, switch to Verbose and make it happen again</string>

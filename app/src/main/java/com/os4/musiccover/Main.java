@@ -2313,6 +2313,27 @@ public class Main extends XposedModule {
         }
     }
 
+    /**
+     * Every setting back to its default: what is stored goes, and the SystemUI restart the app does
+     * next comes up as a first install. Saving stays blocked until then, or the values still in
+     * memory would be written straight back.
+     */
+    private static void resetState(android.content.Context ctx) {
+        sLoading = true;
+        new android.util.AtomicFile(new java.io.File(ctx.getFilesDir(), STATE_FILE)).delete();
+        ctx.getSharedPreferences("hmc_mini", android.content.Context.MODE_PRIVATE).edit().clear().commit();
+        // The three switches other processes read from Settings.Global.
+        HyperTweaks.sForceColon = false;
+        HyperTweaks.publishColon(ctx);
+        HyperTweaks.publishDepthOpen(ctx, false);
+        try {
+            android.provider.Settings.Global.putInt(ctx.getContentResolver(), FlipAllApps.KEY, 0);
+        } catch (Throwable t) {
+            Xp.log(TAG + "flip all apps not reset: " + t);
+        }
+        Xp.log(TAG + "settings reset to defaults");
+    }
+
     private static final Runnable sSaveState = new Runnable() {
         @Override
         public void run() { saveState(); }
@@ -3223,6 +3244,8 @@ public class Main extends XposedModule {
                         SplitLyrics.sEnabled = i.getBooleanExtra("on", false);
                         saveState();
                         LockLyrics.refresh();
+                    } else if ("reset".equals(op)) {
+                        resetState(sAppCtx != null ? sAppCtx : c);
                     } else if ("lockcover".equals(op)) {
                         sLockCover = i.getBooleanExtra("on", true);
                         saveState();

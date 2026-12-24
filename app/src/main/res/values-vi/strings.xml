@@ -66,6 +66,11 @@
     <string name="export_settings_summary">Lưu cài đặt hiện tại thành tệp JSON.</string>
     <string name="import_settings">Nhập cài đặt</string>
     <string name="import_settings_summary">Nhập cài đặt từ tệp JSON.</string>
+    <string name="reset_settings">Khôi phục mặc định</string>
+    <string name="reset_settings_summary">Đưa mọi cài đặt của module về như lúc mới cài</string>
+    <string name="reset_settings_confirm">Mọi cài đặt của module sẽ về mặc định và SystemUI khởi động lại. Giao diện, ngôn ngữ và ảnh nền của ứng dụng giữ nguyên.</string>
+    <string name="reset_settings_button">Khôi phục</string>
+    <string name="reset_failed">Không kết nối được module, chưa thay đổi gì</string>
     <string name="import_success">Đã nhập cài đặt. Đang khởi động lại ứng dụng…</string>
     <string name="import_failed">Không nhập được cài đặt vì định dạng tệp không hợp lệ.</string>
     <string name="export_success">Đã xuất cài đặt.</string>

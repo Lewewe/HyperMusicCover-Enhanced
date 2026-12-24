@@ -39,7 +39,14 @@ import com.os4.musiccover.LocaleHelper
 import com.os4.musiccover.LogExport
 import com.os4.musiccover.LogLevel
 import com.os4.musiccover.LsposedService
+import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
+import com.os4.musiccover.ui.screen.extensions.hasRoot
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import kotlinx.coroutines.delay
+import com.os4.musiccover.ui.component.GlassTextButton
 import com.os4.musiccover.SettingsBackup
 import com.os4.musiccover.ThemeActivity
 import com.os4.musiccover.updater.UpdateChannel
@@ -171,6 +178,36 @@ fun SettingsPageView(
                                 summary = stringResource(R.string.import_settings_summary),
                                 onClick = { importLauncher.launch("application/json") }
                             )
+                            var confirmReset by remember { mutableStateOf(false) }
+                            ArrowPreference(
+                                title = stringResource(R.string.reset_settings),
+                                summary = stringResource(R.string.reset_settings_summary),
+                                onClick = { confirmReset = true }
+                            )
+                            if (confirmReset) GlassDialog(backdrop = LocalPopupBackdrop.current,
+                                show = true,
+                                title = stringResource(R.string.reset_settings),
+                                summary = stringResource(R.string.reset_settings_confirm),
+                                onDismissRequest = { confirmReset = false },
+                            ) {
+                                Row {
+                                    GlassTextButton(
+                                        modifier = Modifier.weight(1f),
+                                        text = stringResource(R.string.update_cancel),
+                                        onClick = { confirmReset = false },
+                                    )
+                                    Spacer(Modifier.width(20.dp))
+                                    GlassTextButton(
+                                        modifier = Modifier.weight(1f),
+                                        text = stringResource(R.string.reset_settings_button),
+                                        onClick = {
+                                            confirmReset = false
+                                            scope.launch { resetSettings(context) }
+                                        },
+                                        primary = true,
+                                    )
+                                }
+                            }
                         }
                     }
                 } else if (tab == 1) {
@@ -360,4 +397,20 @@ fun SettingsPageView(
             }
         }
     }
+}
+
+/** The restart needs root, so without it nothing is touched: a half reset would be worse than none. */
+private suspend fun resetSettings(context: android.content.Context) {
+    val error = when {
+        !hasRoot() -> R.string.scope_no_root
+        !ModuleBridge.query(context).alive -> R.string.reset_failed
+        else -> null
+    }
+    if (error != null) {
+        Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+        return
+    }
+    ModuleBridge.send(context, "reset")
+    delay(1500)
+    withContext(Dispatchers.IO) { ModuleBridge.restartScope(context) }
 }
