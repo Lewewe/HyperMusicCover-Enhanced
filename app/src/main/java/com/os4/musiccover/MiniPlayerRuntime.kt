@@ -12736,7 +12736,7 @@ private class MiniPlayerController(
      */
     private fun pressButton(b: LockIslands.Button) {
         MiniPlayerRuntime.noteTouch("focus button ${b.index} '${b.label}' ${b.iconName}")
-        val target = b.row.get()?.let { rowButton(it, b.index, b.type) }
+        val target = b.row.get()?.let { rowButton(it, b.index, b.type, b.textSlot) }
         if (target != null && target.hasOnClickListeners()) {
             target.performClick()
             return
@@ -12759,10 +12759,12 @@ private class MiniPlayerController(
      * The row's own button: focus_button_icon1, 2, 3 for a picture, focus_button_progress1, 2, 3
      * for one in a ring, focus_button_container_action for the text one (ModuleButtonViewHolder).
      */
-    private fun rowButton(row: View, index: Int, type: Int): View? {
-        val names = when (type) {
-            1 -> setOf("focus_button_progress${index + 1}")
-            2 -> setOf("focus_button_container_action")
+    private fun rowButton(row: View, index: Int, type: Int, textSlot: Int): View? {
+        val names = when {
+            // The textButton views are numbered; the actions array's one word button is not.
+            textSlot > 0 -> setOf("focus_button_container_action$textSlot")
+            type == 1 -> setOf("focus_button_progress${index + 1}")
+            type == 2 -> setOf("focus_button_container_action")
             else -> setOf("focus_button_icon${index + 1}")
         }
         val queue = ArrayDeque<View>()
