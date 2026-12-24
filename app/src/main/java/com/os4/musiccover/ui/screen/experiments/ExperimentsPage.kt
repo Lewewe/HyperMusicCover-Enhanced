@@ -2,8 +2,11 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.experiments
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -48,10 +51,50 @@ internal fun ExperimentsPageView(isBlurEnabled: Boolean, isCurrent: Boolean,
     val context = androidx.compose.ui.platform.LocalContext.current
     var module by remember { mutableStateOf(com.os4.musiccover.ModuleBridge.State()) }
     LaunchedEffect(resumeKey) { module = com.os4.musiccover.ModuleBridge.queryAlive(context) }
+    // The glass sliders live on their own page, behind a card that the bottom line unlocks.
+    com.os4.musiccover.ui.component.GlassDebug.load(context)
+    var taps by remember { mutableIntStateOf(0) }
+    var lastTap by remember { mutableLongStateOf(0L) }
+    var glassPage by rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = isCurrent && glassPage) { glassPage = false }
+    if (glassPage) {
+        PageScaffold(title = stringResource(R.string.glass_settings), isBlurEnabled = isBlurEnabled,
+            extraBottomPadding = extraBottomPadding, onBack = { glassPage = false }) {
+            item { com.os4.musiccover.ui.component.GlassDebug.Sliders(context) }
+        }
+        return
+    }
     PageScaffold(title = stringResource(R.string.tab_experiments),
         isBlurEnabled = isBlurEnabled, extraBottomPadding = extraBottomPadding) {
+        if (com.os4.musiccover.ui.component.GlassDebug.unlocked) item {
+            com.os4.musiccover.ui.component.GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
+                top.yukonga.miuix.kmp.preference.ArrowPreference(
+                    title = stringResource(R.string.glass_settings),
+                    summary = stringResource(R.string.glass_settings_summary), onClick = { glassPage = true })
+            }
+        }
         item {
             LockWidgetsSection(module) { module = it }
+        }
+        if (!com.os4.musiccover.ui.component.GlassDebug.unlocked) item {
+            top.yukonga.miuix.kmp.basic.Text(
+                text = stringResource(R.string.glass_unlock_line),
+                modifier = Modifier.fillMaxWidth()
+                    .clickable(interactionSource = null, indication = null) {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        taps = if (now - lastTap > ExperimentsUnlock.TAP_WINDOW_MS) 1 else taps + 1
+                        lastTap = now
+                        if (taps >= ExperimentsUnlock.TAPS) {
+                            com.os4.musiccover.ui.component.GlassDebug.unlock(context)
+                            android.widget.Toast.makeText(context, R.string.glass_unlocked,
+                                android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
+                color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
         }
     }
 }

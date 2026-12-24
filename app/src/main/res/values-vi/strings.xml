@@ -809,4 +809,24 @@
     <string name="setup_autostart_grant">Bật Tự khởi chạy</string>
     <string name="setup_autostart_ok">Đã bật Tự khởi chạy</string>
     <string name="setup_autostart_summary">Để nhận trả lời và cập nhật khi ứng dụng đã đóng</string>
+    <string name="glass_unlock_line">Nếu bạn thích mạo hiểm, nhấn vào đây 7 lần</string>
+    <string name="glass_unlocked">Cài đặt liquid glass đã xuất hiện ở đầu trang</string>
+    <string name="glass_settings">Liquid glass</string>
+    <string name="glass_settings_summary">Thẻ, thanh điều hướng và tab đang chọn</string>
+    <string name="glass_reset">Về giá trị gốc</string>
+    <string-array name="glass_groups">
+        <item>Thẻ</item>
+        <item>Thanh điều hướng</item>
+        <item>Tab đang chọn (nhấn giữ)</item>
+    </string-array>
+    <string-array name="glass_slider_names">
+        <item>Độ rộng viền (dp)</item>
+        <item>Khúc xạ (dp)</item>
+        <item>Độ mờ (dp)</item>
+        <item>Tán sắc</item>
+        <item>Độ bão hòa</item>
+        <item>Màu phủ</item>
+        <item>Điểm sáng</item>
+        <item>Góc sáng</item>
+    </string-array>
 </resources>

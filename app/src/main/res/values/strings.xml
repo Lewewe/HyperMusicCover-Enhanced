@@ -810,4 +810,24 @@
     <string name="setup_autostart_grant">Turn on Autostart</string>
     <string name="setup_autostart_ok">Autostart is on</string>
     <string name="setup_autostart_summary">So replies and updates arrive while the app is closed</string>
+    <string name="glass_unlock_line">If you like taking risks, tap here 7 times</string>
+    <string name="glass_unlocked">Liquid glass settings are now at the top of this page</string>
+    <string name="glass_settings">Liquid glass</string>
+    <string name="glass_settings_summary">Cards, navigation bar and selected tab</string>
+    <string name="glass_reset">Reset to original</string>
+    <string-array name="glass_groups">
+        <item>Cards</item>
+        <item>Navigation bar</item>
+        <item>Selected tab (hold it)</item>
+    </string-array>
+    <string-array name="glass_slider_names">
+        <item>Bevel (dp)</item>
+        <item>Refraction (dp)</item>
+        <item>Blur (dp)</item>
+        <item>Dispersion</item>
+        <item>Saturation</item>
+        <item>Tint</item>
+        <item>Highlight</item>
+        <item>Light angle</item>
+    </string-array>
 </resources>

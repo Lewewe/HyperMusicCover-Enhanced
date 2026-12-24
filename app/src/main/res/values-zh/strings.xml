@@ -817,4 +817,24 @@
     <string name="setup_autostart_grant">开启自启动</string>
     <string name="setup_autostart_ok">已开启自启动</string>
     <string name="setup_autostart_summary">应用关闭时也能收到回复和更新</string>
+    <string name="glass_unlock_line">如果你喜欢冒险，请点这里 7 次</string>
+    <string name="glass_unlocked">液态玻璃设置已出现在本页顶部</string>
+    <string name="glass_settings">液态玻璃</string>
+    <string name="glass_settings_summary">卡片、导航栏和选中标签</string>
+    <string name="glass_reset">恢复默认</string>
+    <string-array name="glass_groups">
+        <item>卡片</item>
+        <item>导航栏</item>
+        <item>选中标签（长按查看）</item>
+    </string-array>
+    <string-array name="glass_slider_names">
+        <item>边缘宽度 (dp)</item>
+        <item>折射 (dp)</item>
+        <item>模糊 (dp)</item>
+        <item>色散</item>
+        <item>饱和度</item>
+        <item>着色</item>
+        <item>高光</item>
+        <item>光照角度</item>
+    </string-array>
 </resources>

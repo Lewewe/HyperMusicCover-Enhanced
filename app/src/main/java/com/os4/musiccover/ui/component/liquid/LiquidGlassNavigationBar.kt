@@ -59,8 +59,7 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.toArgb
-import top.yzc26623.hyperliquidglass.GlassStyle
+import com.os4.musiccover.ui.component.GlassDebug
 import top.yzc26623.hyperliquidglass.compose.GlassBackdropState
 import top.yzc26623.hyperliquidglass.compose.glassBackdrop
 import top.yzc26623.hyperliquidglass.compose.liquidGlass
@@ -170,6 +169,7 @@ internal fun IosLiquidGlassNavigationBar(
     // Stood on its side for a landscape tablet's side rail: tabs top to bottom, drag along y.
     vertical: Boolean = false,
 ) {
+    GlassDebug.load(androidx.compose.ui.platform.LocalContext.current)
     val isDark = isInDarkTheme()
     fun along(o: Offset) = if (vertical) o.y else o.x
     val pillShape = remember { CircleShape }
@@ -473,11 +473,7 @@ internal fun IosLiquidGlassNavigationBar(
                                 dampedDrag.value
                                 panelOffset
                                 val progress = dampedDrag.pressProgress
-                                GlassStyle(
-                                    cornerRadius = size.minDimension / 2f,
-                                    bevel = 10.dp.toPx() * progress, refraction = 14.dp.toPx() * progress,
-                                    dispersion = .1f, blur = 0f, saturation = 1f, tint = 0, highlight = 0f,
-                                )
+                                with(GlassDebug) { style(indicator, size.minDimension / 2f, press = progress) }
                             }
                             .clip(pillShape)
                             .drawBehind {
@@ -542,8 +538,5 @@ internal fun IosLiquidGlassNavigationBar(
 }
 
 /** The bar''s own glass: frosted a little, bent at the rim, filled with [fill]. */
-private fun DrawScope.barGlass(fill: Color) = GlassStyle(
-    cornerRadius = size.minDimension / 2f,
-    bevel = 24.dp.toPx(), refraction = 24.dp.toPx(), dispersion = 0f,
-    blur = 4.dp.toPx(), saturation = 1.5f, tint = fill.toArgb(), highlight = 0f,
-)
+private fun DrawScope.barGlass(fill: Color) =
+    with(GlassDebug) { style(bar, size.minDimension / 2f, fill) }

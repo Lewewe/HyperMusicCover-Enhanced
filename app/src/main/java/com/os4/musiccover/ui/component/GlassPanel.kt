@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.geometry.Offset
-import top.yzc26623.hyperliquidglass.GlassStyle
 import top.yzc26623.hyperliquidglass.compose.liquidGlassBehind
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -78,12 +77,9 @@ fun Modifier.cardGlass(shape: Shape = RoundedCornerShape(AppCardRadius)): Modifi
                 val dim = AppBackground.dim / 100f
                 val surface = MiuixTheme.colorScheme.surface
                 val veil = if (surface.luminance() > .5f) surface.copy(alpha = .35f) else Color.Transparent
+                GlassDebug.load(androidx.compose.ui.platform.LocalContext.current)
                 clip(shape).liquidGlassBehind({
-                    GlassStyle(
-                        cornerRadius = (shape as? CornerBasedShape)?.topStart?.toPx(size, this) ?: 0f,
-                        bevel = 20.dp.toPx(), refraction = 28.dp.toPx(), dispersion = .05f,
-                        blur = 2.dp.toPx(), saturation = 1.5f, tint = 0, highlight = 0f,
-                    )
+                    with(GlassDebug) { style(card, (shape as? CornerBasedShape)?.topStart?.toPx(size, this@liquidGlassBehind) ?: 0f) }
                 }) { at -> drawWindowPicture(picture, at.positionInRoot(), at.findRootCoordinates().size, dim, veil) }
             }
             glass.border(1.dp, rim, shape)
