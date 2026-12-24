@@ -840,4 +840,13 @@
         <item>Điểm sáng</item>
         <item>Góc sáng</item>
     </string-array>
+    <string name="glass_feature_summary">Lấy cảm hứng từ iOS 26, thẻ và thanh điều hướng hóa thành kính lỏng</string>
+    <string name="glass_cards_switch">Thẻ liquid glass</string>
+    <string name="glass_cards_summary">Ảnh nền uốn cong ở viền mỗi thẻ</string>
+    <string name="glass_cards_needs_picture">Hãy đặt ảnh nền trong Cài đặt trước</string>
+    <string name="glass_bar_switch">Thanh điều hướng liquid glass</string>
+    <string name="glass_bar_summary">Bật luôn thanh điều hướng nổi và hiệu ứng mờ</string>
+    <string name="glass_blur">Độ mờ</string>
+    <string name="glass_refraction">Khúc xạ</string>
+    <string name="glass_tint">Màu phủ</string>
 </resources>

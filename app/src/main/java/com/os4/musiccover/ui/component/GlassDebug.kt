@@ -29,13 +29,13 @@ import top.yzc26623.hyperliquidglass.GlassStyle
  * Order: bevel dp, refraction dp, blur dp, dispersion, saturation, tint, highlight, light angle.
  */
 object GlassDebug {
-    private val ranges = listOf(0f..60f, 0f..80f, 0f..30f, 0f..1f, 0f..3f, 0f..1f, 0f..1f, 0f..360f)
+    val ranges = listOf(0f..60f, 0f..80f, 0f..30f, 0f..1f, 0f..3f, 0f..1f, 0f..1f, 0f..360f)
 
     private val cardStart = listOf(20f, 28f, 2f, .05f, 1.5f, 0f, 0f, 225f)
     private val barStart = listOf(24f, 24f, 4f, 0f, 1.5f, .4f, 0f, 225f)
     private val dotStart = listOf(10f, 14f, 0f, .1f, 1f, 0f, 0f, 225f)
 
-    private class Group(val key: String, val defaults: List<Float>) {
+    class Group(val key: String, val defaults: List<Float>) {
         val values = mutableStateListOf<Float>().apply { addAll(defaults) }
     }
 
@@ -49,6 +49,8 @@ object GlassDebug {
         Group("volume", barStart), Group("shortcuts", barStart), Group("widgets", cardStart),
     )
 
+    val cardGroup get() = app[0]
+    val barGroup get() = app[1]
     val card: List<Float> get() = app[0].values
     val bar: List<Float> get() = app[1].values
     val indicator: List<Float> get() = app[2].values
@@ -63,8 +65,8 @@ object GlassDebug {
         if (loaded) return
         loaded = true
         val saved = prefs(context)
+        // Values are saved only by the two settings pages, so untouched ones stay original.
         unlocked = saved.getBoolean("unlocked", false)
-        if (!unlocked) return
         for (group in app + system)
             for (i in group.values.indices)
                 group.values[i] = saved.getFloat("${group.key}$i", group.defaults[i])
@@ -72,9 +74,21 @@ object GlassDebug {
 
     fun unlock(context: Context) {
         prefs(context).edit().putBoolean("unlocked", true).apply()
-        // Read again: whatever was saved applies from now on.
-        loaded = false
-        load(context)
+        unlocked = true
+    }
+
+    fun set(context: Context, group: Group, index: Int, value: Float) {
+        group.values[index] = value
+        prefs(context).edit().putFloat("${group.key}$index", value).apply()
+    }
+
+    fun reset(context: Context, group: Group) {
+        val edit = prefs(context).edit()
+        group.defaults.forEachIndexed { i, original ->
+            group.values[i] = original
+            edit.remove("${group.key}$i")
+        }
+        edit.apply()
     }
 
     fun DrawScope.style(k: List<Float>, radius: Float, tint: Color = Color.White, press: Float = 1f) = GlassStyle(
@@ -106,19 +120,11 @@ object GlassDebug {
                 ArrowPreference(title = titles[g],
                     onClick = { open = if (open == group.key) null else group.key })
                 if (open != group.key) return@GlassPanel
-                ArrowPreference(title = stringResource(R.string.glass_reset), onClick = {
-                    val edit = prefs(context).edit()
-                    group.defaults.forEachIndexed { i, original ->
-                        group.values[i] = original
-                        edit.remove("${group.key}$i")
-                    }
-                    edit.apply()
-                })
+                ArrowPreference(title = stringResource(R.string.glass_reset), onClick = { reset(context, group) })
                 names.forEachIndexed { i, name ->
                     ValueSlider(title = name, value = group.values[i], valueRange = ranges[i], enabled = true,
                         detent = group.defaults[i], decimal = ranges[i].endInclusive <= 3f) {
-                        group.values[i] = it
-                        prefs(context).edit().putFloat("${group.key}$i", it).apply()
+                        set(context, group, i, it)
                     }
                 }
             }

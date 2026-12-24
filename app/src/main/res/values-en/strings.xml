@@ -841,4 +841,13 @@
         <item>Highlight</item>
         <item>Light angle</item>
     </string-array>
+    <string name="glass_feature_summary">Inspired by iOS 26, cards and the navigation bar turn into liquid glass</string>
+    <string name="glass_cards_switch">Liquid glass cards</string>
+    <string name="glass_cards_summary">The background image bends at the edge of every card</string>
+    <string name="glass_cards_needs_picture">Set a background image in Settings first</string>
+    <string name="glass_bar_switch">Liquid glass navigation bar</string>
+    <string name="glass_bar_summary">Turns on the floating navigation bar and blur with it</string>
+    <string name="glass_blur">Blur</string>
+    <string name="glass_refraction">Refraction</string>
+    <string name="glass_tint">Tint</string>
 </resources>

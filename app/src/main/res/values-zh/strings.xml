@@ -848,4 +848,13 @@
         <item>高光</item>
         <item>光照角度</item>
     </string-array>
+    <string name="glass_feature_summary">灵感来自 iOS 26，卡片和导航栏变成液态玻璃</string>
+    <string name="glass_cards_switch">液态玻璃卡片</string>
+    <string name="glass_cards_summary">背景图片在每张卡片边缘产生折射</string>
+    <string name="glass_cards_needs_picture">请先在设置中设置背景图片</string>
+    <string name="glass_bar_switch">液态玻璃导航栏</string>
+    <string name="glass_bar_summary">同时开启悬浮导航栏和模糊</string>
+    <string name="glass_blur">模糊</string>
+    <string name="glass_refraction">折射</string>
+    <string name="glass_tint">着色</string>
 </resources>
