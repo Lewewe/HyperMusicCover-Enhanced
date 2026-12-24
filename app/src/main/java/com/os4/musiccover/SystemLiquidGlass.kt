@@ -4,12 +4,15 @@
 package com.os4.musiccover
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Point
 import android.graphics.RectF
 import android.view.View
 import android.view.ViewTreeObserver
+import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
@@ -24,7 +27,66 @@ internal object SystemLiquidGlass {
     /** Per part: on, then the eight numbers in the app's order (see GlassDebug). */
     private val parts = ConcurrentHashMap<String, FloatArray>()
 
-    private class Worn(val key: String, val radius: Float, val stop: () -> Unit)
+    private class Worn(val key: String, val radius: Float, val stop: () -> Unit) {
+        /** A glyph mask the wallpaper process holds, or 0 for a rounded rectangle. */
+        var mask = 0
+    }
+
+    private val clocks: MutableSet<View> = Collections.newSetFromMap(WeakHashMap())
+    private var pending: Bitmap? = null
+    private var masks = 0
+
+    fun isWorn(view: View) = view in worn
+
+    private fun clockWanted(view: View) = on("clock") && view.width > 0 && view.height > 0 &&
+        Main.keyguardLocked() && !MiniPlayerScene.aodActive
+
+    /**
+     * For the clock's own onDraw: a canvas of ours to draw into, so the digits stay off the screen
+     * and their shape goes to the wallpaper process. Null to draw as usual.
+     */
+    @JvmStatic fun clockCanvas(view: View): Canvas? {
+        clocks.add(view)
+        pending = null
+        if (!clockWanted(view)) {
+            unwear(view)
+            return null
+        }
+        val bitmap = Bitmap.createBitmap(maxOf(view.width / 2, 1), maxOf(view.height / 2, 1), Bitmap.Config.ARGB_8888)
+        pending = bitmap
+        return Canvas(bitmap).apply { scale(.5f, .5f) }
+    }
+
+    /** After the clock drew into [clockCanvas]. */
+    @JvmStatic fun clockDrawn(view: View) {
+        val bitmap = pending ?: return
+        pending = null
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        bitmap.recycle()
+        var top = 0
+        for (p in pixels) top = maxOf(top, p ushr 24)
+        if (top == 0) return
+        // The OEM's colour can be faint; the shape is what is wanted.
+        val bytes = ByteArray(pixels.size) { minOf((pixels[it] ushr 24) * 255 / top, 255).toByte() }
+        if (!isWorn(view) && !wear(view, "clock")) return
+        val item = worn[view] ?: return
+        if (item.mask == 0) item.mask = ++masks
+        val out = Intent("com.os4.musiccover.WPROBE").setPackage("com.miui.miwallpaper")
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            .putExtra("op", "glassmask").putExtra("id", item.mask)
+            .putExtra("w", view.width / 2).putExtra("h", view.height / 2).putExtra("a", bytes)
+        ProbeGuard.send(view.context, out)
+        Main.main().post { publish(view) }
+    }
+
+    /** The clock redraws only when told to: after a switch, or for a new wallpaper process. */
+    fun redrawClocks() = Main.main().post {
+        clocks.toList().forEach {
+            if (!on("clock")) unwear(it)
+            it.invalidate()
+        }
+    }
 
     private val worn = WeakHashMap<View, Worn>()
     private var sent = FloatArray(0)
@@ -86,6 +148,7 @@ internal object SystemLiquidGlass {
     @JvmStatic fun resend() {
         sent = FloatArray(0)
         worn.keys.toList().forEach { publish(it) }
+        redrawClocks()
     }
 
     fun cornerOf(view: View, fallbackDp: Float): Float {
@@ -103,6 +166,10 @@ internal object SystemLiquidGlass {
         }
         return alpha
     }
+
+    private fun intOf(view: View, name: String): Int =
+        if (!view.javaClass.name.contains("NotificationBackgroundView")) 0
+        else runCatching { Xp.getObjectField(view, name) as Int }.getOrDefault(0)
 
     /** Tells the wallpaper process where the glass is now, if that changed. */
     private fun publish(any: View) {
@@ -124,19 +191,25 @@ internal object SystemLiquidGlass {
             // Through the matrix: the pill is scaled by its parents, not only moved.
             matrix.reset()
             view.transformMatrixToGlobal(matrix)
-            box.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
+            // A notification's background draws less than the view it sits in.
+            val tall = intOf(view, "mActualHeight").takeIf { it > 0 } ?: view.height
+            box.set(0f, intOf(view, "mClipTopAmount").toFloat(), view.width.toFloat(),
+                (tall - intOf(view, "mClipBottomAmount")).toFloat())
+            if (box.height() <= 1f) continue
+            val whole = box.width()
             matrix.mapRect(box)
             values.add(box.left)
             values.add(box.top)
             values.add(box.width())
             values.add(box.height())
-            values.add(minOf(item.radius * box.width() / view.width, box.height() / 2f, box.width() / 2f))
+            values.add(minOf(item.radius * box.width() / whole, box.height() / 2f, box.width() / 2f))
             // bevel, refraction and blur are dp in the app.
             values.add(part[1] * d)
             values.add(part[2] * d)
             values.add(part[3] * d)
             for (i in 4..8) values.add(part[i])
             values.add(minOf(alpha, 1f))
+            values.add(item.mask.toFloat())
         }
         val now = values.toFloatArray()
         if (now.contentEquals(sent)) return

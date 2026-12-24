@@ -47,7 +47,7 @@ object GlassDebug {
 
     // shortcut: only media and capsule draw yet; the rest are saved until glass reaches them.
     private val system = listOf("notification", "media", "capsule", "island", "cc_tiles", "cc_sliders",
-        "volume", "shortcuts", "widgets").map { Group(it, systemStart) }
+        "volume", "shortcuts", "widgets", "clock").map { Group(it, systemStart) }
 
     val cardGroup get() = app[0]
     val barGroup get() = app[1]

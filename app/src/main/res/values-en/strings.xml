@@ -831,6 +831,7 @@
         <item>Volume panel</item>
         <item>Lock screen shortcuts</item>
         <item>Lock screen widgets</item>
+        <item>Clock</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>Bevel (dp)</item>

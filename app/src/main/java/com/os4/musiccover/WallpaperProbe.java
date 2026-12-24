@@ -2099,6 +2099,10 @@ public class WallpaperProbe {
                     } else if ("glass".equals(op)) {
                     WallpaperGlass.set(i.getFloatArrayExtra("v"));
                     requestFrame(true);
+                } else if ("glassmask".equals(op)) {
+                    WallpaperGlass.mask(i.getIntExtra("id", 0), i.getIntExtra("w", 0),
+                            i.getIntExtra("h", 0), i.getByteArrayExtra("a"));
+                    requestFrame(true);
                 } else if ("lyricblur".equals(op)) {
                         final boolean on = i.getBooleanExtra("on", false);
                         final boolean dim = i.getBooleanExtra("blurdim", true);

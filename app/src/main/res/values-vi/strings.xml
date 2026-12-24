@@ -830,6 +830,7 @@
         <item>Bảng âm lượng</item>
         <item>Lối tắt màn hình khóa</item>
         <item>Widget màn hình khóa</item>
+        <item>Đồng hồ</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>Độ rộng viền (dp)</item>

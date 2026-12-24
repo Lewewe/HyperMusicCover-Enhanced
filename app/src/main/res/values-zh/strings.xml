@@ -838,6 +838,7 @@
         <item>音量面板</item>
         <item>锁屏快捷方式</item>
         <item>锁屏小组件</item>
+        <item>时钟</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>边缘宽度 (dp)</item>

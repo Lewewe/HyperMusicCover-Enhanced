@@ -2005,7 +2005,9 @@ public class Main extends XposedModule {
                     ClockGlyphClip.beforeDraw(glyph);
                     ClockArtworkColor.apply(glyph, glassStyleFor(glyph) ? coverTint() : 0);
                 }
-                Object result = chain.proceed();
+                android.graphics.Canvas mask = SystemLiquidGlass.clockCanvas(glyph);
+                Object result = mask == null ? chain.proceed() : chain.proceed(new Object[]{mask});
+                SystemLiquidGlass.clockDrawn(glyph);
                 ClockCollapse.onGlyphDrawn((View) chain.getThisObject());
                 return result;
             });

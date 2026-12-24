@@ -90,6 +90,8 @@ object MiniPlayerRuntime {
     @JvmStatic fun glassChanged() {
         val card = Main.miniPlayerMediaHeader()?.let { Main.miniPlayerMediaBg(it) }
         card?.post { mediaGlass(card) }
+        SystemLiquidGlass.redrawClocks()
+        NativeNotificationMaterial.refreshAll()
         materialGeneration++
         refresh()
     }

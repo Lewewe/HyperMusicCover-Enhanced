@@ -12,6 +12,7 @@ import android.opengl.GLES30
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Liquid glass drawn by the wallpaper process, over the frame it has just rendered: the glass
@@ -20,10 +21,23 @@ import java.nio.FloatBuffer
 internal object WallpaperGlass {
     /** Screen width and height, then [PANE] numbers per pane, all in screen pixels. */
     @Volatile private var panes: FloatArray? = null
-    const val PANE = 14
+    const val PANE = 15
 
     // Not 0: the wallpaper's own quad lives there, and turning it off blacks the wallpaper out.
     private const val ATTR = 6
+    private class Mask(val width: Int, val height: Int, val alpha: ByteArray) {
+        var texture = 0
+    }
+
+    private val masks = ConcurrentHashMap<Int, Mask>()
+
+    @JvmStatic fun mask(id: Int, width: Int, height: Int, alpha: ByteArray?) {
+        if (id <= 0 || width <= 0 || height <= 0 || alpha == null || alpha.size != width * height) return
+        // shortcut: the old texture of a redrawn digit is left until the context goes.
+        if (masks.size > 32) masks.clear()
+        masks[id] = Mask(width, height, alpha)
+    }
+
     private var context: EGLContext? = null
     private var program = 0
     private var copy = 0
@@ -60,6 +74,9 @@ internal object WallpaperGlass {
         val oldActive = get(GLES20.GL_ACTIVE_TEXTURE)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         val oldTexture = get(GLES20.GL_TEXTURE_BINDING_2D)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+        val oldSecond = get(GLES20.GL_TEXTURE_BINDING_2D)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         val oldBuffer = get(GLES20.GL_ARRAY_BUFFER_BINDING)
         val oldVao = get(GLES30.GL_VERTEX_ARRAY_BINDING)
         val blend = GLES20.glIsEnabled(GLES20.GL_BLEND)
@@ -90,6 +107,7 @@ internal object WallpaperGlass {
             val oy = height * 0.4f * (1 - 1 / zoom)
             fun u(name: String) = uniforms.getOrPut(name) { GLES20.glGetUniformLocation(program, name) }
             GLES20.glUniform1i(u("uArt"), 0)
+            GLES20.glUniform1i(u("uMask"), 1)
             GLES20.glUniform2f(u("uScreen"), width.toFloat(), height.toFloat())
             var at = 2
             while (at + PANE <= all.size) {
@@ -110,6 +128,14 @@ internal object WallpaperGlass {
                 val angle = Math.toRadians(p[12].toDouble())
                 GLES20.glUniform2f(u("uLight"), Math.cos(angle).toFloat(), Math.sin(angle).toFloat())
                 GLES20.glUniform1f(u("uAlpha"), p[13])
+                val shape = masks[p[14].toInt()]
+                if (p[14] > 0 && shape == null) continue
+                GLES20.glUniform1f(u("uShaped"), if (shape == null) 0f else 1f)
+                if (shape != null) {
+                    GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+                    if (shape.texture == 0) upload(shape) else GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shape.texture)
+                    GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+                }
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             }
             GLES20.glDisableVertexAttribArray(ATTR)
@@ -118,10 +144,27 @@ internal object WallpaperGlass {
             if (!blend) GLES20.glDisable(GLES20.GL_BLEND)
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, oldBuffer)
             if (oldVao != 0) GLES30.glBindVertexArray(oldVao)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, oldSecond)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, oldTexture)
             GLES20.glActiveTexture(oldActive)
             GLES20.glUseProgram(oldProgram)
         }
+    }
+
+    private fun upload(mask: Mask) {
+        mask.texture = IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, mask.texture)
+        val aligned = IntArray(1).also { GLES20.glGetIntegerv(GLES20.GL_UNPACK_ALIGNMENT, it, 0) }[0]
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_ALPHA, mask.width, mask.height, 0,
+            GLES20.GL_ALPHA, GLES20.GL_UNSIGNED_BYTE, ByteBuffer.wrap(mask.alpha))
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, aligned)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
     }
 
     private fun prepare(): Boolean {
@@ -130,6 +173,7 @@ internal object WallpaperGlass {
         if (now == context && GLES20.glIsProgram(program) && GLES20.glGetUniformLocation(program, "uArt") >= 0) return true
         context = now
         uniforms.clear()
+        masks.values.forEach { it.texture = 0 }
         fun shader(type: Int, source: String) = GLES20.glCreateShader(type).also {
             GLES20.glShaderSource(it, source)
             GLES20.glCompileShader(it)
@@ -177,7 +221,20 @@ uniform vec4 uRect;
 uniform vec2 uScreen;
 uniform float uRadius, uBevel, uRefraction, uBlur, uDispersion, uSaturation, uTint, uHighlight, uAlpha;
 uniform vec2 uLight;
+uniform sampler2D uMask;
+uniform float uShaped;
 varying vec2 vAt;
+
+// How much of the glyph lies around a point: 1 deep inside, about a half on its edge.
+float around(vec2 uv, vec2 step) {
+    float sum = texture2D(uMask, uv).a;
+    for (int i = 0; i < 8; i++) {
+        float a = float(i) * 0.785398;
+        sum += texture2D(uMask, uv + vec2(cos(a), sin(a)) * step).a;
+        sum += texture2D(uMask, uv + vec2(cos(a + 0.39), sin(a + 0.39)) * step * 0.5).a;
+    }
+    return sum / 17.0;
+}
 
 vec3 behind(vec2 at) {
     float level = max(log2(max(uBlur, 1.0) / 3.0), 0.0);
@@ -197,16 +254,31 @@ void main() {
     vec2 p = vAt - uRect.xy - halfSize;
     vec2 q = abs(p) - (halfSize - vec2(uRadius));
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
-    float cover = clamp(0.5 - d, 0.0, 1.0);
-    if (cover <= 0.0) discard;
-
-    float x = 1.0 - clamp(-d / uBevel, 0.0, 1.0);
+    float cover, x, line;
+    vec2 normal;
+    if (uShaped > 0.5) {
+        vec2 uv = (vAt - uRect.xy) / uRect.zw;
+        cover = texture2D(uMask, uv).a;
+        if (cover <= 0.0) discard;
+        vec2 reach = vec2(uBevel) / uRect.zw;
+        float inside = around(uv, reach);
+        vec2 slant = vec2(around(uv + vec2(reach.x * 0.3, 0.0), reach) - around(uv - vec2(reach.x * 0.3, 0.0), reach),
+            around(uv + vec2(0.0, reach.y * 0.3), reach) - around(uv - vec2(0.0, reach.y * 0.3), reach));
+        normal = length(slant) > 0.001 ? -normalize(slant) : vec2(0.0);
+        x = clamp(2.0 * (1.0 - inside), 0.0, 1.0);
+        line = smoothstep(0.55, 1.0, x) * step(0.001, length(normal));
+    } else {
+        cover = clamp(0.5 - d, 0.0, 1.0);
+        if (cover <= 0.0) discard;
+        x = 1.0 - clamp(-d / uBevel, 0.0, 1.0);
+        float r = min(uRadius * 1.5, min(halfSize.x, halfSize.y));
+        vec2 o = abs(p) - (halfSize - vec2(r));
+        vec2 away = (o.x > 0.0 || o.y > 0.0) ? normalize(max(o, 0.0))
+            : vec2(step(o.y, o.x), 1.0 - step(o.y, o.x));
+        normal = sign(p) * away;
+        line = 1.0 - smoothstep(0.0, 2.5, -d);
+    }
     float slope = 1.0 - sqrt(1.0 - x * x);
-    float r = min(uRadius * 1.5, min(halfSize.x, halfSize.y));
-    vec2 o = abs(p) - (halfSize - vec2(r));
-    vec2 away = (o.x > 0.0 || o.y > 0.0) ? normalize(max(o, 0.0))
-        : vec2(step(o.y, o.x), 1.0 - step(o.y, o.x));
-    vec2 normal = sign(p) * away;
     vec2 bend = -normal * slope * uRefraction;
 
     vec3 color = behind(vAt + bend);
@@ -216,7 +288,6 @@ void main() {
     }
     color = mix(vec3(dot(color, vec3(0.213, 0.715, 0.072))), color, uSaturation);
     color = mix(color, vec3(1.0), uTint);
-    float line = 1.0 - smoothstep(0.0, 2.5, -d);
     float facing = dot(normal, uLight);
     color += line * uHighlight * facing * facing * (facing > 0.0 ? 1.0 : 0.6);
     gl_FragColor = vec4(min(color, 1.0), 1.0) * cover * uAlpha;

@@ -51,9 +51,50 @@ internal object NativeNotificationMaterial {
                     args[1] = null
                     bindings[row] = Binding(method, args)
                 }
-                chain.proceed()
+                val result = chain.proceed()
+                if (row != null) row.post { glass(row, chain.args.getOrNull(0)) }
+                result
             }
         }.onFailure { Xp.w("MCNativeMaterial: native binder unavailable: $it") }
+        runCatching {
+            val bg = Xp.findClass("com.android.systemui.statusbar.notification.row.NotificationBackgroundView", loader)
+            Xp.hookAll(bg, "onDraw") { chain ->
+                // In liquid glass the wallpaper process draws the card; the view draws nothing.
+                if (SystemLiquidGlass.isWorn(chain.thisObject as View)) null else chain.proceed()
+            }
+        }.onFailure { Xp.w("MCNativeMaterial: background draw unavailable: $it") }
+    }
+
+    private fun onKeyguard(interactor: Any?): Boolean = runCatching {
+        val lazy = Xp.getObjectField(interactor!!, "materialViewState\$delegate")
+        val state = Xp.callMethod(Xp.callMethod(lazy, "getValue"), "getValue")
+        Xp.getObjectField(state, "isShowingKeyguardNotification") as Boolean
+    }.getOrDefault(false)
+
+    /** After the OEM dressed a row: liquid glass for a lock screen card, its own look elsewhere. */
+    private fun glass(row: View, interactor: Any?) {
+        val bg = runCatching { Xp.getObjectField(row, "mBackgroundNormal") as View }.getOrNull() ?: return
+        if (SystemLiquidGlass.on("notification") && onKeyguard(interactor)) {
+            fun call(name: String, vararg values: Int) = runCatching {
+                View::class.java.getMethod(name, *Array(values.size) { Int::class.javaPrimitiveType })
+                    .invoke(bg, *values.toTypedArray())
+            }
+            call("setMiViewMaterialType", 0)
+            call("setMiGlassBlurRadius", 0, 0)
+            call("clearMiBackgroundBlendColor")
+            call("setMiViewBlurMode", 0)
+            if (!SystemLiquidGlass.isWorn(bg)) {
+                SystemLiquidGlass.wear(bg, "notification", 24 * bg.resources.displayMetrics.density)
+            }
+        } else if (SystemLiquidGlass.isWorn(bg)) {
+            SystemLiquidGlass.unwear(bg)
+            bg.invalidate()
+        }
+    }
+
+    /** A switch changed: have the OEM dress every known row again. */
+    fun refreshAll() {
+        bindings.keys.toList().forEach { row -> row.post { restore(row) } }
     }
 
     /** The OEM API scales each blend colour's alpha while preserving its RGB and blend mode. */
