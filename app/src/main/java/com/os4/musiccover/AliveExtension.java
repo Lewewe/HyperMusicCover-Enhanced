@@ -162,7 +162,9 @@ final class AliveExtension {
         String key = System.identityHashCode(e) + ":" + density;
         if (key.equals(sCompanionKey)) return sCompanion;
         try {
-            AliveCompanion c = e.createCompanion(ctx, density);
+            AliveCompanion raw = e.createCompanion(ctx, density);
+            AliveCompanion c = raw == null ? null : CompanionGuard.wrap(raw,
+                    t -> android.util.Log.w("MCAlive", "companion switched off after it threw", t));
             sCompanion = c;
             sCompanionKey = key;
             return c;
