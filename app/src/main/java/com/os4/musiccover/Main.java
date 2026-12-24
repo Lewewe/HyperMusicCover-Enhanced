@@ -1403,6 +1403,7 @@ public class Main extends XposedModule {
                 Object[] args = chain.getArgs().toArray();
                 boolean toAod = args.length > 0 && Boolean.TRUE.equals(args[0]);
                 if (toAod) MiniPlayerRuntime.prepareForSleep();
+                SystemLiquidGlass.aod(toAod);
                 if (clockHeld() && toAod) {
                     // Ahead of the broadcast, which is ~110ms behind: the display is no longer
                     // interactive, and any colour set in between must not get the cover's tint.
@@ -3892,11 +3893,13 @@ public class Main extends XposedModule {
                 if (!Intent.ACTION_USER_PRESENT.equals(a)) LockLyrics.resumeWatch();
                 if (Intent.ACTION_SCREEN_ON.equals(a)) {
                     sScreenOn = true;
+                    SystemLiquidGlass.aod(false);
                     restoreAwakeArtwork();
                     sAodGrey = Float.NaN;
                     applyGlassBrightness();
                 } else if (Intent.ACTION_SCREEN_OFF.equals(a)) {
                     sScreenOn = false;
+                    SystemLiquidGlass.aod(true);
                     main().post(CornerCamera::reset);
                     sAodGrey = Float.NaN;
                     // Held into a doze, the screen wake lock would pull the phone back out of it.

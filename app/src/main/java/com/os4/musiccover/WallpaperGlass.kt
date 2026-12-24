@@ -13,6 +13,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.Inflater
 
 /**
  * Liquid glass drawn by the wallpaper process, over the frame it has just rendered: the glass
@@ -31,8 +32,16 @@ internal object WallpaperGlass {
 
     private val masks = ConcurrentHashMap<Int, Mask>()
 
-    @JvmStatic fun mask(id: Int, width: Int, height: Int, alpha: ByteArray?) {
-        if (id <= 0 || width <= 0 || height <= 0 || alpha == null || alpha.size != width * height) return
+    @JvmStatic fun mask(id: Int, width: Int, height: Int, packed: ByteArray?) {
+        if (id <= 0 || width !in 1..2048 || height !in 1..2048 || packed == null) return
+        val alpha = ByteArray(width * height * 2)
+        val inflater = Inflater()
+        val length = runCatching {
+            inflater.setInput(packed)
+            inflater.inflate(alpha)
+        }.getOrDefault(0)
+        inflater.end()
+        if (length != alpha.size) return
         // shortcut: the old texture of a redrawn digit is left until the context goes.
         if (masks.size > 32) masks.clear()
         masks[id] = Mask(width, height, alpha)
@@ -135,6 +144,7 @@ internal object WallpaperGlass {
                     GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
                     if (shape.texture == 0) upload(shape) else GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shape.texture)
                     GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+                    GLES20.glUniform2f(u("uTexel"), 1f / shape.width, 1f / shape.height)
                 }
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             }
@@ -158,8 +168,8 @@ internal object WallpaperGlass {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, mask.texture)
         val aligned = IntArray(1).also { GLES20.glGetIntegerv(GLES20.GL_UNPACK_ALIGNMENT, it, 0) }[0]
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_ALPHA, mask.width, mask.height, 0,
-            GLES20.GL_ALPHA, GLES20.GL_UNSIGNED_BYTE, ByteBuffer.wrap(mask.alpha))
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE_ALPHA, mask.width, mask.height, 0,
+            GLES20.GL_LUMINANCE_ALPHA, GLES20.GL_UNSIGNED_BYTE, ByteBuffer.wrap(mask.alpha))
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, aligned)
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
@@ -225,16 +235,7 @@ uniform sampler2D uMask;
 uniform float uShaped;
 varying vec2 vAt;
 
-// How much of the glyph lies around a point: 1 deep inside, about a half on its edge.
-float around(vec2 uv, vec2 step) {
-    float sum = texture2D(uMask, uv).a;
-    for (int i = 0; i < 8; i++) {
-        float a = float(i) * 0.785398;
-        sum += texture2D(uMask, uv + vec2(cos(a), sin(a)) * step).a;
-        sum += texture2D(uMask, uv + vec2(cos(a + 0.39), sin(a + 0.39)) * step * 0.5).a;
-    }
-    return sum / 17.0;
-}
+uniform vec2 uTexel;
 
 vec3 behind(vec2 at) {
     float level = max(log2(max(uBlur, 1.0) / 3.0), 0.0);
@@ -260,11 +261,12 @@ void main() {
         vec2 uv = (vAt - uRect.xy) / uRect.zw;
         cover = texture2D(uMask, uv).a;
         if (cover <= 0.0) discard;
-        vec2 reach = vec2(uBevel) / uRect.zw;
-        float inside = around(uv, reach);
-        vec2 slant = vec2(around(uv + vec2(reach.x * 0.3, 0.0), reach) - around(uv - vec2(reach.x * 0.3, 0.0), reach),
-            around(uv + vec2(0.0, reach.y * 0.3), reach) - around(uv - vec2(0.0, reach.y * 0.3), reach));
-        normal = length(slant) > 0.001 ? -normalize(slant) : vec2(0.0);
+        // The mask carries a smooth depth with the shape, so the slope has no grain in it.
+        vec2 apart = uTexel * 2.0;
+        float inside = texture2D(uMask, uv).r;
+        vec2 slant = vec2(texture2D(uMask, uv + vec2(apart.x, 0.0)).r - texture2D(uMask, uv - vec2(apart.x, 0.0)).r,
+            texture2D(uMask, uv + vec2(0.0, apart.y)).r - texture2D(uMask, uv - vec2(0.0, apart.y)).r);
+        normal = length(slant) > 0.004 ? -normalize(slant) : vec2(0.0);
         x = clamp(2.0 * (1.0 - inside), 0.0, 1.0);
         line = smoothstep(0.55, 1.0, x) * step(0.001, length(normal));
     } else {
@@ -279,7 +281,9 @@ void main() {
         line = 1.0 - smoothstep(0.0, 2.5, -d);
     }
     float slope = 1.0 - sqrt(1.0 - x * x);
-    vec2 bend = -normal * slope * uRefraction;
+    // Never further than the part is thick: past that it shows a mirrored jumble.
+    float reach = uShaped > 0.5 ? uBevel : min(halfSize.x, halfSize.y) * 0.6;
+    vec2 bend = -normal * slope * min(uRefraction, reach);
 
     vec3 color = behind(vAt + bend);
     if (uDispersion > 0.0 && slope > 0.0) {

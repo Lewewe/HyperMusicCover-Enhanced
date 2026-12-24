@@ -35,8 +35,8 @@ object GlassDebug {
     private val cardStart = listOf(20f, 28f, 2f, .05f, 1.5f, 0f, 0f, 225f)
     private val barStart = listOf(24f, 24f, 4f, 0f, 1.5f, .4f, 0f, 225f)
     private val dotStart = listOf(10f, 14f, 0f, .1f, 1f, 0f, 0f, 225f)
-    /** Lock screen parts sit on a sharp picture: more blur and a little white, to stay readable. */
-    private val systemStart = listOf(20f, 28f, 12f, .05f, 1.5f, .12f, .4f, 225f)
+    /** Lock screen parts: barely blurred so the lens shows, a little white to stay readable. */
+    private val systemStart = listOf(16f, 24f, 2f, .05f, 1.5f, .12f, .5f, 225f)
 
     class Group(val key: String, val defaults: List<Float>) {
         val values = mutableStateListOf<Float>().apply { addAll(defaults) }
@@ -47,7 +47,9 @@ object GlassDebug {
 
     // shortcut: only media and capsule draw yet; the rest are saved until glass reaches them.
     private val system = listOf("notification", "media", "capsule", "island", "cc_tiles", "cc_sliders",
-        "volume", "shortcuts", "widgets", "clock").map { Group(it, systemStart) }
+        "volume", "shortcuts", "widgets").map { Group(it, systemStart) } +
+        // Thin digits need more white than a card to stay readable.
+        Group("clock", systemStart.toMutableList().also { it[5] = .3f })
 
     val cardGroup get() = app[0]
     val barGroup get() = app[1]

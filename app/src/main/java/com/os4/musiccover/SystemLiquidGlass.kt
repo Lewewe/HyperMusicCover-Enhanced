@@ -15,6 +15,7 @@ import android.view.ViewTreeObserver
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.Deflater
 
 /**
  * Liquid glass for SystemUI's lock screen parts. SystemUI's window does not hold the wallpaper's
@@ -30,16 +31,26 @@ internal object SystemLiquidGlass {
     private class Worn(val key: String, val radius: Float, val stop: () -> Unit) {
         /** A glyph mask the wallpaper process holds, or 0 for a rounded rectangle. */
         var mask = 0
+        var drawn = 0
     }
 
     private val clocks: MutableSet<View> = Collections.newSetFromMap(WeakHashMap())
     private var pending: Bitmap? = null
     private var masks = 0
+    @Volatile private var dozing = false
+
+    /** On the always-on display there is no glass: the clock draws itself again. */
+    @JvmStatic fun aod(on: Boolean) {
+        if (dozing == on) return
+        dozing = on
+        redrawClocks()
+        Main.main().post { worn.keys.toList().forEach { publish(it) } }
+    }
 
     fun isWorn(view: View) = view in worn
 
     private fun clockWanted(view: View) = on("clock") && view.width > 0 && view.height > 0 &&
-        Main.keyguardLocked() && !MiniPlayerScene.aodActive
+        Main.keyguardLocked() && !dozing
 
     /**
      * For the clock's own onDraw: a canvas of ours to draw into, so the digits stay off the screen
@@ -68,22 +79,61 @@ internal object SystemLiquidGlass {
         for (p in pixels) top = maxOf(top, p ushr 24)
         if (top == 0) return
         // The OEM's colour can be faint; the shape is what is wanted.
-        val bytes = ByteArray(pixels.size) { minOf((pixels[it] ushr 24) * 255 / top, 255).toByte() }
+        val shape = IntArray(pixels.size) { minOf((pixels[it] ushr 24) * 255 / top, 255) }
+        // Per pixel: how deep inside the digit it is (a smooth slope for the lens), then the shape.
+        val bevel = (parts["clock"]?.get(1) ?: 16f) * view.resources.displayMetrics.density
+        val radius = (bevel / 8).toInt().coerceIn(3, 10)
+        val width = view.width / 2
+        val depth = blur(blur(shape, width, radius), width, radius)
+        val bytes = ByteArray(pixels.size * 2) { (if (it % 2 == 0) depth[it / 2] else shape[it / 2]).toByte() }
         if (!isWorn(view) && !wear(view, "clock")) return
         val item = worn[view] ?: return
         if (item.mask == 0) item.mask = ++masks
+        Main.main().post { publish(view) }
+        val print = bytes.contentHashCode()
+        if (print == item.drawn) return
+        // Packed: a raw mask is past what one broadcast carries, and Android kills the receiver.
+        val packer = Deflater(Deflater.BEST_SPEED)
+        packer.setInput(bytes)
+        packer.finish()
+        val packed = ByteArray(bytes.size + 64)
+        val length = packer.deflate(packed)
+        val whole = packer.finished()
+        packer.end()
+        if (!whole || length > 200_000) return
+        item.drawn = print
         val out = Intent("com.os4.musiccover.WPROBE").setPackage("com.miui.miwallpaper")
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
             .putExtra("op", "glassmask").putExtra("id", item.mask)
-            .putExtra("w", view.width / 2).putExtra("h", view.height / 2).putExtra("a", bytes)
+            .putExtra("w", width).putExtra("h", view.height / 2).putExtra("a", packed.copyOf(length))
         ProbeGuard.send(view.context, out)
-        Main.main().post { publish(view) }
+    }
+
+    /** A box blur, across then down. */
+    private fun blur(from: IntArray, width: Int, radius: Int): IntArray {
+        val height = from.size / width
+        fun pass(source: IntArray, lines: Int, length: Int, step: Int, stride: Int): IntArray {
+            val out = IntArray(source.size)
+            val window = radius * 2 + 1
+            for (line in 0 until lines) {
+                val start = line * stride
+                var sum = 0
+                for (i in -radius..radius) if (i in 0 until length) sum += source[start + i * step]
+                for (i in 0 until length) {
+                    out[start + i * step] = sum / window
+                    if (i + radius + 1 < length) sum += source[start + (i + radius + 1) * step]
+                    if (i - radius >= 0) sum -= source[start + (i - radius) * step]
+                }
+            }
+            return out
+        }
+        return pass(pass(from, height, width, 1, width), width, height, width, 1)
     }
 
     /** The clock redraws only when told to: after a switch, or for a new wallpaper process. */
     fun redrawClocks() = Main.main().post {
         clocks.toList().forEach {
-            if (!on("clock")) unwear(it)
+            if (!on("clock") || dozing) unwear(it)
             it.invalidate()
         }
     }
@@ -147,6 +197,7 @@ internal object SystemLiquidGlass {
     /** The wallpaper process is new: it has been told nothing. */
     @JvmStatic fun resend() {
         sent = FloatArray(0)
+        worn.values.forEach { it.drawn = 0 }
         worn.keys.toList().forEach { publish(it) }
         redrawClocks()
     }
@@ -183,7 +234,7 @@ internal object SystemLiquidGlass {
         values.add(size.y.toFloat())
         val matrix = Matrix()
         val box = RectF()
-        if (Main.keyguardLocked()) for ((view, item) in worn) {
+        if (Main.keyguardLocked() && !dozing) for ((view, item) in worn) {
             val part = parts[item.key] ?: continue
             if (!view.isAttachedToWindow || !view.isShown || view.width <= 0) continue
             val alpha = alphaOf(view)
