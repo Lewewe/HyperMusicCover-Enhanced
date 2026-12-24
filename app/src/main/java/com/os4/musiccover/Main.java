@@ -2209,6 +2209,7 @@ public class Main extends XposedModule {
                     + "\ntabletislandleft=" + (TabletIslandLeft.sEnabled ? 1 : 0)
                     + "\ntablethibutton=" + (TabletHiButton.sEnabled ? 1 : 0)
                     + "\nhidefp=" + (sHideFp ? 1 : 0)
+                    + SystemLiquidGlass.INSTANCE.state()
                     + "\nlockisland=" + (sLockIsland ? 1 : 0)
                     + "\nbatteryfill=" + (sBatteryFill ? 1 : 0)
                     + "\nchargeisland=" + (sChargeIsland ? 1 : 0)
@@ -2430,6 +2431,7 @@ public class Main extends XposedModule {
                         else if ("tabletislandleft".equals(k)) TabletIslandLeft.sEnabled = "1".equals(v);
                         else if ("tablethibutton".equals(k)) TabletHiButton.sEnabled = "1".equals(v);
                         else if ("hidefp".equals(k)) sHideFp = "1".equals(v);
+                        else if (k.startsWith("glass_")) SystemLiquidGlass.INSTANCE.restore(k.substring(6), v);
                         else if ("lockisland".equals(k)) sLockIsland = "1".equals(v);
                         else if ("batteryfill".equals(k)) sBatteryFill = "1".equals(v);
                         else if ("chargeisland".equals(k)) sChargeIsland = "1".equals(v);
@@ -2731,6 +2733,7 @@ public class Main extends XposedModule {
                     } else if ("queue3".equals(op)) {
                         setResultData(Prefetch.describeTriplet(sWatched));
                     } else if ("wphello".equals(op)) {
+                        SystemLiquidGlass.resend();
                         // The wallpaper process, on its start or when asked, saying what it can
                         // take. See sWpComposes.
                         boolean composes = i.getBooleanExtra("composes", false);
@@ -3264,6 +3267,15 @@ public class Main extends XposedModule {
                             LockLyrics.setPlayerChosen(false);
                             CoverBackdrop.sync(true);
                             LockLyrics.refresh();
+                        }
+                    } else if ("glass".equals(op)) {
+                        String key = i.getStringExtra("key");
+                        float[] v = i.getFloatArrayExtra("v");
+                        if (key != null && v != null) {
+                            SystemLiquidGlass.INSTANCE.set(key, i.getBooleanExtra("on", false), v);
+                            saveState();
+                            MiniPlayerRuntime.glassChanged();
+                            Xp.log(TAG + "glass " + key + " " + (SystemLiquidGlass.INSTANCE.on(key) ? "on" : "off"));
                         }
                     } else if ("hidefp".equals(op)) {
                         sHideFp = i.getBooleanExtra("on", !sHideFp);

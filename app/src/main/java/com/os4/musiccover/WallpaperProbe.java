@@ -917,6 +917,7 @@ public class WallpaperProbe {
                     }
                 }
                 WallpaperGlow.draw();
+                WallpaperGlass.draw();
                 return r;
             });
             sDrawHooked = true;
@@ -2095,7 +2096,10 @@ public class WallpaperProbe {
                         if (reload) reloadTexture();
                     } else if ("backdrop".equals(op)) {
                         takeBackdropDecision(i);
-                    } else if ("lyricblur".equals(op)) {
+                    } else if ("glass".equals(op)) {
+                    WallpaperGlass.set(i.getFloatArrayExtra("v"));
+                    requestFrame(true);
+                } else if ("lyricblur".equals(op)) {
                         final boolean on = i.getBooleanExtra("on", false);
                         final boolean dim = i.getBooleanExtra("blurdim", true);
                         sMsgSeq++;

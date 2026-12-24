@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.screen.features.ValueSlider
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -34,6 +35,8 @@ object GlassDebug {
     private val cardStart = listOf(20f, 28f, 2f, .05f, 1.5f, 0f, 0f, 225f)
     private val barStart = listOf(24f, 24f, 4f, 0f, 1.5f, .4f, 0f, 225f)
     private val dotStart = listOf(10f, 14f, 0f, .1f, 1f, 0f, 0f, 225f)
+    /** Lock screen parts sit on a sharp picture: more blur and a little white, to stay readable. */
+    private val systemStart = listOf(20f, 28f, 12f, .05f, 1.5f, .12f, .4f, 225f)
 
     class Group(val key: String, val defaults: List<Float>) {
         val values = mutableStateListOf<Float>().apply { addAll(defaults) }
@@ -42,12 +45,9 @@ object GlassDebug {
     /** Same order as R.array.glass_groups. */
     private val app = listOf(Group("card", cardStart), Group("bar", barStart), Group("indicator", dotStart))
 
-    // shortcut: nothing draws with these yet, they are saved until glass reaches each system part.
-    private val system = listOf(
-        Group("notification", cardStart), Group("media", cardStart), Group("capsule", barStart),
-        Group("island", barStart), Group("cc_tiles", cardStart), Group("cc_sliders", barStart),
-        Group("volume", barStart), Group("shortcuts", barStart), Group("widgets", cardStart),
-    )
+    // shortcut: only media and capsule draw yet; the rest are saved until glass reaches them.
+    private val system = listOf("notification", "media", "capsule", "island", "cc_tiles", "cc_sliders",
+        "volume", "shortcuts", "widgets").map { Group(it, systemStart) }
 
     val cardGroup get() = app[0]
     val barGroup get() = app[1]
@@ -67,6 +67,20 @@ object GlassDebug {
     fun setOn(context: Context, group: Group, value: Boolean) {
         on[group.key] = value
         prefs(context).edit().putBoolean("on_${group.key}", value).apply()
+        push(context, group)
+    }
+
+    /** The system parts are drawn by the hook: it keeps its own copy of what it is told. */
+    private fun push(context: Context, group: Group) {
+        if (group !in system) return
+        val key = group.key
+        val enabled = isOn(group)
+        val numbers = group.values.toFloatArray()
+        ModuleBridge.send(context, "glass") {
+            putExtra("key", key)
+            putExtra("on", enabled)
+            putExtra("v", numbers)
+        }
     }
 
     var unlocked by mutableStateOf(false)
@@ -95,6 +109,7 @@ object GlassDebug {
     fun set(context: Context, group: Group, index: Int, value: Float) {
         group.values[index] = value
         prefs(context).edit().putFloat("${group.key}$index", value).apply()
+        push(context, group)
     }
 
     fun reset(context: Context, group: Group) {
@@ -104,6 +119,7 @@ object GlassDebug {
             edit.remove("${group.key}$i")
         }
         edit.apply()
+        push(context, group)
     }
 
     fun DrawScope.style(k: List<Float>, radius: Float, tint: Color = Color.White, press: Float = 1f) = GlassStyle(

@@ -6,6 +6,7 @@
 // Developed with the assistance of OpenAI Codex and Anthropic Claude.
 package com.os4.musiccover
 
+import java.util.Collections
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -83,6 +84,46 @@ object MiniPlayerRuntime {
         materialGeneration++
         lastRoot?.get()?.let { root -> root.post { attach(root, lastShortcutController?.get()) } }
         refresh()
+    }
+
+    /** A lock screen glass switch or number changed: dress everything again. */
+    @JvmStatic fun glassChanged() {
+        val card = Main.miniPlayerMediaHeader()?.let { Main.miniPlayerMediaBg(it) }
+        card?.post { mediaGlass(card) }
+        materialGeneration++
+        refresh()
+    }
+
+    /** The lock screen media card in liquid glass, or given its own material back. */
+    private fun mediaGlass(bg: View) {
+        val was = bg in glassCards
+        if (SystemLiquidGlass.on("media")) {
+            stripMaterial(bg)
+            (bg as? ImageView)?.setImageDrawable(null)
+            if (SystemLiquidGlass.wear(bg, "media", SystemLiquidGlass.cornerOf(bg, 24f))) glassCards.add(bg)
+        } else if (was) {
+            glassCards.remove(bg)
+            SystemLiquidGlass.unwear(bg)
+            cardRecipe?.forEach { call ->
+                val args = call.args.copyOf()
+                args[call.viewAt] = bg
+                runCatching { call.method.invoke(null, *args) }
+            }
+        }
+    }
+
+    private val glassCards: MutableSet<View> = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
+
+    /** Takes HyperOS's own blur and glass off [view], so they do not draw over ours. */
+    private fun stripMaterial(view: View) {
+        fun call(name: String, vararg values: Int) = runCatching {
+            View::class.java.getMethod(name, *Array(values.size) { Int::class.javaPrimitiveType })
+                .invoke(view, *values.toTypedArray())
+        }
+        call("setMiViewMaterialType", 0)
+        call("setMiGlassBlurRadius", 0, 0)
+        call("clearMiBackgroundBlendColor")
+        call("setMiViewBlurMode", 0)
     }
 
     @JvmStatic fun refresh() {
@@ -457,6 +498,9 @@ object MiniPlayerRuntime {
                         val bg = recordTarget
                         recording = null
                         recordTarget = null
+                        // Only the keyguard's effects: the same card in the shade keeps its own.
+                        if (bg != null && "Keyguard" in cls.simpleName) bg.post { mediaGlass(bg) }
+                        else if (bg != null && glassCards.remove(bg)) SystemLiquidGlass.unwear(bg)
                         val signature = materialSignature(cls.name, recorded!!, bg?.background)
                         if (signature != materialSignature) {
                             materialSignature = signature
@@ -2149,6 +2193,14 @@ object MiniPlayerRuntime {
 
     /** [pill] off: a view that is not the pill's (the MIX Flip's outer card), so not the pill's own blur setting. */
     internal fun material(view: View, classLoader: ClassLoader, pill: Boolean = true) {
+        SystemLiquidGlass.unwear(view)
+        if (pill && SystemLiquidGlass.on("capsule")) {
+            (view.parent as? View)?.let { stripMaterial(it) }
+            stripMaterial(view)
+            (view as? ImageView)?.setImageDrawable(null)
+            view.background = null
+            if (SystemLiquidGlass.wear(view, "capsule")) return
+        }
         if (pill && view is ImageView && configuredBackground(view)) return
         // Clear only our previous custom blur before replaying the native recipe.
         if (configuredBackdropViews.remove(view as? ImageView) == true) runCatching {
