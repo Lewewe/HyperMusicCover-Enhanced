@@ -77,7 +77,7 @@ class UpdateJob : JobService() {
         val now = runCatching {
             SentReports.list(this).chunked(100).forEach { SentReports.sync(this, it, wait = false) }
             SentReports.list(this)
-        }.getOrNull() ?: return
+        }.onFailure { android.util.Log.w("HyperMusicCover.Update", "reply check failed", it) }.getOrNull() ?: return
         val new = now.filter { it.replies.size > (had[it.id] ?: 0) }
         if (new.isEmpty()) return
         val nm = nm()
