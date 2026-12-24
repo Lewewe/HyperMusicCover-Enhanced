@@ -925,10 +925,13 @@ public class WallpaperProbe {
             Xp.w(TAG + "draw hook failed, the fade stays on the CPU: " + t);
         }
 
-        Xp.hook(Xp.findMethodExact(Application.class, "onCreate"), chain -> {
+        // Not Application.onCreate: it is empty, so a ROM's compiled subclass can inline the super
+        // call and never enter the hook (issue #48).
+        Xp.hook(Xp.findMethodExact(android.app.Instrumentation.class, "callApplicationOnCreate",
+                Application.class), chain -> {
             Object result = chain.proceed();
             try {
-                register((Application) chain.getThisObject());
+                register((Application) chain.getArgs().get(0));
             } catch (Throwable t) {
                 Xp.w(TAG + "register failed: " + t);
             }
