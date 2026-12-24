@@ -799,4 +799,11 @@
     <string name="search_settings">Tìm cài đặt</string>
     <string name="search_nothing">Không tìm thấy cài đặt nào</string>
     <string name="search_clear">Xóa</string>
+    <string name="sent_replied">Đã trả lời</string>
+    <string name="sent_reply">Nhà phát triển trả lời:\n%1$s</string>
+    <string name="reply_channel">Trả lời phản hồi</string>
+    <string name="reply_title">Có trả lời cho %1$s của bạn</string>
+    <string name="setup_notify_grant">Cho phép thông báo</string>
+    <string name="setup_notify_ok">Đã cho phép thông báo</string>
+    <string name="setup_notify_summary">Để nhận bản cập nhật và trả lời cho phản hồi của bạn</string>
 </resources>

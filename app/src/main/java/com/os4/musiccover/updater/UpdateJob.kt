@@ -18,6 +18,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.PersistableBundle
 import com.os4.musiccover.R
+import com.os4.musiccover.SentActivity
+import com.os4.musiccover.SentReports
 import com.os4.musiccover.suBlocking
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,7 @@ class UpdateJob : JobService() {
                 when (params.jobId) {
                     INSTALL -> install(params.extras.getString(EXTRA_URL) ?: return@launch,
                         params.extras.getString(EXTRA_VERSION) ?: return@launch)
+                    REPLIES -> replies()
                     else -> check(force = params.jobId == CRASH_CHECK)
                 }
             } finally {
@@ -65,6 +68,35 @@ class UpdateJob : JobService() {
         if (!force && prefs.getInt(KEY_NOTIFIED, 0) == info.versionCode) return
         notify(info.versionName, info.releaseUrl, info.apkUrl, getString(R.string.update_notification_text))
         prefs.edit().putInt(KEY_NOTIFIED, info.versionCode).apply()
+    }
+
+    /** A reply to something sent from this phone that it has not seen: says so once. */
+    private suspend fun replies() {
+        val had = SentReports.list(this).associate { it.id to it.replies.size }
+        if (had.isEmpty()) return
+        val now = runCatching {
+            SentReports.list(this).chunked(100).forEach { SentReports.sync(this, it, wait = false) }
+            SentReports.list(this)
+        }.getOrNull() ?: return
+        val new = now.filter { it.replies.size > (had[it.id] ?: 0) }
+        if (new.isEmpty()) return
+        val nm = nm()
+        nm.createNotificationChannel(NotificationChannel(REPLY_CHANNEL,
+            getString(R.string.reply_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        grantNotificationsOnce(this)
+        new.forEach { item ->
+            val kind = getString(if (item.request) R.string.sent_request else R.string.sent_report)
+            val text = item.replies.last()
+            nm.notify(item.id, NOTIFICATION, Notification.Builder(this, REPLY_CHANNEL)
+                .setSmallIcon(android.R.drawable.stat_notify_chat)
+                .setContentTitle(getString(R.string.reply_title, if (item.n > 0) "$kind #${item.n}" else kind))
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(this, 0,
+                    Intent(this, SentActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+                .build())
+        }
     }
 
     private suspend fun install(apkUrl: String, version: String) {
@@ -115,6 +147,8 @@ class UpdateJob : JobService() {
         private const val CHECK = 1
         private const val CRASH_CHECK = 2
         private const val INSTALL = 3
+        private const val REPLIES = 4
+        private const val REPLY_CHANNEL = "replies"
         private const val CHANNEL = "updates"
         private const val NOTIFICATION = 1
         private const val PREFS = "update_notice"
@@ -155,8 +189,11 @@ class UpdateJob : JobService() {
         /** Every 12 hours, across reboots. Leaves an already scheduled check alone. */
         fun schedulePeriodic(context: Context) {
             val js = context.getSystemService(JobScheduler::class.java)
-            if (js.getPendingJob(CHECK) != null) return
-            js.schedule(job(context, CHECK).setPeriodic(TimeUnit.HOURS.toMillis(12)).setPersisted(true).build())
+            // Updates twice a day; replies hourly, which does nothing on a phone that never sent.
+            for ((id, hours) in listOf(CHECK to 12L, REPLIES to 1L)) {
+                if (js.getPendingJob(id) != null) continue
+                js.schedule(job(context, id).setPeriodic(TimeUnit.HOURS.toMillis(hours)).setPersisted(true).build())
+            }
         }
 
         /** Right after a crash: the fix may already be out. */

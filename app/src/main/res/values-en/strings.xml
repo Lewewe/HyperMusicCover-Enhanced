@@ -800,4 +800,11 @@
     <string name="search_settings">Search settings</string>
     <string name="search_nothing">No setting found</string>
     <string name="search_clear">Clear</string>
+    <string name="sent_replied">Replied</string>
+    <string name="sent_reply">Reply from the developer:\n%1$s</string>
+    <string name="reply_channel">Replies to reports</string>
+    <string name="reply_title">Reply to your %1$s</string>
+    <string name="setup_notify_grant">Allow notifications</string>
+    <string name="setup_notify_ok">Notifications allowed</string>
+    <string name="setup_notify_summary">For updates and replies to your reports</string>
 </resources>

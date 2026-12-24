@@ -807,4 +807,11 @@
     <string name="search_settings">搜索设置</string>
     <string name="search_nothing">没有找到相关设置</string>
     <string name="search_clear">清除</string>
+    <string name="sent_replied">已回复</string>
+    <string name="sent_reply">开发者回复：\n%1$s</string>
+    <string name="reply_channel">反馈回复</string>
+    <string name="reply_title">你的%1$s有新回复</string>
+    <string name="setup_notify_grant">允许通知</string>
+    <string name="setup_notify_ok">已允许通知</string>
+    <string name="setup_notify_summary">用于接收更新和反馈回复</string>
 </resources>

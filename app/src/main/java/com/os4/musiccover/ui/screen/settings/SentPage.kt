@@ -97,21 +97,21 @@ fun SentPageContent(onBack: () -> Unit, isBlurEnabled: Boolean) {
     var expanded by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<SentReports.Item?>(null) }
     var removing by remember { mutableStateOf(false) }
-    val pending = remember(items) { items.filter { it.pending } }
-    if (pending.isNotEmpty() && !removing) LaunchedEffect(lifecycle, pending) {
+    // Settled ones too: a reply can come after the verdict.
+    if (items.isNotEmpty() && !removing) LaunchedEffect(lifecycle, items) {
         lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var offset = 0
             var retry = 2_000L
             while (true) {
-                val batch = pending.drop(offset).take(100)
+                val batch = items.drop(offset).take(100)
                 try {
                     val started = android.os.SystemClock.elapsedRealtime()
                     val updated = SentReports.sync(context, batch)
                     if (updated != items) {
                         items = updated
-                        if (updated.filter { it.pending } != pending) break
+                        break
                     }
-                    offset = if (offset + batch.size >= pending.size) 0 else offset + batch.size
+                    offset = if (offset + batch.size >= items.size) 0 else offset + batch.size
                     retry = 2_000L
                     // Older relays return unchanged data immediately.
                     delay(if (android.os.SystemClock.elapsedRealtime() - started < 1_000L) 15_000L else 500L)
@@ -174,7 +174,8 @@ fun SentPageContent(onBack: () -> Unit, isBlurEnabled: Boolean) {
             GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
                 ArrowPreference(
                     title = if (item.n > 0) "$kind #${item.n}" else kind,
-                    summary = "$state · $time",
+                    summary = "$state · $time" +
+                        if (item.replies.isEmpty()) "" else " · " + stringResource(R.string.sent_replied),
                     startAction = {
                         val (icon, tint) = when (item.state) {
                             "ok" -> MiuixIcons.Symbol.Ok to Color(0xFF34C759)
@@ -195,6 +196,9 @@ fun SentPageContent(onBack: () -> Unit, isBlurEnabled: Boolean) {
                         item.contact.ifEmpty { null }?.let { stringResource(R.string.sent_contact, it) },
                     ).joinToString("\n\n"), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         color = MiuixTheme.colorScheme.onSurface)
+                    if (item.replies.isNotEmpty()) Text(
+                        stringResource(R.string.sent_reply, item.replies.joinToString("\n\n")),
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MiuixTheme.colorScheme.primary)
                     item.media.forEachIndexed { i, name -> SentMedia(SentReports.media(context, item, i), name) }
                     if (!item.request) ArrowPreference(
                         title = stringResource(R.string.sent_log),

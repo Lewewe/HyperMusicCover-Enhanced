@@ -2,7 +2,13 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover
 
+import android.Manifest
+import android.app.NotificationManager
 import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import top.yukonga.miuix.kmp.icon.symbol.Send
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,7 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.Lock
-import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Settings as SettingsSymbol
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -294,7 +300,7 @@ private fun StepsHost(step: Int, onBack: () -> Unit, onNext: () -> Unit) {
                         .padding(horizontal = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (s == 1) RootCards() else LsposedCards { hooked = it }
+                    if (s == 1) { RootCards(); NotifyCard() } else LsposedCards { hooked = it }
                 }
                 val canNext = s != 2 || hooked
                 Box(
@@ -393,6 +399,38 @@ private fun RootCards() {
     ) { scope.launch { check() } }
 }
 
+/** Optional: without it the update notice and replies to reports stay silent. */
+@Composable
+private fun NotifyCard() {
+    val context = LocalContext.current
+    fun allowed() = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+    var granted by remember { mutableStateOf(allowed()) }
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted = allowed()
+        refused = !it
+    }
+    // Root may grant it, and the user may come back from the system settings.
+    LaunchedEffect(Unit) {
+        while (!granted) {
+            delay(1000)
+            granted = allowed()
+        }
+    }
+    OptionCard(
+        icon = MiuixIcons.Symbol.Send.toImageVector(),
+        title = stringResource(if (granted) R.string.setup_notify_ok else R.string.setup_notify_grant),
+        summary = if (granted) null else stringResource(R.string.setup_notify_summary),
+        selected = granted,
+        enabled = !granted,
+    ) {
+        // After a refusal Android may not ask again, so the next tap opens the app's notification page.
+        if (refused) context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+        else ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
 @Composable
 private fun LsposedCards(onHooked: (Boolean) -> Unit) {
     val context = LocalContext.current
@@ -417,7 +455,7 @@ private fun LsposedCards(onHooked: (Boolean) -> Unit) {
     LaunchedEffect(Unit) { alive = ModuleBridge.queryAlive(context).alive; busy = false }
     LaunchedEffect(alive) { onHooked(alive == true) }
     run {
-        OptionCard(MiuixIcons.Symbol.Settings.toImageVector(), stringResource(R.string.setup_lsposed_open),
+        OptionCard(MiuixIcons.Symbol.SettingsSymbol.toImageVector(), stringResource(R.string.setup_lsposed_open),
             stringResource(R.string.setup_lsposed_summary)) {
             scope.launch { HyperCanvasBridge.openLsposed(context, context.packageName) }
         }

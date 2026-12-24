@@ -159,7 +159,7 @@ async function submit(request, env, version) {
 const newId = () => crypto.randomUUID().replaceAll("-", "");
 
 const setHook = async (request, env) => api(env, "setWebhook", { url: new URL("/telegram/" + env.bot, request.url).href,
-  secret_token: await hookSecret(env), allowed_updates: ["callback_query"] });
+  secret_token: await hookSecret(env), allowed_updates: ["callback_query", "message"] });
 
 // Only the relay can call this object. Logs and media remain in KV.
 async function rpc(stub, data) {
@@ -185,7 +185,7 @@ export class Feedback {
   }
 
   async fetch(request) {
-    const { op, ticket, sent, id, record, ids, known } = await request.json();
+    const { op, ticket, sent, id, record, ids, known, seen, bot, message, text } = await request.json();
     const db = this.storage;
     if (op === "reserve" || op === "finish") {
       const lock = await db.get("lock");
@@ -203,22 +203,37 @@ export class Feedback {
       return Response.json({});
     }
     if (op === "read") return Response.json(await db.get(id) ?? await this.legacy.get("own:" + id, "json") ?? null);
+    // m:<bot>:<message id> names the record a reply in Telegram is about.
+    if (op === "reply") {
+      const key = await db.get(`m:${bot}:${message}`) ?? id;
+      const entry = key && (await db.get(key) ?? await this.legacy.get("own:" + key, "json"));
+      if (!entry || entry.bot !== bot || !entry.messages?.includes(message)) return Response.json({});
+      await db.put(key, { ...entry, replies: [...(entry.replies || []), text].slice(-20) });
+      for (const wake of this.listeners) wake(key);
+      return Response.json({ ok: true });
+    }
     if (op === "save" || op === "delete") {
-      if (op === "delete") await db.delete(id);
-      else {
-        // A verdict can arrive while the sender is still attaching media.
-        const previous = await db.get(id);
-        await db.put(id, { ...previous, ...record });
+      // A verdict can arrive while the sender is still attaching media.
+      const previous = await db.get(id);
+      const next = { ...previous, ...record };
+      for (const m of next.messages || []) {
+        if (op === "delete") await db.delete(`m:${next.bot}:${m}`);
+        else await db.put(`m:${next.bot}:${m}`, id);
       }
+      if (op === "delete") await db.delete(id);
+      else await db.put(id, next);
       for (const wake of this.listeners) wake(id);
       return Response.json({});
     }
+    let replies = {};
     const read = async () => {
       const states = {};
+      replies = {};
       const records = await db.get(ids);
       for (const key of ids) {
         const entry = records.get(key);
         if (entry) states[key] = entry.verdict || "";
+        if (entry?.replies) replies[key] = entry.replies;
       }
       return states;
     };
@@ -231,8 +246,12 @@ export class Feedback {
     }
     if (Object.keys(states).length !== ids.length) states = await read();
     // Clients without "known" always receive an immediate snapshot.
-    if (known && ids.every(key => key in states && states[key] === known[key]) &&
-        ids.some(key => !states[key] || states[key] === "again")) {
+    // A client that sends "seen" (replies it already has, per id) waits for new replies too, on
+    // settled reports as well. An id gone from here must not end its wait at once, or it would spin.
+    const unchanged = key => seen
+      ? !(key in states) || (states[key] === known[key] && (replies[key]?.length || 0) === (seen[key] || 0))
+      : key in states && states[key] === known[key];
+    if (known && ids.every(unchanged) && (seen || ids.some(key => !states[key] || states[key] === "again"))) {
       await new Promise(resolve => {
         const wake = key => {
           if (key && !ids.includes(key)) return;
@@ -245,7 +264,7 @@ export class Feedback {
       });
       states = await read();
     }
-    return Response.json(states);
+    return Response.json(seen ? { ...states, replies } : states);
   }
 }
 
@@ -300,11 +319,13 @@ const buttons = (id, verdict, kind = "v") => ({ inline_keyboard: verdict === "ok
 // The verdict becomes the message's first line. "req:ok:n" is on the requests sent before the three buttons.
 async function button(request, env) {
   if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== await hookSecret(env)) return new Response("no", { status: 401 });
-  const q = (await request.json().catch(() => ({}))).callback_query;
+  const update = await request.json().catch(() => ({}));
+  if (update.message?.reply_to_message) return reply(env, update.message);
+  const q = update.callback_query;
   const [, kind, verdict, id] = /^(v|req):(ok|no|again):([0-9a-f]+)$/.exec(q?.data || "") || [];
   const chat = q?.message?.chat;
   // CHAT_ID may be a number or an @name.
-  if (!verdict || (String(chat?.id) !== String(env.CHAT_ID) && `@${chat?.username}` !== env.CHAT_ID)) return new Response("ignored");
+  if (!verdict || !ours(env, chat)) return new Response("ignored");
   if (kind === "v") {
     const record = await own(env, id);
     if (!record || record.bot !== env.bot || record.messages[0] !== q.message.message_id)
@@ -318,6 +339,23 @@ async function button(request, env) {
     { chat_id: env.CHAT_ID, message_id, reply_markup: buttons(id, verdict, kind),
       ...(text === undefined ? { caption: next.slice(0, 1024) } : { text: next.slice(0, 4096) }) });
   await api(env, "answerCallbackQuery", { callback_query_id: q.id, text: VERDICTS[verdict] });
+  return new Response("done");
+}
+
+// CHAT_ID may be a number or an @name.
+const ours = (env, chat) => String(chat?.id) === String(env.CHAT_ID) || `@${chat?.username}` === env.CHAT_ID;
+
+// A reply in Telegram to a report or request reaches the sender's "Sent" page. The thumbs-up says it
+// was stored.
+async function reply(env, m) {
+  const text = (m.text ?? m.caption ?? "").trim().slice(0, 1000);
+  if (!env.bot || !ours(env, m.chat) || !text) return new Response("ignored");
+  const to = m.reply_to_message;
+  // Records from before the index are found by the buttons their message still carries.
+  const [kind, , id] = to.reply_markup?.inline_keyboard?.[0]?.[0]?.callback_data?.split(":") || [];
+  const { ok } = await feedback(env, { op: "reply", bot: env.bot, message: to.message_id, id: kind === "v" ? id : null, text });
+  if (!ok) return new Response("ignored");
+  await api(env, "setMessageReaction", { chat_id: env.CHAT_ID, message_id: m.message_id, reaction: [{ type: "emoji", emoji: "\ud83d\udc4d" }] });
   return new Response("done");
 }
 
@@ -430,7 +468,7 @@ async function mine(request, env, path) {
     const data = await request.json().catch(() => null);
     const ids = Array.isArray(data?.ids) ? [...new Set(data.ids.filter(id => typeof id === "string" && valid(id)))].slice(0, 100) : [];
     if (!ids.length) return Response.json({});
-    const states = await feedback(env, { op: "watch", ids, known: data.known });
+    const states = await feedback(env, { op: "watch", ids, known: data.known, seen: data.seen });
     return Response.json(states);
   }
   const id = path.slice("/mine/".length);

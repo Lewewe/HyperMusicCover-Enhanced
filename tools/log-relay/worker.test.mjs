@@ -97,6 +97,22 @@ assert.equal(FEEDBACK.get("inbox").data.get(ideaId).verdict, "no");
 assert.equal(JSON.parse(sent[0].body).text, "\u274c Cancelled\n#Request 1");
 assert(!JSON.stringify(await (await call("/public")).json()).includes("t.me"), "contact is never public");
 
+// A reply in Telegram reaches the sender, and only the maintainer's chat can make one.
+const say = (chat, to, text) => call("/telegram/feature", { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": feature.secret_token },
+  body: JSON.stringify({ message: { message_id: 50, chat: { id: chat }, text, reply_to_message: { message_id: to } } }) }, "");
+const mineNow = async (more) => (await call("/mine", { method: "POST", body: JSON.stringify({ ids: [ideaId], ...more }) }, "")).json();
+sent.length = 0;
+await say("stranger", 1, "no");
+await say("c", 999, "not a report");
+assert.equal(sent.length, 0);
+const poll = mineNow({ known: { [ideaId]: "no" }, seen: {} });
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(FEEDBACK.get("inbox").obj.listeners.size, 1, "a settled request still waits for a reply");
+await say("c", 1, "thanks");
+assert.deepEqual(await poll, { [ideaId]: "no", replies: { [ideaId]: ["thanks"] } });
+assert(sent[0].url.endsWith("/botideas/setMessageReaction"));
+assert.deepEqual(await mineNow({}), { [ideaId]: "no" }, "old apps get the old shape");
+
 // A report's contact reaches the chat and stays off the public page.
 const report = new FormData();
 report.append("log", new File(["== reason\nbroke\n\n== scopes\n"], "log.txt"));
