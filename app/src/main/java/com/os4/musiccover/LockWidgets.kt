@@ -168,7 +168,7 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
                 tx += 10f * k * d
             }
             label(c, if (p.level < 0) "--" else "${p.level}%", tx, y, 16f * k, true, left = true)
-            label(c, p.name.ifBlank { SystemUiLanguage.text("未连接", "Not connected") }, x, h / 2f, 13f * k, false, left = true)
+            label(c, p.name.ifBlank { SystemUiLanguage.forLanguage(resources.configuration.locales[0].language, "未连接", "Not connected", "Chưa kết nối") }, x, h / 2f, 13f * k, false, left = true)
             LockWidgets.barBox(w, h, d, bare, box)
             val r = box.height() / 2f
             if (!bare || filled) c.drawRoundRect(box, r, r, track)
@@ -209,7 +209,7 @@ class LockWidgetCell(context: Context, val slot: LockWidgetSlot, private val dat
         drawPath(c, ALARM_ICON, h / 2f, h / 2f, 22f)
         val x = h - 2f * d
         label(c, time, x, h / 2f - 8f * d, 18f, true, left = true)
-        val sub = if (data.alarmAt > 0) day(data.alarmAt) else SystemUiLanguage.text("无闹钟", "No alarm")
+        val sub = if (data.alarmAt > 0) day(data.alarmAt) else SystemUiLanguage.forLanguage(resources.configuration.locales[0].language, "无闹钟", "No alarm", "Chưa đặt báo thức")
         label(c, sub, x, h / 2f + 9.5f * d, 12f, false, left = true)
     }
 

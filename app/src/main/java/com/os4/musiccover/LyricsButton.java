@@ -81,7 +81,7 @@ final class LyricsButton {
             int pad = Math.round(8f * density);
             button.setPadding(pad, pad, pad, pad);
             String language = card.getResources().getConfiguration().getLocales().get(0).getLanguage();
-            button.setContentDescription("zh".equals(language) ? "显示歌词" : "Show lyrics");
+            button.setContentDescription(SystemUiLanguage.forLanguage(language, "显示歌词", "Show lyrics", "Hiện lời bài hát"));
             button.setOnClickListener(v -> {
                 if (canvasControls) Main.toggleCanvasLyrics();
                 else if (!LockLyrics.hasLyrics() && LockLyrics.bpmCompanionAvailable()) {
@@ -123,12 +123,14 @@ final class LyricsButton {
             animator.start();
         }
         boolean hide = LockLyrics.lyricsShowing();
-        boolean chinese = "zh".equals(card.getResources().getConfiguration().getLocales().get(0).getLanguage());
+        String language = card.getResources().getConfiguration().getLocales().get(0).getLanguage();
         button.setContentDescription(faceAction
-                ? (chinese ? (LockLyrics.bpmCompanionShown() ? "隐藏节拍表情" : "显示节拍表情")
-                           : (LockLyrics.bpmCompanionShown() ? "Hide beat companion" : "Show beat companion"))
-                : (chinese ? (hide ? "隐藏歌词" : "显示歌词")
-                    : (hide ? "Hide lyrics" : "Show lyrics")));
+                ? (LockLyrics.bpmCompanionShown()
+                    ? SystemUiLanguage.forLanguage(language, "隐藏节拍表情", "Hide beat companion", "Ẩn Kaomoji theo nhịp")
+                    : SystemUiLanguage.forLanguage(language, "显示节拍表情", "Show beat companion", "Hiện Kaomoji theo nhịp"))
+                : (hide
+                    ? SystemUiLanguage.forLanguage(language, "隐藏歌词", "Hide lyrics", "Ẩn lời bài hát")
+                    : SystemUiLanguage.forLanguage(language, "显示歌词", "Show lyrics", "Hiện lời bài hát")));
         // The title gives the button room only while it is drawn by the title, eased across the
         // whole swap so the title glides rather than jumping.
         return (SIZE_DP + GAP_DP) * card.getResources().getDisplayMetrics().density * progress * titleShare;

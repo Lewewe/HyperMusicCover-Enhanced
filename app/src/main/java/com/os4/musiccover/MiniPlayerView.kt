@@ -162,7 +162,7 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
         toggle.scaleType = ImageView.ScaleType.CENTER
         toggle.setPadding(dp(8), dp(8), dp(8), dp(8))
         toggle.background = null
-        toggle.contentDescription = SystemUiLanguage.text("播放或暂停", "Play or pause")
+        toggle.contentDescription = SystemUiLanguage.text("播放或暂停", "Play or pause", "Phát hoặc tạm dừng")
         toggle.setOnClickListener { (toggleFaceClick ?: onToggle)?.invoke() }
         content.addView(toggle)
         toggle2.scaleType = ImageView.ScaleType.FIT_CENTER
@@ -171,7 +171,7 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
         toggle2.visibility = View.GONE
         toggle2.setOnClickListener { secondFaceClick?.invoke() }
         content.addView(toggle2)
-        contentDescription = SystemUiLanguage.text("锁屏胶囊", "Lock screen capsule")
+        contentDescription = SystemUiLanguage.text("锁屏胶囊", "Lock screen capsule", "Viên nang màn hình khóa")
     }
 
     fun bind(
@@ -344,7 +344,7 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
             toggle.background = null
             toggle.scaleType = ImageView.ScaleType.CENTER
             toggle.setPadding(dp(8), dp(8), dp(8), dp(8))
-            toggle.contentDescription = SystemUiLanguage.text("播放或暂停", "Play or pause")
+            toggle.contentDescription = SystemUiLanguage.text("播放或暂停", "Play or pause", "Phát hoặc tạm dừng")
             lastPlaying?.let { setPlayFace(it, animate = false) }
             return
         }

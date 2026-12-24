@@ -1171,13 +1171,14 @@ internal object LockIslands {
 
     private fun hiddenLine(lead: Note) = lead.redacted && android.text.TextUtils.equals(lead.text, hiddenText())
 
-    /** Preserve Chinese wording; use English for every other device language. */
+    /** Preserve the redacted wording; localize the fallback without exposing notification content. */
     private fun stackText(lead: Note, n: Int): CharSequence {
         // The count is not in the line any more: "n+" at the pill's right end (Note.count). Read
         // "16 notifications · ..." the line began with a number (the user, 2026-10-22).
         if (!hiddenLine(lead)) return lead.text
         if (SystemUiLanguage.isChinese()) return if (n <= 1) lead.text else "你有多条新消息"
-        return if (n <= 1) "New notification" else "New notifications"
+        return if (n <= 1) SystemUiLanguage.text("你有一条新消息", "New notification", "Thông báo mới")
+        else SystemUiLanguage.text("你有多条新消息", "New notifications", "Có nhiều thông báo mới")
     }
 
     /** A notification island's standing, released or not; null for one this lock screen has not got. */

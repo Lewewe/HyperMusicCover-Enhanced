@@ -83,7 +83,8 @@ object TabletHiButton {
     }
 
     private fun label(button: ImageButton): String =
-        if (button.resources.configuration.locales[0].language == "zh") "打开 HyperImmersive" else "Open HyperImmersive"
+        SystemUiLanguage.forLanguage(button.resources.configuration.locales[0].language,
+            "打开 HyperImmersive", "Open HyperImmersive", "Mở HyperImmersive")
 
     private fun open(button: ImageButton) = runCatching {
         // Which long edge is down, from the display's turn: the page StandBy draws follows it.
