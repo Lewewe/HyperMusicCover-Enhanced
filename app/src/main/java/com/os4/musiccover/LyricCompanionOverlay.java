@@ -28,6 +28,8 @@ final class LyricCompanionOverlay extends View {
         LyricView v = source;
         if (v == null || v.getVisibility() != VISIBLE) return;
         int save = canvas.save();
+        // Side lyrics move the view sideways; this sibling has to follow it.
+        canvas.translate(v.getTranslationX(), v.getTranslationY());
         canvas.scale(v.getScaleX(), v.getScaleY(), v.getPivotX(), v.getPivotY());
         v.drawCompanionOverlay(canvas);
         canvas.restoreToCount(save);

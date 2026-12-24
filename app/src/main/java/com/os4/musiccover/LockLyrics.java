@@ -2124,7 +2124,10 @@ final class LockLyrics {
     /** The side-lyrics spring moved: the column rides it to the right half. */
     static void splitMoved() {
         LyricView v = sView;
-        if (v != null) v.setTranslationX(SplitLyrics.shift(v));
+        if (v == null) return;
+        v.setTranslationX(SplitLyrics.shift(v));
+        LyricCompanionOverlay overlay = v.companionOverlay();
+        if (overlay != null) overlay.invalidate();
     }
 
     /** Anything that may change whether the view should be showing. */
