@@ -17,6 +17,8 @@ final class IslandSpectrum {
     private static final float[] EDGES = {20f, 60f, 180f, 700f, 5600f, 20000f};
     private static final float[] GAIN = {6.5f, .87f, 1.76f, 5.1f, 10.4f};
     private static final double[] CURVE = {.8, 1.2, .5, .6, .6};
+    /** Below the iOS fit on purpose: at the fitted gains the bars sat high on the island (report #48). */
+    private static final float TRIM = .7f;
     private static final double PEAK_RELEASE_NS = 5_000_000_000d;
     /** Integrated amplitude, in byte-format units, below which the capture is silence. */
     private static final float SILENCE = .8f;
@@ -71,7 +73,7 @@ final class IslandSpectrum {
         peak = Math.max(3f, Math.max(total, peak * (float) Math.exp(-elapsedNs / PEAK_RELEASE_NS)));
         for (int band = 0; band < 5; band++) {
             levels[band] = total < SILENCE ? 0f
-                    : (float) Math.min(1d, Math.pow(energy[band] / peak * GAIN[band], CURVE[band]));
+                    : (float) Math.min(1d, Math.pow(energy[band] / peak * GAIN[band] * TRIM,CURVE[band]));
         }
     }
 
