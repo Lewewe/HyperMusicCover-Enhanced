@@ -1706,6 +1706,10 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         val root = owner.rootView ?: return ghost.bitmap.recycle()
         val drawable = CameraShrink(ghost.bitmap, ghost.bounds, cutout(root, ghost.bounds))
         runCatching { root.overlay.add(drawable) }.onFailure { return ghost.bitmap.recycle() }
+        // The real pill stays up until HyperOS starts opening; under the narrowing copy the two
+        // showed as one black blob hanging below it (report 50).
+        val real = listOfNotNull(owner, call(owner, "getBackgroundView") as? View)
+        real.forEach { it.transitionAlpha = 0f }
         ValueAnimator.ofFloat(0f, 1f).apply {
             duration = GHOST_MS
             interpolator = PathInterpolator(0.3f, 0f, 0.1f, 1f)
@@ -1716,6 +1720,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
                     runCatching { root.overlay.remove(drawable) }
+                    real.forEach { it.transitionAlpha = 1f }
                     ghost.bitmap.recycle()
                 }
             })
