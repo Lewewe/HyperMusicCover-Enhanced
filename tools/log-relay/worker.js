@@ -44,7 +44,12 @@ const MAX_MEDIA = 48 * 1024 * 1024; // Telegram's bots upload up to 50 MB a file
 const KEEP_SECONDS = 30 * 24 * 3600;
 const PART = 20 * 1024 * 1024;
 
-export default { fetch: async (request, env) => cors(await handle(request, env)) };
+export default { fetch: async (request, env, ctx) => {
+  const work = handle(request, env);
+  // A sender that drops mid-send must not cancel the delivery to Telegram (up to 30 s more).
+  ctx?.waitUntil(work.catch(() => {}));
+  return cors(await work);
+} };
 
 // Keep credentials scoped to this request, including attachments and later edits.
 function sender(env, bot) {

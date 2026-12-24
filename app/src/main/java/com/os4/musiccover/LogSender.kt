@@ -33,13 +33,12 @@ import java.io.File
  * the log is offered to the share sheet instead.
  */
 object LogSender {
-    // shortcut: a process-wide scope, not a foreground service; an upload dies if HyperOS kills the
-    // app mid-send (the island then just disappears). Move to a dataSync service if that gets reported.
+    // The upload runs here; SendService only keeps the process from being frozen while it does.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private const val CHANNEL = "logs"
     private const val SHARE_ID = 2
-    private const val PROGRESS_ID = 3
+    internal const val PROGRESS_ID = 3
     private const val PIC = "miui.focus.pic_hmce_logs"
 
     /** What the island shows (title, percent), for the in-app Sending popup; null when nothing is being sent. */
@@ -79,12 +78,14 @@ object LogSender {
         // activity finishes as soon as Send is tapped: hold the grants until the upload is over.
         val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
         val held = media.filter { runCatching { app.contentResolver.takePersistableUriPermission(it, read) }.isSuccess }
+        // Before any suspension: a foreground service may only be started while the app is on screen.
+        state.value = sending to 0
+        createChannel(app)
+        runCatching { app.startForegroundService(Intent(app, SendService::class.java)) }
         scope.launch {
           try {
             withContext(Dispatchers.IO) { UpdateJob.grantNotificationsOnce(app) }
             val nm = app.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, app.getString(R.string.shortcut_logs),
-                NotificationManager.IMPORTANCE_HIGH))
             if (!nm.areNotificationsEnabled()) Toast.makeText(app, sending, Toast.LENGTH_SHORT).show()
             progress(app, nm, if (request) sending else app.getString(R.string.logs_collecting), 0)
             // The home screen shortcut sends without MainActivity: bind here, read after the collect.
@@ -142,9 +143,17 @@ object LogSender {
         }
     }
 
-    /** The island: app icon and [title] on the left, a ring at [percent] on the right. */
+    internal fun createChannel(app: Context) = app.getSystemService(NotificationManager::class.java)
+        .createNotificationChannel(NotificationChannel(CHANNEL, app.getString(R.string.shortcut_logs),
+            NotificationManager.IMPORTANCE_HIGH))
+
     private fun progress(app: Context, nm: NotificationManager, title: String, percent: Int) {
         state.value = title to percent
+        nm.notify(PROGRESS_ID, notification(app, title, percent))
+    }
+
+    /** The island: app icon and [title] on the left, a ring at [percent] on the right. */
+    internal fun notification(app: Context, title: String, percent: Int): Notification {
         val pic = JSONObject().put("type", 1).put("pic", PIC)
         // isCCW only moves the start to 12 o'clock (it still fills clockwise); without it the ring starts at 3.
         val ring = { JSONObject().put("progress", percent).put("isCCW", true) }
@@ -177,7 +186,7 @@ object LogSender {
         n.extras.putBundle("miui.focus.pics", Bundle().apply {
             putParcelable(PIC, Icon.createWithResource(app, app.applicationInfo.icon))
         })
-        nm.notify(PROGRESS_ID, n)
+        return n
     }
 
     /**
