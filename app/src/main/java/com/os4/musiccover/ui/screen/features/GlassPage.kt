@@ -105,7 +105,7 @@ private fun Sliders(group: GlassDebug.Group) {
     val context = LocalContext.current
     @Composable
     fun One(title: Int, index: Int) = ValueSlider(
-        title = stringResource(title), value = group.values[index], valueRange = GlassDebug.ranges[index],
+        title = stringResource(title), value = group.values[index], valueRange = GlassDebug.range(group, index),
         enabled = true, detent = group.defaults[index], decimal = GlassDebug.ranges[index].endInclusive <= 3f,
     ) { GlassDebug.set(context, group, index, it) }
     One(R.string.glass_blur, 2)

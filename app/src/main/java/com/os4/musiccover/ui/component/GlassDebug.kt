@@ -35,8 +35,10 @@ object GlassDebug {
     private val cardStart = listOf(20f, 28f, 2f, .05f, 1.5f, 0f, 0f, 225f)
     private val barStart = listOf(24f, 24f, 4f, 0f, 1.5f, .4f, 0f, 225f)
     private val dotStart = listOf(10f, 14f, 0f, .1f, 1f, 0f, 0f, 225f)
-    /** Lock screen parts: barely blurred so the lens shows, a little white to stay readable. */
-    private val systemStart = listOf(16f, 24f, 2f, .05f, 1.5f, .12f, .5f, 225f)
+    /** Lock screen parts: barely blurred so the lens shows, a little dark so white text reads. */
+    private val systemStart = listOf(16f, 24f, 2f, .05f, 1.5f, -.22f, .5f, 225f)
+    /** The system tint also goes below zero, to darken. */
+    fun range(group: Group, index: Int) = if (index == 5 && group in system) -.6f..1f else ranges[index]
 
     class Group(val key: String, val defaults: List<Float>) {
         val values = mutableStateListOf<Float>().apply { addAll(defaults) }
@@ -146,7 +148,7 @@ object GlassDebug {
                 if (open != group.key) return@GlassPanel
                 ArrowPreference(title = stringResource(R.string.glass_reset), onClick = { reset(context, group) })
                 names.forEachIndexed { i, name ->
-                    ValueSlider(title = name, value = group.values[i], valueRange = ranges[i], enabled = true,
+                    ValueSlider(title = name, value = group.values[i], valueRange = range(group, i), enabled = true,
                         detent = group.defaults[i], decimal = ranges[i].endInclusive <= 3f) {
                         set(context, group, i, it)
                     }

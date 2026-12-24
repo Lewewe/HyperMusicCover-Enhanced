@@ -5,108 +5,286 @@ package com.os4.musiccover
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.ColorFilter
 import android.graphics.Matrix
 import android.graphics.Outline
-import android.graphics.Point
+import android.graphics.Paint
+import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.graphics.drawable.Drawable
+import android.os.SystemClock
+import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewTreeObserver
+import android.view.WindowManager
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.Deflater
+import java.util.function.ObjIntConsumer
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Liquid glass for SystemUI's lock screen parts. SystemUI's window does not hold the wallpaper's
- * pixels, so it draws nothing: it tells the wallpaper process where each part is, and
- * [WallpaperGlass] draws the glass there, under the part.
- *
- * shortcut: the glass follows a moving part a few frames late, and bends the wallpaper only.
+ * Liquid glass for SystemUI's lock screen parts. The glass is each part's own background, so it
+ * moves, fades and is clipped with the part; what it bends is [GlassBehind]'s picture.
  */
 internal object SystemLiquidGlass {
     /** Per part: on, then the eight numbers in the app's order (see GlassDebug). */
     private val parts = ConcurrentHashMap<String, FloatArray>()
 
     private class Worn(val key: String, val radius: Float, val stop: () -> Unit) {
-        /** A glyph mask the wallpaper process holds, or 0 for a rounded rectangle. */
-        var mask = 0
+        val shader = RuntimeShader(LENS)
+        val paint = Paint().also { it.shader = shader }
+        /** Where the part was when it was last drawn: view to screen. */
+        val at = FloatArray(9)
+        /** The clock's digits: their shape, and what it was made from. */
+        var mask: BitmapShader? = null
         var drawn = 0
+        var read = 0L
+        var later: Runnable? = null
     }
 
+    private class Glass(val view: View, val before: Drawable?) : Drawable() {
+        override fun draw(canvas: Canvas) = paint(view, canvas)
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(filter: ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
+    private val worn = WeakHashMap<View, Worn>()
     private val clocks: MutableSet<View> = Collections.newSetFromMap(WeakHashMap())
     private var pending: Bitmap? = null
-    private var masks = 0
+    private val nowhere by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
     @Volatile private var dozing = false
+
+    /** Whether there is anything to take a picture for. */
+    fun wanted() = !dozing && parts.values.any { it[0] == 1f } && Main.keyguardLocked()
 
     /** On the always-on display there is no glass: the clock draws itself again. */
     @JvmStatic fun aod(on: Boolean) {
-        if (dozing == on) return
+        val changed = dozing != on
         dozing = on
-        redrawClocks()
-        Main.main().post { worn.keys.toList().forEach { publish(it) } }
+        // The wallpaper zooms into place for a while after waking.
+        if (!on) GlassBehind.refresh(1500)
+        if (changed) Main.main().post { redrawAll() }
+    }
+
+    /** The wallpaper process drew a new frame. */
+    @JvmStatic fun wallpaperDrew() = GlassBehind.refresh(100)
+
+    fun redrawAll() {
+        worn.keys.toList().forEach { it.invalidate() }
+        clocks.toList().forEach { it.invalidate() }
+    }
+
+    fun set(key: String, on: Boolean, values: FloatArray) {
+        if (values.size != 8) return
+        parts[key] = floatArrayOf(if (on) 1f else 0f) + values
+        resend()
+    }
+
+    fun on(key: String) = parts[key]?.get(0) == 1f
+
+    /** Lines for the hook's state file. */
+    fun state(): String = parts.entries.joinToString("") { "\nglass_${it.key}=" + it.value.joinToString(",") }
+
+    fun restore(key: String, value: String) {
+        val all = value.split(',').mapNotNull { it.toFloatOrNull() }
+        if (all.size == 9) parts[key] = all.toFloatArray()
+    }
+
+    /** Has the wallpaper process say when it draws; it asks again each time it starts. */
+    @JvmStatic fun resend() {
+        val context = Main.appContext() ?: return
+        ProbeGuard.send(context, Intent("com.os4.musiccover.WPROBE").setPackage("com.miui.miwallpaper")
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            .putExtra("op", "glass").putExtra("on", parts.values.any { it[0] == 1f }))
+        GlassBehind.refresh(300)
     }
 
     fun isWorn(view: View) = view in worn
 
-    private fun clockWanted(view: View) = on("clock") && view.width > 0 && view.height > 0 &&
-        Main.keyguardLocked() && !dozing
+    /**
+     * Puts [key]'s glass on [view]. False when it is off. [background] off is for a view whose own
+     * onDraw is hooked and calls [paint].
+     */
+    fun wear(view: View, key: String, radius: Float = Float.MAX_VALUE, background: Boolean = true): Boolean {
+        unwear(view)
+        if (!on(key)) return false
+        val now = FloatArray(9)
+        val follow = object : ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+            // Moved by a parent, the view is not drawn again, and would show what was behind it before.
+            override fun onPreDraw(): Boolean {
+                val item = worn[view] ?: return true
+                if (view.isShown) {
+                    toScreen(view).getValues(now)
+                    if (!now.contentEquals(item.at)) view.invalidate()
+                }
+                return true
+            }
+
+            override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnPreDrawListener(this)
+            override fun onViewDetachedFromWindow(v: View) = v.viewTreeObserver.removeOnPreDrawListener(this)
+        }
+        view.addOnAttachStateChangeListener(follow)
+        if (view.isAttachedToWindow) view.viewTreeObserver.addOnPreDrawListener(follow)
+        worn[view] = Worn(key, radius) {
+            view.removeOnAttachStateChangeListener(follow)
+            view.viewTreeObserver.removeOnPreDrawListener(follow)
+            (view.background as? Glass)?.let { view.background = it.before }
+        }
+        if (background) view.background = Glass(view, view.background)
+        view.invalidate()
+        GlassBehind.refresh(0)
+        return true
+    }
+
+    fun unwear(view: View) {
+        worn.remove(view)?.stop?.invoke()
+    }
+
+    fun cornerOf(view: View, fallbackDp: Float): Float =
+        outlineRadius(view).takeIf { it > 0f } ?: (fallbackDp * view.resources.displayMetrics.density)
+
+    private val outline = Outline()
+    private fun outlineRadius(view: View): Float {
+        outline.setEmpty()
+        view.outlineProvider?.getOutline(view, outline)
+        return outline.radius
+    }
+
+    private val matrix = Matrix()
+
+    /** View to screen, with the animation matrices View's own version leaves out. */
+    private fun toScreen(view: View): Matrix {
+        matrix.reset()
+        var at = view
+        while (true) {
+            matrix.postConcat(at.matrix)
+            at.animationMatrix?.let(matrix::postConcat)
+            matrix.postTranslate(at.left.toFloat(), at.top.toFloat())
+            val parent = at.parent as? View ?: break
+            matrix.postTranslate(-parent.scrollX.toFloat(), -parent.scrollY.toFloat())
+            at = parent
+        }
+        return matrix
+    }
+
+    private fun intOf(view: View, name: String): Int =
+        runCatching { Xp.getObjectField(view, name) as Int }.getOrDefault(0)
+
+    private val box = RectF()
+
+    /** Draws [view]'s glass. */
+    fun paint(view: View, canvas: Canvas) {
+        val item = worn[view] ?: return
+        val part = parts[item.key] ?: return
+        val art = GlassBehind.picture ?: return
+        if (dozing || !canvas.isHardwareAccelerated) return
+        val d = view.resources.displayMetrics.density
+        box.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
+        var radius = item.radius
+        if (item.key == "notification") {
+            // The card draws less than the view it sits in, and a morph gives it a window and corners.
+            val tall = intOf(view, "mActualHeight").takeIf { it > 0 } ?: view.height
+            box.set(0f, intOf(view, "mClipTopAmount").toFloat(), box.right,
+                (tall - intOf(view, "mClipBottomAmount")).toFloat())
+            view.clipBounds?.let { if (!box.intersect(RectF(it))) return }
+            if (view.clipToOutline) outlineRadius(view).let { if (it >= 0f) radius = it }
+        }
+        if (box.width() < 1f || box.height() < 1f) return
+        toScreen(view).getValues(item.at)
+        val m = item.at
+        item.shader.run {
+            setInputShader("art", art)
+            item.mask?.let { setInputShader("mask", it) }
+            setFloatUniform("shaped", if (item.mask == null) 0f else 1f)
+            setFloatUniform("artScale", GlassBehind.SCALE)
+            setFloatUniform("turn", floatArrayOf(m[0], m[3], m[1], m[4]))
+            setFloatUniform("move", m[2], m[5])
+            setFloatUniform("box", box.left, box.top, box.width(), box.height())
+            val half = minOf(box.width(), box.height()) / 2f
+            setFloatUniform("radius", minOf(radius, half))
+            // bevel, refraction and blur are dp in the app.
+            setFloatUniform("bevel", (part[1] * d).coerceIn(1f, half.coerceAtLeast(1f)))
+            setFloatUniform("refraction", part[2] * d)
+            setFloatUniform("blur", part[3] * d)
+            setFloatUniform("dispersion", part[4])
+            setFloatUniform("saturation", part[5])
+            setFloatUniform("tint", part[6])
+            setFloatUniform("highlight", part[7])
+            val angle = Math.toRadians(part[8].toDouble())
+            setFloatUniform("light", cos(angle).toFloat(), sin(angle).toFloat())
+        }
+        // A changed shader is only read again when it is set again.
+        item.paint.shader = item.shader
+        canvas.drawRect(box, item.paint)
+    }
+
+    // --- the clock ---
 
     /**
      * For the clock's own onDraw: a canvas of ours to draw into, so the digits stay off the screen
-     * and their shape goes to the wallpaper process. Null to draw as usual.
+     * and only their shape is taken. Null to draw as usual.
      */
     @JvmStatic fun clockCanvas(view: View): Canvas? {
         clocks.add(view)
         pending = null
-        if (!clockWanted(view)) {
+        if (!on("clock") || dozing || view.width <= 1 || view.height <= 1 || !Main.keyguardLocked() ||
+            GlassBehind.picture == null) {
             unwear(view)
             return null
         }
-        val bitmap = Bitmap.createBitmap(maxOf(view.width / 2, 1), maxOf(view.height / 2, 1), Bitmap.Config.ARGB_8888)
+        // The clock redraws every frame while it animates: reading each one stutters the lock screen.
+        worn[view]?.let { item ->
+            if (item.mask != null && SystemClock.uptimeMillis() - item.read < 66) {
+                val later = item.later ?: Runnable { view.invalidate() }.also { item.later = it }
+                view.removeCallbacks(later)
+                view.postDelayed(later, 66)
+                return Canvas(nowhere)
+            }
+        }
+        val bitmap = Bitmap.createBitmap(view.width / 2, view.height / 2, Bitmap.Config.ARGB_8888)
         pending = bitmap
         return Canvas(bitmap).apply { scale(.5f, .5f) }
     }
 
-    /** After the clock drew into [clockCanvas]. */
-    @JvmStatic fun clockDrawn(view: View) {
-        val bitmap = pending ?: return
+    /** After the clock drew into [clockCanvas]: its glass, on the real [canvas]. */
+    @JvmStatic fun clockDrawn(view: View, canvas: Canvas) {
+        pending?.let { readDigits(view, it) }
         pending = null
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        if (worn[view]?.mask != null) paint(view, canvas)
+    }
+
+    private fun readDigits(view: View, bitmap: Bitmap) {
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
         bitmap.recycle()
         var top = 0
         for (p in pixels) top = maxOf(top, p ushr 24)
         if (top == 0) return
-        // The OEM's colour can be faint; the shape is what is wanted.
-        val shape = IntArray(pixels.size) { minOf((pixels[it] ushr 24) * 255 / top, 255) }
-        // Per pixel: how deep inside the digit it is (a smooth slope for the lens), then the shape.
+        if (!isWorn(view) && !wear(view, "clock", background = false)) return
+        val item = worn[view] ?: return
+        item.read = SystemClock.uptimeMillis()
         val bevel = (parts["clock"]?.get(1) ?: 16f) * view.resources.displayMetrics.density
         val radius = (bevel / 8).toInt().coerceIn(3, 10)
-        val width = view.width / 2
-        val depth = blur(blur(shape, width, radius), width, radius)
-        val bytes = ByteArray(pixels.size * 2) { (if (it % 2 == 0) depth[it / 2] else shape[it / 2]).toByte() }
-        if (!isWorn(view) && !wear(view, "clock")) return
-        val item = worn[view] ?: return
-        if (item.mask == 0) item.mask = ++masks
-        Main.main().post { publish(view) }
-        val print = bytes.contentHashCode()
+        val print = pixels.contentHashCode() * 31 + radius
         if (print == item.drawn) return
-        // Packed: a raw mask is past what one broadcast carries, and Android kills the receiver.
-        val packer = Deflater(Deflater.BEST_SPEED)
-        packer.setInput(bytes)
-        packer.finish()
-        val packed = ByteArray(bytes.size + 64)
-        val length = packer.deflate(packed)
-        val whole = packer.finished()
-        packer.end()
-        if (!whole || length > 200_000) return
         item.drawn = print
-        val out = Intent("com.os4.musiccover.WPROBE").setPackage("com.miui.miwallpaper")
-            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-            .putExtra("op", "glassmask").putExtra("id", item.mask)
-            .putExtra("w", width).putExtra("h", view.height / 2).putExtra("a", packed.copyOf(length))
-        ProbeGuard.send(view.context, out)
+        // The OEM's colour can be faint; the shape is what is wanted.
+        val shape = IntArray(pixels.size) { minOf((pixels[it] ushr 24) * 255 / top, 255) }
+        // Red: how deep inside the digit, a smooth slope for the lens. Green: the shape.
+        val depth = blur(blur(shape, width, radius), width, radius)
+        for (i in pixels.indices) pixels[i] = -0x1000000 or (depth[i] shl 16) or (shape[i] shl 8)
+        item.mask = BitmapShader(Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888),
+            Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
     }
 
     /** A box blur, across then down. */
@@ -130,144 +308,157 @@ internal object SystemLiquidGlass {
         return pass(pass(from, height, width, 1, width), width, height, width, 1)
     }
 
-    /** The clock redraws only when told to: after a switch, or for a new wallpaper process. */
-    fun redrawClocks() = Main.main().post {
-        clocks.toList().forEach {
-            if (!on("clock") || dozing) unwear(it)
-            it.invalidate()
+    /** The clock redraws only when told to: after a switch, or once there is a picture. */
+    fun redrawClocks() = Main.main().post { clocks.toList().forEach { it.invalidate() } }
+
+    // The lens of HyperLiquidGlass, drawn straight to the view: no layer of its own per part.
+    // shortcut: twelve taps show as grain past a blur of about 15 dp.
+    private const val LENS = """
+uniform shader art;
+uniform shader mask;
+uniform float2x2 turn;
+uniform float2 move, light;
+uniform float4 box;
+uniform float artScale, shaped, radius, bevel, refraction, blur, dispersion, saturation, tint, highlight;
+
+float3 behind(float2 at) {
+    at = turn * at + move;
+    if (blur < 0.5) return art.eval(at * artScale).rgb;
+    float3 sum = float3(0.0);
+    for (int i = 0; i < 12; i++) {
+        float a = float(i) * 2.39996;
+        float r = blur * sqrt((float(i) + 0.5) / 12.0);
+        sum += art.eval((at + float2(cos(a), sin(a)) * r) * artScale).rgb;
+    }
+    return sum / 12.0;
+}
+
+half4 main(float2 at) {
+    float2 halfSize = box.zw * 0.5;
+    float2 p = at - box.xy - halfSize;
+    float cover, x, line;
+    float2 normal;
+    if (shaped > 0.5) {
+        float2 m = (at - box.xy) * 0.5;
+        float2 here = mask.eval(m).rg;
+        cover = here.y;
+        if (cover <= 0.0) return half4(0.0);
+        float2 slant = float2(mask.eval(m + float2(2.0, 0.0)).r - mask.eval(m - float2(2.0, 0.0)).r,
+            mask.eval(m + float2(0.0, 2.0)).r - mask.eval(m - float2(0.0, 2.0)).r);
+        normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
+        x = clamp(2.0 * (1.0 - here.x), 0.0, 1.0);
+        line = smoothstep(0.55, 1.0, x) * step(0.001, length(normal));
+    } else {
+        float2 q = abs(p) - (halfSize - float2(radius));
+        float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+        cover = clamp(0.5 - d, 0.0, 1.0);
+        if (cover <= 0.0) return half4(0.0);
+        x = 1.0 - clamp(-d / bevel, 0.0, 1.0);
+        float r = min(radius * 1.5, min(halfSize.x, halfSize.y));
+        float2 o = abs(p) - (halfSize - float2(r));
+        float2 away = (o.x > 0.0 || o.y > 0.0) ? normalize(max(o, 0.0))
+            : float2(step(o.y, o.x), 1.0 - step(o.y, o.x));
+        normal = sign(p) * away;
+        line = 1.0 - smoothstep(0.0, 2.5, -d);
+    }
+    float slope = 1.0 - sqrt(1.0 - x * x);
+    // Never further than the part is thick: past that it shows a mirrored jumble.
+    float reach = shaped > 0.5 ? bevel : min(halfSize.x, halfSize.y) * 0.6;
+    float2 bend = -normal * slope * min(refraction, reach);
+    float3 color = behind(at + bend);
+    if (dispersion > 0.0 && slope > 0.01) {
+        color.r = behind(at + bend * (1.0 - dispersion)).r;
+        color.b = behind(at + bend * (1.0 + dispersion)).b;
+    }
+    color = mix(float3(dot(color, float3(0.213, 0.715, 0.072))), color, saturation);
+    // Below zero it darkens.
+    color = mix(color, float3(step(0.0, tint)), abs(tint));
+    float facing = dot(normal, light);
+    color += line * highlight * facing * facing * (facing > 0.0 ? 1.0 : 0.6);
+    return half4(half3(clamp(color, 0.0, 1.0)) * half(cover), half(cover));
+}
+"""
+}
+
+/** What is on screen behind SystemUI's own windows: on the lock screen, the wallpaper. */
+internal object GlassBehind {
+    const val SCALE = 0.5f
+
+    var picture: BitmapShader? = null
+        private set
+    private var bitmaps = ArrayDeque<Bitmap>()
+    private var until = 0L
+    private var busy = false
+    private var broken = false
+
+    /** A new picture now, and more for [ms] while the wallpaper moves. */
+    fun refresh(ms: Long) {
+        Main.main().post {
+            until = maxOf(until, SystemClock.uptimeMillis() + ms)
+            take()
         }
     }
 
-    private val worn = WeakHashMap<View, Worn>()
-    private var sent = FloatArray(0)
-    private var latest: View? = null
-    // A part moved after our pre-draw, or without a new frame, is caught once it has settled.
-    private val settle = Runnable { latest?.let { publish(it) } }
-
-    fun set(key: String, on: Boolean, values: FloatArray) {
-        if (values.size == 8) parts[key] = floatArrayOf(if (on) 1f else 0f) + values
-    }
-
-    fun on(key: String) = parts[key]?.get(0) == 1f
-
-    /** Lines for the hook's state file. */
-    fun state(): String = parts.entries.joinToString("") { "\nglass_${it.key}=" + it.value.joinToString(",") }
-
-    fun restore(key: String, value: String) {
-        val all = value.split(',').mapNotNull { it.toFloatOrNull() }
-        if (all.size == 9) parts[key] = all.toFloatArray()
-    }
-
-    /** Has [key]'s glass drawn under [view]. False when it is off. */
-    fun wear(view: View, key: String, radius: Float = Float.MAX_VALUE): Boolean {
-        unwear(view)
-        if (!on(key)) return false
-        val follow = object : ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
-            override fun onPreDraw(): Boolean {
-                publish(view)
-                latest = view
-                Main.main().removeCallbacks(settle)
-                Main.main().postDelayed(settle, 120)
-                return true
-            }
-
-            override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnPreDrawListener(this)
-
-            override fun onViewDetachedFromWindow(v: View) {
-                v.viewTreeObserver.removeOnPreDrawListener(this)
-                Main.main().post { publish(v) }
-            }
+    private fun take() {
+        if (busy || broken || !SystemLiquidGlass.wanted()) return
+        busy = true
+        runCatching(::capture).onFailure {
+            broken = true
+            Xp.w("MCGlass: no screen capture: $it")
         }
-        view.addOnAttachStateChangeListener(follow)
-        if (view.isAttachedToWindow) view.viewTreeObserver.addOnPreDrawListener(follow)
-        worn[view] = Worn(key, radius) {
-            view.removeOnAttachStateChangeListener(follow)
-            view.viewTreeObserver.removeOnPreDrawListener(follow)
+    }
+
+    private fun got(shot: Any?) {
+        busy = false
+        val bitmap = runCatching { shot?.let { Xp.callMethod(it, "asBitmap") as Bitmap? } }.getOrNull()
+        if (bitmap != null) {
+            picture = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                .apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+            bitmaps.addLast(bitmap)
+            // The last frames may still be on their way to the screen.
+            if (bitmaps.size > 4) bitmaps.removeFirst().recycle()
+            SystemLiquidGlass.redrawAll()
         }
-        view.invalidate()
-        return true
+        if (SystemClock.uptimeMillis() < until) Main.main().postDelayed(::take, 25)
     }
 
-    fun unwear(view: View) {
-        val item = worn.remove(view) ?: return
-        item.stop()
-        publish(view)
-    }
-
-    /** The wallpaper process is new: it has been told nothing. */
-    @JvmStatic fun resend() {
-        sent = FloatArray(0)
-        worn.values.forEach { it.drawn = 0 }
-        worn.keys.toList().forEach { publish(it) }
-        redrawClocks()
-    }
-
-    fun cornerOf(view: View, fallbackDp: Float): Float {
-        val outline = Outline()
-        view.outlineProvider?.getOutline(view, outline)
-        return outline.radius.takeIf { it > 0f } ?: (fallbackDp * view.resources.displayMetrics.density)
-    }
-
-    private fun alphaOf(view: View): Float {
-        var alpha = 1f
-        var at: Any? = view
-        while (at is View) {
-            alpha *= at.alpha * at.transitionAlpha
-            at = at.parent
+    private fun capture() {
+        val api = runCatching { Class.forName("android.window.ScreenCaptureInternal") }
+            .getOrElse { Class.forName("android.window.ScreenCapture") }.name
+        val args = Class.forName("$api\$CaptureArgs")
+        val builderClass = Class.forName("$api\$CaptureArgs\$Builder")
+        val listenerClass = Class.forName("$api\$ScreenCaptureListener")
+        val float = Float::class.javaPrimitiveType
+        val windows = ourWindows()
+        val builder = builderClass.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
+        builderClass.getMethod("setFrameScale", float, float).invoke(builder, SCALE, SCALE)
+        builderClass.getMethod("setExcludeLayers", Array<SurfaceControl>::class.java)
+            .invoke(builder, windows.mapNotNull { it.second }.toTypedArray())
+        // HyperOS goes by layer names, and only in this mode: without it our own glass is in the
+        // picture, bent again by every new one.
+        runCatching {
+            val int = Int::class.javaPrimitiveType
+            builderClass.getMethod("setCaptureMode", int).invoke(builder, 1)
+            builderClass.getMethod("setMiCaptureMode", int).invoke(builder, 1)
+            builderClass.getMethod("setExcludeOrIncludeLayerNames", Array<String>::class.java)
+                .invoke(builder, windows.map { it.first + "#" }.toTypedArray())
         }
-        return alpha
+        val listener = listenerClass.getConstructor(ObjIntConsumer::class.java)
+            .newInstance(ObjIntConsumer<Any?> { shot, _ -> Main.main().post { got(shot) } })
+        val global = Class.forName("android.view.WindowManagerGlobal")
+        val service = global.getMethod("getWindowManagerService").invoke(null)!!
+        Class.forName("android.view.IWindowManager")
+            .getMethod("captureDisplay", Int::class.javaPrimitiveType, args, listenerClass)
+            .invoke(service, 0, builderClass.getMethod("build").invoke(builder), listener)
     }
 
-    private fun intOf(view: View, name: String): Int =
-        if (!view.javaClass.name.contains("NotificationBackgroundView")) 0
-        else runCatching { Xp.getObjectField(view, name) as Int }.getOrDefault(0)
-
-    /** Tells the wallpaper process where the glass is now, if that changed. */
-    private fun publish(any: View) {
-        val context = any.context
-        val size = Point()
-        @Suppress("DEPRECATION")
-        context.getSystemService(android.view.WindowManager::class.java).defaultDisplay.getRealSize(size)
-        val d = context.resources.displayMetrics.density
-        val values = ArrayList<Float>()
-        values.add(size.x.toFloat())
-        values.add(size.y.toFloat())
-        val matrix = Matrix()
-        val box = RectF()
-        if (Main.keyguardLocked() && !dozing) for ((view, item) in worn) {
-            val part = parts[item.key] ?: continue
-            if (!view.isAttachedToWindow || !view.isShown || view.width <= 0) continue
-            val alpha = alphaOf(view)
-            if (alpha <= 0.01f) continue
-            // Through the matrix: the pill is scaled by its parents, not only moved.
-            matrix.reset()
-            view.transformMatrixToGlobal(matrix)
-            // A notification's background draws less than the view it sits in.
-            val tall = intOf(view, "mActualHeight").takeIf { it > 0 } ?: view.height
-            box.set(0f, intOf(view, "mClipTopAmount").toFloat(), view.width.toFloat(),
-                (tall - intOf(view, "mClipBottomAmount")).toFloat())
-            if (box.height() <= 1f) continue
-            val whole = box.width()
-            matrix.mapRect(box)
-            values.add(box.left)
-            values.add(box.top)
-            values.add(box.width())
-            values.add(box.height())
-            values.add(minOf(item.radius * box.width() / whole, box.height() / 2f, box.width() / 2f))
-            // bevel, refraction and blur are dp in the app.
-            values.add(part[1] * d)
-            values.add(part[2] * d)
-            values.add(part[3] * d)
-            for (i in 4..8) values.add(part[i])
-            values.add(minOf(alpha, 1f))
-            values.add(item.mask.toFloat())
-        }
-        val now = values.toFloatArray()
-        if (now.contentEquals(sent)) return
-        sent = now
-        val out = Intent("com.os4.musiccover.WPROBE").setPackage("com.miui.miwallpaper")
-            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-            .putExtra("op", "glass").putExtra("v", now)
-        ProbeGuard.send(context, out)
+    /** Title and surface of every window of this process. */
+    private fun ourWindows(): List<Pair<String, SurfaceControl?>> {
+        val global = Class.forName("android.view.WindowManagerGlobal")
+        val roots = Xp.getObjectField(global.getMethod("getInstance").invoke(null)!!, "mRoots") as List<*>
+        return roots.filterNotNull().map { root ->
+            val title = (Xp.getObjectField(root, "mWindowAttributes") as WindowManager.LayoutParams).title
+            title.toString() to (Xp.callMethod(root, "getSurfaceControl") as? SurfaceControl)?.takeIf { it.isValid }
+        }.filter { it.first.isNotEmpty() }
     }
 }

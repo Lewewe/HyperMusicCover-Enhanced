@@ -917,7 +917,7 @@ public class WallpaperProbe {
                     }
                 }
                 WallpaperGlow.draw();
-                WallpaperGlass.draw();
+                tellFrame();
                 return r;
             });
             sDrawHooked = true;
@@ -2097,13 +2097,8 @@ public class WallpaperProbe {
                     } else if ("backdrop".equals(op)) {
                         takeBackdropDecision(i);
                     } else if ("glass".equals(op)) {
-                    WallpaperGlass.set(i.getFloatArrayExtra("v"));
-                    requestFrame(true);
-                } else if ("glassmask".equals(op)) {
-                    WallpaperGlass.mask(i.getIntExtra("id", 0), i.getIntExtra("w", 0),
-                            i.getIntExtra("h", 0), i.getByteArrayExtra("a"));
-                    requestFrame(true);
-                } else if ("lyricblur".equals(op)) {
+                        sTellFrames = i.getBooleanExtra("on", false);
+                    } else if ("lyricblur".equals(op)) {
                         final boolean on = i.getBooleanExtra("on", false);
                         final boolean dim = i.getBooleanExtra("blurdim", true);
                         sMsgSeq++;
@@ -2365,6 +2360,24 @@ public class WallpaperProbe {
                 });
             }
         });
+    }
+
+    /** SystemUI wears glass, and wants to know when what is behind it changes. */
+    private static volatile boolean sTellFrames;
+    private static volatile boolean sFrameOwed;
+    private static final Handler sTeller = new Handler(android.os.Looper.getMainLooper());
+
+    /** After a frame: one word for all of the next 40 ms'. */
+    private static void tellFrame() {
+        if (!sTellFrames || sFrameOwed) return;
+        sFrameOwed = true;
+        sTeller.postDelayed(() -> {
+            sFrameOwed = false;
+            Context c = sCtx;
+            if (c == null) return;
+            ProbeGuard.send(c, new Intent("com.os4.musiccover.PROBE").setPackage("com.android.systemui")
+                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND).putExtra("op", "wpframe"));
+        }, 40);
     }
 
     /** Tells SystemUI this build composes covers from their source. See Main.sWpComposes. */

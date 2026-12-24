@@ -3,6 +3,7 @@
 // Developed with the assistance of OpenAI Codex.
 package com.os4.musiccover
 
+import android.graphics.Canvas
 import android.view.View
 import java.lang.reflect.Method
 import java.util.WeakHashMap
@@ -59,8 +60,11 @@ internal object NativeNotificationMaterial {
         runCatching {
             val bg = Xp.findClass("com.android.systemui.statusbar.notification.row.NotificationBackgroundView", loader)
             Xp.hookAll(bg, "onDraw") { chain ->
-                // In liquid glass the wallpaper process draws the card; the view draws nothing.
-                if (SystemLiquidGlass.isWorn(chain.thisObject as View)) null else chain.proceed()
+                val view = chain.thisObject as View
+                if (SystemLiquidGlass.isWorn(view)) {
+                    SystemLiquidGlass.paint(view, chain.args[0] as Canvas)
+                    null
+                } else chain.proceed()
             }
         }.onFailure { Xp.w("MCNativeMaterial: background draw unavailable: $it") }
     }
@@ -73,7 +77,8 @@ internal object NativeNotificationMaterial {
 
     /** After the OEM dressed a row: liquid glass for a lock screen card, its own look elsewhere. */
     private fun glass(row: View, interactor: Any?) {
-        val bg = runCatching { Xp.getObjectField(row, "mBackgroundNormal") as View }.getOrNull() ?: return
+        val bg = runCatching { Xp.getObjectField(row, "mBackgroundNormal") as View }.getOrNull()
+        if (bg == null) return
         if (SystemLiquidGlass.on("notification") && onKeyguard(interactor)) {
             fun call(name: String, vararg values: Int) = runCatching {
                 View::class.java.getMethod(name, *Array(values.size) { Int::class.javaPrimitiveType })
@@ -84,7 +89,8 @@ internal object NativeNotificationMaterial {
             call("clearMiBackgroundBlendColor")
             call("setMiViewBlurMode", 0)
             if (!SystemLiquidGlass.isWorn(bg)) {
-                SystemLiquidGlass.wear(bg, "notification", 24 * bg.resources.displayMetrics.density)
+                SystemLiquidGlass.wear(bg, "notification", 24 * bg.resources.displayMetrics.density,
+                    background = false)
             }
         } else if (SystemLiquidGlass.isWorn(bg)) {
             SystemLiquidGlass.unwear(bg)

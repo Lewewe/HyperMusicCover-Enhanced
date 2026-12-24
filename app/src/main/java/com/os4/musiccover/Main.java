@@ -2008,7 +2008,7 @@ public class Main extends XposedModule {
                 }
                 android.graphics.Canvas mask = SystemLiquidGlass.clockCanvas(glyph);
                 Object result = mask == null ? chain.proceed() : chain.proceed(new Object[]{mask});
-                SystemLiquidGlass.clockDrawn(glyph);
+                SystemLiquidGlass.clockDrawn(glyph, (android.graphics.Canvas) chain.getArgs().get(0));
                 ClockCollapse.onGlyphDrawn((View) chain.getThisObject());
                 return result;
             });
@@ -2735,6 +2735,8 @@ public class Main extends XposedModule {
                         setResultData(dumpQueues(i.getIntExtra("count", 2)));
                     } else if ("queue3".equals(op)) {
                         setResultData(Prefetch.describeTriplet(sWatched));
+                    } else if ("wpframe".equals(op)) {
+                        SystemLiquidGlass.wallpaperDrew();
                     } else if ("wphello".equals(op)) {
                         SystemLiquidGlass.resend();
                         // The wallpaper process, on its start or when asked, saying what it can
