@@ -92,6 +92,9 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yzc26623.hyperliquidglass.compose.GlassBackdropState
+import top.yzc26623.hyperliquidglass.compose.glassBackdrop
+import top.yzc26623.hyperliquidglass.compose.rememberGlassBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.symbol.GridView
@@ -357,6 +360,8 @@ private fun MainScreen(
     val surfaceColor = MiuixTheme.colorScheme.surface
     val backdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
     val navBarMode = if (!isFloatingNavbar) 0 else if (!isLiquidGlass) 1 else 2
+    // The liquid bar records the pages for its own glass; the other bars sample miuix's layer.
+    val glass = rememberGlassBackdrop()
 
     fun goToPage(index: Int) {
         if (index == selectedIndex) return
@@ -438,6 +443,7 @@ private fun MainScreen(
                 icons = icons,
                 selectedIndex = selectedIndex,
                 backdrop = backdrop,
+                glass = glass,
                 blurActive = isBlurEnabled,
                 onItemSelected = { index -> goToPage(index) },
             )
@@ -450,7 +456,11 @@ private fun MainScreen(
                 // Gated on the setting, not just on the bar that samples it. Recording a layer
                 // is a second render of everything inside it, and with blur off nothing was
                 // reading this one - the bar had already switched to its opaque colour.
-                .then(if (isBlurEnabled) Modifier.layerBackdrop(backdrop) else Modifier)
+                .then(when {
+                    !isBlurEnabled -> Modifier
+                    navBarMode == 2 -> Modifier.glassBackdrop(glass)
+                    else -> Modifier.layerBackdrop(backdrop)
+                })
                 .background(surfaceColor)
         ) {
             HorizontalPager(
@@ -536,7 +546,7 @@ private fun MainScreen(
             items = List(items.size) { i -> NavigationItem(items[i], icons[i]) },
             selectedIndex = selectedIndex,
             onItemClick = { goToPage(it) },
-            backdrop = backdrop,
+            backdrop = glass,
             isBlurActive = isBlurEnabled,
         ) else Column(
             Modifier
@@ -592,6 +602,7 @@ private fun BottomNavigationBar(
     icons: List<androidx.compose.ui.graphics.vector.ImageVector>,
     selectedIndex: Int,
     backdrop: LayerBackdrop?,
+    glass: GlassBackdropState,
     blurActive: Boolean,
     onItemSelected: (Int) -> Unit,
 ) {
@@ -604,7 +615,7 @@ private fun BottomNavigationBar(
                 items = navigationItems,
                 selectedIndex = selectedIndex,
                 onItemClick = onItemSelected,
-                backdrop = backdrop,
+                backdrop = glass,
                 isBlurActive = blurActive,
             )
         }

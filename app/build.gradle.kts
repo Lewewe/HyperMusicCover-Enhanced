@@ -192,6 +192,7 @@ dependencies {
     implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.glass)
     implementation(libs.miuix.squircle)
+    implementation("com.github.Lewewe.HyperLiquidGlass:liquidglass-compose:0.3.0")
     implementation(libs.material.icons.extended)
 
     testImplementation("junit:junit:4.13.2")
