@@ -63,8 +63,8 @@ function Invoke-Ffmpeg([bool]$asVideo, [string]$dest) {
   $in = @('-loop', '1', '-framerate', '30', '-i', "$tmp\bg.png")
   foreach ($m in $media) {
     if (-not $m.video) { $in += '-loop', '1', '-framerate', '30' }
-    elseif ($asVideo -and -not $cfg.loop) { $in += '-stream_loop', '-1' }  # shorter clips restart until the longest ends
-    else { $in += '-ss', [string][Math]::Min($still, $m.dur - 0.1) }
+    elseif (-not $asVideo) { $in += '-ss', [string][Math]::Min($still, $m.dur - 0.1) }  # only the PNG seeks
+    elseif (-not $cfg.loop) { $in += '-stream_loop', '-1' }  # shorter clips restart until the longest ends
     $in += '-i', $m.file
   }
   $n = $media.Count
