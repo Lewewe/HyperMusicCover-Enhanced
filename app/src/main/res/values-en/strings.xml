@@ -813,12 +813,23 @@
     <string name="glass_unlock_line">If you like taking risks, tap here 7 times</string>
     <string name="glass_unlocked">Liquid glass settings are now at the top of this page</string>
     <string name="glass_settings">Liquid glass</string>
-    <string name="glass_settings_summary">Cards, navigation bar and selected tab</string>
+    <string name="glass_settings_summary">The app and system parts</string>
+    <string name="glass_section_system">System</string>
+    <string name="glass_system_note">Not applied yet, the numbers are saved for when the glass reaches each part</string>
     <string name="glass_reset">Reset to original</string>
     <string-array name="glass_groups">
         <item>Cards</item>
         <item>Navigation bar</item>
         <item>Selected tab (hold it)</item>
+        <item>Notification cards</item>
+        <item>Media player</item>
+        <item>Lock screen capsule</item>
+        <item>Super Island</item>
+        <item>Control Center tiles</item>
+        <item>Control Center sliders</item>
+        <item>Volume panel</item>
+        <item>Lock screen shortcuts</item>
+        <item>Lock screen widgets</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>Bevel (dp)</item>

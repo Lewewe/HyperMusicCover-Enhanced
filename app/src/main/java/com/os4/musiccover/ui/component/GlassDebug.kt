@@ -8,34 +8,50 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.screen.features.ValueSlider
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yzc26623.hyperliquidglass.GlassStyle
 
 /**
- * Hidden tuning of the app's liquid glass, opened from the line at the bottom of the A/B page.
+ * Hidden tuning of the liquid glass, opened from the line at the bottom of the A/B page.
  * Until then every value is the original one.
  * Order: bevel dp, refraction dp, blur dp, dispersion, saturation, tint, highlight, light angle.
  */
 object GlassDebug {
     private val ranges = listOf(0f..60f, 0f..80f, 0f..30f, 0f..1f, 0f..3f, 0f..1f, 0f..1f, 0f..360f)
 
-    private val cardDefaults = listOf(20f, 28f, 2f, .05f, 1.5f, 0f, 0f, 225f)
-    private val barDefaults = listOf(24f, 24f, 4f, 0f, 1.5f, .4f, 0f, 225f)
-    private val dotDefaults = listOf(10f, 14f, 0f, .1f, 1f, 0f, 0f, 225f)
+    private val cardStart = listOf(20f, 28f, 2f, .05f, 1.5f, 0f, 0f, 225f)
+    private val barStart = listOf(24f, 24f, 4f, 0f, 1.5f, .4f, 0f, 225f)
+    private val dotStart = listOf(10f, 14f, 0f, .1f, 1f, 0f, 0f, 225f)
 
-    val card = mutableStateListOf<Float>().apply { addAll(cardDefaults) }
-    val bar = mutableStateListOf<Float>().apply { addAll(barDefaults) }
-    val indicator = mutableStateListOf<Float>().apply { addAll(dotDefaults) }
+    private class Group(val key: String, val defaults: List<Float>) {
+        val values = mutableStateListOf<Float>().apply { addAll(defaults) }
+    }
+
+    /** Same order as R.array.glass_groups. */
+    private val app = listOf(Group("card", cardStart), Group("bar", barStart), Group("indicator", dotStart))
+
+    // shortcut: nothing draws with these yet, they are saved until glass reaches each system part.
+    private val system = listOf(
+        Group("notification", cardStart), Group("media", cardStart), Group("capsule", barStart),
+        Group("island", barStart), Group("cc_tiles", cardStart), Group("cc_sliders", barStart),
+        Group("volume", barStart), Group("shortcuts", barStart), Group("widgets", cardStart),
+    )
+
+    val card: List<Float> get() = app[0].values
+    val bar: List<Float> get() = app[1].values
+    val indicator: List<Float> get() = app[2].values
 
     var unlocked by mutableStateOf(false)
         private set
@@ -49,8 +65,9 @@ object GlassDebug {
         val saved = prefs(context)
         unlocked = saved.getBoolean("unlocked", false)
         if (!unlocked) return
-        for ((key, list) in listOf("card" to card, "bar" to bar, "indicator" to indicator))
-            for (i in list.indices) list[i] = saved.getFloat("$key$i", list[i])
+        for (group in app + system)
+            for (i in group.values.indices)
+                group.values[i] = saved.getFloat("${group.key}$i", group.defaults[i])
     }
 
     fun unlock(context: Context) {
@@ -70,27 +87,41 @@ object GlassDebug {
     @Composable
     fun Sliders(context: Context) {
         load(context)
-        val groups = stringArrayResource(R.array.glass_groups)
+        val titles = stringArrayResource(R.array.glass_groups)
         val names = stringArrayResource(R.array.glass_slider_names)
-        listOf(Triple(groups[0], "card", card to cardDefaults), Triple(groups[1], "bar", bar to barDefaults),
-            Triple(groups[2], "indicator", indicator to dotDefaults))
-            .forEach { (title, key, pair) ->
-                val (values, defaults) = pair
-                SmallTitle(title)
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    top.yukonga.miuix.kmp.preference.ArrowPreference(title = stringResource(R.string.glass_reset), onClick = {
-                        val edit = prefs(context).edit()
-                        defaults.forEachIndexed { i, original -> values[i] = original; edit.remove("$key$i") }
-                        edit.apply()
-                    })
-                    names.forEachIndexed { i, name ->
-                        ValueSlider(title = name, value = values[i], valueRange = ranges[i], enabled = true,
-                            detent = defaults[i], decimal = ranges[i].endInclusive <= 3f) {
-                            values[i] = it
-                            prefs(context).edit().putFloat("$key$i", it).apply()
-                        }
+        // One group open at a time: all of them unfolded is a hundred sliders.
+        var open by rememberSaveable { mutableStateOf<String?>(null) }
+        SmallTitle("HMC-E")
+        (app + system).forEachIndexed { g, group ->
+            if (g == app.size) {
+                SmallTitle(stringResource(R.string.glass_section_system))
+                top.yukonga.miuix.kmp.basic.Text(
+                    text = stringResource(R.string.glass_system_note),
+                    modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp),
+                    style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
+                    color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                ArrowPreference(title = titles[g],
+                    onClick = { open = if (open == group.key) null else group.key })
+                if (open != group.key) return@GlassPanel
+                ArrowPreference(title = stringResource(R.string.glass_reset), onClick = {
+                    val edit = prefs(context).edit()
+                    group.defaults.forEachIndexed { i, original ->
+                        group.values[i] = original
+                        edit.remove("${group.key}$i")
+                    }
+                    edit.apply()
+                })
+                names.forEachIndexed { i, name ->
+                    ValueSlider(title = name, value = group.values[i], valueRange = ranges[i], enabled = true,
+                        detent = group.defaults[i], decimal = ranges[i].endInclusive <= 3f) {
+                        group.values[i] = it
+                        prefs(context).edit().putFloat("${group.key}$i", it).apply()
                     }
                 }
             }
+        }
     }
 }

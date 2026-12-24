@@ -812,12 +812,23 @@
     <string name="glass_unlock_line">Nếu bạn thích mạo hiểm, nhấn vào đây 7 lần</string>
     <string name="glass_unlocked">Cài đặt liquid glass đã xuất hiện ở đầu trang</string>
     <string name="glass_settings">Liquid glass</string>
-    <string name="glass_settings_summary">Thẻ, thanh điều hướng và tab đang chọn</string>
+    <string name="glass_settings_summary">Các phần của app và hệ thống</string>
+    <string name="glass_section_system">Hệ thống</string>
+    <string name="glass_system_note">Chưa có tác dụng, số được lưu sẵn để dùng khi kính được áp lên từng phần</string>
     <string name="glass_reset">Về giá trị gốc</string>
     <string-array name="glass_groups">
         <item>Thẻ</item>
         <item>Thanh điều hướng</item>
         <item>Tab đang chọn (nhấn giữ)</item>
+        <item>Thẻ thông báo</item>
+        <item>Trình phát media</item>
+        <item>Capsule màn hình khóa</item>
+        <item>Super Island</item>
+        <item>Ô Trung tâm điều khiển</item>
+        <item>Thanh trượt Trung tâm điều khiển</item>
+        <item>Bảng âm lượng</item>
+        <item>Lối tắt màn hình khóa</item>
+        <item>Widget màn hình khóa</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>Độ rộng viền (dp)</item>
