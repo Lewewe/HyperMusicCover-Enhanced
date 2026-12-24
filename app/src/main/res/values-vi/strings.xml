@@ -26,9 +26,9 @@
     <string name="clock_beside_date_summary">Khi mở ảnh bìa lớn hoặc lời bài hát toàn màn hình, thu nhỏ đồng hồ và đặt cạnh ngày tháng như iOS 27 để chừa thêm chỗ cho nội dung. Chỉ áp dụng nếu kiểu đồng hồ có ngày tháng ở dòng riêng.</string>
     <string name="clock_force_colon">Luôn hiện dấu : trên đồng hồ</string>
     <string name="clock_force_colon_summary">Một số kiểu đồng hồ không hỗ trợ tùy chọn này.</string>
-    <string name="restart_menu">Restart</string>
-    <string name="restart_systemui">Restart SystemUI</string>
-    <string name="restart_wallpaper">Restart MiWallpaper</string>
+    <string name="restart_menu">Nạp lại</string>
+    <string name="restart_systemui">Nạp lại SystemUI</string>
+    <string name="restart_wallpaper">Nạp lại MiWallpaper</string>
 
     <string name="tab_home">Trang chủ</string>
     <string name="tab_settings">Cài đặt</string>
@@ -89,7 +89,7 @@
     <string name="credits_lewewe">Duy trì bản Enhanced cho HyperOS 4, cải tiến ảnh bìa, lời bài hát, biểu tượng trạng thái, cử chỉ thông báo, màn hình luôn bật (AOD) và khả năng tùy chỉnh trình phát.</string>
     <string name="credits_puhboo">Dịch lời bài hát trực tuyến, mở rộng nguồn tìm lời với BiniLyrics và bộ nhớ đệm, cải thiện đồng bộ từng từ, phiên âm trên thiết bị, Kaomoji theo nhịp, nền chuyển động, điểm sáng HDR và hiệu ứng Alive (nay thuộc tiện ích HyperStanza).</string>
     <string name="credits_kienvu">Tùy chọn HyperOS Gradient cho lời bài hát, Soft Glass và hiệu ứng ánh sáng cho thẻ nhạc ColorOS 17, sửa lỗi hình nền video và đồng hồ Blend</string>
-    <string name="credits_takekazex">Vị trí thanh hoạt động tự thích ứng trên màn hình khóa, chuyển đổi và thao tác mượt hơn</string>
+    <string name="credits_takekazex">Vị trí thanh thu gọn tự thích ứng trên màn hình khóa, chuyển đổi và thao tác mượt hơn</string>
     <string name="credits_dagu">Căn lời bài hát trái, giữa hoặc phải trên màn hình khóa, và đồng bộ từng từ đầy đủ hơn ở cuối dòng</string>
     <string name="credits_tuankiet">Bản dịch tiếng Việt</string>
     <string name="credits_kernelsu">Hàng menu và bố cục thẻ trạng thái ở trang chủ</string>
@@ -99,7 +99,7 @@
     <string name="credits_liquid_glass">Hiệu ứng thấu kính, đổ bóng trong và tăng độ sống động của màu sắc cho Liquid Glass.</string>
     <string name="credits_markdown_css">Định dạng ghi chú phát hành.</string>
     <string name="credits_cialloum">Thẻ ảnh bìa vuông, hiệu ứng chuyển từ ảnh thu nhỏ sang ảnh bìa lớn và tùy chỉnh vị trí, cỡ chữ, độ đậm của lời bài hát trên màn hình khóa.</string>
-    <string name="credits_hyperchanger">Thanh hoạt động màn hình khóa do btm_m chuyển sang, cùng các tùy chọn bỏ giới hạn hiệu ứng chiều sâu, màn hình khóa đã lưu, dấu hai chấm trên đồng hồ và hiệu ứng kính khi dùng chủ đề toàn hệ thống.</string>
+    <string name="credits_hyperchanger">Thanh thu gọn màn hình khóa do btm_m chuyển sang, cùng các tùy chọn bỏ giới hạn hiệu ứng chiều sâu, màn hình khóa đã lưu, dấu hai chấm trên đồng hồ và hiệu ứng kính khi dùng chủ đề toàn hệ thống.</string>
     <string name="credits_leaf">Hỗ trợ hình nền video và hình nền video có hiệu ứng chiều sâu.</string>
     <string name="credits_hypertweak">Ẩn biểu tượng vân tay trên màn hình khóa và hiệu ứng động của biểu tượng.</string>
     <string name="credits_amll">Hiệu ứng động cho lời bài hát trên màn hình khóa.</string>
@@ -203,7 +203,7 @@
     <string name="lyrics_offline_cache">Lưu lời bài hát để dùng ngoại tuyến</string>
     <string name="lyrics_offline_cache_summary">Lưu lời bài hát và bản dịch trực tuyến trên thiết bị để dùng khi kết nối chậm hoặc chập chờn. Lời có chất lượng tốt hơn sẽ thay thế bản đã lưu. Tắt tùy chọn này để xóa bộ nhớ đệm.</string>
     <string name="lyrics_close_without_lyrics">Thu gọn ảnh bìa khi không có lời</string>
-    <string name="lyrics_close_without_lyrics_summary">Nếu bài hát không có lời, chạm vào ảnh bìa để thu về thanh hoạt động màn hình khóa (khi tính năng này được bật).</string>
+    <string name="lyrics_close_without_lyrics_summary">Nếu bài hát không có lời, chạm vào ảnh bìa để thu về thanh thu gọn màn hình khóa (khi tính năng này được bật).</string>
     <string name="lock_island">Ổ khóa trên đảo động</string>
     <string name="lock_island_summary">Hiện một vùng đen quanh camera chứa ổ khóa với hoạt ảnh mở khóa, thay cho biểu tượng nhận diện khuôn mặt. Trên màn hình ngoài MIX Flip chỉ thay biểu tượng ổ khóa.</string>
     <string name="battery_fill">Ẩn số phần trăm trong biểu tượng pin</string>
@@ -239,39 +239,39 @@
     <string name="update_notification_text">Chạm Cập nhật để cài ngay. Vẫn dùng được cách này nếu HMC-E bị văng khi mở.</string>
     <string name="update_notification_no_root">HMC-E chưa có quyền root. Chạm vào đây để tải từ trang phát hành.</string>
     <string name="update_downloading">Đang cập nhật</string>
-    <string name="restart_scope">Restart phạm vi</string>
+    <string name="restart_scope">Nạp lại phạm vi</string>
 
     <!-- The features page is a list of cards, each opening a page of its own. -->
     <string name="features_cover_title">Ảnh bìa màn hình khóa</string>
     <string name="features_cover_summary">Ảnh bìa, đồng hồ và thẻ phát nhạc</string>
-    <string name="features_mini_title">Thanh hoạt động màn hình khóa</string>
+    <string name="features_mini_title">Thanh thu gọn màn hình khóa</string>
     <string name="features_mini_summary">Nhạc, thông báo, độ mờ và độ sáng</string>
 
 
     <string name="islands_background_blur">Làm mờ nền</string>
-    <string name="islands_background_blur_summary">Làm mờ nền sau thanh hoạt động và phím tắt. Khi tắt, Frosted Glass dùng nền màu trơn, còn Soft Glass dùng hiệu ứng kính gốc HyperOS 4.</string>
+    <string name="islands_background_blur_summary">Làm mờ nền sau thanh thu gọn và phím tắt. Khi tắt, Frosted Glass dùng nền màu trơn, còn Soft Glass dùng hiệu ứng kính gốc HyperOS 4.</string>
     <string name="islands_background_blur_radius">Độ mờ nền</string>
     <string name="islands_background_blur_brightness">Độ sáng của nền làm mờ</string>
 
-    <string name="mini_page_title">Thanh hoạt động màn hình khóa</string>
-    <string name="mini_enabled">Bật thanh hoạt động màn hình khóa</string>
+    <string name="mini_page_title">Thanh thu gọn màn hình khóa</string>
+    <string name="mini_enabled">Bật thanh thu gọn màn hình khóa</string>
     <string name="mini_enabled_waiting">Đang chờ SystemUI phản hồi…</string>
     <string name="mini_list_without_player">Ẩn trình phát khi mở thông báo</string>
     <string name="mini_list_without_player_summary">Vuốt lên trên thanh thông báo chỉ mở danh sách thông báo, không mở trình phát nhạc.</string>
     <string name="mini_note_text_scroll">Cuộn nội dung thông báo</string>
-    <string name="mini_note_text_scroll_summary">Tiêu đề và nội dung dài sẽ cuộn bên trong thanh hoạt động. Khi tắt, phần bị cắt sẽ được thay bằng dấu ba chấm.</string>
-    <string name="mini_style">Kiểu thanh hoạt động</string>
-    <string name="mini_style_summary">Chọn cách hiển thị thanh hoạt động: ColorOS 17 vuốt để chuyển nội dung; HyperOS hiển thị thanh lớn và thanh nhỏ cạnh nhau.</string>
-    <string name="mini_coloros_full_size">Dùng thanh hoạt động ở kích thước gốc</string>
-    <string name="mini_coloros_full_size_summary" formatted="false">Đưa thanh hoạt động về kích thước ban đầu (100%) và tăng kích thước các phím tắt theo.</string>
-    <string name="mini_coloros_foot_blur">Làm mờ dưới thanh hoạt động</string>
+    <string name="mini_note_text_scroll_summary">Tiêu đề và nội dung dài sẽ cuộn bên trong thanh thu gọn. Khi tắt, phần bị cắt sẽ được thay bằng dấu ba chấm.</string>
+    <string name="mini_style">Kiểu thanh thu gọn</string>
+    <string name="mini_style_summary">Chọn kiểu hiển thị thanh thu gọn: ColorOS 17 vuốt để chuyển nội dung; HyperOS hiển thị thanh lớn và thanh nhỏ cạnh nhau.</string>
+    <string name="mini_coloros_full_size">Dùng thanh thu gọn ở kích thước gốc</string>
+    <string name="mini_coloros_full_size_summary" formatted="false">Đưa thanh thu gọn về kích thước ban đầu (100%) và tăng kích thước các phím tắt theo.</string>
+    <string name="mini_coloros_foot_blur">Làm mờ dưới thanh thu gọn</string>
     <string name="mini_coloros_foot_blur_summary">Giống ColorOS, hình nền mờ dần về phía đáy màn hình</string>
     <string name="mini_style_coloros">ColorOS 17</string>
     <string name="mini_style_hyperos">HyperOS</string>
-    <string name="mini_widen">Kéo dài thanh hoạt động khi không có phím tắt</string>
-    <string name="mini_widen_summary">Khi không có phím tắt, kéo dài thanh hoạt động sang hai bên để lấp khoảng trống.</string>
+    <string name="mini_widen">Kéo dài thanh thu gọn khi không có phím tắt</string>
+    <string name="mini_widen_summary">Khi không có phím tắt, kéo dài thanh thu gọn sang hai bên để lấp khoảng trống.</string>
     <string name="mini_status_at_date">Hiện trạng thái cạnh ngày tháng</string>
-    <string name="mini_status_at_date_summary">Hiện trạng thái Không làm phiền và sạc pin cạnh ngày tháng thay vì trong thanh hoạt động.</string>
+    <string name="mini_status_at_date_summary">Hiện trạng thái Không làm phiền và sạc pin cạnh ngày tháng thay vì trong thanh thu gọn.</string>
     <string name="settings_debug">Gỡ lỗi</string>
     <string name="log_level">Mức độ chi tiết của nhật ký</string>
     <string name="log_level_summary">Trước khi báo lỗi, hãy chọn mức Chi tiết rồi tái hiện lỗi.</string>
@@ -311,7 +311,7 @@
     <string name="scope_dialog_missing">Dấu tích xanh: đã có trong phạm vi. Với mục màu đỏ, chạm Yêu cầu thêm rồi xác nhận thông báo LSPosed.</string>
     <string name="scope_dialog_granted">Phạm vi đã đầy đủ. Khởi động lại các ứng dụng trong phạm vi để HMC-E có hiệu lực.</string>
     <string name="scope_request">Yêu cầu thêm</string>
-    <string name="scope_restart">Restart</string>
+    <string name="scope_restart">Nạp lại</string>
     <string name="scope_no_root">Thiếu quyền root</string>
     <string name="lyrics_tab_effects">Hiệu ứng</string>
     <string name="extras_lyric_providers">Nguồn lời bài hát</string>
@@ -373,10 +373,10 @@
     <string name="lyrics_tab_sources">Nguồn</string>
     <string name="flip_tab_folded">Khi gập</string>
     <string name="flip_tab_open">Khi mở</string>
-    <string name="tweaks_tab_capsule">Thanh hoạt động</string>
+    <string name="tweaks_tab_capsule">Thanh thu gọn</string>
     <string name="tweaks_tab_iphone">Phong cách iPhone</string>
-    <string name="mini_pill_only_notifications">Chỉ mở thông báo bằng thanh hoạt động</string>
-    <string name="mini_pill_only_notifications_summary">Chỉ vuốt lên thanh hoạt động mới mở danh sách thông báo. Tắt cử chỉ vuốt thông báo mặc định của HyperOS.</string>
+    <string name="mini_pill_only_notifications">Chỉ mở thông báo bằng thanh thu gọn</string>
+    <string name="mini_pill_only_notifications_summary">Chỉ vuốt lên thanh thu gọn mới mở danh sách thông báo. Tắt cử chỉ vuốt thông báo mặc định của HyperOS.</string>
     <string name="mini_notification_compact">Thu nhỏ thanh thông báo</string>
     <string name="mini_notification_compact_summary">Khi mở trình phát nhạc, thu nhỏ và hạ thanh thông báo; vị trí phím tắt không đổi.</string>
     <string name="mini_notification_compact_unavailable">Cần cảm biến vân tay nằm dưới màn hình, gần mép dưới. Không hỗ trợ cảm biến ở vị trí cao hoặc ở cạnh máy.</string>
@@ -462,7 +462,7 @@
     <string name="cover_hide_player_background">Dùng hình nền màn hình khóa</string>
     <string name="cover_hide_player_background_summary">Ẩn nền mờ từ ảnh bìa để lộ hình nền màn hình khóa.\nHyperCanvas sẽ bị tắt và khóa để tránh xung đột; nếu đang bật, SystemUI sẽ tự khởi động lại.</string>
     <string name="lock_cover">Ảnh bìa lớn màn hình khóa</string>
-    <string name="lock_cover_summary">Khi phát nhạc, ảnh bìa lớn chiếm màn hình khóa.\nTắt để giữ hình nền, chỉ hiển thị trình phát hoặc thanh hoạt động màn hình khóa.\nLời bài hát cũng không hiện vì cần nền làm mờ.</string>
+    <string name="lock_cover_summary">Khi phát nhạc, ảnh bìa lớn chiếm màn hình khóa.\nTắt để giữ hình nền, chỉ hiển thị trình phát hoặc thanh thu gọn màn hình khóa.\nLời bài hát cũng không hiện vì cần nền làm mờ.</string>
     <string name="lyrics_online_needs_trans">Trước tiên bật Hiển thị bản dịch lời bài hát ở tab Hiển thị.</string>
     <string name="lyrics_need_cover">Lời bài hát đang tắt. Bật Ảnh bìa lớn màn hình khóa trong mục Ảnh bìa màn hình khóa để dùng lại.</string>
     <string name="cover_on_tap">Chỉ mở ảnh bìa lớn khi chạm</string>
@@ -486,7 +486,7 @@
     <string name="extension_download">Tải xuống</string>
     <string name="hypercanvas_setup_restart_failed">Không khởi động lại được các ứng dụng trong phạm vi. Hãy kiểm tra quyền root rồi thử lại.</string>
     <string name="mini_media_collapsed">Không tự mở ảnh bìa lớn khi phát nhạc</string>
-    <string name="mini_media_collapsed_summary">Nếu đã bật thanh hoạt động màn hình khóa, khi bắt đầu phát nhạc chỉ hiện thanh hoạt động. Chạm hoặc vuốt lên để mở trình phát như bình thường.</string>
+    <string name="mini_media_collapsed_summary">Nếu đã bật thanh thu gọn màn hình khóa, khi bắt đầu phát nhạc chỉ hiện thanh thu gọn. Chạm hoặc vuốt lên để mở trình phát như bình thường.</string>
     <string name="lyrics_depth_blur">Độ mờ các dòng lời khác</string>
     <string name="lyrics_depth_blur_summary" formatted="false">Điều chỉnh độ mờ của các dòng trước và sau dòng đang hát. 100% giữ mức gốc, 0% không làm mờ. Dòng đang hát luôn rõ.</string>
     <string name="tab_experiments">A/B</string>
@@ -526,7 +526,7 @@
     <string name="hyperimmersive_setup_restart_summary">Khởi động lại SystemUI để nạp HyperImmersive. Màn hình sẽ chớp rồi trở về màn hình khóa.</string>
     <string name="hyperimmersive_setup_restart_failed">Không khởi động lại được SystemUI. Hãy kiểm tra quyền root rồi thử lại.</string>
     <string name="extension_setup_verifying">Đang chờ nạp tiện ích.</string>
-    <string name="extension_restart_scopes">Restart phạm vi</string>
+    <string name="extension_restart_scopes">Nạp lại phạm vi</string>
     <string name="extension_grant">Cấp quyền</string>
     <string name="extension_restart_needs_root">Hãy tự khởi động lại các ứng dụng trong phạm vi hoặc cấp quyền root cho HMC-E.</string>
     <string name="extension_setup_scope_failed">Yêu cầu phạm vi chưa được duyệt. Hãy thử lại hoặc chọn các ứng dụng trong LSPosed.</string>
@@ -565,20 +565,20 @@
     <string name="fingerprint_section">Vân tay</string>
     <string name="mini_general_section">Chung</string>
     <string name="mini_notifications_section">Thông báo</string>
-    <string name="mini_pill_size">Kích thước thanh hoạt động trên màn hình khóa</string>
+    <string name="mini_pill_size">Kích thước thanh thu gọn trên màn hình khóa</string>
     <string name="mini_shortcut_size">Kích thước phím tắt trên màn hình khóa</string>
-    <string name="mini_custom_row_size">Tùy chỉnh kích thước thanh hoạt động và phím tắt</string>
+    <string name="mini_custom_row_size">Tùy chỉnh kích thước thanh thu gọn và phím tắt</string>
     <string name="mini_default_notification_style">Kiểu thông báo mặc định trên màn hình khóa</string>
     <string name="mini_notifications_capsule">Thu gọn</string>
     <string name="mini_notifications_stack">Xếp chồng</string>
     <string name="mini_notifications_list">Danh sách</string>
     <string name="mini_allow_bottom_stack">Cho phép xếp chồng thông báo ở cuối màn hình khóa</string>
     <string name="mini_demo_list">Thu gọn và danh sách</string>
-    <string name="mini_demo_list_summary">Vuốt xuống để thu thông báo vào thanh hoạt động. Vuốt lên để xem danh sách.</string>
+    <string name="mini_demo_list_summary">Vuốt xuống để thu thông báo vào thanh thu gọn. Vuốt lên để xem danh sách.</string>
     <string name="mini_demo_stack">Thông báo ở cuối màn hình</string>
-    <string name="mini_demo_stack_summary">Vuốt xuống để xếp chồng các thẻ, vuốt xuống lần nữa để thu vào thanh hoạt động. Vuốt lên để mở rộng.</string>
+    <string name="mini_demo_stack_summary">Vuốt xuống để xếp chồng các thẻ, vuốt xuống lần nữa để thu vào thanh thu gọn. Vuốt lên để mở rộng.</string>
     <string name="mini_demo_capsule">Chuyển hoạt động</string>
-    <string name="mini_demo_capsule_summary">Vuốt sang trái hoặc phải trên thanh hoạt động để chuyển giữa các hoạt động đang diễn ra.</string>
+    <string name="mini_demo_capsule_summary">Vuốt sang trái hoặc phải trên thanh thu gọn để chuyển giữa các hoạt động đang diễn ra.</string>
     <string name="extension_status_running">Đang chạy</string>
     <string name="extension_status_setup">Cần thiết lập</string>
     <string name="extension_status_off">Tắt</string>
@@ -659,7 +659,7 @@
     <string name="setup_lsposed_title">LSPosed</string>
     <string name="setup_lsposed_summary">Bật HyperMusicCover-Enhanced trong LSPosed và chọn các ứng dụng được đề xuất.</string>
     <string name="setup_lsposed_open">Mở LSPosed</string>
-    <string name="setup_lsposed_recheck">Restart phạm vi và kiểm tra</string>
+    <string name="setup_lsposed_recheck">Nạp lại phạm vi và kiểm tra</string>
     <string name="setup_lsposed_ok">Mô-đun đang hoạt động</string>
     <string name="setup_lsposed_missing">Mô-đun chưa hoạt động</string>
     <string name="setup_lsposed_restart">Chạm để khởi động lại các ứng dụng trong phạm vi LSPosed rồi kiểm tra lại.</string>
@@ -733,7 +733,7 @@
     <string name="lock_widgets_position">Vị trí</string>
     <string name="lock_widgets_position_top">Dưới đồng hồ</string>
     <string name="lock_widgets_position_bottom">Trên các phím tắt</string>
-    <string name="lock_widgets_position_note">Đặt dưới đồng hồ thì tiện ích vẫn hiện ở trang lời bài hát. Đặt trên các nút thì thông báo và trình phát nhạc được nâng lên để nhường chỗ. Vị trí này cần bật thanh hoạt động trên màn hình khóa, nếu tắt thì tiện ích luôn nằm dưới đồng hồ</string>
+    <string name="lock_widgets_position_note">Đặt dưới đồng hồ thì tiện ích vẫn hiện ở trang lời bài hát. Đặt trên các nút thì thông báo và trình phát nhạc được nâng lên để nhường chỗ. Vị trí này cần bật thanh thu gọn trên màn hình khóa, nếu tắt thì tiện ích luôn nằm dưới đồng hồ</string>
     <string name="lock_widgets_backed">Hiển thị nền kính cho mọi tiện ích</string>
     <string name="lock_widgets_backed_summary">Dùng nền Soft Glass của HyperOS cho tất cả tiện ích. Tắt đi, một số tiện ích vẫn có nền.</string>
     <string name="lock_widgets_add">Thêm tiện ích</string>
@@ -788,7 +788,7 @@
     <string name="sent_delete_title">Xóa %1$s?</string>
     <string name="sent_delete_summary">Xóa khỏi thiết bị, máy chủ và cuộc trò chuyện của nhà phát triển. Không thể khôi phục.</string>
     <string name="sent_delete_failed">Không xóa được. Kiểm tra kết nối mạng rồi thử lại.</string>
-    <string name="hyperstanza_list_summary">Hiệu ứng lời bài hát Alive trên màn hình khóa: Nhẹ nhàng, Ấn tượng, Rực rỡ và hiệu ứng phim mực Metaphor.</string>
+    <string name="hyperstanza_list_summary">Hiệu ứng lời bài hát Alive trên màn hình khóa, từ hiệu ứng phát sáng theo từng từ đến các kiểu minh họa toàn màn hình.</string>
     <string name="hyperstanza_downloading">Đang tải HyperStanza…</string>
     <string name="hyperstanza_uninstall_summary">Gỡ tiện ích bằng quyền root.</string>
     <string name="hyperstanza_removed">Đã gỡ HyperStanza.</string>
