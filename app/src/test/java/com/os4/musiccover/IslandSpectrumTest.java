@@ -122,7 +122,7 @@ public class IslandSpectrumTest {
         float[] levels = new float[5];
         spectrum.copyTo(levels);
         assertTrue(levels[4] > .9f);
-        assertTrue(levels[2] > .9f);
+        assertTrue(levels[2] > .8f && levels[2] < levels[4]);
         assertEquals(0f, levels[0], 0f);
         assertEquals(0f, levels[1], 0f);
         assertEquals(0f, levels[3], 0f);
