@@ -103,6 +103,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
 import com.os4.musiccover.ui.screen.extensions.hasRoot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.os4.musiccover.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
@@ -300,7 +302,7 @@ private fun StepsHost(step: Int, onBack: () -> Unit, onNext: () -> Unit) {
                         .padding(horizontal = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (s == 1) { RootCards(); NotifyCard() } else LsposedCards { hooked = it }
+                    if (s == 1) { RootCards(); NotifyCard(); AutoStartCard() } else LsposedCards { hooked = it }
                 }
                 val canNext = s != 2 || hooked
                 Box(
@@ -428,6 +430,35 @@ private fun NotifyCard() {
         if (refused) context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
         else ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+/**
+ * Without HyperOS's autostart (op 10008) the hourly reply check and the update check cannot start the
+ * app once it is closed. Root turns it on; without root the tap opens HyperOS's own list.
+ */
+@Composable
+private fun AutoStartCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val app = "--user $extensionUser ${context.packageName}"
+    suspend fun allowed() = withContext(Dispatchers.IO) { suBlocking("appops get $app 10008") { "allow" in it } }
+    var granted by remember { mutableStateOf(false) }
+    // Root's prompt is the root card's; this only reads once there is an answer.
+    LaunchedEffect(Unit) { if (hasRoot(60)) granted = allowed() }
+    OptionCard(
+        icon = MiuixIcons.Symbol.Refresh.toImageVector(),
+        title = stringResource(if (granted) R.string.setup_autostart_ok else R.string.setup_autostart_grant),
+        summary = if (granted) null else stringResource(R.string.setup_autostart_summary),
+        selected = granted,
+        enabled = !granted,
+    ) {
+        scope.launch {
+            if (su("appops set $app 10008 allow") && allowed()) granted = true
+            else runCatching {
+                context.startActivity(Intent("miui.intent.action.OP_AUTO_START"))
+            }
+        }
     }
 }
 

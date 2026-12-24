@@ -807,4 +807,7 @@
     <string name="setup_notify_grant">Allow notifications</string>
     <string name="setup_notify_ok">Notifications allowed</string>
     <string name="setup_notify_summary">For updates and replies to your reports</string>
+    <string name="setup_autostart_grant">Turn on Autostart</string>
+    <string name="setup_autostart_ok">Autostart is on</string>
+    <string name="setup_autostart_summary">So replies and updates arrive while the app is closed</string>
 </resources>
