@@ -101,6 +101,8 @@ internal object LockIslands {
         val type: Int = 0,
         val titleColor: Int? = null,
         val progress: Progress? = null,
+        /** 1-based place in the template's textButton array, 0 for any other button. */
+        val textSlot: Int = 0,
     )
 
     /**
@@ -1678,15 +1680,20 @@ internal object LockIslands {
         @Suppress("DEPRECATION")
         fun picture(name: String?) = name?.let { pics?.get(it) as? android.graphics.drawable.Icon }
         val out = ArrayList<Button>()
-        if (list != null) {
-            for (i in 0 until list.length()) {
-                val o = list.optJSONObject(i) ?: continue
+        // textButton is a second array the row draws as words only; the icon an app hangs on
+        // such an action is for the plain notification (OppoPods: a red ic_delete on 断开连接).
+        val texts = root.optJSONObject("param_v2")?.optJSONArray("textButton")
+        if (list != null || texts != null) {
+            val plain = list?.length() ?: 0
+            for (i in 0 until plain + (texts?.length() ?: 0)) {
+                val slot = if (i < plain) 0 else i - plain + 1
+                val o = (if (slot == 0) list?.optJSONObject(i) else texts?.optJSONObject(slot - 1)) ?: continue
                 val key = str(o, "action")
                 @Suppress("DEPRECATION")
                 val action = if (key.isEmpty()) null else bundle?.get(key) as? Notification.Action
                 val uri = str(o, "actionIntent").ifEmpty { null }
                 if (action == null && uri == null) continue
-                val name = str(o, "actionIconDark").ifEmpty { str(o, "actionIcon") }
+                val name = if (slot > 0) null else str(o, "actionIconDark").ifEmpty { str(o, "actionIcon") }
                     .ifEmpty { action?.extras?.getString("icon_name").orEmpty() }.ifEmpty { key }.ifEmpty { null }
                 val ring = o.optJSONObject("progressInfo")?.let { pi ->
                     Progress(pi.optInt("progress", 0), pi.optBoolean("isAutoProgress", false),
@@ -1696,7 +1703,8 @@ internal object LockIslands {
                 out += Button(i, name, str(o, "actionTitle").ifEmpty { null } ?: action?.title, action, uri,
                     o.optInt("actionIntentType", 1), color(o, "actionBgColorDark", "actionBgColor"),
                     color(o, "actionBgPressColorDark", "actionBgPressColor"), picture(name), row, sbn.postTime,
-                    o.optInt("type", 0), color(o, "actionTitleColorDark", "actionTitleColor"), ring)
+                    if (slot > 0) 2 else o.optInt("type", 0),
+                    color(o, "actionTitleColorDark", "actionTitleColor"), ring, slot)
             }
         } else if (bundle != null) {
             // Protocol 1 names no buttons: its actions are the bundle's, in their keys' order.
