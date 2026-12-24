@@ -28,4 +28,8 @@ final class CoverAliveHost implements AliveHost {
     @Override public void log(String message) { Xp.log(message); }
 
     @Override public void warn(String message) { Xp.w(message); }
+
+    @Override public int bpm() { return BpmEstimator.bpm(); }
+
+    @Override public boolean spectrum(float[] out) { return BpmEstimator.spectrum(out); }
 }

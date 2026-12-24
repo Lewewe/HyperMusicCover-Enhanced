@@ -19,4 +19,17 @@ public interface AliveHost {
     void log(String message);
 
     void warn(String message);
+
+    /** The playing track's tempo, or 0 while it is not known. */
+    default int bpm() {
+        return 0;
+    }
+
+    /**
+     * The last couple of seconds of the music in five bands, bass first, each 0..1 against its
+     * recent peak. False, and {@code out} untouched, while nothing is being listened to.
+     */
+    default boolean spectrum(float[] out) {
+        return false;
+    }
 }

@@ -723,10 +723,11 @@ final class LockLyrics {
         Cached hit = CACHE.get(sKey);
         return hit != null && !hit.lines.isEmpty();
     }
-    static long bpmLowBounceAt() { return BpmEstimator.lowBounceAt(); }
-    static float bpmLowBounceStrength() { return BpmEstimator.lowBounceStrength(); }
-    static long bpmBeatAt() { return BpmEstimator.beatAt(); }
-    static long bpmBeatCount() { return BpmEstimator.beatCount(); }
+    // The beat accessors stay quiet when the capture is only there for an extension's style.
+    static long bpmLowBounceAt() { return companionInterludes() ? BpmEstimator.lowBounceAt() : 0L; }
+    static float bpmLowBounceStrength() { return companionInterludes() ? BpmEstimator.lowBounceStrength() : 0f; }
+    static long bpmBeatAt() { return companionInterludes() ? BpmEstimator.beatAt() : 0L; }
+    static long bpmBeatCount() { return companionInterludes() ? BpmEstimator.beatCount() : 0L; }
     static int bpmStableBpm() { return BpmEstimator.bpm(); }
     static int bpmPresentationSeed() {
         return sKey == null ? 0 : sKey.hashCode() & Integer.MAX_VALUE;
@@ -758,7 +759,11 @@ final class LockLyrics {
         // where the beat companion is on: listening to the output all the time costs battery.
         // Metaphor's ink is now transparent over the cover backdrop, so the flow/beats are live
         // for it too; it still never uses the kaomoji face (interlude stays false).
-        boolean capture = companionInterludes() && (BpmCompanionPolicy.capture(
+        // An extension's own styles (above Metaphor) pick their look from the music.
+        boolean styled = sAliveFx > AliveLyricsEffects.METAPHOR && BpmCompanionPolicy.capture(
+                lyricsShowing(), wantsShown(), sView != null && sView.isAttachedToWindow(),
+                Main.screenOnCached(), !lockScreenGone(), playing(), still());
+        boolean capture = styled || companionInterludes() && (BpmCompanionPolicy.capture(
                 hasBpmCompanion() && !bpmSearchingLyrics() || interlude || lyricsShowing(),
                 wantsShown(), sView != null && sView.isAttachedToWindow(),
                 Main.screenOnCached(), !lockScreenGone(), playing(), still())

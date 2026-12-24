@@ -32,6 +32,10 @@ final class BpmEstimator {
     /** Low-band onset envelope; no audio samples are retained. */
     private static final BpmSampleWindow envelope = new BpmSampleWindow(420, WINDOW_MS);
     private static volatile float energy;
+    /** Five bands smoothed over about 1.5 s, for extensions that pick a style to suit the music. */
+    private static final IslandSpectrum bands = new IslandSpectrum();
+    private static final float[] frameBands = new float[5], heardBands = new float[5];
+    private static long bandsAt;
     private static final float[] previousBands = new float[3];
     private static final float[] bandBaselines = new float[3];
     /** Upper-band transient energy for small hit hops between kicks. */
@@ -115,6 +119,8 @@ final class BpmEstimator {
         }
         envelope.clear();
         energy = 0f;
+        bands.reset();
+        synchronized (heardBands) { bandsAt = 0L; }
         bounceAt = lastBounceAt = lastKickAt = 0L;
         bounceStrength = lastBounceVolume = 0f;
         lowBounceAt = 0L;
@@ -277,8 +283,29 @@ final class BpmEstimator {
         lastMediaPositionAt = now;
         lastPlaybackSpeed = state.getPlaybackSpeed();
     }
+    private static void hear(byte[] fft, int rateMilliHz, float[] power) {
+        bands.sample(fft, rateMilliHz, power);
+        bands.copyTo(frameBands);
+        long now = android.os.SystemClock.uptimeMillis();
+        synchronized (heardBands) {
+            float keep = bandsAt == 0L ? 0f : (float) Math.exp(-(now - bandsAt) / 1500d);
+            for (int i = 0; i < 5; i++) heardBands[i] = heardBands[i] * keep + frameBands[i] * (1f - keep);
+            bandsAt = now;
+        }
+    }
+
+    static boolean spectrum(float[] out) {
+        if (!capturing() || out == null || out.length < 5) return false;
+        synchronized (heardBands) {
+            if (bandsAt == 0L) return false;
+            System.arraycopy(heardBands, 0, out, 0, 5);
+        }
+        return true;
+    }
+
     private static void sample(byte[] fft, int rateMilliHz, float[] power) {
         if (fft == null || fft.length < 4 || visualizer == null) return;
+        hear(fft, rateMilliHz, power);
         int bins = fft.length / 2;
         float sampleRate = rateMilliHz > 0 ? rateMilliHz / 1000f : 44100f;
         float binWidth = sampleRate / (bins * 2f);
