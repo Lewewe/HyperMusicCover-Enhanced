@@ -40,7 +40,7 @@ curl.exe -sSLo "tools\poster\fonts\GoogleSans[GRAD,opsz,wght].ttf" "https://raw.
 | `accent` | Optional. Any CSS color or gradient; default is the app icon gradient. Used by the badge, the last title line and the dots. |
 | `bullets` | Lines with a colored dot. 3-4 fit. |
 | `footer` | Optional. Small grey line at the bottom; default is the latest git tag (e.g. `v1.1.8`). |
-| `devices` | Left to right. `type` is `phone`, `outer` (MIX Flip outer screen) or `tablet`. `media` is a video or image (png/jpg/webp); the screen takes the media's aspect ratio, so use the raw screen recording or screenshot. |
+| `devices` | Left to right. `type` is `phone`, `outer` (MIX Flip outer screen), `tablet`, or `card` (no bezel, for a crop of just the part to look at). `media` is a video or image (png/jpg/webp); the screen takes the media's aspect ratio, so use the raw screen recording or screenshot. |
 | `size` | Optional `[w, h]`. Default: 2560x1440 (16:9) when the screens side by side are wide (sum of media width/height over 1.5, e.g. phone + tablet), else 1500x2000 portrait. Wider than tall puts the title on one line and the bullets in a row. |
 | `theme` | Optional background: `dark` (default: near black, light text, screens stand out most), `light` (white) or `mist` (soft pink-to-blue tint). |
 | `webp` | Optional width in px. Also writes an animated WebP from the MP4, 15 fps, full colour (no GIF banding); the GitHub README preview uses this. |

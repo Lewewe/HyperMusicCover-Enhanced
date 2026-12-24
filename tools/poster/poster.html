@@ -145,6 +145,7 @@ const TYPES = {
   phone:  { short: 1220, r: 190, black: 21, ring: 20, rel: 1.00 },  // Xiaomi 17 Pro: 71.8 mm body, 67.3 mm screen @460 dpi
   outer:  { short: 1208, r: 130, black: 54, ring: 12, rel: 0.58 },  // MIX Flip outer 4.01" @460 ppi, 74.02 mm body; r estimated
   tablet: { short: 2120, r: 54, black: 93, ring: 12, rel: 0.72 },   // OnePlus Pad 2: 268.66x195.06 mm body, 12.1" @304 dpi
+  card:   { short: 600, r: 44, black: 0, ring: 4, rel: 1.00 },     // no bezel: a crop of just the part to look at
 };
 const area = $('devices').getBoundingClientRect();
 const devs = cfg.devices || [], R = Math.round;
@@ -172,9 +173,10 @@ if (hero && front.length >= 1 && front.length <= 2) {
   if (side) boxes.splice(1, 0, { u: side, x: x0 + span * k - side.a * sh * k, y: dy + (lh - sh) * k, h: sh * k });
 } else {
   // Row, bottom aligned.
-  const gap = showcase ? 240 : 44, labelH = showcase ? 140 : 0, k = Math.min(area.height - labelH, (area.width - gap * (units.length - 1)) / units.reduce((s, u) => s + u.a, 0));
+  const cards = units.every(u => u.d.type === 'card');
+  const gap = cards ? 90 : showcase ? 240 : 44, labelH = showcase ? 140 : 0, k = Math.min(area.height - labelH, (area.width - gap * (units.length - 1)) / units.reduce((s, u) => s + u.a, 0));
   let x = (area.width - k * units.reduce((s, u) => s + u.a, 0) - gap * (units.length - 1)) / 2;
-  boxes = units.map(u => { const bx = { u, x, y: area.height - labelH - k, h: k }; x += u.a * k + gap; return bx; });
+  boxes = units.map(u => { const bx = { u, x, y: (area.height - labelH - k) / (cards ? 2 : 1), h: k }; x += u.a * k + gap; return bx; });
   if (labelH) boxes.forEach(({ u, x, y, h }) => {
     const l = el('div', 'label text', $('devices'));
     l.textContent = u.d.label || '';
