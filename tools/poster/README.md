@@ -48,6 +48,7 @@ curl.exe -sSLo "tools\poster\fonts\GoogleSans[GRAD,opsz,wght].ttf" "https://raw.
 | `loop` | Optional `true`. Runs to the longest clip, holds the shorter ones on their last frame, and crossfades the end into the start, so the MP4 and GIF loop without a jump. Without it, shorter clips restart until the longest ends. |
 | `name`, `icon` | Optional. Replace the app name and icon at the top left, e.g. for an extension. `icon` is a path relative to the config. |
 | `hero` | Optional image shown large in place of the devices. With `devices: []` the result is a still banner (PNG only). |
+| `layout`, `devices[].label` | Optional `"layout": "showcase"`: brand and a short title on top, big devices in a row, each with its `label` below; no bullets. |
 | `still` | Optional. Second of each video used for the PNG (default 3). |
 | `out` | Output path without extension. Relative paths in the config resolve against the config file. |
 

@@ -64,6 +64,14 @@
   /* No devices: one big image (config "hero") in their place, e.g. an extension icon. */
   .hero { position: absolute; left: 50%; top: 50%; width: 520px; transform: translate(-50%, -50%);
     filter: drop-shadow(0 0 120px rgba(255,110,160,.45)) drop-shadow(0 30px 60px rgba(120,60,200,.35)); }
+  /* Showcase (config "layout"): brand and a short title on top, big devices in a row, each with its "label" below. */
+  body.showcase { padding: 80px 110px 50px; }
+  body.showcase h1 { position: absolute; right: 110px; top: 66px; margin: 0; font-size: 128px; }
+  body.showcase ul { display: none; }
+  body.showcase #devices { margin-top: 60px; }
+  body.showcase footer { margin-top: 24px; }
+  .label { position: absolute; width: 640px; transform: translateX(-50%); text-align: center; white-space: pre-line;
+    font-size: 36px; line-height: 1.45; }
   footer { text-align: center; font-size: 26px; color: #a4a4ac; letter-spacing: 1px; margin-top: 36px; }
 </style>
 </head>
@@ -85,7 +93,9 @@ const accent = cfg.accent || 'linear-gradient(100deg, #FF8A7A, #E8559B)';
 document.body.classList.add(cfg.layer || 'bg');
 const [W, H] = cfg.size || [1500, 2000];
 for (const e of [document.documentElement, document.body]) Object.assign(e.style, { width: W + 'px', height: H + 'px' });
-if (W > H) document.body.classList.add('wide');
+if (cfg.layout === 'showcase') document.body.classList.add('showcase');
+else if (W > H) document.body.classList.add('wide');
+const showcase = cfg.layout === 'showcase';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
 
@@ -102,7 +112,7 @@ $('badge').style.setProperty('--accent', accentBg);
 document.body.classList.add(cfg.theme || 'dark');
 if (!cfg.badge) { $('badge').style.display = 'none'; document.body.classList.add('nobadge'); }
 (cfg.title || []).forEach((t, i, a) => {
-  const s = el('span', i === a.length - 1 && a.length > 1 ? 'accent' : '', $('title'));
+  const s = el('span', i === a.length - 1 && (a.length > 1 || showcase) ? 'accent' : '', $('title'));
   s.textContent = t;
   if (s.className) s.style.backgroundImage = accentBg;
 });
@@ -152,9 +162,14 @@ if (hero && front.length >= 1 && front.length <= 2) {
   if (side) boxes.splice(1, 0, { u: side, x: x0 + span * k - side.a * sh * k, y: dy + (lh - sh) * k, h: sh * k });
 } else {
   // Row, bottom aligned.
-  const gap = 44, k = Math.min(area.height, (area.width - gap * (units.length - 1)) / units.reduce((s, u) => s + u.a, 0));
+  const gap = showcase ? 240 : 44, labelH = showcase ? 140 : 0, k = Math.min(area.height - labelH, (area.width - gap * (units.length - 1)) / units.reduce((s, u) => s + u.a, 0));
   let x = (area.width - k * units.reduce((s, u) => s + u.a, 0) - gap * (units.length - 1)) / 2;
-  boxes = units.map(u => { const bx = { u, x, y: area.height - k, h: k }; x += u.a * k + gap; return bx; });
+  boxes = units.map(u => { const bx = { u, x, y: area.height - labelH - k, h: k }; x += u.a * k + gap; return bx; });
+  if (labelH) boxes.forEach(({ u, x, y, h }) => {
+    const l = el('div', 'label text', $('devices'));
+    l.textContent = u.d.label || '';
+    Object.assign(l.style, { left: x + u.a * h / 2 + 'px', top: y + h + 34 + 'px' });
+  });
 }
 const slots = boxes.map((bx, z) => {
   const { u } = bx, oh = bx.h, sh = R(oh * u.uh / (u.uh + 2 * u.e)), sw = R(sh * u.uw / u.uh);

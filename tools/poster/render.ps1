@@ -7,7 +7,7 @@ $cfgPath = (Resolve-Path $Config).Path
 $cfgDir = Split-Path $cfgPath
 $cfg = [IO.File]::ReadAllText($cfgPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
 $at = { param($p) if ([IO.Path]::IsPathRooted($p)) { $p } else { Join-Path $cfgDir $p } }
-$uri = { param($p) if ($p) { ([Uri](Resolve-Path (& $at $p)).Path).AbsoluteUri } }  # images the page loads
+$uri = { param($p) if ($p) { ([Uri](Resolve-Path (& $at $p)).Path).AbsoluteUri } else { '' } }  # images the page loads; empty, not $null, which JSON writes as {}
 $out = & $at $cfg.out
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 $still = if ($cfg.still) { [double]$cfg.still } else { 3 }
@@ -17,7 +17,7 @@ $media = @(foreach ($d in $cfg.devices) {
   $file = (Resolve-Path (& $at $d.media)).Path
   $p = (& ffprobe -v error -select_streams v:0 -show_entries stream=width,height:format=duration -of json $file | Out-String) | ConvertFrom-Json
   $isVideo = $file -notmatch '\.(png|jpe?g|webp|bmp)$'
-  [pscustomobject]@{ file = $file; type = $d.type; w = $p.streams[0].width; h = $p.streams[0].height
+  [pscustomobject]@{ file = $file; type = $d.type; label = $d.label; w = $p.streams[0].width; h = $p.streams[0].height
     video = $isVideo; dur = if ($isVideo) { [double]$p.format.duration } else { 0 } }
 })  # @() so one device still has .Count in PowerShell 5.1
 
@@ -35,8 +35,8 @@ $tmp = Join-Path $env:TEMP "hmce-poster-$PID"
 New-Item -ItemType Directory -Force $tmp | Out-Null
 $page = ([Uri](Join-Path $PSScriptRoot 'poster.html')).AbsoluteUri
 function Invoke-Edge($layer, [string[]]$extra, $only = -1) {
-  $c = [ordered]@{ layer = $layer; badge = $cfg.badge; name = $cfg.name; icon = (& $uri $cfg.icon); hero = (& $uri $cfg.hero); title = @($cfg.title); accent = $cfg.accent; bullets = @($cfg.bullets); size = $size; only = $only
-    footer = $footer; tagline = $cfg.tagline; theme = $cfg.theme; devices = @($media | ForEach-Object { @{ type = $_.type; w = $_.w; h = $_.h } }) }
+  $c = [ordered]@{ layer = $layer; layout = $cfg.layout; badge = $cfg.badge; name = $cfg.name; icon = (& $uri $cfg.icon); hero = (& $uri $cfg.hero); title = @($cfg.title); accent = $cfg.accent; bullets = @($cfg.bullets); size = $size; only = $only
+    footer = $footer; tagline = $cfg.tagline; theme = $cfg.theme; devices = @($media | ForEach-Object { @{ type = $_.type; w = $_.w; h = $_.h; label = $_.label } }) }
   $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($c | ConvertTo-Json -Depth 5 -Compress)))
   # Own profile dir so a running Edge does not swallow the call; Start-Process -Wait because Edge is a GUI exe.
   $argv = @('--headless', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', "--window-size=$($size[0]),$($size[1])",
