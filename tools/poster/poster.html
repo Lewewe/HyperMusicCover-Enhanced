@@ -159,7 +159,7 @@ const units = devs.map((d, i) => {
 let boxes;
 const hero = units.find(u => u.d.type === 'tablet');
 const front = units.filter(u => u !== hero);
-if (hero && front.length >= 1 && front.length <= 2) {
+if (hero && front.length >= 1 && front.length <= 2 && front.every(u => u.d.type !== 'tablet')) {
   // Cluster: tablet at the back, top right; the tallest other device in front of its left edge, the next one
   // in front of its bottom right corner. Overlaps stay on the tablet's bezel and empty margins.
   const [lead, side] = front.sort((p, q) => q.uh - p.uh);
