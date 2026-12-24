@@ -65,4 +65,6 @@ public interface AliveEngine {
     AliveMetaphorRenderer createMetaphorRenderer(Context context, float density, AliveHost host);
 
     AlivePreview createPreview(Context context, float density, int mode);
+
+    AliveCompanion createCompanion(Context context, float density);
 }

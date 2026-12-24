@@ -14,6 +14,8 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 
+import com.os4.musiccover.aliveapi.AliveCompanion;
+
 import java.util.Collections;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -121,8 +123,6 @@ final class LockLyrics {
     static volatile String sTranslateSourceLang = "auto";
     static volatile String sTranslateTargetLang = "en";
 
-    /** Optional local output-mix tempo estimate used only by the lyricless beat companion. */
-    static volatile boolean sBpmEnabled;
     private static volatile int sBpm;
     private static volatile int sTranslateRevision;
     /** Optional motion/effect level for lyric rendering; see AliveLyricsEffects constants. */
@@ -685,13 +685,25 @@ final class LockLyrics {
         return wantsAttached() && (hasBpmCompanion() || bpmSearchingLyrics());
     }
 
-    /** The kaomoji companion takes the interlude dots' place, for the players it is on for. */
-    static boolean kaomojiInterludes() {
-        return sBpmEnabled && Main.bpmPlayerAllowed(sController);
+    /** The extension's companion renderer, or null when it is not loaded. */
+    static AliveCompanion companion() {
+        return AliveExtension.companion(Main.appContext(), Main.density());
+    }
+
+    /** Whether the extension has the companion on and allows the current player. */
+    static boolean companionAllowed() {
+        AliveCompanion c = companion();
+        return c != null && c.enabled()
+                && c.allowsPlayer(sController == null ? null : sController.getPackageName());
+    }
+
+    /** The chibi companion takes the interlude dots' place, for the players it is on for. */
+    static boolean companionInterludes() {
+        return companionAllowed();
     }
 
     static boolean bpmCompanionAvailable() {
-        return sBpmEnabled && Main.bpmPlayerAllowed(sController) && !sKey.isEmpty() && sLines.isEmpty()
+        return companionAllowed() && !sKey.isEmpty() && sLines.isEmpty()
                 && !hiddenLyrics();
     }
 
@@ -711,38 +723,18 @@ final class LockLyrics {
         Cached hit = CACHE.get(sKey);
         return hit != null && !hit.lines.isEmpty();
     }
-    static boolean bpmEstimating() { return BpmEstimator.estimating(); }
-    static float bpmPulse() { return BpmEstimator.pulse(); }
-    static long bpmBounceAt() { return BpmEstimator.bounceAt(); }
-    static float bpmBounceStrength() { return BpmEstimator.bounceStrength(); }
     static long bpmLowBounceAt() { return BpmEstimator.lowBounceAt(); }
     static float bpmLowBounceStrength() { return BpmEstimator.lowBounceStrength(); }
     static long bpmBeatAt() { return BpmEstimator.beatAt(); }
     static long bpmBeatCount() { return BpmEstimator.beatCount(); }
-    static int bpmBeatDirection() { return BpmEstimator.beatDirection(); }
+    static int bpmStableBpm() { return BpmEstimator.bpm(); }
     static int bpmPresentationSeed() {
         return sKey == null ? 0 : sKey.hashCode() & Integer.MAX_VALUE;
     }
-    static String bpmFace() {
-        return BpmEstimator.presentationFace(bpmPresentationSeed());
-    }
-
-    static String bpmFace(int index) {
-        return BpmEstimator.presentationFace(bpmPresentationSeed() + index);
-    }
-    /** Whether a raw screen tap lands on the kaomoji face drawn on the companion page. */
-    static boolean bpmFaceHit(float x, float y) {
+    /** Whether a raw screen tap lands on the companion drawn on the companion page. */
+    static boolean companionPageHit(float x, float y) {
         LyricView v = sView;
         return v != null && companionPage() && v.isShown() && v.companionFaceHit(x, y);
-    }
-    static String bpmMessage() {
-        return BpmEstimator.presentationMessage(bpmPresentationSeed());
-    }
-    static String bpmSearchingFace() {
-        return BpmEstimator.searchingFace(bpmPresentationSeed());
-    }
-    static String bpmSearchingMessage() {
-        return BpmEstimator.searchingMessage(bpmPresentationSeed());
     }
     private static void requestBpm(final String key, MediaController controller) {
         BpmEstimator.stop();
@@ -759,14 +751,14 @@ final class LockLyrics {
     /** Reconcile capture when the page, lock screen, display, track or playback changes. */
     static void syncBpmCapture() {
         boolean metaphor = AliveLyricsEffects.metaphor(sAliveFx);
-        boolean interlude = !metaphor && kaomojiInterludes() && sView != null && sView.dotsLive();
+        boolean interlude = !metaphor && companionInterludes() && sView != null && sView.dotsLive();
         // Only beat-reactive pages need the tighter spectrum cadence.
         BpmEstimator.setHighRate(lyricsShowing() || companionPage() || interlude);
         // Lyrics and the animated cover backdrop react to the same beats as the kaomoji, and only
         // where the beat companion is on: listening to the output all the time costs battery.
         // Metaphor's ink is now transparent over the cover backdrop, so the flow/beats are live
         // for it too; it still never uses the kaomoji face (interlude stays false).
-        boolean capture = kaomojiInterludes() && (BpmCompanionPolicy.capture(
+        boolean capture = companionInterludes() && (BpmCompanionPolicy.capture(
                 hasBpmCompanion() && !bpmSearchingLyrics() || interlude || lyricsShowing(),
                 wantsShown(), sView != null && sView.isAttachedToWindow(),
                 Main.screenOnCached(), !lockScreenGone(), playing(), still())
@@ -840,9 +832,11 @@ final class LockLyrics {
         return 0;
     }
 
-    /** Re-check the current track after the user changes the local BPM companion setting. */
-    static void refreshBpm() {
-        if (!sBpmEnabled) {
+    /** Re-check the companion after its settings changed in the extension. */
+    static void refreshCompanion() {
+        AliveExtension.invalidateCompanion();
+        AliveCompanion c = companion();
+        if (c == null || !c.enabled()) {
             BpmEstimator.clearCache();
             sBpm = 0;
             refresh();
@@ -2072,11 +2066,18 @@ final class LockLyrics {
             wear = false;
         }
         if (v.getParent() != home) {
+            LyricCompanionOverlay.detach(v);
             if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
             home.addView(v, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             LyricGlass.wear(v, wear);
             Xp.log(TAG + "view attached, " + sLines.size() + " lines");
+        }
+        // The companion draws above the unworn sibling so the glass blend does not flatten it.
+        if (glass) {
+            if (v.companionOverlay() == null) LyricCompanionOverlay.attach(v, home);
+        } else {
+            LyricCompanionOverlay.detach(v);
         }
         return v;
     }
@@ -2089,6 +2090,7 @@ final class LockLyrics {
     private static void unhost(LyricView v) {
         BpmEstimator.stop();
         if (v == null) return;
+        LyricCompanionOverlay.detach(v);
         if (sHolding) {
             sHolding = false;
             v.setKeepScreenOn(false);
@@ -2122,7 +2124,10 @@ final class LockLyrics {
     /** The side-lyrics spring moved: the column rides it to the right half. */
     static void splitMoved() {
         LyricView v = sView;
-        if (v != null) v.setTranslationX(SplitLyrics.shift(v));
+        if (v == null) return;
+        v.setTranslationX(SplitLyrics.shift(v));
+        LyricCompanionOverlay overlay = v.companionOverlay();
+        if (overlay != null) overlay.invalidate();
     }
 
     /** Anything that may change whether the view should be showing. */
@@ -2334,7 +2339,7 @@ final class LockLyrics {
         return "enabled=" + sEnabled + " tap=" + (sTapHidden ? "hidden" : "shown") + " halfFold=" + foldedArtwork()
                 + " demo=" + sDemo + " key=" + sKey + " lines=" + sLines.size()
                 + " has=" + hasLyrics() + " loading=" + sLoading
-                + " bpmEnabled=" + sBpmEnabled + " bpmAllowed=" + Main.bpmPlayerAllowed(sController)
+                + " companionAllowed=" + companionAllowed()
                 + " bpmCapture=" + BpmEstimator.capturing() + " bpm=" + sBpm
                 + " (" + sWhy + ") src=" + srcName(sSource)
                 + " compact=" + compactWithoutLyrics()
@@ -2494,7 +2499,7 @@ final class LockLyrics {
             sTapHidden = false;
         }
         // Found while switched away, they wait in the cache and the companion keeps the page.
-        sLines = sBpmEnabled && sTapHidden && !sDemo && !foldedArtwork()
+        sLines = companionInterludes() && sTapHidden && !sDemo && !foldedArtwork()
                 ? Collections.<LyricLine>emptyList() : displayLines(lines);
         if (!sLines.isEmpty()) sBpmCompanionChosen = false;
         if (!sLines.isEmpty() && wanted()) sArtworkPage.preferCompact();

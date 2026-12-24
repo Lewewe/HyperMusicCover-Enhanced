@@ -388,13 +388,6 @@
     <string name="donate_scan_hint_kofi">Scan the QR code or save it to support HyperMusicCover-Enhanced on Ko-fi, with PayPal or a card.</string>
     <string name="donate_open_afdian">Open Afdian</string>
     <string name="clock_size_summary">Size of the reduced clock while big cover art is open, up to 55% of its original size.</string>
-    <string name="lyrics_bpm_companion">Kaomoji companion</string>
-    <string name="lyrics_bpm_companion_summary">A companion for instrumental music: when neither the lyrics nor the big cover are on screen, a kaomoji bops to the beat. The lyrics button searches for lyrics.</string>
-    <string name="lyrics_bpm_players">Players for the beat companion</string>
-    <string name="lyrics_bpm_players_summary">Pick the media players that can drive the beat companion. Leave them all unticked to let every player do it.</string>
-    <string name="lyrics_bpm_players_all">All media players</string>
-    <string name="lyrics_bpm_players_empty">No supported media player found yet. Start one, then open this menu again.</string>
-    <string name="lyrics_bpm_players_done">Done</string>
     <string name="media_customization_title">Media player customization</string>
     <string name="media_customization_summary">Cover styles, backgrounds, motion for notification and expanded capsule players</string>
     <string name="media_scope_island">Expanded island player</string>

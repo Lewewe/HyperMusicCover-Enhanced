@@ -3,6 +3,7 @@
 package com.os4.musiccover.ui.screen.extensions
 
 import com.os4.musiccover.ui.component.GlassPanel
+import com.os4.musiccover.ui.component.GlassTextButton
 import android.os.Bundle
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import com.os4.musiccover.ui.util.PageTabRow
@@ -13,7 +14,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,6 +27,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 
 /**
  * An extension's settings drawn from the `schema` its provider returns, so a new or changed
@@ -39,6 +45,8 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
  * - `time`: seconds, `min`..`max` (0 is always allowed, meaning never; `warning` shows then).
  * - `choice`: an Int, the index into `choices` (String list).
  * - `slider`: an Int, `min`..`max`, snapping at `detent`, with `unit` after it.
+ * - `multi`: a String list of selected `values`; `choices` are their labels, `all` is shown
+ *   when nothing is selected, `done` closes the picker and `empty` is shown with no choices.
  * - `action`: a row that calls the provider's `method`.
  * - `text`: `text`, with the key's value in place of its format argument when there is a key;
  *   hidden while its `requires` does not hold.
@@ -109,6 +117,50 @@ private fun SchemaItem(item: Bundle, state: Bundle, available: Boolean, onAction
             valueRange = item.getInt("min").toFloat()..item.getInt("max", 100).toFloat(), enabled = enabled,
             detent = item.getInt("detent").toFloat(), unit = item.getString("unit").orEmpty(),
             onValueChange = { set(it.toInt()) })
+        "multi" -> {
+            val choices = item.getStringArrayList("choices").orEmpty()
+            val values = item.getStringArrayList("values").orEmpty()
+            val selected = state.getStringArrayList(key).orEmpty()
+            var open by remember { mutableStateOf(false) }
+            var mounted by remember { mutableStateOf(false) }
+            val shownSummary = if (selected.isEmpty()) {
+                item.getString("all")?.takeIf { it.isNotEmpty() } ?: summary.orEmpty()
+            } else summary.orEmpty()
+            ArrowPreference(title = title, summary = shownSummary, enabled = enabled,
+                onClick = { open = true; mounted = true })
+            if (mounted) GlassDialog(backdrop = LocalPopupBackdrop.current,
+                show = open, title = title, summary = summary,
+                onDismissRequest = { open = false },
+                onDismissFinished = { mounted = false },
+            ) {
+                val dismiss = LocalDismissState.current
+                var picked by remember(values) { mutableStateOf(selected.toSet()) }
+                if (choices.isEmpty()) {
+                    Text(item.getString("empty").orEmpty(), modifier = Modifier.padding(16.dp))
+                } else {
+                    choices.forEachIndexed { index, label ->
+                        val value = values.getOrNull(index) ?: return@forEachIndexed
+                        SwitchPreference(
+                            title = label,
+                            summary = value,
+                            checked = picked.contains(value),
+                            enabled = enabled,
+                            onCheckedChange = { checked ->
+                                picked = if (checked) picked + value else picked - value
+                                val list = java.util.ArrayList<String>()
+                                values.filter { picked.contains(it) }.forEach { list.add(it) }
+                                key?.let { onSet(it, list, item.getBoolean("restartHost")) }
+                            },
+                        )
+                    }
+                }
+                GlassTextButton(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    text = item.getString("done").orEmpty(),
+                    onClick = { dismiss?.invoke() ?: run { open = false; mounted = false } },
+                )
+            }
+        }
         "action" -> ArrowPreference(title = title, summary = summary, enabled = enabled,
             onClick = { item.getString("method")?.let(onAction) })
         "text" -> if (enabled) {

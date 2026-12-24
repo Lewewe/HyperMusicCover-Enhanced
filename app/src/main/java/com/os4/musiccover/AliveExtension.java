@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
+import com.os4.musiccover.aliveapi.AliveCompanion;
 import com.os4.musiccover.aliveapi.AliveEngine;
 import com.os4.musiccover.aliveapi.AliveHost;
 import com.os4.musiccover.aliveapi.AliveMetaphorRenderer;
@@ -35,6 +36,9 @@ final class AliveExtension {
     private static volatile String sMetaphorKey;
     private static volatile AlivePreview sPreview;
     private static volatile String sPreviewKey;
+    private static volatile AliveCompanion sCompanion;
+    private static volatile String sCompanionKey;
+    private static volatile boolean sCompanionUnsupported;
     private static volatile Context sCtx;
 
     private AliveExtension() {
@@ -62,6 +66,20 @@ final class AliveExtension {
         return sEngine != null ? sLoadedUpdateTime : 0L;
     }
 
+    private static void clearLoaded() {
+        sEngine = null;
+        sLoadedVersionName = null;
+        sLoadedVersionCode = 0;
+        sLoadedUpdateTime = 0L;
+        sMetaphor = null;
+        sMetaphorKey = null;
+        sPreview = null;
+        sPreviewKey = null;
+        sCompanion = null;
+        sCompanionKey = null;
+        sCompanionUnsupported = false;
+    }
+
     /** Reloads the extension when its installed APK changes; safe to call from the tick. */
     static synchronized void refresh(Context caller) {
         if (caller != null) {
@@ -76,25 +94,24 @@ final class AliveExtension {
             info = pm.getPackageInfo(PACKAGE, 0);
         } catch (PackageManager.NameNotFoundException ignored) {
         }
-        if (info == null || info.applicationInfo == null || info.applicationInfo.sourceDir == null
-                // Its code runs inside SystemUI, so the package name alone is not enough.
-                || !pm.hasSigningCertificate(PACKAGE, SIGNER, PackageManager.CERT_INPUT_SHA256)) {
+        if (info == null || info.applicationInfo == null || info.applicationInfo.sourceDir == null) {
             if (sEngine != null || sLoadedKey != null) {
-                sEngine = null;
-                sLoadedVersionName = null;
-                sLoadedVersionCode = 0;
-                sLoadedUpdateTime = 0L;
-                sMetaphor = null;
-                sMetaphorKey = null;
-                sPreview = null;
-                sPreviewKey = null;
+                clearLoaded();
                 sLoadedKey = null;
-                android.util.Log.i("MCAlive", "alive extension not installed, or not signed by its author");
+                android.util.Log.i("MCAlive", "alive extension not installed");
             }
             return;
         }
         String key = info.applicationInfo.sourceDir + ":" + info.versionCode + ":" + info.lastUpdateTime;
-        if (key.equals(sLoadedKey) && sEngine != null) return;
+        // Also covers a rejected APK or a failed load: do not retry until the installed APK changes.
+        if (key.equals(sLoadedKey)) return;
+        // Its code runs inside SystemUI, so the package name alone is not enough.
+        if (!pm.hasSigningCertificate(PACKAGE, SIGNER, PackageManager.CERT_INPUT_SHA256)) {
+            clearLoaded();
+            sLoadedKey = key;
+            android.util.Log.i("MCAlive", "alive extension not signed by its author");
+            return;
+        }
         try {
             File code = new File(ctx.getCodeCacheDir(), "hyper-stanza");
             if (!code.exists()) code.mkdirs();
@@ -110,17 +127,13 @@ final class AliveExtension {
             sMetaphorKey = null;
             sPreview = null;
             sPreviewKey = null;
+            sCompanion = null;
+            sCompanionKey = null;
+            sCompanionUnsupported = false;
             sLoadedKey = key;
             android.util.Log.i("MCAlive", "alive extension loaded " + info.versionName + " (" + info.versionCode + ")");
         } catch (Throwable t) {
-            sEngine = null;
-            sLoadedVersionName = null;
-            sLoadedVersionCode = 0;
-            sLoadedUpdateTime = 0L;
-            sMetaphor = null;
-            sMetaphorKey = null;
-            sPreview = null;
-            sPreviewKey = null;
+            clearLoaded();
             sLoadedKey = key;
             android.util.Log.w("MCAlive", "alive extension load failed: " + t);
         }
@@ -140,6 +153,42 @@ final class AliveExtension {
         } catch (Throwable t) {
             android.util.Log.w("MCAlive", "metaphor renderer failed: " + t);
             return null;
+        }
+    }
+
+    static synchronized AliveCompanion companion(Context ctx, float density) {
+        AliveEngine e = sEngine;
+        if (e == null || sCompanionUnsupported) return null;
+        String key = System.identityHashCode(e) + ":" + density;
+        if (key.equals(sCompanionKey)) return sCompanion;
+        try {
+            AliveCompanion raw = e.createCompanion(ctx, density);
+            AliveCompanion c = raw == null ? null : CompanionGuard.wrap(raw,
+                    t -> android.util.Log.w("MCAlive", "companion switched off after it threw", t));
+            sCompanion = c;
+            sCompanionKey = key;
+            return c;
+        } catch (AbstractMethodError | NoSuchMethodError t) {
+            // An older extension has no companion yet; treat it as disabled until it updates.
+            sCompanionUnsupported = true;
+            sCompanionKey = key;
+            sCompanion = null;
+            return null;
+        } catch (Throwable t) {
+            android.util.Log.w("MCAlive", "companion failed: " + t);
+            sCompanionKey = key;
+            sCompanion = null;
+            return null;
+        }
+    }
+
+    static synchronized void invalidateCompanion() {
+        AliveCompanion c = sCompanion;
+        if (c == null) return;
+        try {
+            c.invalidate();
+        } catch (Throwable t) {
+            android.util.Log.w("MCAlive", "companion invalidate failed: " + t);
         }
     }
 

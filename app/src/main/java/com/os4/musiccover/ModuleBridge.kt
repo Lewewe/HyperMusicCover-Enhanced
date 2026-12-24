@@ -40,7 +40,6 @@ object ModuleBridge {
     private const val TARGET = "com.android.systemui"
     private const val QUERY_TIMEOUT_MS = 1500L
 
-    data class MediaPlayerOption(val packageName: String, val label: String)
 
     data class State(
         val alive: Boolean = false,
@@ -189,9 +188,7 @@ object ModuleBridge {
         val lyricTranslateEndpoint: String = "",
         /** User-owned API key: optional for custom, required for Google/DeepL. */
         val lyricTranslateApiKey: String = "",
-        val bpmEnabled: Boolean = false,
-        val bpmPlayers: Set<String> = emptySet(),
-        val bpmPlayerOptions: List<MediaPlayerOption> = emptyList(),
+
         /** Source language for online translation ("auto" by default). */
         val lyricTranslateSource: String = "auto",
         /** Target language for online translation ("en" by default). */
@@ -664,13 +661,9 @@ object ModuleBridge {
         putExtra("mode", mode)
     }
 
-    fun setBpmConfig(context: Context, on: Boolean) =
-        send(context, "bpmcfg") { putExtra("on", on) }
-
-    fun setBpmPlayers(context: Context, packages: Set<String>) =
-        send(context, "bpmplayers") {
-            putExtra("packages", packages.sorted().joinToString(","))
-        }
+    /** Re-read the companion settings the extension stores; its UI just changed them. */
+    fun refreshCompanion(context: Context) =
+        send(context, "companionrefresh") { }
     fun setLyricsRoma(context: Context, on: Boolean) =
         send(context, "lyricroma") { putExtra("on", on) }
     fun setOnDeviceTransliteration(context: Context, on: Boolean) =
@@ -1111,15 +1104,7 @@ object ModuleBridge {
             lyricTranslateProvider = TranslationProvider.normalize(b.getString("lyrictrprovider")),
             lyricTranslateEndpoint = b.getString("lyrictrendpoint") ?: "",
             lyricTranslateApiKey = b.getString("lyrictrkey") ?: "",
-            bpmEnabled = b.getBoolean("bpmenabled", false),
-            bpmPlayers = b.getStringArrayList("bpmplayers")?.toSet() ?: emptySet(),
-            bpmPlayerOptions = run {
-                val packages = b.getStringArray("bpmplayerpackages")?.toList() ?: emptyList()
-                val labels = b.getStringArray("bpmplayerlabels")?.toList() ?: emptyList()
-                packages.mapIndexed { index, packageName ->
-                    MediaPlayerOption(packageName, labels.getOrNull(index) ?: packageName)
-                }
-            },
+
             lyricTranslateSource = b.getString("lyrictrsource") ?: "auto",
             lyricTranslateTarget = b.getString("lyrictrtarget") ?: "en",
             lyricsAliveFx = b.getInt("lyricalive", 0),

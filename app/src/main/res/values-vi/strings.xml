@@ -388,13 +388,6 @@
     <string name="donate_scan_hint_kofi">Quét mã QR hoặc lưu ảnh để ủng hộ HyperMusicCover-Enhanced trên Ko-fi bằng PayPal hoặc thẻ.</string>
     <string name="donate_open_afdian">Mở Afdian</string>
     <string name="clock_size_summary">Kích thước của đồng hồ thu nhỏ khi mở ảnh bìa lớn, tối đa 55% kích thước gốc.</string>
-    <string name="lyrics_bpm_companion">Kaomoji theo nhịp</string>
-    <string name="lyrics_bpm_companion_summary">Khi nghe nhạc không lời, kaomoji nhún theo nhịp nếu màn hình không hiện lời bài hát hay ảnh bìa lớn. Chạm nút lời bài hát để tìm lời.</string>
-    <string name="lyrics_bpm_players">Trình phát dùng cho kaomoji</string>
-    <string name="lyrics_bpm_players_summary">Chọn trình phát có thể điều khiển kaomoji theo nhịp. Để trống nếu muốn dùng với mọi trình phát.</string>
-    <string name="lyrics_bpm_players_all">Tất cả trình phát</string>
-    <string name="lyrics_bpm_players_empty">Chưa tìm thấy trình phát được hỗ trợ. Hãy mở một trình phát rồi mở lại mục này.</string>
-    <string name="lyrics_bpm_players_done">Xong</string>
     <string name="media_customization_title">Tùy chỉnh trình phát nhạc</string>
     <string name="media_customization_summary">Kiểu ảnh bìa, nền và chuyển động cho trình phát trong bảng thông báo và viên nang mở rộng</string>
     <string name="media_scope_island">Trình phát trong viên nang mở rộng</string>

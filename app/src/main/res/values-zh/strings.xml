@@ -396,13 +396,6 @@
     <string name="donate_scan_hint_kofi">扫描二维码或保存到相册，通过 PayPal 或银行卡在 Ko-fi 支持 HyperMusicCover-Enhanced。</string>
     <string name="donate_open_afdian">打开爱发电</string>
     <string name="clock_size_summary">大封面展开时，时钟缩小后的大小，最高为原始大小的 55%。</string>
-    <string name="lyrics_bpm_players">节拍媒体播放器</string>
-    <string name="lyrics_bpm_players_summary">选择哪些播放器可以带动节拍伴侣。全都不勾就是所有播放器都可以。</string>
-    <string name="lyrics_bpm_players_all">所有媒体播放器</string>
-    <string name="lyrics_bpm_players_empty">还没找到支持的播放器。先打开一个播放器，再回来打开这个菜单。</string>
-    <string name="lyrics_bpm_players_done">完成</string>
-    <string name="lyrics_bpm_companion">歌词伙伴颜文字</string>
-    <string name="lyrics_bpm_companion_summary">纯音乐的好伙伴：歌词和大封面都未显示时，颜文字会随节拍舞动。歌词按钮用于搜索歌词。</string>
     <string name="media_customization_title">媒体播放器自定义</string>
     <string name="media_customization_summary">通知与胶囊展开态播放器的封面样式、背景和动态效果</string>
     <string name="media_scope_island">超级岛展开态播放器</string>
