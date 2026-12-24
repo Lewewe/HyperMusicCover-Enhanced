@@ -205,6 +205,7 @@ internal fun IosLiquidGlassNavigationBar(
 
     class DampedDragHolder {
         var instance: DampedDragAnimation? = null
+        var dragValue = 0f
     }
 
     val holder = remember { DampedDragHolder() }
@@ -217,22 +218,20 @@ internal fun IosLiquidGlassNavigationBar(
             visibilityThreshold = 0.001f,
             initialScale = 1f,
             pressedScale = 78f / 56f,
-            canDrag = { offset ->
-                val anim = holder.instance ?: return@DampedDragAnimation true
-                if (tabWidthPx == 0f) return@DampedDragAnimation false
-                val currentValue = anim.value
-                val indicatorX = currentValue * tabWidthPx
-                val pad = with(density) { 4.dp.toPx() }
-                val globalTouchX = if (isLtr) {
-                    pad + indicatorX + along(offset)
-                } else {
-                    totalWidthPx - pad - tabWidthPx - indicatorX + along(offset)
+            // The whole bar takes the gesture: pressing any tab brings the indicator to the
+            // finger, which it then follows.
+            canDrag = { offset -> tabWidthPx > 0f && along(offset) in 0f..totalWidthPx },
+            onDragStarted = { down ->
+                if (tabWidthPx > 0f) {
+                    val start = if (isLtr) along(down) else totalWidthPx - along(down)
+                    val pad = with(density) { 4.dp.toPx() }
+                    holder.dragValue = ((start - pad) / tabWidthPx - 0.5f)
+                        .coerceIn(0f, (tabsCount - 1).toFloat())
+                    updateValue(holder.dragValue)
                 }
-                globalTouchX in 0f..totalWidthPx
             },
-            onDragStarted = {},
             onDragStopped = {
-                val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
+                val targetIndex = holder.dragValue.roundToInt().coerceIn(0, tabsCount - 1)
                 if (currentIndex != targetIndex) {
                     currentIndex = targetIndex
                     onItemClickUpdated(targetIndex)
@@ -244,11 +243,10 @@ internal fun IosLiquidGlassNavigationBar(
                 }
             },
             onDrag = { _, dragAmount ->
-                if (tabWidthPx > 0f) {
-                    updateValue(
-                        (targetValue + along(dragAmount) / tabWidthPx * if (isLtr) 1f else -1f)
-                            .coerceIn(0f, (tabsCount - 1).toFloat()),
-                    )
+                if (tabWidthPx > 0f && dragAmount != Offset.Zero) {
+                    holder.dragValue = (holder.dragValue + along(dragAmount) / tabWidthPx * if (isLtr) 1f else -1f)
+                        .coerceIn(0f, (tabsCount - 1).toFloat())
+                    updateValue(holder.dragValue)
                     animationScope.launch {
                         offsetAnimation.snapTo(offsetAnimation.value + along(dragAmount))
                     }
@@ -375,7 +373,8 @@ internal fun IosLiquidGlassNavigationBar(
                     // 376dp-wide phone (MIX Flip), cutting their labels.
                     .padding(bottom = bottomPaddingValue, start = 16.dp, end = 16.dp)
                     .fillMaxWidth()
-            },
+            }.then(if (isBlurActive) interactiveHighlight.gestureModifier else Modifier)
+                .then(dampedDrag.modifier),
             contentAlignment = if (vertical) Alignment.TopCenter else Alignment.CenterStart,
         ) {
             CompositionLocalProvider(LocalContentColor provides tabContentColor) {
@@ -456,8 +455,6 @@ internal fun IosLiquidGlassNavigationBar(
                         modifier = Modifier
                             .padAlong(4.dp)
                             .graphicsLayer { shift(indicatorShift()) }
-                            .then(interactiveHighlight.gestureModifier)
-                            .then(dampedDrag.modifier)
                             .liquidGlass(
                                 backdrop, tabsBackdrop,
                                 layer = {
@@ -500,7 +497,6 @@ internal fun IosLiquidGlassNavigationBar(
                         modifier = Modifier
                             .padAlong(4.dp)
                             .graphicsLayer { shift(indicatorShift()) }
-                            .then(dampedDrag.modifier)
                             .clip(pillShape)
                             .background(accentColor.copy(alpha = 0.15f), pillShape)
                             .thick(56.dp)
