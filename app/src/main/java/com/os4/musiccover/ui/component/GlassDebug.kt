@@ -50,10 +50,10 @@ object GlassDebug {
 
     private val system = listOf(
         Group("lock", systemStart, listOf("notification", "media", "capsule")),
-        // Frosted and lifted toward white, as iOS 27 has its digits.
-        Group("clock", systemStart.toMutableList().also { it[0] = 8f; it[1] = 8f; it[2] = 0f; it[3] = 0f; it[4] = 1.7f; it[5] = .45f }),
+        // The capsule's glass, on a curve the digits' strokes have room for.
+        Group("clock", systemStart.toMutableList().also { it[0] = 14f; it[1] = 24f }),
         // The control center dims its ground, which the glass over it does not see.
-        Group("control", systemStart.toMutableList().also { it[5] = -.1f }, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
+        Group("control", systemStart.toMutableList().also { it[5] = -.14f }, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
     )
 
     val cardGroup get() = app[0]

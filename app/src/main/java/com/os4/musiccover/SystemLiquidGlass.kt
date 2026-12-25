@@ -89,7 +89,7 @@ internal object SystemLiquidGlass {
         clocks.toList().forEach { it.invalidate() }
     }
 
-    fun redrawShade() = worn.entries.filter { soft(it.value.key) }.forEach { it.key.invalidate() }
+    fun redrawShade() = worn.entries.filter { it.value.key in shade }.forEach { it.key.invalidate() }
 
     fun set(key: String, on: Boolean, values: FloatArray) {
         if (values.size != 8) return
@@ -141,7 +141,7 @@ internal object SystemLiquidGlass {
                 if (view.isShown && (key !in shade || visible(view))) {
                     toScreen(view).getValues(now)
                     if (!now.contentEquals(item.at)) view.invalidate()
-                    if (soft(key)) GlassBehind.shade.keepFresh()
+                    if (key in shade) GlassBehind.shade.keepFresh()
                 }
                 return true
             }
@@ -158,12 +158,9 @@ internal object SystemLiquidGlass {
         }
         if (background) view.background = Glass(view, view.background)
         view.invalidate()
-        if (!soft(key)) GlassBehind.lock.refresh(0)
+        if (key !in shade) GlassBehind.lock.refresh(0)
         return true
     }
-
-    /** Parts whose ground is blurred too far for the lens's own taps. */
-    private fun soft(key: String) = key in shade || key == "clock"
 
     fun unwear(view: View) {
         worn.remove(view)?.stop?.invoke()
@@ -233,7 +230,7 @@ internal object SystemLiquidGlass {
     fun paint(view: View, canvas: Canvas) {
         val item = worn[view] ?: return
         val part = parts[item.key] ?: return
-        val behind = if (soft(item.key)) GlassBehind.shade else GlassBehind.lock
+        val behind = if (item.key in shade) GlassBehind.shade else GlassBehind.lock
         val art = behind.picture ?: return
         if (!canvas.isHardwareAccelerated) return
         val d = view.resources.displayMetrics.density
@@ -267,8 +264,7 @@ internal object SystemLiquidGlass {
             // bevel, refraction and blur are dp in the app.
             setFloatUniform("bevel", (part[1] * d).coerceIn(1f, half.coerceAtLeast(1f)))
             setFloatUniform("refraction", part[2] * d)
-            // A softened picture is blurred already: blurring it again is twelve times the samples for nothing.
-            setFloatUniform("blur", if (soft(item.key)) 0f else part[3] * d)
+            setFloatUniform("blur", part[3] * d)
             setFloatUniform("dispersion", part[4])
             setFloatUniform("saturation", part[5])
             setFloatUniform("tint", part[6])
@@ -293,8 +289,7 @@ internal object SystemLiquidGlass {
         clocks.add(view)
         pending = null
         if (!on("clock") || dozing || view.width <= 1 || view.height <= 1 || !Main.keyguardLocked() ||
-            GlassBehind.lock.picture == null || GlassBehind.shade.picture == null) {
-            GlassBehind.shade.keepFresh()
+            GlassBehind.lock.picture == null) {
             unwear(view)
             return null
         }
@@ -482,16 +477,8 @@ half4 main(float2 at) {
         color.b = behind(at + bend * (1.0 + dispersion)).b;
     }
     color = mix(float3(dot(color, float3(0.213, 0.715, 0.072))), color, saturation);
-    if (shaped > 0.5) {
-        // As iOS has its digits: white over a pale ground, the ground's own colour over a deep one.
-        float pale = smoothstep(0.45, 0.8, dot(color, float3(0.213, 0.715, 0.072)));
-        color = mix(1.0 - (1.0 - color) * (1.0 - max(tint, 0.0)), float3(1.0), pale);
-        // White on white still needs an edge.
-        color *= 1.0 - 0.12 * line * (1.0 - pale * 0.5);
-    } else {
-        // Below zero it darkens.
-        color = mix(color, float3(step(0.0, tint)), abs(tint));
-    }
+    // Below zero it darkens.
+    color = mix(color, float3(step(0.0, tint)), abs(tint));
     float facing = dot(normal, light);
     // As iOS 27 rims its glass: a thin bright line where the light's axis meets the edge (top and
     // bottom), a hair of black where it does not (the sides), and hardly any glow inside.
@@ -505,17 +492,18 @@ half4 main(float2 at) {
 }
 
 /**
- * What is on screen behind SystemUI's own windows, at [scale], and blurred if [soft].
+ * What is on screen behind SystemUI's own windows, at [scale]. A [watched] one is asked for again
+ * and again, and only says so when it changed.
  */
 internal class GlassBehind private constructor(
-    val scale: Float, private val soft: Boolean, private val wanted: () -> Boolean, private val fresh: () -> Unit,
+    val scale: Float, private val watched: Boolean, private val wanted: () -> Boolean, private val fresh: () -> Unit,
 ) {
     companion object {
         /** The wallpaper, on the lock screen. */
         val lock = GlassBehind(.5f, false, SystemLiquidGlass::wanted, SystemLiquidGlass::redrawAll)
 
-        /** Behind the control center, whose ground is blurred: a tiny picture is cheap to blur too. */
-        val shade = GlassBehind(1 / 16f, true, { true }, SystemLiquidGlass::redrawShade)
+        /** Behind the control center, smaller: it is compared pixel by pixel while open. */
+        val shade = GlassBehind(.35f, true, { true }, SystemLiquidGlass::redrawShade)
     }
 
     private var taken = 0L
@@ -555,35 +543,27 @@ internal class GlassBehind private constructor(
 
     private fun read(shot: Any?): Bitmap? = runCatching {
         val bitmap = shot?.let { Xp.callMethod(it, "asBitmap") as Bitmap? }
-        if (soft && bitmap != null) softened(bitmap) else bitmap
+        if (watched && bitmap != null) changed(bitmap) else bitmap
     }.getOrNull()
 
     /** The last picture's pixels: the same ones again are no reason to redraw anything. */
     private var seen = 0
 
-    /** Null when nothing changed. */
-    private fun softened(hard: Bitmap): Bitmap? {
+    /** A copy of the picture, or null when nothing changed. */
+    private fun changed(hard: Bitmap): Bitmap? {
         val copy = hard.copy(Bitmap.Config.ARGB_8888, false)
         hard.recycle()
-        val width = copy.width
-        val height = copy.height
-        val pixels = IntArray(width * height)
-        copy.getPixels(pixels, 0, width, 0, 0, width, height)
-        copy.recycle()
+        val pixels = IntArray(copy.width * copy.height)
+        copy.getPixels(pixels, 0, copy.width, 0, 0, copy.width, copy.height)
         val print = pixels.contentHashCode()
         if (print == seen) {
+            copy.recycle()
             gap = minOf(gap * 2, 500)
             return null
         }
         seen = print
         gap = 100
-        val out = IntArray(pixels.size) { -0x1000000 }
-        for (shift in intArrayOf(16, 8, 0)) {
-            var channel = IntArray(pixels.size) { pixels[it] ushr shift and 255 }
-            repeat(2) { channel = SystemLiquidGlass.blur(channel, width, 2, stretch = true) }
-            for (i in out.indices) out[i] = out[i] or (channel[i] shl shift)
-        }
-        return Bitmap.createBitmap(out, width, height, Bitmap.Config.ARGB_8888)
+        return copy
     }
 
 
