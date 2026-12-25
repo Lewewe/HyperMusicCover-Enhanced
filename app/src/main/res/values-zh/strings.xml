@@ -143,6 +143,8 @@
     <string name="card_section">媒体播放器</string>
     <string name="card_tab">播</string>
     <string name="card_title_tap">点击歌名暂停播放</string>
+    <string name="card_title_center">歌名居中显示</string>
+    <string name="card_title_center_summary">展开大封面时，歌名和歌手显示在媒体播放器中间</string>
     <string name="media_bar_glow">进度条光效</string>
     <string name="lyrics_two_finger_tap">双指单击封面切换歌词</string>
     <!-- The provider module, in three states rather than two. "Installed" is not the question
@@ -510,8 +512,10 @@
     <string name="clock_full_depth_summary">开启「景深」模式后，HyperOS 会让部分时钟（比如小时）留在主体前面。\n打开此功能后整个时钟都在主体后面，和 iOS 一样。</string>
     <string name="island_length">超级岛加长</string>
     <string name="island_length_summary">让超级岛向两侧加长，到时钟和电量前会自动停下</string>
-    <string name="island_round_ends">超级岛两端完全圆润</string>
-    <string name="island_round_ends_summary">HyperOS 会把超级岛两端压得有点扁。\n打开后两端是标准的半圆，和 iPhone 一样；展开的超级岛保持原样。</string>
+    <string name="island_round_ends">超级岛两端圆角</string>
+    <string name="island_round_ends_summary">HyperOS 会把超级岛两端压得略扁。0 保持原样，100% 是和 iPhone 一样的半圆，数值越低越方。展开的超级岛形状不变</string>
+    <string name="island_rim">始终显示超级岛描边</string>
+    <string name="island_rim_summary">HyperOS 只在深色画面上显示描边，纯黑背景下超级岛会看不清。开启后在任何画面上都保留描边</string>
     <string name="island_iphone_radius">展开超级岛圆角</string>
     <string name="island_iphone_radius_summary">更圆的圆角贴合屏幕边缘，摄像头下方的文字下移，角落里的文字内收。\n圆点与小米 17 Pro 屏幕圆角对齐，和 iPhone 一样。</string>
     <string name="ab_tab_unlocked">已启用 A/B 标签页</string>

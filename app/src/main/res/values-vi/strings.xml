@@ -143,6 +143,8 @@
     <string name="card_section">Trình phát nhạc</string>
     <string name="card_tab">Trình phát</string>
     <string name="card_title_tap">Chạm tên bài hát để tạm dừng</string>
+    <string name="card_title_center">Tên bài hát nằm giữa</string>
+    <string name="card_title_center_summary">Khi mở ảnh bìa lớn, tên bài và nghệ sĩ nằm giữa trình phát nhạc.</string>
     <string name="media_bar_glow">Hiệu ứng sáng thanh tiến trình</string>
     <string name="lyrics_two_finger_tap">Chạm ảnh bìa bằng hai ngón tay để bật/tắt lời bài hát</string>
     <!-- Three states rather than two; see the default strings for what they mean. -->
@@ -502,8 +504,10 @@
     <string name="clock_full_depth_summary">Với hiệu ứng chiều sâu, HyperOS có thể để một phần đồng hồ nằm trước chủ thể. Bật để toàn bộ đồng hồ nằm sau chủ thể như iPhone.</string>
     <string name="island_length">Tăng độ dài đảo động</string>
     <string name="island_length_summary">Kéo dài đảo về hai bên nhưng vẫn chừa chỗ cho đồng hồ và pin.</string>
-    <string name="island_round_ends">Bo tròn hai đầu đảo động</string>
-    <string name="island_round_ends_summary">HyperOS làm hai đầu đảo động hơi dẹt. Bật để hai đầu tròn đều như iPhone. Hình dáng đảo động mở rộng không đổi.</string>
+    <string name="island_round_ends">Độ bo hai đầu đảo động</string>
+    <string name="island_round_ends_summary">HyperOS làm hai đầu đảo động hơi dẹt. 0 giữ nguyên, 100% là nửa hình tròn như iPhone, số càng thấp càng vuông. Đảo động mở rộng không đổi.</string>
+    <string name="island_rim">Luôn hiện viền đảo động</string>
+    <string name="island_rim_summary">HyperOS chỉ vẽ viền mảnh trên màn hình tối, nên đảo có thể chìm vào nền đen. Bật để viền hiện ở mọi nơi.</string>
     <string name="island_iphone_radius">Bo góc đảo động mở rộng</string>
     <string name="island_iphone_radius_summary">Tăng bo góc để khớp với viền màn hình. Nội dung bên dưới camera dịch xuống, nội dung ở các góc dịch vào trong.\nDấu mốc tương ứng độ bo góc màn hình Xiaomi 17 Pro.</string>
     <string name="ab_tab_unlocked">Đã bật trang A/B</string>

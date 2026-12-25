@@ -29,6 +29,7 @@ object SettingsBackup {
     /** The size as a fraction of the style's full clock; the same key the trimmed builds dropped. */
     private const val KEY_CLOCK_SIZE = "clockSizeFraction"
     private const val KEY_CARD_TITLE_TAP = "cardTitleTap"
+    private const val KEY_CARD_TITLE_CENTER = "cardTitleCenter"
     private const val KEY_HIDE_FINGERPRINT = "hideFingerprint"
     private const val KEY_LOCK_ISLAND = "lockIsland"
     private const val KEY_BATTERY_FILL = "batteryFill"
@@ -57,6 +58,8 @@ object SettingsBackup {
     private const val KEY_ISLAND_IPHONE_RADIUS = "islandIphoneRadius"
     private const val KEY_ISLAND_IPHONE_FOCUS_BLACK = "islandIphoneFocusBlack"
     private const val KEY_ISLAND_ROUND_ENDS = "islandRoundEnds"
+    private const val KEY_ISLAND_ROUND_PERCENT = "islandRoundPercent"
+    private const val KEY_ISLAND_RIM = "islandRim"
     private const val KEY_CLOCK_FULL_DEPTH = "clockFullDepth"
     private const val KEY_LOCK_WIDGETS = "lockWidgets"
     private const val KEY_LOCK_WIDGETS_TOP = "lockWidgetsTop"
@@ -120,6 +123,7 @@ object SettingsBackup {
             json.put("wallpaperDim", module.wallpaperDim)
             if (module.clockSize > 0f) json.put(KEY_CLOCK_SIZE, module.clockSize.toDouble())
             json.put(KEY_CARD_TITLE_TAP, module.mcTitleTap)
+        json.put(KEY_CARD_TITLE_CENTER, module.mcTitleCenter)
             json.put(KEY_HIDE_FINGERPRINT, module.hideFingerprint)
             json.put(KEY_LOCK_ISLAND, module.lockIsland)
             json.put(KEY_BATTERY_FILL, module.batteryFill)
@@ -148,7 +152,8 @@ object SettingsBackup {
             json.put(KEY_ISLAND_IPHONE_TOP, module.islandIphoneTop)
             json.put(KEY_ISLAND_IPHONE_RADIUS, module.islandIphoneRadius)
             json.put(KEY_ISLAND_IPHONE_FOCUS_BLACK, module.islandIphoneFocusBlack)
-        json.put(KEY_ISLAND_ROUND_ENDS, module.islandRoundEnds)
+        json.put(KEY_ISLAND_ROUND_PERCENT, module.islandRoundPercent)
+        json.put(KEY_ISLAND_RIM, module.islandRim)
         json.put(KEY_CLOCK_FULL_DEPTH, module.clockFullDepth)
         json.put(KEY_LOCK_WIDGETS, module.lockWidgets)
         json.put(KEY_LOCK_WIDGETS_TOP, module.lockWidgetsTop)
@@ -194,6 +199,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_CLOCK_SIZE)) {
                 ModuleBridge.setClockSize(context, obj.getDouble(KEY_CLOCK_SIZE).toFloat())
+            }
+            if (obj.has(KEY_CARD_TITLE_CENTER)) {
+                ModuleBridge.setCardTitleCenter(context, obj.getBoolean(KEY_CARD_TITLE_CENTER))
             }
             if (obj.has(KEY_CARD_TITLE_TAP)) {
                 ModuleBridge.setCardTitleTap(context, obj.getBoolean(KEY_CARD_TITLE_TAP))
@@ -307,8 +315,14 @@ object SettingsBackup {
             if (obj.has(KEY_CLOCK_FULL_DEPTH)) {
                 ModuleBridge.setClockFullDepth(context, obj.getBoolean(KEY_CLOCK_FULL_DEPTH))
             }
-            if (obj.has(KEY_ISLAND_ROUND_ENDS)) {
-                ModuleBridge.setIslandRoundEnds(context, obj.getBoolean(KEY_ISLAND_ROUND_ENDS))
+            // KEY_ISLAND_ROUND_ENDS: backups made while this was a switch.
+            if (obj.has(KEY_ISLAND_ROUND_PERCENT)) {
+                ModuleBridge.setIslandRoundPercent(context, obj.getInt(KEY_ISLAND_ROUND_PERCENT))
+            } else if (obj.has(KEY_ISLAND_ROUND_ENDS)) {
+                ModuleBridge.setIslandRoundPercent(context, if (obj.getBoolean(KEY_ISLAND_ROUND_ENDS)) 100 else 0)
+            }
+            if (obj.has(KEY_ISLAND_RIM)) {
+                ModuleBridge.setIslandRim(context, obj.getBoolean(KEY_ISLAND_RIM))
             }
             if (obj.has(KEY_ISLAND_IPHONE_FOCUS_BLACK)) {
                 ModuleBridge.setIslandIphoneFocusBlack(context, obj.getBoolean(KEY_ISLAND_IPHONE_FOCUS_BLACK))

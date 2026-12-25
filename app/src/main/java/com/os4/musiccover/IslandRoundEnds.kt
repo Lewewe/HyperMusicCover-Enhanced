@@ -12,6 +12,9 @@ import java.util.WeakHashMap
  * off makes the renderer draw a plain round rect, so the pill's ends are true half circles.
  * The expanded card keeps the smooth corner, which suits a rounded rectangle. It is flipped
  * once per island state change, nothing per frame.
+ *
+ * How round the ends are is a percentage of the half circle (request 12), and the rim HyperOS
+ * only draws over dark screens can be kept on every screen.
  */
 object IslandRoundEnds {
     private const val BASE = "miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView"
@@ -27,18 +30,25 @@ object IslandRoundEnds {
         "miui.systemui.dynamicisland.window.DynamicIslandWindowView",
     )
 
-    @Volatile private var enabled = false
+    /** 0 leaves HyperOS's shape; 1..100 is the ends' radius as a share of a half circle. */
+    @Volatile private var percent = 0
+    @Volatile private var rim = false
     @Volatile private var installed = false
     private val state: Field? = runCatching {
         View::class.java.getDeclaredField("mSmoothCornerState").apply { isAccessible = true }
     }.getOrNull()
     private val islands: MutableMap<View, Boolean> = Collections.synchronizedMap(WeakHashMap())
 
-    @JvmStatic fun wanted(): Boolean = enabled
+    @JvmStatic fun wanted(): Int = percent
+    @JvmStatic fun rimWanted(): Boolean = rim
 
-    @JvmStatic fun configure(on: Boolean) {
-        if (enabled == on) return
-        enabled = on
+    /** Takes effect at the island's next dark/light update, which every show and app switch sends. */
+    @JvmStatic fun configureRim(on: Boolean) { rim = on }
+
+    @JvmStatic fun configure(value: Int) {
+        val v = value.coerceIn(0, 100)
+        if (percent == v) return
+        percent = v
         Main.main().post { synchronized(islands) { islands.strongCopy() }.forEach { (view, compact) -> apply(view, compact) } }
     }
 
@@ -67,12 +77,66 @@ object IslandRoundEnds {
                 result
             }
         }.onFailure { Xp.w("Round capsule ends unavailable: $it") }
+        runCatching { installShape(loader, base) }.onFailure { Xp.w("Island end radius unavailable: $it") }
+        runCatching {
+            Xp.hookAll(base, "updateDarkLightMode") { chain ->
+                if (!rim) return@hookAll chain.proceed()
+                // Third argument: the screen behind is light, which drops the rim.
+                val args = chain.args.toTypedArray()
+                args[2] = false
+                chain.proceed(args)
+            }
+        }.onFailure { Xp.w("Island rim unavailable: $it") }
+    }
+
+    /**
+     * A percentage under 100 squares the compact ends: the outline HyperOS clips to, and the
+     * background drawable whose rim has to follow it. An island taller than twice HyperOS's own
+     * radius is the expanded card, left alone.
+     */
+    private fun installShape(loader: ClassLoader, base: Class<*>) {
+        val updater = Xp.findClass("miui.systemui.dynamicisland.anim.ui.animator.IslandPropertyUpdater", loader)
+        Xp.hookAll(updater, "containerClipRadius") { chain ->
+            val r = chain.proceed()
+            val pct = percent
+            val top = chain.args.getOrNull(0) as? Float
+            val bottom = chain.args.getOrNull(1) as? Float
+            if (r !is Float || pct !in 1..99 || top == null || bottom == null ||
+                MediaCardRuntime.colorOs() || r < (bottom - top) / 2f - 0.5f) r
+            else r * pct / 100f
+        }
+        // containerClipRadius() is one line: run its callers interpreted so they reach the hook.
+        for (suffix in listOf("", "\$updateContainer\$1", "\$updateContainer\$2", "\$updateContainer\$3")) {
+            val clazz = runCatching { Xp.findClass(updater.name + suffix, loader) }.getOrNull() ?: continue
+            for (m in clazz.declaredMethods) if (!java.lang.reflect.Modifier.isAbstract(m.modifiers))
+                runCatching { Xp.api().deoptimize(m) }
+        }
+        val background = Xp.findClass("miui.systemui.dynamicisland.DynamicIslandBackgroundView", loader)
+        val top = background.getDeclaredField("actualTop").apply { isAccessible = true }
+        val bottom = background.getDeclaredField("actualHeight").apply { isAccessible = true }
+        val drawable = background.getDeclaredField("drawable").apply { isAccessible = true }
+        val stroke = background.getDeclaredField("stokeWidth").apply { isAccessible = true }
+        Xp.hookAll(background, "onDraw") { chain ->
+            val pct = percent
+            val view = chain.thisObject as? View
+            if (view != null && pct in 1..99 && !MediaCardRuntime.colorOs()) runCatching {
+                val half = (bottom.getInt(view) - top.getInt(view)) / 2f
+                val id = view.resources.getIdentifier("island_radius", "dimen", "miui.systemui.plugin")
+                val shape = drawable.get(view) as? android.graphics.drawable.GradientDrawable
+                if (shape != null && id != 0 && half <= view.resources.getDimension(id)) {
+                    val radius = half * pct / 100f + stroke.getInt(view)
+                    if (shape.cornerRadius != radius) (shape.mutate() as android.graphics.drawable.GradientDrawable)
+                        .cornerRadius = radius
+                }
+            }
+            chain.proceed()
+        }
     }
 
     private fun apply(root: View, compact: Boolean) {
         val f = state ?: return
         // The ColorOS 17 capsule is its own shape; leave it alone.
-        val off = enabled && compact && !MediaCardRuntime.colorOs()
+        val off = percent > 0 && compact && !MediaCardRuntime.colorOs()
         walk(root) { view ->
             val node = renderNode?.get(view)
             val saved = original[view]

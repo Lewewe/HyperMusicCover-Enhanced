@@ -341,14 +341,28 @@ internal fun TweaksPageView(
                 }
                 if (t == 1) {
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    SwitchPreference(
+                    ValueSlider(
                         title = stringResource(R.string.island_round_ends),
                         summary = stringResource(R.string.island_round_ends_summary),
-                        checked = module.islandRoundEnds,
+                        value = module.islandRoundPercent.toFloat(),
+                        valueRange = 0f..100f,
                         enabled = module.alive && !colorOsPlayer,
+                        detent = 0f,
+                        unit = " %",
+                        onValueChange = {
+                            val percent = it.toInt()
+                            module = module.copy(islandRoundPercent = percent)
+                            ModuleBridge.setIslandRoundPercent(context, percent)
+                        },
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.island_rim),
+                        summary = stringResource(R.string.island_rim_summary),
+                        checked = module.islandRim,
+                        enabled = module.alive,
                         onCheckedChange = {
-                            module = module.copy(islandRoundEnds = it)
-                            ModuleBridge.setIslandRoundEnds(context, it)
+                            module = module.copy(islandRim = it)
+                            ModuleBridge.setIslandRim(context, it)
                         },
                     )
                     ValueSlider(
@@ -1576,6 +1590,16 @@ private fun CardGroup(
             onCheckedChange = {
                 onChange(module.copy(mcTitleTap = it))
                 ModuleBridge.setCardTitleTap(context, it)
+            },
+        )
+        SwitchPreference(
+            title = stringResource(R.string.card_title_center),
+            summary = stringResource(R.string.card_title_center_summary),
+            checked = module.mcTitleCenter,
+            enabled = enabled && module.lockCover,
+            onCheckedChange = {
+                onChange(module.copy(mcTitleCenter = it))
+                ModuleBridge.setCardTitleCenter(context, it)
             },
         )
         // The progress bar's glow, the island's look on the card's own bar (#49). Not tied to

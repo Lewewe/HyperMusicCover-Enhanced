@@ -645,6 +645,8 @@ public class Main extends XposedModule {
      * rather than set once, because the guard is already what tells us the card is still ours.
      */
     private static volatile boolean sMcTitleTap;
+    /** Title and artist centred in the card while its thumbnail is hidden (request 13). */
+    private static volatile boolean sMcTitleCenter;
     /**
      * Hide the lock screen fingerprint ring. Unlike the two card switches above, this one is not
      * tied to cover mode: an icon that appeared and vanished as the music started and stopped
@@ -2196,6 +2198,7 @@ public class Main extends XposedModule {
                     + (ClockCollapse.fullUnitState() == null ? ""
                             : "\nclockfull=" + ClockCollapse.fullUnitState())
                     + "\nmctap=" + (sMcTitleTap ? 1 : 0)
+                + "\nmccenter=" + (sMcTitleCenter ? 1 : 0)
                     + "\ntap=" + (sTapToggle ? 1 : 0)
                     + "\nlyriclessclose=" + (sCloseLyriclessCover ? 1 : 0)
                     + "\nfadewp=" + (sFadeWp ? 1 : 0)
@@ -2258,7 +2261,8 @@ public class Main extends XposedModule {
                     + "\nislandiphonetop=" + (IslandIphoneGestures.topWanted() ? 1 : 0)
                     + "\nislandiphoneradius=" + IslandIphoneGestures.radiusDp()
                     + "\nislandiphonefocusblack=" + (IslandIphoneGestures.focusBlack() ? 1 : 0)
-                + "\nislandroundends=" + (IslandRoundEnds.wanted() ? 1 : 0)
+                + "\nislandroundpct=" + IslandRoundEnds.wanted()
+                + "\nislandrim=" + (IslandRoundEnds.rimWanted() ? 1 : 0)
                 + "\nislandlength=" + IslandLength.extraDp()
                 + "\nclockfulldepth=" + (ClockFullDepth.wanted() ? 1 : 0)
                 + "\nlockwidgets=" + (LockWidgets.enabled() ? 1 : 0)
@@ -2420,6 +2424,7 @@ public class Main extends XposedModule {
                         // clock's end and the transition's spring are all fixed. Each is still
                         // reachable from its own op, for the session.
                         else if ("mctap".equals(k)) sMcTitleTap = "1".equals(v);
+                else if ("mccenter".equals(k)) sMcTitleCenter = "1".equals(v);
                         else if ("tap".equals(k)) sTapToggle = "1".equals(v);
                         else if ("lyriclessclose".equals(k)) sCloseLyriclessCover = "1".equals(v);
                         else if ("fadewp".equals(k)) sFadeWp = "1".equals(v);
@@ -2468,7 +2473,10 @@ public class Main extends XposedModule {
                         else if ("islandiphonetop".equals(k)) IslandIphoneGestures.configureTop("1".equals(v));
                         else if ("islandiphoneradius".equals(k)) IslandIphoneGestures.configureRadius(Integer.parseInt(v));
                         else if ("islandiphonefocusblack".equals(k)) IslandIphoneGestures.configureFocusBlack("1".equals(v));
-        else if ("islandroundends".equals(k)) IslandRoundEnds.configure("1".equals(v));
+        // The switch this slider replaced: on was a full half circle.
+                else if ("islandroundends".equals(k)) IslandRoundEnds.configure("1".equals(v) ? 100 : 0);
+                else if ("islandroundpct".equals(k)) IslandRoundEnds.configure(Integer.parseInt(v));
+                else if ("islandrim".equals(k)) IslandRoundEnds.configureRim("1".equals(v));
                         else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
             else if ("clockfulldepth".equals(k)) ClockFullDepth.configure("1".equals(v));
             else if ("lockwidgets".equals(k)) LockWidgets.configure("1".equals(v), LockWidgets.top(), LockWidgets.spec(), LockWidgets.backed());
@@ -2793,6 +2801,9 @@ public class Main extends XposedModule {
                         if (i.hasExtra("lyricart")) {
                             sMcArtInLyrics = i.getBooleanExtra("lyricart", false);
                         }
+                        if (i.hasExtra("titlecenter")) {
+                            sMcTitleCenter = i.getBooleanExtra("titlecenter", false);
+                        }
                         if (i.hasExtra("titletap")) {
                             sMcTitleTap = i.getBooleanExtra("titletap", false);
                         }
@@ -2982,7 +2993,10 @@ public class Main extends XposedModule {
                         IslandLength.configure(i.getIntExtra("v", IslandLength.extraDp()));
                         saveStateSoon();
                     } else if ("islandroundends".equals(op)) {
-                        IslandRoundEnds.configure(i.getBooleanExtra("on", false));
+                        IslandRoundEnds.configure(i.getIntExtra("v", IslandRoundEnds.wanted()));
+                        saveStateSoon();
+                    } else if ("islandrim".equals(op)) {
+                        IslandRoundEnds.configureRim(i.getBooleanExtra("on", false));
                         saveStateSoon();
                     } else if ("islandiphoneradius".equals(op)) {
                         IslandIphoneGestures.configureRadius(
@@ -3605,6 +3619,7 @@ public class Main extends XposedModule {
                         out.putBoolean("mcart", sMcHideArt);
                         out.putBoolean("mclyricart", sMcArtInLyrics);
                         out.putBoolean("mctap", sMcTitleTap);
+        out.putBoolean("mccenter", sMcTitleCenter);
                         out.putBoolean("tap", sTapToggle);
                         out.putBoolean("lyriclessclose", sCloseLyriclessCover);
                         out.putBoolean("fadewp", sFadeWp);
@@ -3653,7 +3668,8 @@ public class Main extends XposedModule {
                         out.putBoolean("islandiphonetop", IslandIphoneGestures.topWanted());
                         out.putInt("islandiphoneradius", IslandIphoneGestures.radiusDp());
                         out.putBoolean("islandiphonefocusblack", IslandIphoneGestures.focusBlack());
-        out.putBoolean("islandroundends", IslandRoundEnds.wanted());
+        out.putInt("islandroundpct", IslandRoundEnds.wanted());
+        out.putBoolean("islandrim", IslandRoundEnds.rimWanted());
                         out.putInt("islandlength", IslandLength.extraDp());
         out.putBoolean("clockfulldepth", ClockFullDepth.wanted());
         out.putBoolean("lockwidgets", LockWidgets.enabled());
@@ -9485,6 +9501,12 @@ public class Main extends XposedModule {
         start = Math.max(card.getPaddingLeft(), start);
         float inkLeft = textLeft + text.getPaddingLeft() + layout.getLineLeft(0);
         float dx = (start - inkLeft) * progress + lyricsInset;
+        if (sMcTitleCenter) {
+            // Further right only as far as the text view itself reaches: the device button is there.
+            float width = layout.getLineWidth(0);
+            float middle = Math.min((card.getWidth() - width) / 2f, textLeft + text.getWidth() - width);
+            dx += Math.max(0f, middle - start - lyricsInset) * progress;
+        }
         if (text.getTranslationX() != dx) text.setTranslationX(dx);
     }
 

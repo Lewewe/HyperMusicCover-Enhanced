@@ -123,6 +123,7 @@ object ModuleBridge {
         /** With [mcHideArt] on, show the thumbnail anyway while the lyrics are up. Also fixed on. */
         val mcArtInLyrics: Boolean = true,
         val mcTitleTap: Boolean = false,
+        val mcTitleCenter: Boolean = false,
         val hideFingerprint: Boolean = false,
         /** Padlock island round the front camera. See Main.sLockIsland. */
         val lockIsland: Boolean = false,
@@ -210,7 +211,8 @@ object ModuleBridge {
         val islandIphoneTop: Boolean = false,
         val islandIphoneRadius: Int = IslandGesturePolicy.DEFAULT_RADIUS_DP,
         val islandIphoneFocusBlack: Boolean = true,
-        val islandRoundEnds: Boolean = false,
+        val islandRoundPercent: Int = 0,
+        val islandRim: Boolean = false,
         val islandLength: Int = 0,
     val clockFullDepth: Boolean = false,
         val lockWidgets: Boolean = false,
@@ -560,6 +562,9 @@ object ModuleBridge {
     fun setCardHideArt(context: Context, on: Boolean) =
         send(context, "mediacard") { putExtra("hideart", on) }
 
+    fun setCardTitleCenter(context: Context, on: Boolean) =
+        send(context, "mediacard") { putExtra("titlecenter", on) }
+
     fun setCardTitleTap(context: Context, on: Boolean) =
         send(context, "mediacard") { putExtra("titletap", on) }
 
@@ -736,8 +741,11 @@ object ModuleBridge {
     fun setIslandLength(context: Context, dp: Int) =
         send(context, "islandlength") { putExtra("v", IslandGesturePolicy.extraLength(dp)) }
 
-    fun setIslandRoundEnds(context: Context, on: Boolean) =
-        send(context, "islandroundends") { putExtra("on", on) }
+    fun setIslandRoundPercent(context: Context, percent: Int) =
+        send(context, "islandroundends") { putExtra("v", percent) }
+
+    fun setIslandRim(context: Context, on: Boolean) =
+        send(context, "islandrim") { putExtra("on", on) }
 
     fun setIslandIphoneRadius(context: Context, dp: Int) =
         send(context, "islandiphoneradius") { putExtra("v", IslandGesturePolicy.radius(dp)) }
@@ -1068,6 +1076,7 @@ object ModuleBridge {
             mcHideArt = b.getBoolean("mcart", true),
             mcArtInLyrics = b.getBoolean("mclyricart", true),
             mcTitleTap = b.getBoolean("mctap", false),
+            mcTitleCenter = b.getBoolean("mccenter", false),
             hideFingerprint = b.getBoolean("hidefp", false),
             lockIsland = b.getBoolean("lockisland", false),
             batteryFill = b.getBoolean("batteryfill", false),
@@ -1123,7 +1132,8 @@ object ModuleBridge {
             islandIphoneRadius = IslandGesturePolicy.radius(
                 b.getInt("islandiphoneradius", IslandGesturePolicy.DEFAULT_RADIUS_DP)),
             islandIphoneFocusBlack = b.getBoolean("islandiphonefocusblack", true),
-            islandRoundEnds = b.getBoolean("islandroundends", false),
+            islandRoundPercent = b.getInt("islandroundpct", 0),
+            islandRim = b.getBoolean("islandrim", false),
             islandLength = IslandGesturePolicy.extraLength(b.getInt("islandlength", 0)),
             clockFullDepth = b.getBoolean("clockfulldepth", false),
             lockWidgets = b.getBoolean("lockwidgets", false),
