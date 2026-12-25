@@ -51,6 +51,11 @@ final class LyricsButton {
     static float update(View card, boolean show, boolean controls, boolean beside) {
         if (!(card instanceof ViewGroup)) return 0f;
         if (host != card) release();
+        // The card can drop our child when it rebuilds itself; held on to, it never came back.
+        if (button != null && button.getParent() != host) {
+            Xp.log("MCButton: taken off the card, adding it again");
+            release();
+        }
         canvasControls = controls;
         // Leaving (the next track has no lyrics), it stays in its slot: swapping back to the title
         // on the way out pushed the title right for a moment as the button went.
@@ -120,6 +125,7 @@ final class LyricsButton {
             });
             animator.start();
         }
+        heal();
         boolean hide = LockLyrics.lyricsShowing();
         String language = card.getResources().getConfiguration().getLocales().get(0).getLanguage();
         button.setContentDescription(faceAction
@@ -132,6 +138,21 @@ final class LyricsButton {
         // The title gives the button room only while it is drawn by the title, eased across the
         // whole swap so the title glides rather than jumping.
         return (SIZE_DP + GAP_DP) * card.getResources().getDisplayMetrics().density * progress * titleShare;
+    }
+
+    /**
+     * At rest the button must look the way its state says. The card's own layout passes can write
+     * alpha and visibility back onto its children, and nothing drew them again until a restart.
+     */
+    private static void heal() {
+        if (swap != null || animator != null && animator.isRunning()) return;
+        swapLook = gone() ? 0f : 1f;
+        float look = progress * swapLook;
+        int visibility = !requested && progress == 0f ? View.GONE : look > 0f ? View.VISIBLE : View.INVISIBLE;
+        if (Math.abs(button.getAlpha() - look) < .01f && button.getVisibility() == visibility) return;
+        Xp.log("MCButton: drawn alpha=" + button.getAlpha() + " vis=" + button.getVisibility()
+                + " for look=" + look + ", redrawn");
+        applyLook();
     }
 
     private static void startSwap() {
