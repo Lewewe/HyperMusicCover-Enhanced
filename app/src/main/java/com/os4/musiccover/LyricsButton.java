@@ -46,6 +46,8 @@ final class LyricsButton {
     private static final float BLUR_DP = 8f;
     private static final long SWAP_MS = 220L;
 
+    private static android.view.ViewTreeObserver.OnPreDrawListener watch;
+
     private LyricsButton() {}
 
     static float update(View card, boolean show, boolean controls, boolean beside) {
@@ -98,6 +100,12 @@ final class LyricsButton {
             button.setVisibility(View.INVISIBLE);
             int size = Math.round(SIZE_DP * density);
             host.addView(button, new ViewGroup.LayoutParams(size, size));
+            // The card writes its own constraints back whenever it likes, not only when we draw.
+            if (watch == null) watch = () -> {
+                if (button != null) heal();
+                return true;
+            };
+            host.getViewTreeObserver().addOnPreDrawListener(watch);
         }
         if (button == null) return 0f;
         // A lyricless BPM companion is a separate action, not a lyrics button.
@@ -125,7 +133,6 @@ final class LyricsButton {
             });
             animator.start();
         }
-        heal();
         boolean hide = LockLyrics.lyricsShowing();
         String language = card.getResources().getConfiguration().getLocales().get(0).getLanguage();
         button.setContentDescription(faceAction
@@ -146,6 +153,14 @@ final class LyricsButton {
      */
     private static void heal() {
         if (swap != null || animator != null && animator.isRunning()) return;
+        // It has been found on the card at 0x0: nothing to see until SystemUI restarted.
+        int size = Math.round(SIZE_DP * button.getResources().getDisplayMetrics().density);
+        ViewGroup.LayoutParams lp = button.getLayoutParams();
+        if (lp.width != size || lp.height != size) {
+            Xp.log("MCButton: sized " + lp.width + "x" + lp.height + " by the card, put back");
+            lp.width = lp.height = size;
+            button.setLayoutParams(lp);
+        } else if (button.getWidth() == 0 && !button.isLayoutRequested()) button.requestLayout();
         swapLook = gone() ? 0f : 1f;
         float look = progress * swapLook;
         int visibility = !requested && progress == 0f ? View.GONE : look > 0f ? View.VISIBLE : View.INVISIBLE;
@@ -298,7 +313,10 @@ final class LyricsButton {
     static void release() {
         if (animator != null) animator.cancel();
         animator = null;
-        if (host != null && button != null) host.removeView(button);
+        if (host != null && button != null) {
+            if (watch != null) host.getViewTreeObserver().removeOnPreDrawListener(watch);
+            host.removeView(button);
+        }
         host = null;
         button = null;
         notesDrawable = null;
