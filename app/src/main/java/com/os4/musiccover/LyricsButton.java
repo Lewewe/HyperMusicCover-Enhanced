@@ -36,8 +36,6 @@ final class LyricsButton {
     /** Coming back to the title from nowhere: this swap has only its growing half. */
     private static boolean swapArriving;
     /** Where it rests by the title, kept across unlocks: it grows back there, not on the moving title. */
-    private static float restLeft = Float.NaN, titleLeft;
-    private static boolean holdLeft;
     /** Where it last rested, and where a jump of its spot holds it until it has faded out. */
     private static float[] restAt, heldAt;
     private static final float JUMP_DP = 6f;
@@ -142,7 +140,6 @@ final class LyricsButton {
         // It grows by the title from the start, not from the slot it left at the middle.
         if (swapArriving) {
             shownBeside = false;
-            holdLeft = !Float.isNaN(restLeft);
         }
         titleFrom = titleShare;
         swap = ValueAnimator.ofFloat(0f, 1f);
@@ -193,26 +190,16 @@ final class LyricsButton {
         if (layout == null || layout.getLineCount() == 0) return;
         float density = card.getResources().getDisplayMetrics().density;
         int size = Math.round(SIZE_DP * density);
-        float titleX = position(card, title, true) + title.getPaddingLeft() + layout.getLineLeft(0)
-                - Main.sTitleCenterShift;
         float top = position(card, title, false);
         float bottom = artist != null && artist.isShown()
                 ? position(card, artist, false) + artist.getHeight() : top + title.getHeight();
-        if (!Float.isFinite(titleX) || !Float.isFinite(top) || !Float.isFinite(bottom)) return;
-        // Where it rests whatever the progress: the title is pushed right by the inset update()
-        // returns (its share of the progress), and following the title it slid in from the left.
-        float left = titleX - (SIZE_DP + GAP_DP) * density * progress * titleShare;
+        if (!Float.isFinite(top) || !Float.isFinite(bottom)) return;
         float y = (top + bottom - size) / 2f;
-        if (!shownBeside) {
-            // The cover's spring outlasts the swap: held until the title has reached it, or has
-            // truly stopped elsewhere. Its slow tail still moves, so letting go on that jumped.
-            float riding = left;
-            if (holdLeft && swap == null && (Math.abs(riding - restLeft) < 1f
-                    || Math.abs(riding - titleLeft) < .01f)) holdLeft = false;
-            if (holdLeft) left = restLeft;
-            else if (swap == null && progress >= 1f) restLeft = riding;
-            titleLeft = riding;
-        }
+        // Its own place, the thumbnail's left edge, wherever the title is drawn: riding the title
+        // it moved with every change of song and followed a centred title into the middle.
+        float left = artwork == null ? Float.NaN : position(card, artwork, true);
+        if (!Float.isFinite(left)) left = card.getPaddingLeft() + 24f * density;
+        left = Math.max(card.getPaddingLeft(), left);
         if (shownBeside) {
             float artLeft = artwork == null ? 16f * density : position(card, artwork, true);
             float artWidth = artwork == null ? size : artwork.getWidth();
@@ -303,7 +290,6 @@ final class LyricsButton {
         shownBeside = false;
         swapLook = 1f;
         swapPastMiddle = false;
-        holdLeft = false;
         titleFrom = titleShare;
         restAt = heldAt = null;
         titleShare = titleFrom = 0f;
