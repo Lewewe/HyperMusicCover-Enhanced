@@ -124,6 +124,7 @@ object ModuleBridge {
         val mcArtInLyrics: Boolean = true,
         val mcTitleTap: Boolean = false,
         val mcTitleCenter: Boolean = false,
+        val mcFoldNotifs: Boolean = false,
         val hideFingerprint: Boolean = false,
         /** Padlock island round the front camera. See Main.sLockIsland. */
         val lockIsland: Boolean = false,
@@ -561,6 +562,9 @@ object ModuleBridge {
 
     fun setCardHideArt(context: Context, on: Boolean) =
         send(context, "mediacard") { putExtra("hideart", on) }
+
+    fun setCardFoldNotifs(context: Context, on: Boolean) =
+        send(context, "mediacard") { putExtra("foldnotifs", on) }
 
     fun setCardTitleCenter(context: Context, on: Boolean) =
         send(context, "mediacard") { putExtra("titlecenter", on) }
@@ -1077,6 +1081,7 @@ object ModuleBridge {
             mcArtInLyrics = b.getBoolean("mclyricart", true),
             mcTitleTap = b.getBoolean("mctap", false),
             mcTitleCenter = b.getBoolean("mccenter", false),
+            mcFoldNotifs = b.getBoolean("mcfold", false),
             hideFingerprint = b.getBoolean("hidefp", false),
             lockIsland = b.getBoolean("lockisland", false),
             batteryFill = b.getBoolean("batteryfill", false),

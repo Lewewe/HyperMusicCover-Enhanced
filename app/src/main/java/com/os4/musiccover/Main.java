@@ -647,6 +647,8 @@ public class Main extends XposedModule {
     private static volatile boolean sMcTitleTap;
     /** Title and artist centred in the card while its thumbnail is hidden (request 13). */
     private static volatile boolean sMcTitleCenter;
+    /** The capsule takes notifications only while the big cover or lyrics are up (request 15). */
+    private static volatile boolean sMcFoldNotifs;
     /**
      * Hide the lock screen fingerprint ring. Unlike the two card switches above, this one is not
      * tied to cover mode: an icon that appeared and vanished as the music started and stopped
@@ -2199,6 +2201,7 @@ public class Main extends XposedModule {
                             : "\nclockfull=" + ClockCollapse.fullUnitState())
                     + "\nmctap=" + (sMcTitleTap ? 1 : 0)
                 + "\nmccenter=" + (sMcTitleCenter ? 1 : 0)
+                + "\nmcfold=" + (sMcFoldNotifs ? 1 : 0)
                     + "\ntap=" + (sTapToggle ? 1 : 0)
                     + "\nlyriclessclose=" + (sCloseLyriclessCover ? 1 : 0)
                     + "\nfadewp=" + (sFadeWp ? 1 : 0)
@@ -2425,6 +2428,7 @@ public class Main extends XposedModule {
                         // reachable from its own op, for the session.
                         else if ("mctap".equals(k)) sMcTitleTap = "1".equals(v);
                 else if ("mccenter".equals(k)) sMcTitleCenter = "1".equals(v);
+                else if ("mcfold".equals(k)) LockIslands.INSTANCE.setOnlyUnderCover(sMcFoldNotifs = "1".equals(v));
                         else if ("tap".equals(k)) sTapToggle = "1".equals(v);
                         else if ("lyriclessclose".equals(k)) sCloseLyriclessCover = "1".equals(v);
                         else if ("fadewp".equals(k)) sFadeWp = "1".equals(v);
@@ -2800,6 +2804,10 @@ public class Main extends XposedModule {
                         if (i.hasExtra("hideart")) sMcHideArt = i.getBooleanExtra("hideart", false);
                         if (i.hasExtra("lyricart")) {
                             sMcArtInLyrics = i.getBooleanExtra("lyricart", false);
+                        }
+                        if (i.hasExtra("foldnotifs")) {
+                            sMcFoldNotifs = i.getBooleanExtra("foldnotifs", false);
+                            LockIslands.INSTANCE.setOnlyUnderCover(sMcFoldNotifs);
                         }
                         if (i.hasExtra("titlecenter")) {
                             sMcTitleCenter = i.getBooleanExtra("titlecenter", false);
@@ -3620,6 +3628,7 @@ public class Main extends XposedModule {
                         out.putBoolean("mclyricart", sMcArtInLyrics);
                         out.putBoolean("mctap", sMcTitleTap);
         out.putBoolean("mccenter", sMcTitleCenter);
+        out.putBoolean("mcfold", sMcFoldNotifs);
                         out.putBoolean("tap", sTapToggle);
                         out.putBoolean("lyriclessclose", sCloseLyriclessCover);
                         out.putBoolean("fadewp", sFadeWp);

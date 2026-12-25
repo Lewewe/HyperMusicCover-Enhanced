@@ -1602,6 +1602,16 @@ private fun CardGroup(
                 ModuleBridge.setCardTitleCenter(context, it)
             },
         )
+        SwitchPreference(
+            title = stringResource(R.string.cover_fold_notifs),
+            summary = stringResource(R.string.cover_fold_notifs_summary),
+            checked = module.mcFoldNotifs,
+            enabled = enabled && module.lockCover,
+            onCheckedChange = {
+                onChange(module.copy(mcFoldNotifs = it))
+                ModuleBridge.setCardFoldNotifs(context, it)
+            },
+        )
         // The progress bar's glow, the island's look on the card's own bar (#49). Not tied to
         // cover mode either: it is the OEM's card in every mode.
         SwitchPreference(

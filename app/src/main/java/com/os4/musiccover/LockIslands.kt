@@ -221,7 +221,36 @@ internal object LockIslands {
     fun allowsBottomStack(): Boolean = allowBottomStack && stackMembers.size > 1
     fun foldsOnSwipe(): Boolean = notificationDefault != "NUMBER"
 
-    private fun collectsOrdinary(): Boolean = !foldsOnSwipe() || nativeStack
+    private fun collectsOrdinary(): Boolean =
+        (!onlyUnderCover || Main.coverModeOn()) && (!foldsOnSwipe() || nativeStack)
+
+    /** Request 15: beside the player alone, notifications are HyperOS's own. */
+    @Volatile private var onlyUnderCover = false
+
+    fun setOnlyUnderCover(on: Boolean) {
+        if (onlyUnderCover == on) return
+        onlyUnderCover = on
+        main.post { collectionChanged("notifications only under the cover: $on") }
+    }
+
+    /** The island took the ordinary notifications, or gave them back to the stack. */
+    private fun collectionChanged(why: String) {
+        applyNotificationDefault = true
+        endArrival(why)
+        arrived.clear()
+        val collects = collectsOrdinary()
+        if (!collects) {
+            stackMembers = emptyList()
+            stackNote = null
+        }
+        updateFolding()
+        publish()
+        invalidate(why)
+        // The stack stays where it was scrolled to: take it to the folded count, or back to the
+        // state HyperOS's own setting asks for.
+        main.post { if (Main.onKeyguardNow()) NumState.goTo(
+            if (collects) notificationDefault else NumState.systemDefault(), why = why) }
+    }
 
     fun setNotificationStyle(style: Int, allowStack: Boolean) {
         val default = when (style) {
@@ -404,6 +433,7 @@ internal object LockIslands {
     private var cover = false
 
     fun setCoverMode(value: Boolean) {
+        if (onlyUnderCover) main.post { collectionChanged(if (value) "cover up" else "cover gone") }
         if (value) {
             main.removeCallbacks(coverOff)
             if (!cover) {

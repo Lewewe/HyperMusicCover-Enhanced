@@ -186,6 +186,8 @@
     <string name="card_title_tap">Tap the title to pause</string>
     <string name="card_title_center">Center the song title</string>
     <string name="card_title_center_summary">While the big cover art is open, the title and artist sit in the middle of the media player</string>
+    <string name="cover_fold_notifs">Notification capsule only under the cover art</string>
+    <string name="cover_fold_notifs_summary">With just the media player, notifications stay as HyperOS shows them. Open the big cover art or lyrics and they shrink into the lock screen capsule</string>
     <string name="media_bar_glow">Progress bar glow</string>
     <string name="lyrics_two_finger_tap">Two-finger tap the cover to switch to the lyrics</string>
     <!-- Three states rather than two; see the default strings for what they mean. -->

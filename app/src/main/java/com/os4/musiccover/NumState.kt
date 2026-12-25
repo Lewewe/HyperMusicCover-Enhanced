@@ -434,6 +434,14 @@ internal object NumState {
         Xp.getObjectField(Xp.getObjectField(repo, "defaultState"), "\$\$delegate_0")
     }.getOrNull()
 
+    /** The lock screen's notification state as HyperOS's own setting has it. */
+    fun systemDefault(): String {
+        val setting = Main.sAppCtx?.let {
+            android.provider.Settings.System.getInt(it.contentResolver, "default_keyguard_notif_state", 2)
+        }
+        return when (setting) { 3 -> "NUMBER"; 1 -> "LIST"; else -> "STACK" }
+    }
+
     private fun forceDefault(on: Boolean, defaultState: String) {
         runCatching {
             val flow = defaultFlow() ?: return
@@ -444,9 +452,7 @@ internal object NumState {
                 trace("default $defaultState (in memory)")
             } else if (forcedDefault != null) {
                 forcedDefault = null
-                val setting = android.provider.Settings.System.getInt(
-                    (Main.sAppCtx ?: return).contentResolver, "default_keyguard_notif_state", 2)
-                val name = when (setting) { 3 -> "NUMBER"; 1 -> "LIST"; else -> "STACK" }
+                val name = systemDefault()
                 Xp.callMethod(flow, "setValue", stateConst(model, name))
                 trace("default back to the setting's $name")
             }
