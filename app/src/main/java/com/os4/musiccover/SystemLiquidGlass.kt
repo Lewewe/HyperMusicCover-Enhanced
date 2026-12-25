@@ -267,7 +267,8 @@ internal object SystemLiquidGlass {
             setFloatUniform("blur", if (item.key in shade) 0f else part[3] * d)
             setFloatUniform("dispersion", part[4])
             setFloatUniform("saturation", part[5])
-            setFloatUniform("tint", part[6])
+            // A card is mostly small text, which clear glass over a pale ground loses.
+            setFloatUniform("tint", if (item.key == "notification") part[6] - .16f else part[6])
             setFloatUniform("highlight", part[7])
             // The always-on display dims the wallpaper; the last picture is dimmed to match.
             setFloatUniform("dim", if (dozing) .42f else 1f)
