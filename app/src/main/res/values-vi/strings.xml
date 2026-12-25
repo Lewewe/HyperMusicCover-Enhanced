@@ -145,8 +145,8 @@
     <string name="card_title_tap">Chạm tên bài hát để tạm dừng</string>
     <string name="card_title_center">Tên bài hát nằm giữa</string>
     <string name="card_title_center_summary">Khi mở ảnh bìa lớn, tên bài và nghệ sĩ nằm giữa trình phát nhạc.</string>
-    <string name="cover_fold_notifs">Tắt viên thông báo khi phát nhạc</string>
-    <string name="cover_fold_notifs_summary">Khi trình phát nhạc đang ở màn hình khóa, kể cả ảnh bìa lớn và lời bài hát, thông báo hiện như HyperOS gốc.</string>
+    <string name="cover_fold_notifs">Tắt viên thông báo khi chỉ có trình phát</string>
+    <string name="cover_fold_notifs_summary">Khi chỉ có trình phát nhạc, thông báo hiện như HyperOS gốc. Mở ảnh bìa lớn hoặc lời bài hát thì viên thuốc hoạt động bình thường.</string>
     <string name="media_bar_glow">Hiệu ứng sáng thanh tiến trình</string>
     <string name="lyrics_two_finger_tap">Chạm ảnh bìa bằng hai ngón tay để bật/tắt lời bài hát</string>
     <!-- Three states rather than two; see the default strings for what they mean. -->

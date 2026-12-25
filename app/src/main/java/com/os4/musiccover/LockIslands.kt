@@ -222,39 +222,37 @@ internal object LockIslands {
     fun foldsOnSwipe(): Boolean = notificationDefault != "NUMBER"
 
     private fun collectsOrdinary(): Boolean =
-        !(offBesidePlayer && playerUp()) && (!foldsOnSwipe() || nativeStack)
+        !(offBesidePlayer && playerAlone()) && (!foldsOnSwipe() || nativeStack)
 
-    /** Request 15: with the player on the lock screen, notifications are HyperOS's own. */
+    /** Request 15: beside the player alone, notifications are HyperOS's own. */
     @Volatile private var offBesidePlayer = false
     /** The media card is out on the lock screen, not put away into the capsule. */
     @Volatile private var playerCard = false
-    private var playerWasUp = false
+    private var playerWasAlone = false
 
     fun setOffBesidePlayer(on: Boolean) {
         if (offBesidePlayer == on) return
         offBesidePlayer = on
-        playerWasUp = playerUp()
+        playerWasAlone = playerAlone()
         main.post { collectionChanged("capsule off beside the player: $on") }
     }
 
-    /** The card alone, the big cover or the lyrics: all of them the player. */
-    private fun playerUp(): Boolean = playerCard || Main.coverModeOn()
+    /** The player is there, with neither the big cover nor the lyrics. */
+    private fun playerAlone(): Boolean =
+        if (Main.coverModeOn()) LockLyrics.playerPage() else playerCard
 
     fun setPlayerCard(out: Boolean) {
-        if (playerCard == out) return
         playerCard = out
         syncPlayer()
     }
 
     /** Asked wherever that can change; does nothing until it has. */
-    private fun syncPlayer() {
+    @JvmStatic fun syncPlayer() {
         if (!offBesidePlayer) return
-        main.post {
-            val up = playerUp()
-            if (up == playerWasUp) return@post
-            playerWasUp = up
-            collectionChanged(if (up) "player up" else "player gone")
-        }
+        val alone = playerAlone()
+        if (alone == playerWasAlone) return
+        playerWasAlone = alone
+        main.post { collectionChanged(if (alone) "player alone" else "player alone no more") }
     }
 
     /** The island took the ordinary notifications, or gave them back to the stack. */

@@ -647,7 +647,7 @@ public class Main extends XposedModule {
     private static volatile boolean sMcTitleTap;
     /** Title and artist centred in the card while its thumbnail is hidden (request 13). */
     private static volatile boolean sMcTitleCenter;
-    /** No notification capsule while the player is on the lock screen (request 15). */
+    /** No notification capsule beside the player alone (request 15). */
     private static volatile boolean sMcFoldNotifs;
     /**
      * Hide the lock screen fingerprint ring. Unlike the two card switches above, this one is not
@@ -9163,6 +9163,7 @@ public class Main extends XposedModule {
      * notification stack has inflated anything.
      */
     private static void applyMediaCard() {
+        LockIslands.syncPlayer();
         applyMediaCard(0);
     }
 

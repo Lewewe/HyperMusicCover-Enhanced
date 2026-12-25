@@ -145,8 +145,8 @@
     <string name="card_title_tap">点击歌名暂停播放</string>
     <string name="card_title_center">歌名居中显示</string>
     <string name="card_title_center_summary">展开大封面时，歌名和歌手显示在媒体播放器中间</string>
-    <string name="cover_fold_notifs">播放器显示时关闭通知胶囊</string>
-    <string name="cover_fold_notifs_summary">锁屏显示媒体播放器时（包括大封面和歌词），通知保持 HyperOS 原样</string>
+    <string name="cover_fold_notifs">仅有播放器时关闭通知胶囊</string>
+    <string name="cover_fold_notifs_summary">只有媒体播放器时，通知保持 HyperOS 原样；展开大封面或歌词时，锁屏胶囊照常工作</string>
     <string name="media_bar_glow">进度条光效</string>
     <string name="lyrics_two_finger_tap">双指单击封面切换歌词</string>
     <!-- The provider module, in three states rather than two. "Installed" is not the question
