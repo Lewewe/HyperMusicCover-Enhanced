@@ -435,17 +435,20 @@ half4 main(float2 at) {
     float2 halfSize = box.zw * 0.5;
     float2 p = at - box.xy - halfSize;
     float cover, x, line;
+    float shadow = 0.0;
     float2 normal;
     if (shaped > 0.5) {
         float2 m = (at - box.xy) * 0.5;
         float2 here = mask.eval(m).rg;
         cover = here.y;
-        if (cover <= 0.0) return half4(0.0);
+        // The digits have room around them for the shadow they cast.
+        shadow = 0.45 * highlight * mask.eval(m - float2(0.0, 3.0)).r;
+        if (cover <= 0.0) return half4(0.0, 0.0, 0.0, half(shadow));
         float2 slant = float2(mask.eval(m + float2(2.0, 0.0)).r - mask.eval(m - float2(2.0, 0.0)).r,
             mask.eval(m + float2(0.0, 2.0)).r - mask.eval(m - float2(0.0, 2.0)).r);
         normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
         x = clamp(2.0 * (1.0 - here.x), 0.0, 1.0);
-        line = smoothstep(0.55, 1.0, x) * step(0.001, length(normal));
+        line = smoothstep(0.7, 1.0, x) * step(0.001, length(normal));
     } else {
         float2 q = abs(p) - (halfSize - float2(radius));
         float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
@@ -472,8 +475,19 @@ half4 main(float2 at) {
     // Below zero it darkens.
     color = mix(color, float3(step(0.0, tint)), abs(tint));
     float facing = dot(normal, light);
-    color += line * highlight * facing * facing * (facing > 0.0 ? 1.0 : 0.6);
-    return half4(half3(clamp(color, 0.0, 1.0)) * half(cover), half(cover));
+    // What makes it a solid: a shaded step behind the rim, light pooling on the lit side, a sheen
+    // across the face, and the rim itself all the way round.
+    float step_ = smoothstep(0.15, 0.6, x) * (1.0 - smoothstep(0.6, 0.95, x));
+    color *= 1.0 - 0.3 * highlight * step_ * clamp(0.4 - facing, 0.0, 1.0);
+    color += 0.2 * highlight * x * x * max(facing, 0.0);
+    color += 0.06 * highlight * dot(p / max(halfSize, float2(1.0)), light);
+    // The curved edge mirrors what lies just outside it, and light gathers towards the bottom.
+    if (highlight > 0.0 && slope > 0.05)
+        color = mix(color, min(behind(at + normal * reach * 1.5) * 1.2, float3(1.0)), 0.45 * highlight * slope);
+    float low = clamp((p.y + halfSize.y) / max(box.w, 1.0), 0.0, 1.0);
+    color += 0.05 * highlight * low * low;
+    color += line * highlight * (0.15 + facing * facing * (facing > 0.0 ? 1.0 : 0.7));
+    return half4(half3(clamp(color, 0.0, 1.0)) * half(cover), half(cover + shadow * (1.0 - cover)));
 }
 """
 }
