@@ -36,7 +36,7 @@ object GlassDebug {
     private val barStart = listOf(24f, 24f, 4f, 0f, 1.5f, .4f, 0f, 225f)
     private val dotStart = listOf(10f, 14f, 0f, .1f, 1f, 0f, 0f, 225f)
     /** Lock screen parts: barely blurred so the lens shows, a little dark so white text reads. */
-    private val systemStart = listOf(24f, 40f, 0f, .03f, 1.3f, .06f, .8f, 270f)
+    private val systemStart = listOf(24f, 40f, 0f, .03f, 1.3f, -.15f, .8f, 270f)
     /** The system tint also goes below zero, to darken. */
     fun range(group: Group, index: Int) = if (index == 5 && group in system) -.6f..1f else ranges[index]
 
@@ -52,8 +52,7 @@ object GlassDebug {
         Group("lock", systemStart, listOf("notification", "media", "capsule")),
         // The capsule's glass, on a curve the digits' strokes have room for.
         Group("clock", systemStart.toMutableList().also { it[0] = 14f; it[1] = 24f }),
-        // The control center dims its ground, which the glass over it does not see.
-        Group("control", systemStart.toMutableList().also { it[5] = -.14f }, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
+        Group("control", systemStart, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
     )
 
     val cardGroup get() = app[0]
