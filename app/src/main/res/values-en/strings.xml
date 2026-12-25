@@ -823,12 +823,12 @@
         <item>Selected tab (hold it)</item>
         <item>Lock screen</item>
         <item>Clock</item>
-        <item>Control Center</item>
+        <item>Control Center and notifications</item>
     </string-array>
     <string-array name="glass_system_summaries">
         <item>Notifications, media player and lock screen capsule</item>
         <item>The lock screen clock digits</item>
-        <item>Tiles, sliders and the volume panel</item>
+        <item>Tiles, sliders, volume panel and notification shade</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>Bevel (dp)</item>

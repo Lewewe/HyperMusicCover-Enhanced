@@ -830,12 +830,12 @@
         <item>选中标签（长按查看）</item>
         <item>锁屏</item>
         <item>时钟</item>
-        <item>控制中心</item>
+        <item>控制中心和通知</item>
     </string-array>
     <string-array name="glass_system_summaries">
         <item>通知、媒体播放器和锁屏胶囊</item>
         <item>锁屏时钟数字</item>
-        <item>磁贴、滑块和音量面板</item>
+        <item>磁贴、滑块、音量面板和通知栏</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>边缘宽度 (dp)</item>

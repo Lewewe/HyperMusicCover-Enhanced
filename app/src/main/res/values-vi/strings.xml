@@ -822,12 +822,12 @@
         <item>Tab đang chọn (nhấn giữ)</item>
         <item>Màn hình khóa</item>
         <item>Đồng hồ</item>
-        <item>Trung tâm điều khiển</item>
+        <item>Trung tâm điều khiển và thông báo</item>
     </string-array>
     <string-array name="glass_system_summaries">
         <item>Thông báo, trình phát media và capsule màn hình khóa</item>
         <item>Chữ số đồng hồ màn hình khóa</item>
-        <item>Các ô, thanh trượt và bảng âm lượng</item>
+        <item>Các ô, thanh trượt, bảng âm lượng và bảng thông báo</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>Độ rộng viền (dp)</item>

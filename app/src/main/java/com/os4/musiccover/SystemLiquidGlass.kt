@@ -68,7 +68,7 @@ internal object SystemLiquidGlass {
     fun wanted() = !dozing && lockOn() && Main.keyguardLocked()
 
     /** Parts that sit over an app as often as over the lock screen, on a blurred ground. */
-    private val shade = setOf("cc_tiles", "cc_sliders", "volume")
+    private val shade = setOf("cc_tiles", "cc_sliders", "volume", "shade_cards")
 
     private fun lockOn() = parts.any { it.key !in shade && it.value[0] == 1f }
 
@@ -119,6 +119,7 @@ internal object SystemLiquidGlass {
     }
 
     fun isWorn(view: View) = view in worn
+    fun isWearing(view: View, key: String) = worn[view]?.key == key
 
     /** [wear] for a view its owner dresses again and again: only when the glass is not on it. */
     fun keep(view: View, key: String) {
@@ -235,7 +236,8 @@ internal object SystemLiquidGlass {
         val d = view.resources.displayMetrics.density
         box.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
         var radius = item.radius
-        if (item.key == "notification") {
+        val card = item.key == "notification" || item.key == "shade_cards"
+        if (card) {
             // The card draws less than the view it sits in, and a morph gives it a window and corners.
             val tall = intOf(view, "mActualHeight").takeIf { it > 0 } ?: view.height
             box.set(0f, intOf(view, "mClipTopAmount").toFloat(), box.right,
@@ -244,7 +246,7 @@ internal object SystemLiquidGlass {
             if (view.clipToOutline) outlineRadius(view).let { if (it >= 0f) radius = it }
         }
         // A tile's corners follow its size.
-        if (item.key in shade) radius = outlineRadius(view).takeIf { it > 0f }
+        if (item.key in shade && !card) radius = outlineRadius(view).takeIf { it > 0f }
             ?: if (view.width == view.height) radius else cardCorner(view)
         if (box.width() < 1f || box.height() < 1f) return
         toScreen(view).getValues(item.at)
@@ -262,7 +264,8 @@ internal object SystemLiquidGlass {
             // bevel, refraction and blur are dp in the app.
             setFloatUniform("bevel", (part[1] * d).coerceIn(1f, half.coerceAtLeast(1f)))
             setFloatUniform("refraction", part[2] * d)
-            setFloatUniform("blur", part[3] * d)
+            // The shade's picture is blurred already: blurring it again is twelve times the samples for nothing.
+            setFloatUniform("blur", if (item.key in shade) 0f else part[3] * d)
             setFloatUniform("dispersion", part[4])
             setFloatUniform("saturation", part[5])
             setFloatUniform("tint", part[6])
@@ -491,9 +494,12 @@ internal class GlassBehind private constructor(
 
     private var taken = 0L
 
-    /** For every frame a part is on screen: at most ten pictures a second. */
+    /** Between pictures: a tenth of a second, up to half a second while nothing behind changes. */
+    @Volatile private var gap = 100L
+
+    /** For every frame a part is on screen. */
     fun keepFresh() {
-        if (SystemClock.uptimeMillis() - taken >= 100) take()
+        if (SystemClock.uptimeMillis() - taken >= gap) take()
     }
 
     var picture: BitmapShader? = null
@@ -526,7 +532,11 @@ internal class GlassBehind private constructor(
         if (soft && bitmap != null) softened(bitmap) else bitmap
     }.getOrNull()
 
-    private fun softened(hard: Bitmap): Bitmap {
+    /** The last picture's pixels: the same ones again are no reason to redraw anything. */
+    private var seen = 0
+
+    /** Null when nothing changed. */
+    private fun softened(hard: Bitmap): Bitmap? {
         val copy = hard.copy(Bitmap.Config.ARGB_8888, false)
         hard.recycle()
         val width = copy.width
@@ -534,6 +544,13 @@ internal class GlassBehind private constructor(
         val pixels = IntArray(width * height)
         copy.getPixels(pixels, 0, width, 0, 0, width, height)
         copy.recycle()
+        val print = pixels.contentHashCode()
+        if (print == seen) {
+            gap = minOf(gap * 2, 500)
+            return null
+        }
+        seen = print
+        gap = 100
         val out = IntArray(pixels.size) { -0x1000000 }
         for (shift in intArrayOf(16, 8, 0)) {
             var channel = IntArray(pixels.size) { pixels[it] ushr shift and 255 }
@@ -542,6 +559,7 @@ internal class GlassBehind private constructor(
         }
         return Bitmap.createBitmap(out, width, height, Bitmap.Config.ARGB_8888)
     }
+
 
     private fun got(bitmap: Bitmap?) {
         busy = false

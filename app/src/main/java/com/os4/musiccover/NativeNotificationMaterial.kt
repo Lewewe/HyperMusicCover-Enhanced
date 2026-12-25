@@ -75,11 +75,13 @@ internal object NativeNotificationMaterial {
         Xp.getObjectField(state, "isShowingKeyguardNotification") as Boolean
     }.getOrDefault(false)
 
-    /** After the OEM dressed a row: liquid glass for a lock screen card, its own look elsewhere. */
+    /** After the OEM dressed a row: its card in liquid glass, on the lock screen or in the shade. */
     private fun glass(row: View, interactor: Any?) {
         val bg = runCatching { Xp.getObjectField(row, "mBackgroundNormal") as View }.getOrNull()
         if (bg == null) return
-        if (SystemLiquidGlass.on("notification") && onKeyguard(interactor)) {
+        // The two places look at different pictures, and have a switch each.
+        val key = if (onKeyguard(interactor)) "notification" else "shade_cards"
+        if (SystemLiquidGlass.on(key)) {
             fun call(name: String, vararg values: Int) = runCatching {
                 View::class.java.getMethod(name, *Array(values.size) { Int::class.javaPrimitiveType })
                     .invoke(bg, *values.toTypedArray())
@@ -88,8 +90,8 @@ internal object NativeNotificationMaterial {
             call("setMiGlassBlurRadius", 0, 0)
             call("clearMiBackgroundBlendColor")
             call("setMiViewBlurMode", 0)
-            if (!SystemLiquidGlass.isWorn(bg)) {
-                SystemLiquidGlass.wear(bg, "notification", 24 * bg.resources.displayMetrics.density,
+            if (!SystemLiquidGlass.isWearing(bg, key)) {
+                SystemLiquidGlass.wear(bg, key, 24 * bg.resources.displayMetrics.density,
                     background = false)
             }
         } else if (SystemLiquidGlass.isWorn(bg)) {
