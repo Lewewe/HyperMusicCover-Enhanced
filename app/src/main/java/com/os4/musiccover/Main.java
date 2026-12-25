@@ -3097,6 +3097,7 @@ public class Main extends XposedModule {
                         // --ei n caps the count (default 40, kept small for the binder reply).
                         setResultData(Xp.tail(i.getStringExtra("grep"), i.getIntExtra("n", 40)));
                     } else if ("lyricstate".equals(op)) {
+                        Xp.log("MCButton: " + LyricsButton.describe() + " || " + sLyricsButtonWhy);
                         String st = LockLyrics.describe();
                         Xp.log(TAG + "lyrics: " + st);
                         // Also as the broadcast's result, which `am broadcast` prints: on a
@@ -9316,6 +9317,11 @@ public class Main extends XposedModule {
         // It leads the title over the big cover, and leaves as it always changed spot once the
         // cover folds away: a long press on the thumbnail switches the lyrics there. Canvas has it
         // beside the controls.
+        sLyricsButtonWhy = "show=" + lyricsButton + " keyguard=" + onKeyguard + " forced=" + sCardForced
+                + " cover=" + sCoverMode + " fullLyrics=" + fullScreenLyrics + " compact=" + LockLyrics.wantsCompactArtwork()
+                + " playerChosen=" + LockLyrics.playerChosen() + " attached=" + LockLyrics.wantsAttached()
+                + " lyrics=" + LockLyrics.hasLyrics() + " eligible=" + coverMorphEligible()
+                + " cardShowing=" + sCardShowing + " shown=" + card.isShown() + " hideP=" + hideP;
         float lyricsInset = LyricsButton.update(card, lyricsButton || canvasLyrics, canvasLyrics,
                 lyricsButton && !fullScreenLyrics && !bpmAction && LockLyrics.wantsCompactArtwork());
         alignCardTextLeft(card, (TextView) sCardTitle, hideP, lyricsInset);
@@ -9491,6 +9497,8 @@ public class Main extends XposedModule {
             Xp.w(TAG + "title tap failed: " + t);
         }
     }
+
+    private static volatile String sLyricsButtonWhy = "not asked yet";
 
     /** Move the drawn text into the hidden thumbnail's slot without rewriting OEM constraints. */
     private static void alignCardTextLeft(View card, TextView text, float progress, float lyricsInset) {

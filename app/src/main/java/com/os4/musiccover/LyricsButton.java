@@ -160,7 +160,19 @@ final class LyricsButton {
             Xp.log("MCButton: sized " + lp.width + "x" + lp.height + " by the card, put back");
             lp.width = lp.height = size;
             button.setLayoutParams(lp);
-        } else if (button.getWidth() == 0 && !button.isLayoutRequested()) button.requestLayout();
+        } else if (button.getWidth() == 0) {
+            // Added in the middle of a layout pass the card may never come back for it.
+            Xp.log("MCButton: never laid out, asked=" + button.isLayoutRequested() + ", laid out here");
+            int exact = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY);
+            button.measure(exact, exact);
+            button.layout(0, 0, size, size);
+        }
+        // The appearance is at one end or the other once nothing is animating it.
+        float end = requested ? 1f : 0f;
+        if (progress != end) {
+            Xp.log("MCButton: appearance stopped at " + progress + ", finished to " + end);
+            progress = end;
+        }
         swapLook = gone() ? 0f : 1f;
         float look = progress * swapLook;
         int visibility = !requested && progress == 0f ? View.GONE : look > 0f ? View.VISIBLE : View.INVISIBLE;
@@ -168,6 +180,19 @@ final class LyricsButton {
         Xp.log("MCButton: drawn alpha=" + button.getAlpha() + " vis=" + button.getVisibility()
                 + " for look=" + look + ", redrawn");
         applyLook();
+    }
+
+    /** For `op lyricstate`: everything that decides whether the button is seen. */
+    static String describe() {
+        ImageView b = button;
+        String state = "progress=" + progress + " swapLook=" + swapLook + " requested=" + requested
+                + " beside=" + besideControls + "/" + shownBeside + " canvas=" + canvasControls
+                + " swap=" + (swap != null) + " animating=" + (animator != null && animator.isRunning());
+        if (b == null) return "button=none " + state;
+        return "button=" + b.getWidth() + "x" + b.getHeight() + " lp=" + b.getLayoutParams().width
+                + " vis=" + b.getVisibility() + " alpha=" + b.getAlpha() + " layoutAsked=" + b.isLayoutRequested()
+                + "/" + host.isLayoutRequested() + " onCard=" + (b.getParent() == host)
+                + " host=" + host.getClass().getSimpleName() + " " + state;
     }
 
     private static void startSwap() {
