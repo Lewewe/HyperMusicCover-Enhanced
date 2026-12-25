@@ -119,6 +119,7 @@ final class LyricsButton {
             companionDrawable.setFilled(LockLyrics.bpmCompanionShown());
         }
         if (requested != show) {
+            churn("show " + requested + " -> " + show + " card=" + Integer.toHexString(System.identityHashCode(card)) + " progress=" + progress);
             requested = show;
             button.setClickable(show);
             button.setFocusable(show);
@@ -344,7 +345,18 @@ final class LyricsButton {
         return view == card ? value : Float.NaN;
     }
 
+    private static int churnLogged;
+
+    private static void churn(String what) {
+        if (churnLogged++ > 40) return;
+        StackTraceElement[] at = new Throwable().getStackTrace();
+        StringBuilder by = new StringBuilder();
+        for (int i = 2; i < at.length && i < 6; i++) by.append(' ').append(at[i].getMethodName()).append(':').append(at[i].getLineNumber());
+        Xp.log("MCButton: " + what + " host=" + (host == null ? "none" : Integer.toHexString(System.identityHashCode(host))) + by);
+    }
+
     static void release() {
+        if (button != null) churn("released");
         if (animator != null) animator.cancel();
         animator = null;
         if (host != null && button != null) {
