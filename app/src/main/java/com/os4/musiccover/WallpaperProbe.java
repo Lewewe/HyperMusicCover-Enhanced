@@ -919,6 +919,14 @@ public class WallpaperProbe {
                 WallpaperGlow.draw();
                 return r;
             });
+            // Some builds compile the tiny base draw into that super call, which skips the hook
+            // (#48: 0 frames on MiWallpaper 7.1.9). Deoptimizing the caller restores the call.
+            try {
+                Xp.api().deoptimize(Xp.findMethodExact(Xp.findClass(
+                        "com.miui.miwallpaper.opengl.AnimImageWallpaperRenderer", sCl), "onDrawFrame"));
+            } catch (Throwable t) {
+                Xp.w(TAG + "draw caller not deoptimized: " + t);
+            }
             sDrawHooked = true;
             Xp.log(TAG + "draw hooked for the gpu fade");
         } catch (Throwable t) {
