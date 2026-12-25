@@ -646,8 +646,8 @@ final class UnlockIsland {
             x.putBundle("miui.focus.pics", pics);
             x.putString("miui.focus.ticker", " ");
             x.putString("miui.focus.param.custom", param);
-            x.putBoolean("miui.island.firstFloat", true);
-            x.putBoolean("miui.enableFloat", true);
+            x.putBoolean("miui.island.firstFloat", false);
+            x.putBoolean("miui.enableFloat", false);
             x.putBoolean("show_notification", false);
             nm.notify(NOTIFICATION_ID, n);
             sPosted = true;
