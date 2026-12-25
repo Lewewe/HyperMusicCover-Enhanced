@@ -809,4 +809,43 @@
     <string name="setup_autostart_grant">Cho phép tự khởi chạy</string>
     <string name="setup_autostart_ok">Đã bật tự khởi chạy</string>
     <string name="setup_autostart_summary">Để nhận thông báo cập nhật và phản hồi ngay cả khi đóng ứng dụng.</string>
+    <string name="glass_unlock_line">Nếu bạn thích mạo hiểm, nhấn vào đây 7 lần</string>
+    <string name="glass_unlocked">Cài đặt liquid glass đã xuất hiện ở đầu trang</string>
+    <string name="glass_settings">Liquid glass</string>
+    <string name="glass_settings_summary">Các phần của app và hệ thống</string>
+    <string name="glass_section_system">Hệ thống</string>
+    <string name="glass_section_app">Ứng dụng</string>
+    <string name="glass_reset">Về giá trị gốc</string>
+    <string-array name="glass_groups">
+        <item>Thẻ</item>
+        <item>Thanh điều hướng</item>
+        <item>Tab đang chọn (nhấn giữ)</item>
+        <item>Màn hình khóa</item>
+        <item>Đồng hồ</item>
+        <item>Trung tâm điều khiển và thông báo</item>
+    </string-array>
+    <string-array name="glass_system_summaries">
+        <item>Thông báo, trình phát media và viên thuốc màn hình khóa</item>
+        <item>Chữ số đồng hồ màn hình khóa</item>
+        <item>Các ô, thanh trượt, bảng âm lượng và bảng thông báo</item>
+    </string-array>
+    <string-array name="glass_slider_names">
+        <item>Độ rộng viền (dp)</item>
+        <item>Khúc xạ (dp)</item>
+        <item>Độ mờ (dp)</item>
+        <item>Tán sắc</item>
+        <item>Độ bão hòa</item>
+        <item>Màu phủ</item>
+        <item>Điểm sáng</item>
+        <item>Góc sáng</item>
+    </string-array>
+    <string name="glass_feature_summary">Lấy cảm hứng từ iOS 26, thẻ và thanh điều hướng hóa thành kính lỏng</string>
+    <string name="glass_cards_switch">Thẻ liquid glass</string>
+    <string name="glass_cards_summary">Ảnh nền uốn cong ở viền mỗi thẻ</string>
+    <string name="glass_cards_needs_picture">Hãy đặt ảnh nền trong Cài đặt trước</string>
+    <string name="glass_bar_switch">Thanh điều hướng liquid glass</string>
+    <string name="glass_bar_summary">Bật luôn thanh điều hướng nổi và hiệu ứng mờ</string>
+    <string name="glass_blur">Độ mờ</string>
+    <string name="glass_refraction">Khúc xạ</string>
+    <string name="glass_tint">Màu phủ</string>
 </resources>

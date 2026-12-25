@@ -191,6 +191,11 @@
             android:label="@string/tablet_title"
             android:theme="@style/Theme.HyperMusicCover" />
         <activity
+            android:name=".GlassActivity"
+            android:exported="false"
+            android:label="@string/glass_settings"
+            android:theme="@style/Theme.HyperMusicCover" />
+        <activity
             android:name=".TweaksActivity"
             android:exported="false"
             android:label="@string/features_tweaks_title"

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.os4.musiccover.CoverActivity
 import com.os4.musiccover.ExtrasActivity
 import com.os4.musiccover.FlipActivity
+import com.os4.musiccover.GlassActivity
 import com.os4.musiccover.MediaCardActivity
 import com.os4.musiccover.MiniPlayerActivity
 import com.os4.musiccover.R
@@ -80,6 +81,8 @@ private val PAGES = listOf(
         listOf(R.string.media_player_style)),
     SearchPage(MediaCardActivity::class.java, 2, listOf(R.string.media_customization_title, R.string.media_tab_island),
         listOf(R.string.media_theme, R.string.media_background_amount, R.string.media_flow)),
+    SearchPage(GlassActivity::class.java, 1, listOf(R.string.glass_settings, R.string.glass_section_app),
+        listOf(R.string.glass_cards_switch, R.string.glass_bar_switch)),
     SearchPage(ExtrasActivity::class.java, 0, listOf(R.string.extras_section, R.string.lyrics_tab_sources),
         listOf(R.string.lyrics_search_mode, R.string.extras_lyric_providers, R.string.extras_provider_variants,
             R.string.lyrics_online_mode, R.string.lyrics_online_backend, R.string.lyrics_online_credentials)),

@@ -60,13 +60,14 @@ part of the whole without being relicensed.
 
   miuix (https://github.com/compose-miuix-ui/miuix)
   The background effect, the drag animation, the interactive highlight and the
-  liquid-glass pieces (the lens, the inner shadow, the vibrancy and the combined
-  backdrop) come from that project's example app, as do the pager navigation
-  spring's stiffness and damping. Those files carry its copyright line.
+  liquid-glass navigation bar come from that project's example app, as do the
+  pager navigation spring's stiffness and damping. Those files carry its
+  copyright line.
 
   AndroidLiquidGlass (https://github.com/Kyant0/AndroidLiquidGlass)
-  The lens, the inner shadow, the vibrancy and the combined backdrop behind the
-  liquid-glass navigation bar are adapted from that project.
+  The drag animation and the interactive highlight follow that project, and so
+  does the refraction in HyperLiquidGlass, the library that draws the app's
+  liquid glass (https://github.com/Lewewe/HyperLiquidGlass, AGPL-3.0).
 
   HyperChanger (https://github.com/ColdP/HyperChanger)
   The hooks that lift HyperOS's depth-effect restrictions, raise the saved lock

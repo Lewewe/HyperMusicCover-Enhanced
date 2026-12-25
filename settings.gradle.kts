@@ -9,6 +9,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io") { content { includeGroup("com.github.Lewewe.HyperLiquidGlass") } }
     }
 }
 rootProject.name = "HyperMusicCover"

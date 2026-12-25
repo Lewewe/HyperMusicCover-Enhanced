@@ -817,4 +817,43 @@
     <string name="setup_autostart_grant">开启自启动</string>
     <string name="setup_autostart_ok">已开启自启动</string>
     <string name="setup_autostart_summary">应用关闭时也能收到回复和更新</string>
+    <string name="glass_unlock_line">如果你喜欢冒险，请点这里 7 次</string>
+    <string name="glass_unlocked">液态玻璃设置已出现在本页顶部</string>
+    <string name="glass_settings">液态玻璃</string>
+    <string name="glass_settings_summary">应用与系统组件</string>
+    <string name="glass_section_system">系统</string>
+    <string name="glass_section_app">应用</string>
+    <string name="glass_reset">恢复默认</string>
+    <string-array name="glass_groups">
+        <item>卡片</item>
+        <item>导航栏</item>
+        <item>选中标签（长按查看）</item>
+        <item>锁屏</item>
+        <item>时钟</item>
+        <item>控制中心和通知</item>
+    </string-array>
+    <string-array name="glass_system_summaries">
+        <item>通知、媒体播放器和锁屏胶囊</item>
+        <item>锁屏时钟数字</item>
+        <item>磁贴、滑块、音量面板和通知栏</item>
+    </string-array>
+    <string-array name="glass_slider_names">
+        <item>边缘宽度 (dp)</item>
+        <item>折射 (dp)</item>
+        <item>模糊 (dp)</item>
+        <item>色散</item>
+        <item>饱和度</item>
+        <item>着色</item>
+        <item>高光</item>
+        <item>光照角度</item>
+    </string-array>
+    <string name="glass_feature_summary">灵感来自 iOS 26，卡片和导航栏变成液态玻璃</string>
+    <string name="glass_cards_switch">液态玻璃卡片</string>
+    <string name="glass_cards_summary">背景图片在每张卡片边缘产生折射</string>
+    <string name="glass_cards_needs_picture">请先在设置中设置背景图片</string>
+    <string name="glass_bar_switch">液态玻璃导航栏</string>
+    <string name="glass_bar_summary">同时开启悬浮导航栏和模糊</string>
+    <string name="glass_blur">模糊</string>
+    <string name="glass_refraction">折射</string>
+    <string name="glass_tint">着色</string>
 </resources>

@@ -3,6 +3,7 @@
 // Developed with the assistance of OpenAI Codex.
 package com.os4.musiccover
 
+import android.graphics.Canvas
 import android.view.View
 import java.lang.reflect.Method
 import java.util.WeakHashMap
@@ -51,9 +52,57 @@ internal object NativeNotificationMaterial {
                     args[1] = null
                     bindings[row] = Binding(method, args)
                 }
-                chain.proceed()
+                val result = chain.proceed()
+                if (row != null) row.post { glass(row, chain.args.getOrNull(0)) }
+                result
             }
         }.onFailure { Xp.w("MCNativeMaterial: native binder unavailable: $it") }
+        runCatching {
+            val bg = Xp.findClass("com.android.systemui.statusbar.notification.row.NotificationBackgroundView", loader)
+            Xp.hookAll(bg, "onDraw") { chain ->
+                val view = chain.thisObject as View
+                if (SystemLiquidGlass.isWorn(view)) {
+                    SystemLiquidGlass.paint(view, chain.args[0] as Canvas)
+                    null
+                } else chain.proceed()
+            }
+        }.onFailure { Xp.w("MCNativeMaterial: background draw unavailable: $it") }
+    }
+
+    private fun onKeyguard(interactor: Any?): Boolean = runCatching {
+        val lazy = Xp.getObjectField(interactor!!, "materialViewState\$delegate")
+        val state = Xp.callMethod(Xp.callMethod(lazy, "getValue"), "getValue")
+        Xp.getObjectField(state, "isShowingKeyguardNotification") as Boolean
+    }.getOrDefault(false)
+
+    /** After the OEM dressed a row: its card in liquid glass, on the lock screen or in the shade. */
+    private fun glass(row: View, interactor: Any?) {
+        val bg = runCatching { Xp.getObjectField(row, "mBackgroundNormal") as View }.getOrNull()
+        if (bg == null) return
+        // The two places look at different pictures, and have a switch each.
+        val key = if (onKeyguard(interactor)) "notification" else "shade_cards"
+        if (SystemLiquidGlass.on(key)) {
+            fun call(name: String, vararg values: Int) = runCatching {
+                View::class.java.getMethod(name, *Array(values.size) { Int::class.javaPrimitiveType })
+                    .invoke(bg, *values.toTypedArray())
+            }
+            call("setMiViewMaterialType", 0)
+            call("setMiGlassBlurRadius", 0, 0)
+            call("clearMiBackgroundBlendColor")
+            call("setMiViewBlurMode", 0)
+            if (!SystemLiquidGlass.isWearing(bg, key)) {
+                SystemLiquidGlass.wear(bg, key, 24 * bg.resources.displayMetrics.density,
+                    background = false)
+            }
+        } else if (SystemLiquidGlass.isWorn(bg)) {
+            SystemLiquidGlass.unwear(bg)
+            bg.invalidate()
+        }
+    }
+
+    /** A switch changed: have the OEM dress every known row again. */
+    fun refreshAll() {
+        bindings.keys.toList().forEach { row -> row.post { restore(row) } }
     }
 
     /** The OEM API scales each blend colour's alpha while preserving its RGB and blend mode. */

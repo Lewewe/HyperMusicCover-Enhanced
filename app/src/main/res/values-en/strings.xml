@@ -810,4 +810,43 @@
     <string name="setup_autostart_grant">Turn on Autostart</string>
     <string name="setup_autostart_ok">Autostart is on</string>
     <string name="setup_autostart_summary">So replies and updates arrive while the app is closed</string>
+    <string name="glass_unlock_line">If you like taking risks, tap here 7 times</string>
+    <string name="glass_unlocked">Liquid glass settings are now at the top of this page</string>
+    <string name="glass_settings">Liquid glass</string>
+    <string name="glass_settings_summary">The app and system parts</string>
+    <string name="glass_section_system">System</string>
+    <string name="glass_section_app">App</string>
+    <string name="glass_reset">Reset to original</string>
+    <string-array name="glass_groups">
+        <item>Cards</item>
+        <item>Navigation bar</item>
+        <item>Selected tab (hold it)</item>
+        <item>Lock screen</item>
+        <item>Clock</item>
+        <item>Control Center and notifications</item>
+    </string-array>
+    <string-array name="glass_system_summaries">
+        <item>Notifications, media player and lock screen capsule</item>
+        <item>The lock screen clock digits</item>
+        <item>Tiles, sliders, volume panel and notification shade</item>
+    </string-array>
+    <string-array name="glass_slider_names">
+        <item>Bevel (dp)</item>
+        <item>Refraction (dp)</item>
+        <item>Blur (dp)</item>
+        <item>Dispersion</item>
+        <item>Saturation</item>
+        <item>Tint</item>
+        <item>Highlight</item>
+        <item>Light angle</item>
+    </string-array>
+    <string name="glass_feature_summary">Inspired by iOS 26, cards and the navigation bar turn into liquid glass</string>
+    <string name="glass_cards_switch">Liquid glass cards</string>
+    <string name="glass_cards_summary">The background image bends at the edge of every card</string>
+    <string name="glass_cards_needs_picture">Set a background image in Settings first</string>
+    <string name="glass_bar_switch">Liquid glass navigation bar</string>
+    <string name="glass_bar_summary">Turns on the floating navigation bar and blur with it</string>
+    <string name="glass_blur">Blur</string>
+    <string name="glass_refraction">Refraction</string>
+    <string name="glass_tint">Tint</string>
 </resources>
