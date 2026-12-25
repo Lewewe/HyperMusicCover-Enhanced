@@ -9493,9 +9493,13 @@ public class Main extends XposedModule {
         }
     }
 
+    /** How far centring has taken the title from its left slot: the lyrics button stays there. */
+    static float sTitleCenterShift;
+
     /** Move the drawn text into the hidden thumbnail's slot without rewriting OEM constraints. */
     private static void alignCardTextLeft(View card, TextView text, float progress, float lyricsInset) {
         if (text == null) return;
+        if (text == sCardTitle) sTitleCenterShift = 0f;
         if (progress <= 0f && lyricsInset <= 0f) {
             if (text.getTranslationX() != 0f) text.setTranslationX(0f);
             return;
@@ -9515,7 +9519,9 @@ public class Main extends XposedModule {
             // Further right only as far as the text view itself reaches: the device button is there.
             float width = layout.getLineWidth(0);
             float middle = Math.min((card.getWidth() - width) / 2f, textLeft + text.getWidth() - width);
-            dx += Math.max(0f, middle - start - lyricsInset) * progress;
+            float shift = Math.max(0f, middle - start - lyricsInset) * progress;
+            if (text == sCardTitle) sTitleCenterShift = shift;
+            dx += shift;
         }
         if (text.getTranslationX() != dx) text.setTranslationX(dx);
     }

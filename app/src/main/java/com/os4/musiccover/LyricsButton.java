@@ -193,7 +193,8 @@ final class LyricsButton {
         if (layout == null || layout.getLineCount() == 0) return;
         float density = card.getResources().getDisplayMetrics().density;
         int size = Math.round(SIZE_DP * density);
-        float titleX = position(card, title, true) + title.getPaddingLeft() + layout.getLineLeft(0);
+        float titleX = position(card, title, true) + title.getPaddingLeft() + layout.getLineLeft(0)
+                - Main.sTitleCenterShift;
         float top = position(card, title, false);
         float bottom = artist != null && artist.isShown()
                 ? position(card, artist, false) + artist.getHeight() : top + title.getHeight();
