@@ -9162,6 +9162,7 @@ public class Main extends XposedModule {
      * notification stack has inflated anything.
      */
     private static void applyMediaCard() {
+        LockIslands.syncUnderCover();
         applyMediaCard(0);
     }
 

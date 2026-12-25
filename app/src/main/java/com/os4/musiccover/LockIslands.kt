@@ -222,7 +222,7 @@ internal object LockIslands {
     fun foldsOnSwipe(): Boolean = notificationDefault != "NUMBER"
 
     private fun collectsOrdinary(): Boolean =
-        (!onlyUnderCover || Main.coverModeOn()) && (!foldsOnSwipe() || nativeStack)
+        (!onlyUnderCover || artOrLyricsUp()) && (!foldsOnSwipe() || nativeStack)
 
     /** Request 15: beside the player alone, notifications are HyperOS's own. */
     @Volatile private var onlyUnderCover = false
@@ -230,7 +230,24 @@ internal object LockIslands {
     fun setOnlyUnderCover(on: Boolean) {
         if (onlyUnderCover == on) return
         onlyUnderCover = on
+        artOrLyricsWere = artOrLyricsUp()
         main.post { collectionChanged("notifications only under the cover: $on") }
+    }
+
+    /** The big cover or the lyrics, not the player alone over the blurred artwork. */
+    private fun artOrLyricsUp(): Boolean = Main.coverModeOn() && !LockLyrics.playerPage()
+
+    private var artOrLyricsWere = false
+
+    /** Asked wherever the cover's page can change; does nothing until it has. */
+    @JvmStatic fun syncUnderCover() {
+        if (!onlyUnderCover) return
+        main.post {
+            val up = artOrLyricsUp()
+            if (up == artOrLyricsWere) return@post
+            artOrLyricsWere = up
+            collectionChanged(if (up) "cover or lyrics up" else "player alone")
+        }
     }
 
     /** The island took the ordinary notifications, or gave them back to the stack. */
@@ -433,7 +450,7 @@ internal object LockIslands {
     private var cover = false
 
     fun setCoverMode(value: Boolean) {
-        if (onlyUnderCover) main.post { collectionChanged(if (value) "cover up" else "cover gone") }
+        syncUnderCover()
         if (value) {
             main.removeCallbacks(coverOff)
             if (!cover) {
