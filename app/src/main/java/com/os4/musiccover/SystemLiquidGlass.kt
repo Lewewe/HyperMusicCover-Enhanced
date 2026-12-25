@@ -440,7 +440,7 @@ float3 behind(float2 at) {
 half4 main(float2 at) {
     float2 halfSize = box.zw * 0.5;
     float2 p = at - box.xy - halfSize;
-    float cover, x, line;
+    float cover, x, line, edge;
     float shadow = 0.0;
     float2 normal;
     // The curve is a band along the edge, never the whole part: the middle of clear glass is flat.
@@ -457,6 +457,7 @@ half4 main(float2 at) {
         normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
         x = clamp(2.0 * (1.0 - here.x), 0.0, 1.0);
         line = smoothstep(0.75, 1.0, x) * step(0.001, length(normal));
+        edge = smoothstep(0.92, 1.0, x);
     } else {
         float2 q = abs(p) - (halfSize - float2(radius));
         float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
@@ -468,7 +469,8 @@ half4 main(float2 at) {
         float2 away = (o.x > 0.0 || o.y > 0.0) ? normalize(max(o, 0.0))
             : float2(step(o.y, o.x), 1.0 - step(o.y, o.x));
         normal = sign(p) * away;
-        line = 1.0 - smoothstep(1.0, 3.5, -d);
+        edge = 1.0 - smoothstep(0.7, 2.0, -d);
+        line = 1.0 - smoothstep(1.0, 3.0, -d);
     }
     float slope = 1.0 - sqrt(1.0 - x * x);
     // Past its own width the edge folds back what it shows, as thick glass does; not much past it.
@@ -491,10 +493,12 @@ half4 main(float2 at) {
         color = mix(color, float3(step(0.0, tint)), abs(tint));
     }
     float facing = dot(normal, light);
-    // What gives it body: a hairline, brightest on two opposite corners, and light held in the
-    // curve of the edge all the way round, where the lens is bending the ground.
+    // As iOS 27 rims its glass: a thin bright line where the light's axis meets the edge (top and
+    // bottom), a hair of black where it does not (the sides), and hardly any glow inside.
     float lit = facing * facing;
-    color += highlight * (line * (0.2 + 0.7 * lit) + x * x * (0.1 + 0.12 * lit));
+    float dark = edge * (1.0 - lit);
+    color = mix(color, float3(0.0), 0.5 * highlight * dark);
+    color += highlight * (line * (1.0 - dark) * (0.08 + 0.87 * lit) + x * x * (0.02 + 0.12 * lit));
     return half4(half3(clamp(color, 0.0, 1.0) * dim) * half(cover), half(cover + shadow * (1.0 - cover)));
 }
 """

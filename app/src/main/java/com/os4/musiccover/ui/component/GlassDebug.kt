@@ -36,7 +36,7 @@ object GlassDebug {
     private val barStart = listOf(24f, 24f, 4f, 0f, 1.5f, .4f, 0f, 225f)
     private val dotStart = listOf(10f, 14f, 0f, .1f, 1f, 0f, 0f, 225f)
     /** Lock screen parts: barely blurred so the lens shows, a little dark so white text reads. */
-    private val systemStart = listOf(24f, 40f, 0f, .03f, 1.3f, .06f, .8f, 225f)
+    private val systemStart = listOf(24f, 40f, 0f, .03f, 1.3f, .06f, .8f, 270f)
     /** The system tint also goes below zero, to darken. */
     fun range(group: Group, index: Int) = if (index == 5 && group in system) -.6f..1f else ranges[index]
 
@@ -53,7 +53,7 @@ object GlassDebug {
         // Frosted and lifted toward white, as iOS 27 has its digits.
         Group("clock", systemStart.toMutableList().also { it[0] = 8f; it[1] = 8f; it[2] = 0f; it[3] = 0f; it[4] = 1.7f; it[5] = .45f }),
         // The control center dims its ground, which the glass over it does not see.
-        Group("control", systemStart.toMutableList().also { it[0] = 18f; it[1] = 28f; it[4] = 1.4f; it[5] = -.14f }, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
+        Group("control", systemStart.toMutableList().also { it[5] = -.1f }, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
     )
 
     val cardGroup get() = app[0]
