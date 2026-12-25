@@ -264,7 +264,7 @@ internal object SystemLiquidGlass {
             // bevel, refraction and blur are dp in the app.
             setFloatUniform("bevel", (part[1] * d).coerceIn(1f, half.coerceAtLeast(1f)))
             setFloatUniform("refraction", part[2] * d)
-            setFloatUniform("blur", part[3] * d)
+            setFloatUniform("blur", if (item.key in shade) 0f else part[3] * d)
             setFloatUniform("dispersion", part[4])
             setFloatUniform("saturation", part[5])
             setFloatUniform("tint", part[6])
@@ -492,18 +492,20 @@ half4 main(float2 at) {
 }
 
 /**
- * What is on screen behind SystemUI's own windows, at [scale]. A [watched] one is asked for again
- * and again, and only says so when it changed.
+ * What is on screen behind SystemUI's own windows, at [scale], and blurred if [soft].
  */
 internal class GlassBehind private constructor(
-    val scale: Float, private val watched: Boolean, private val wanted: () -> Boolean, private val fresh: () -> Unit,
+    val scale: Float, private val soft: Boolean, private val wanted: () -> Boolean, private val fresh: () -> Unit,
 ) {
     companion object {
         /** The wallpaper, on the lock screen. */
         val lock = GlassBehind(.5f, false, SystemLiquidGlass::wanted, SystemLiquidGlass::redrawAll)
 
-        /** Behind the control center, smaller: it is compared pixel by pixel while open. */
-        val shade = GlassBehind(.35f, true, { true }, SystemLiquidGlass::redrawShade)
+        /**
+         * Behind the control center. The picture leaves out SystemUI's windows, its blurred ground
+         * among them, so it is blurred here to stand for that ground.
+         */
+        val shade = GlassBehind(1 / 16f, true, { true }, SystemLiquidGlass::redrawShade)
     }
 
     private var taken = 0L
@@ -543,27 +545,35 @@ internal class GlassBehind private constructor(
 
     private fun read(shot: Any?): Bitmap? = runCatching {
         val bitmap = shot?.let { Xp.callMethod(it, "asBitmap") as Bitmap? }
-        if (watched && bitmap != null) changed(bitmap) else bitmap
+        if (soft && bitmap != null) softened(bitmap) else bitmap
     }.getOrNull()
 
     /** The last picture's pixels: the same ones again are no reason to redraw anything. */
     private var seen = 0
 
-    /** A copy of the picture, or null when nothing changed. */
-    private fun changed(hard: Bitmap): Bitmap? {
+    /** Null when nothing changed. */
+    private fun softened(hard: Bitmap): Bitmap? {
         val copy = hard.copy(Bitmap.Config.ARGB_8888, false)
         hard.recycle()
-        val pixels = IntArray(copy.width * copy.height)
-        copy.getPixels(pixels, 0, copy.width, 0, 0, copy.width, copy.height)
+        val width = copy.width
+        val height = copy.height
+        val pixels = IntArray(width * height)
+        copy.getPixels(pixels, 0, width, 0, 0, width, height)
+        copy.recycle()
         val print = pixels.contentHashCode()
         if (print == seen) {
-            copy.recycle()
             gap = minOf(gap * 2, 500)
             return null
         }
         seen = print
         gap = 100
-        return copy
+        val out = IntArray(pixels.size) { -0x1000000 }
+        for (shift in intArrayOf(16, 8, 0)) {
+            var channel = IntArray(pixels.size) { pixels[it] ushr shift and 255 }
+            repeat(2) { channel = SystemLiquidGlass.blur(channel, width, 2, stretch = true) }
+            for (i in out.indices) out[i] = out[i] or (channel[i] shl shift)
+        }
+        return Bitmap.createBitmap(out, width, height, Bitmap.Config.ARGB_8888)
     }
 
 
