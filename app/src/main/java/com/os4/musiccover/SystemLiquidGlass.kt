@@ -44,6 +44,7 @@ internal object SystemLiquidGlass {
         /** The clock's digits: their shape, and what it was made from. */
         var mask: BitmapShader? = null
         var drawn = 0
+        var look: String? = null
         var read = 0L
         var later: Runnable? = null
     }
@@ -59,6 +60,7 @@ internal object SystemLiquidGlass {
     private val worn = WeakHashMap<View, Worn>()
     private val clocks: MutableSet<View> = Collections.newSetFromMap(WeakHashMap())
     private var pending: Bitmap? = null
+    private var pendingLook: String? = null
     private val nowhere by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
     @Volatile private var dozing = false
 
@@ -93,6 +95,8 @@ internal object SystemLiquidGlass {
         if (values.size != 8) return
         parts[key] = floatArrayOf(if (on) 1f else 0f) + values
         resend()
+        // With nothing left on there is no new picture to redraw for.
+        Main.main().post { redrawAll() }
     }
 
     fun on(key: String) = parts[key]?.get(0) == 1f
@@ -159,6 +163,18 @@ internal object SystemLiquidGlass {
 
     fun unwear(view: View) {
         worn.remove(view)?.stop?.invoke()
+        plain.remove(view)?.let { setBlurMode(view, it) }
+    }
+
+    /** Digits whose material we took off, with the mode to give back. */
+    private val plain = WeakHashMap<View, Int>()
+
+    private fun blurMode(view: View): Int =
+        runCatching { Xp.callMethod(view, "getMiViewBlurMode") as Int }.getOrDefault(0)
+
+    private fun setBlurMode(view: View, mode: Int) {
+        runCatching { Xp.callMethod(view, "setMiViewBlurMode", mode) }
+            .onFailure { Xp.w("MCGlass: the clock's material: $it") }
     }
 
     /** The control center stays laid out, faded to nothing, while it is closed. */
@@ -273,8 +289,11 @@ internal object SystemLiquidGlass {
             unwear(view)
             return null
         }
-        // The clock redraws every frame while it animates: reading each one stutters the lock screen.
+        // Reading the digits back is what costs: not while the same ones are drawn in the same place.
+        val look = lookOf(view)
         worn[view]?.let { item ->
+            if (item.mask != null && look != null && item.look == look) return Canvas(nowhere)
+            // The clock redraws every frame while it animates: reading each one stutters the lock screen.
             if (item.mask != null && SystemClock.uptimeMillis() - item.read < 66) {
                 val later = item.later ?: Runnable { view.invalidate() }.also { item.later = it }
                 view.removeCallbacks(later)
@@ -284,14 +303,32 @@ internal object SystemLiquidGlass {
         }
         val bitmap = Bitmap.createBitmap(view.width / 2, view.height / 2, Bitmap.Config.ARGB_8888)
         pending = bitmap
+        pendingLook = look
         return Canvas(bitmap).apply { scale(.5f, .5f) }
     }
+
+    private val shaping = arrayOf("mText", "weight", "width", "height", "textSizePx", "mFontStyle",
+        "mColonAlpha", "mDrawTextX", "mDrawTextY")
+
+    /** Everything the digits' shape comes from, or null for a clock that does not say. */
+    private fun lookOf(view: View): String? = runCatching {
+        shaping.joinToString("|", "${view.width}x${view.height}|${parts["clock"]?.get(1)}|") {
+            Xp.getObjectField(view, it).toString()
+        }
+    }.getOrNull()
 
     /** After the clock drew into [clockCanvas]: its glass, on the real [canvas]. */
     @JvmStatic fun clockDrawn(view: View, canvas: Canvas) {
         pending?.let { readDigits(view, it) }
         pending = null
-        if (worn[view]?.mask != null) paint(view, canvas)
+        if (worn[view]?.mask == null) return
+        // HyperOS's material on the digits keeps only the shape of what we draw and repaints it.
+        val mode = blurMode(view)
+        if (mode != 0) {
+            plain[view] = mode
+            setBlurMode(view, 0)
+        }
+        paint(view, canvas)
     }
 
     private fun readDigits(view: View, bitmap: Bitmap) {
@@ -306,16 +343,39 @@ internal object SystemLiquidGlass {
         if (!isWorn(view) && !wear(view, "clock", background = false)) return
         val item = worn[view] ?: return
         item.read = SystemClock.uptimeMillis()
+        item.look = pendingLook
         val bevel = (parts["clock"]?.get(1) ?: 16f) * view.resources.displayMetrics.density
         val radius = (bevel / 8).toInt().coerceIn(3, 10)
         val print = pixels.contentHashCode() * 31 + radius
         if (print == item.drawn) return
         item.drawn = print
+        // Only the digits' own box is worked on: the view is several times their size.
+        var left = width
+        var right = -1
+        var first = height
+        var last = -1
+        for (i in pixels.indices) if (pixels[i] ushr 24 != 0) {
+            val x = i % width
+            val y = i / width
+            if (x < left) left = x
+            if (x > right) right = x
+            if (y < first) first = y
+            last = y
+        }
+        val margin = radius * 2 + 2
+        left = maxOf(left - margin, 0)
+        first = maxOf(first - margin, 0)
+        val across = minOf(right + margin + 1, width) - left
+        val down = minOf(last + margin + 1, height) - first
         // The OEM's colour can be faint; the shape is what is wanted.
-        val shape = IntArray(pixels.size) { minOf((pixels[it] ushr 24) * 255 / top, 255) }
+        val shape = IntArray(across * down) {
+            minOf((pixels[(first + it / across) * width + left + it % across] ushr 24) * 255 / top, 255)
+        }
         // Red: how deep inside the digit, a smooth slope for the lens. Green: the shape.
-        val depth = blur(blur(shape, width, radius), width, radius)
-        for (i in pixels.indices) pixels[i] = -0x1000000 or (depth[i] shl 16) or (shape[i] shl 8)
+        val depth = blur(blur(shape, across, radius), across, radius)
+        pixels.fill(-0x1000000)
+        for (i in shape.indices) pixels[(first + i / across) * width + left + i % across] =
+            -0x1000000 or (depth[i] shl 16) or (shape[i] shl 8)
         item.mask = BitmapShader(Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888),
             Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
     }

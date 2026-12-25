@@ -50,8 +50,8 @@ object GlassDebug {
 
     private val system = listOf(
         Group("lock", systemStart, listOf("notification", "media", "capsule")),
-        // Thin digits need more white than a card to stay readable.
-        Group("clock", systemStart.toMutableList().also { it[5] = .3f }),
+        // Thin digits: any blur or much white hides the lens in them.
+        Group("clock", systemStart.toMutableList().also { it[1] = 12f; it[2] = 0f; it[3] = .12f; it[5] = .18f; it[6] = .9f }),
         // The control center dims its ground, which the glass over it does not see.
         Group("control", systemStart.toMutableList().also { it[5] = -.35f }, listOf("cc_tiles", "cc_sliders", "volume")),
     )
