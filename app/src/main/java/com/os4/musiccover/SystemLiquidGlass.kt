@@ -443,6 +443,8 @@ half4 main(float2 at) {
     float cover, x, line;
     float shadow = 0.0;
     float2 normal;
+    // The curve is a band along the edge, never the whole part: the middle of clear glass is flat.
+    float band = min(bevel, min(halfSize.x, halfSize.y) * 0.55);
     if (shaped > 0.5) {
         float2 m = (at - box.xy) * 0.5;
         float2 here = mask.eval(m).rg;
@@ -460,7 +462,7 @@ half4 main(float2 at) {
         float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
         cover = clamp(0.5 - d, 0.0, 1.0);
         if (cover <= 0.0) return half4(0.0);
-        x = 1.0 - clamp(-d / bevel, 0.0, 1.0);
+        x = 1.0 - clamp(-d / band, 0.0, 1.0);
         float r = min(radius * 1.5, min(halfSize.x, halfSize.y));
         float2 o = abs(p) - (halfSize - float2(r));
         float2 away = (o.x > 0.0 || o.y > 0.0) ? normalize(max(o, 0.0))
@@ -469,8 +471,8 @@ half4 main(float2 at) {
         line = 1.0 - smoothstep(1.0, 3.5, -d);
     }
     float slope = 1.0 - sqrt(1.0 - x * x);
-    // Never further than the part is thick: past that it shows a mirrored jumble.
-    float reach = shaped > 0.5 ? bevel : min(halfSize.x, halfSize.y) * 0.6;
+    // Past its own width the edge folds back what it shows, as thick glass does; not much past it.
+    float reach = shaped > 0.5 ? bevel : band * 1.6;
     float2 bend = -normal * slope * min(refraction, reach);
     float3 color = behind(at + bend);
     if (dispersion > 0.0 && slope > 0.01) {
