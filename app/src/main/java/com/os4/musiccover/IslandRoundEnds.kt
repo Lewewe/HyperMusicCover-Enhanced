@@ -42,15 +42,40 @@ object IslandRoundEnds {
     @JvmStatic fun wanted(): Int = percent
     @JvmStatic fun rimWanted(): Boolean = rim
 
-    /** Takes effect at the island's next dark/light update, which every show and app switch sends. */
-    @JvmStatic fun configureRim(on: Boolean) { rim = on }
+    @JvmStatic fun configureRim(on: Boolean) {
+        if (rim == on) return
+        rim = on
+        refresh()
+    }
 
     @JvmStatic fun configure(value: Int) {
         val v = value.coerceIn(0, 100)
         if (percent == v) return
         percent = v
-        Main.main().post { synchronized(islands) { islands.strongCopy() }.forEach { (view, compact) -> apply(view, compact) } }
+        refresh()
     }
+
+    /** The islands already on screen take a new setting now, not at their next state change. */
+    private fun refresh() {
+        Main.main().post {
+            synchronized(islands) { islands.strongCopy() }.forEach { (view, compact) ->
+                apply(view, compact)
+                view.invalidateOutline()
+                view.invalidate()
+                runCatching {
+                    // Through the hook again, which adds or leaves out the rim.
+                    synchronized(darkLight) { darkLight[view] }?.let { updateDarkLight?.invoke(view, *it) }
+                    (view.javaClass.getMethod("getBackgroundView").invoke(view) as? View)?.invalidate()
+                }.onFailure { Xp.w("Island refresh failed: $it") }
+            }
+        }
+    }
+
+    /** What HyperOS last asked updateDarkLightMode() for, per island. */
+    private val darkLight: MutableMap<View, Array<Any?>> = Collections.synchronizedMap(WeakHashMap())
+    @Volatile private var updateDarkLight: java.lang.reflect.Method? = null
+    /** HyperOS's own corner radius, for the backgrounds a percentage has squared. */
+    private val radii = WeakHashMap<android.graphics.drawable.GradientDrawable, Float>()
 
     @JvmStatic fun install(loader: ClassLoader) {
         if (state == null) return Xp.log("Round capsule ends unavailable: no smooth corner state")
@@ -79,7 +104,10 @@ object IslandRoundEnds {
         }.onFailure { Xp.w("Round capsule ends unavailable: $it") }
         runCatching { installShape(loader, base) }.onFailure { Xp.w("Island end radius unavailable: $it") }
         runCatching {
+            updateDarkLight = base.declaredMethods.first { it.name == "updateDarkLightMode" }
+                .apply { isAccessible = true }
             Xp.hookAll(base, "updateDarkLightMode") { chain ->
+                (chain.thisObject as? View)?.let { darkLight[it] = chain.args.toTypedArray() }
                 if (!rim) return@hookAll chain.proceed()
                 // Third argument: the screen behind is light, which drops the rim.
                 val args = chain.args.toTypedArray()
@@ -119,15 +147,16 @@ object IslandRoundEnds {
         Xp.hookAll(background, "onDraw") { chain ->
             val pct = percent
             val view = chain.thisObject as? View
-            if (view != null && pct in 1..99 && !MediaCardRuntime.colorOs()) runCatching {
+            if (view != null) runCatching {
+                val shape = drawable.get(view) as? android.graphics.drawable.GradientDrawable ?: return@runCatching
                 val half = (bottom.getInt(view) - top.getInt(view)) / 2f
                 val id = view.resources.getIdentifier("island_radius", "dimen", "miui.systemui.plugin")
-                val shape = drawable.get(view) as? android.graphics.drawable.GradientDrawable
-                if (shape != null && id != 0 && half <= view.resources.getDimension(id)) {
-                    val radius = half * pct / 100f + stroke.getInt(view)
-                    if (shape.cornerRadius != radius) (shape.mutate() as android.graphics.drawable.GradientDrawable)
-                        .cornerRadius = radius
-                }
+                val squared = pct in 1..99 && !MediaCardRuntime.colorOs() &&
+                    id != 0 && half <= view.resources.getDimension(id)
+                val radius = if (squared) half * pct / 100f + stroke.getInt(view) else radii[shape] ?: return@runCatching
+                if (shape.cornerRadius == radius) return@runCatching
+                if (squared && shape !in radii) radii[shape] = shape.cornerRadius
+                (shape.mutate() as android.graphics.drawable.GradientDrawable).cornerRadius = radius
             }
             chain.proceed()
         }
