@@ -72,7 +72,7 @@ internal object SystemLiquidGlass {
 
     private fun lockOn() = parts.any { it.key !in shade && it.value[0] == 1f }
 
-    /** On the always-on display there is no glass: the clock draws itself again. */
+    /** On the always-on display no new picture is taken, and the clock draws itself again. */
     @JvmStatic fun aod(on: Boolean) {
         val changed = dozing != on
         dozing = on
@@ -235,7 +235,7 @@ internal object SystemLiquidGlass {
         val part = parts[item.key] ?: return
         val behind = if (soft(item.key)) GlassBehind.shade else GlassBehind.lock
         val art = behind.picture ?: return
-        if (dozing || !canvas.isHardwareAccelerated) return
+        if (!canvas.isHardwareAccelerated) return
         val d = view.resources.displayMetrics.density
         box.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
         var radius = item.radius
@@ -273,6 +273,8 @@ internal object SystemLiquidGlass {
             setFloatUniform("saturation", part[5])
             setFloatUniform("tint", part[6])
             setFloatUniform("highlight", part[7])
+            // The always-on display dims the wallpaper; the last picture is dimmed to match.
+            setFloatUniform("dim", if (dozing) .42f else 1f)
             val angle = Math.toRadians(part[8].toDouble())
             setFloatUniform("light", cos(angle).toFloat(), sin(angle).toFloat())
         }
@@ -421,7 +423,7 @@ uniform shader mask;
 uniform float2x2 turn;
 uniform float2 move, light;
 uniform float4 box;
-uniform float artScale, shaped, radius, bevel, refraction, blur, dispersion, saturation, tint, highlight;
+uniform float artScale, shaped, radius, bevel, refraction, blur, dispersion, saturation, tint, highlight, dim;
 
 float3 behind(float2 at) {
     at = turn * at + move;
@@ -491,7 +493,7 @@ half4 main(float2 at) {
     // curve of the edge all the way round, where the lens is bending the ground.
     float lit = facing * facing;
     color += highlight * (line * (0.2 + 0.7 * lit) + x * x * (0.1 + 0.12 * lit));
-    return half4(half3(clamp(color, 0.0, 1.0)) * half(cover), half(cover + shadow * (1.0 - cover)));
+    return half4(half3(clamp(color, 0.0, 1.0) * dim) * half(cover), half(cover + shadow * (1.0 - cover)));
 }
 """
 }
