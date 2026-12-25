@@ -48,6 +48,8 @@ final class LyricsButton {
 
     private static android.view.ViewTreeObserver.OnPreDrawListener watch;
 
+    private static long animatorAt;
+
     private LyricsButton() {}
 
     static float update(View card, boolean show, boolean controls, boolean beside) {
@@ -131,6 +133,7 @@ final class LyricsButton {
                 progress = (float) a.getAnimatedValue();
                 applyLook();
             });
+            animatorAt = android.os.SystemClock.uptimeMillis();
             animator.start();
         }
         boolean hide = LockLyrics.lyricsShowing();
@@ -152,7 +155,6 @@ final class LyricsButton {
      * alpha and visibility back onto its children, and nothing drew them again until a restart.
      */
     private static void heal() {
-        if (swap != null || animator != null && animator.isRunning()) return;
         // It has been found on the card at 0x0: nothing to see until SystemUI restarted.
         int size = Math.round(SIZE_DP * button.getResources().getDisplayMetrics().density);
         ViewGroup.LayoutParams lp = button.getLayoutParams();
@@ -167,6 +169,13 @@ final class LyricsButton {
             button.measure(exact, exact);
             button.layout(0, 0, size, size);
         }
+        // Seen "running" at 0 for good, with the button never shown: past its time, it is finished.
+        if (animator != null && animator.isRunning()) {
+            if (android.os.SystemClock.uptimeMillis() - animatorAt < 600L) return;
+            Xp.log("MCButton: appearance stuck at " + progress + ", ended");
+            animator.end();
+        }
+        if (swap != null) return;
         // The appearance is at one end or the other once nothing is animating it.
         float end = requested ? 1f : 0f;
         if (progress != end) {
