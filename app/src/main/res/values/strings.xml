@@ -815,23 +815,20 @@
     <string name="glass_settings">Liquid glass</string>
     <string name="glass_settings_summary">The app and system parts</string>
     <string name="glass_section_system">System</string>
-    <string name="glass_system_note">Super Island, lock screen shortcuts and widgets are not ready yet, your choices are saved for later</string>
     <string name="glass_section_app">App</string>
     <string name="glass_reset">Reset to original</string>
     <string-array name="glass_groups">
         <item>Cards</item>
         <item>Navigation bar</item>
         <item>Selected tab (hold it)</item>
-        <item>Notification cards</item>
-        <item>Media player</item>
-        <item>Lock screen capsule</item>
-        <item>Super Island</item>
-        <item>Control Center tiles</item>
-        <item>Control Center sliders</item>
-        <item>Volume panel</item>
-        <item>Lock screen shortcuts</item>
-        <item>Lock screen widgets</item>
+        <item>Lock screen</item>
         <item>Clock</item>
+        <item>Control Center</item>
+    </string-array>
+    <string-array name="glass_system_summaries">
+        <item>Notifications, media player and lock screen capsule</item>
+        <item>The lock screen clock digits</item>
+        <item>Tiles, sliders and the volume panel</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>Bevel (dp)</item>

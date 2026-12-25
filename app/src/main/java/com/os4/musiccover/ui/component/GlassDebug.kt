@@ -40,21 +40,21 @@ object GlassDebug {
     /** The system tint also goes below zero, to darken. */
     fun range(group: Group, index: Int) = if (index == 5 && group in system) -.6f..1f else ranges[index]
 
-    class Group(val key: String, val defaults: List<Float>) {
+    /** [parts] are the hook's names for what one group covers. */
+    class Group(val key: String, val defaults: List<Float>, val parts: List<String> = listOf(key)) {
         val values = mutableStateListOf<Float>().apply { addAll(defaults) }
     }
 
     /** Same order as R.array.glass_groups. */
     private val app = listOf(Group("card", cardStart), Group("bar", barStart), Group("indicator", dotStart))
 
-    // shortcut: island, shortcuts and widgets are only saved until glass reaches them.
-    private val system = listOf("notification", "media", "capsule", "island", "cc_tiles", "cc_sliders",
-        "volume", "shortcuts", "widgets").map { key ->
-        // The control center dims its ground, which the glass over it does not see.
-        Group(key, if (key.startsWith("cc_")) systemStart.toMutableList().also { it[5] = -.35f } else systemStart)
-    } +
+    private val system = listOf(
+        Group("lock", systemStart, listOf("notification", "media", "capsule")),
         // Thin digits need more white than a card to stay readable.
-        Group("clock", systemStart.toMutableList().also { it[5] = .3f })
+        Group("clock", systemStart.toMutableList().also { it[5] = .3f }),
+        // The control center dims its ground, which the glass over it does not see.
+        Group("control", systemStart.toMutableList().also { it[5] = -.35f }, listOf("cc_tiles", "cc_sliders", "volume")),
+    )
 
     val cardGroup get() = app[0]
     val barGroup get() = app[1]
@@ -80,11 +80,10 @@ object GlassDebug {
     /** The system parts are drawn by the hook: it keeps its own copy of what it is told. */
     private fun push(context: Context, group: Group) {
         if (group !in system) return
-        val key = group.key
         val enabled = isOn(group)
         val numbers = group.values.toFloatArray()
-        ModuleBridge.send(context, "glass") {
-            putExtra("key", key)
+        for (part in group.parts) ModuleBridge.send(context, "glass") {
+            putExtra("key", part)
             putExtra("on", enabled)
             putExtra("v", numbers)
         }
@@ -143,7 +142,6 @@ object GlassDebug {
         val names = stringArrayResource(R.array.glass_slider_names)
         // One group open at a time: all of them unfolded is a hundred sliders.
         var open by rememberSaveable { mutableStateOf<String?>(null) }
-        if (systemTab) SystemNote()
         (if (systemTab) system else app).forEachIndexed { g, group ->
             GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = if (g == 0) 12.dp else 0.dp, bottom = 12.dp)) {
                 ArrowPreference(title = titles[if (systemTab) app.size + g else g],
@@ -158,15 +156,5 @@ object GlassDebug {
                 }
             }
         }
-    }
-
-    @Composable
-    fun SystemNote() {
-        top.yukonga.miuix.kmp.basic.Text(
-            text = stringResource(R.string.glass_system_note),
-            modifier = Modifier.padding(horizontal = 24.dp).padding(top = 12.dp),
-            style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
-            color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
     }
 }

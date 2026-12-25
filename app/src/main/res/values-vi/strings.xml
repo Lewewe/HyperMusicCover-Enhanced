@@ -814,23 +814,20 @@
     <string name="glass_settings">Liquid glass</string>
     <string name="glass_settings_summary">Các phần của app và hệ thống</string>
     <string name="glass_section_system">Hệ thống</string>
-    <string name="glass_system_note">Super Island, nút tắt và tiện ích màn hình khóa chưa hỗ trợ, lựa chọn của bạn được lưu sẵn cho sau này</string>
     <string name="glass_section_app">Ứng dụng</string>
     <string name="glass_reset">Về giá trị gốc</string>
     <string-array name="glass_groups">
         <item>Thẻ</item>
         <item>Thanh điều hướng</item>
         <item>Tab đang chọn (nhấn giữ)</item>
-        <item>Thẻ thông báo</item>
-        <item>Trình phát media</item>
-        <item>Capsule màn hình khóa</item>
-        <item>Super Island</item>
-        <item>Ô Trung tâm điều khiển</item>
-        <item>Thanh trượt Trung tâm điều khiển</item>
-        <item>Bảng âm lượng</item>
-        <item>Lối tắt màn hình khóa</item>
-        <item>Widget màn hình khóa</item>
+        <item>Màn hình khóa</item>
         <item>Đồng hồ</item>
+        <item>Trung tâm điều khiển</item>
+    </string-array>
+    <string-array name="glass_system_summaries">
+        <item>Thông báo, trình phát media và capsule màn hình khóa</item>
+        <item>Chữ số đồng hồ màn hình khóa</item>
+        <item>Các ô, thanh trượt và bảng âm lượng</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>Độ rộng viền (dp)</item>

@@ -48,11 +48,12 @@ internal fun GlassPageView(
     ) {
         if (tab == 0) item {
             val titles = stringArrayResource(R.array.glass_groups)
-            GlassDebug.SystemNote()
+            val summaries = stringArrayResource(R.array.glass_system_summaries)
             GlassDebug.systemGroups.forEachIndexed { i, group ->
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = if (i == 0) 12.dp else 0.dp, bottom = 12.dp)) {
                     SwitchPreference(
                         title = titles[GlassDebug.appGroupCount + i],
+                        summary = summaries[i],
                         checked = GlassDebug.isOn(group),
                         onCheckedChange = { GlassDebug.setOn(context, group, it) },
                     )

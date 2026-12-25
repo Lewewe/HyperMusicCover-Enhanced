@@ -822,23 +822,20 @@
     <string name="glass_settings">液态玻璃</string>
     <string name="glass_settings_summary">应用与系统组件</string>
     <string name="glass_section_system">系统</string>
-    <string name="glass_system_note">超级岛、锁屏快捷方式和锁屏小组件暂未支持，你的选择会先保存</string>
     <string name="glass_section_app">应用</string>
     <string name="glass_reset">恢复默认</string>
     <string-array name="glass_groups">
         <item>卡片</item>
         <item>导航栏</item>
         <item>选中标签（长按查看）</item>
-        <item>通知卡片</item>
-        <item>媒体播放器</item>
-        <item>锁屏胶囊</item>
-        <item>超级岛</item>
-        <item>控制中心磁贴</item>
-        <item>控制中心滑块</item>
-        <item>音量面板</item>
-        <item>锁屏快捷方式</item>
-        <item>锁屏小组件</item>
+        <item>锁屏</item>
         <item>时钟</item>
+        <item>控制中心</item>
+    </string-array>
+    <string-array name="glass_system_summaries">
+        <item>通知、媒体播放器和锁屏胶囊</item>
+        <item>锁屏时钟数字</item>
+        <item>磁贴、滑块和音量面板</item>
     </string-array>
     <string-array name="glass_slider_names">
         <item>边缘宽度 (dp)</item>
