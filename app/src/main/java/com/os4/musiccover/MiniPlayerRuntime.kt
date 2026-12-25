@@ -12170,7 +12170,7 @@ private class MiniPlayerController(
         val shown = traced("MC b.thumb") { thumbnailFor(musicCover(metadata), view) }
         view.setToggleShown(true)
         view.bind(
-            metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().ifBlank { SystemUiLanguage.text("正在播放", "Now playing") },
+            metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().ifBlank { SystemUiLanguage.text("正在播放", "Now playing", "Đang phát") },
             metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
                 .ifBlank { metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty() },
             shown,
@@ -12217,7 +12217,7 @@ private class MiniPlayerController(
             icon = { TextFaceDrawable("${note.count}+", android.graphics.Color.WHITE,
                 13f * context.resources.displayMetrics.scaledDensity) },
             background = { null },
-            label = SystemUiLanguage.text("${note.count} 条通知", "${note.count} notifications"),
+            label = SystemUiLanguage.text("${note.count} 条通知", "${note.count} notifications", "${note.count} thông báo"),
             onClick = { expandNote(note.key) },
             wide = true,
         ) else null

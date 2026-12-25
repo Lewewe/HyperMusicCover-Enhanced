@@ -8,11 +8,22 @@ import android.content.res.Resources;
 final class SystemUiLanguage {
     private SystemUiLanguage() {}
 
-    static boolean isChinese() {
-        return "zh".equals(Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage());
+    private static String language() {
+        return Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage();
     }
 
-    static String text(String chinese, String english) {
-        return isChinese() ? chinese : english;
+    static boolean isChinese() {
+        return "zh".equals(language());
+    }
+
+    static String text(String chinese, String english, String vietnamese) {
+        return forLanguage(language(), chinese, english, vietnamese);
+    }
+
+    /** Views with a configuration context (including app previews) can pass its language. */
+    static String forLanguage(String language, String chinese, String english, String vietnamese) {
+        if ("zh".equals(language)) return chinese;
+        if ("vi".equals(language)) return vietnamese;
+        return english;
     }
 }

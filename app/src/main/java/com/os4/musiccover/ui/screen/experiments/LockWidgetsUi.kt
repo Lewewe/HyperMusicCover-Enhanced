@@ -110,7 +110,6 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import org.json.JSONObject
 
@@ -126,7 +125,11 @@ private fun previewData(context: Context, devices: Map<String, LockWidgetPower>)
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock?.triggerTime ?: 0L
     }.getOrDefault(0L)
     temperature = 24
-    condition = if (Locale.getDefault().language == "zh") "晴" else "Sunny"
+    condition = when (context.resources.configuration.locales[0].language) {
+        "zh" -> "晴"
+        "vi" -> "Trời nắng"
+        else -> "Sunny"
+    }
     high = 28
     low = 19
 }
