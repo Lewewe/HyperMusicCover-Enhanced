@@ -476,12 +476,21 @@ half4 main(float2 at) {
         color.b = behind(at + bend * (1.0 + dispersion)).b;
     }
     color = mix(float3(dot(color, float3(0.213, 0.715, 0.072))), color, saturation);
-    // Below zero it darkens.
-    color = mix(color, float3(step(0.0, tint)), abs(tint));
+    if (shaped > 0.5) {
+        // As iOS has its digits: white over a pale ground, the ground's own colour over a deep one.
+        float pale = smoothstep(0.45, 0.8, dot(color, float3(0.213, 0.715, 0.072)));
+        color = mix(1.0 - (1.0 - color) * (1.0 - max(tint, 0.0)), float3(1.0), pale);
+        // White on white still needs an edge.
+        color *= 1.0 - 0.12 * line * (1.0 - pale * 0.5);
+    } else {
+        // Below zero it darkens.
+        color = mix(color, float3(step(0.0, tint)), abs(tint));
+    }
     float facing = dot(normal, light);
-    // A hairline that catches the light on two opposite corners, and a little of it spilling inwards.
+    // What gives it body: a hairline, brightest on two opposite corners, and light held in the
+    // curve of the edge all the way round, where the lens is bending the ground.
     float lit = facing * facing;
-    color += highlight * (line * (0.12 + 0.75 * lit) + 0.08 * x * x * lit);
+    color += highlight * (line * (0.2 + 0.7 * lit) + x * x * (0.1 + 0.12 * lit));
     return half4(half3(clamp(color, 0.0, 1.0)) * half(cover), half(cover + shadow * (1.0 - cover)));
 }
 """
