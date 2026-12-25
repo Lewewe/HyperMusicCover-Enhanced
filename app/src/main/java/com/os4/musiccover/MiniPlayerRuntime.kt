@@ -13162,6 +13162,7 @@ private class MiniPlayerController(
                 "cc=$controlCenterOpen landed=${sceneLandedAt != 0L} morph=${morph != null} " +
                 "scene=${Main.coverSceneActive()}")
         }
+        LockIslands.setPlayerCard(sessionUsable && nativeRequested)
         LockIslands.setActive(active)
         if (!keyguardOwned) selectedIsland = null
         // While a flight is out and coming back, its end is the small island's place: the small

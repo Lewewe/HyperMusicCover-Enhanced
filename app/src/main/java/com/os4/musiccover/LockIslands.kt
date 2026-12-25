@@ -222,31 +222,38 @@ internal object LockIslands {
     fun foldsOnSwipe(): Boolean = notificationDefault != "NUMBER"
 
     private fun collectsOrdinary(): Boolean =
-        (!onlyUnderCover || artOrLyricsUp()) && (!foldsOnSwipe() || nativeStack)
+        !(offBesidePlayer && playerUp()) && (!foldsOnSwipe() || nativeStack)
 
-    /** Request 15: beside the player alone, notifications are HyperOS's own. */
-    @Volatile private var onlyUnderCover = false
+    /** Request 15: with the player on the lock screen, notifications are HyperOS's own. */
+    @Volatile private var offBesidePlayer = false
+    /** The media card is out on the lock screen, not put away into the capsule. */
+    @Volatile private var playerCard = false
+    private var playerWasUp = false
 
-    fun setOnlyUnderCover(on: Boolean) {
-        if (onlyUnderCover == on) return
-        onlyUnderCover = on
-        artOrLyricsWere = artOrLyricsUp()
-        main.post { collectionChanged("notifications only under the cover: $on") }
+    fun setOffBesidePlayer(on: Boolean) {
+        if (offBesidePlayer == on) return
+        offBesidePlayer = on
+        playerWasUp = playerUp()
+        main.post { collectionChanged("capsule off beside the player: $on") }
     }
 
-    /** The big cover or the lyrics, not the player alone over the blurred artwork. */
-    private fun artOrLyricsUp(): Boolean = Main.coverModeOn() && !LockLyrics.playerPage()
+    /** The card alone, the big cover or the lyrics: all of them the player. */
+    private fun playerUp(): Boolean = playerCard || Main.coverModeOn()
 
-    private var artOrLyricsWere = false
+    fun setPlayerCard(out: Boolean) {
+        if (playerCard == out) return
+        playerCard = out
+        syncPlayer()
+    }
 
-    /** Asked wherever the cover's page can change; does nothing until it has. */
-    @JvmStatic fun syncUnderCover() {
-        if (!onlyUnderCover) return
+    /** Asked wherever that can change; does nothing until it has. */
+    private fun syncPlayer() {
+        if (!offBesidePlayer) return
         main.post {
-            val up = artOrLyricsUp()
-            if (up == artOrLyricsWere) return@post
-            artOrLyricsWere = up
-            collectionChanged(if (up) "cover or lyrics up" else "player alone")
+            val up = playerUp()
+            if (up == playerWasUp) return@post
+            playerWasUp = up
+            collectionChanged(if (up) "player up" else "player gone")
         }
     }
 
@@ -450,7 +457,7 @@ internal object LockIslands {
     private var cover = false
 
     fun setCoverMode(value: Boolean) {
-        syncUnderCover()
+        syncPlayer()
         if (value) {
             main.removeCallbacks(coverOff)
             if (!cover) {

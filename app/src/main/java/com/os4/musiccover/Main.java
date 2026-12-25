@@ -647,7 +647,7 @@ public class Main extends XposedModule {
     private static volatile boolean sMcTitleTap;
     /** Title and artist centred in the card while its thumbnail is hidden (request 13). */
     private static volatile boolean sMcTitleCenter;
-    /** The capsule takes notifications only while the big cover or lyrics are up (request 15). */
+    /** No notification capsule while the player is on the lock screen (request 15). */
     private static volatile boolean sMcFoldNotifs;
     /**
      * Hide the lock screen fingerprint ring. Unlike the two card switches above, this one is not
@@ -2428,7 +2428,7 @@ public class Main extends XposedModule {
                         // reachable from its own op, for the session.
                         else if ("mctap".equals(k)) sMcTitleTap = "1".equals(v);
                 else if ("mccenter".equals(k)) sMcTitleCenter = "1".equals(v);
-                else if ("mcfold".equals(k)) LockIslands.INSTANCE.setOnlyUnderCover(sMcFoldNotifs = "1".equals(v));
+                else if ("mcfold".equals(k)) LockIslands.INSTANCE.setOffBesidePlayer(sMcFoldNotifs = "1".equals(v));
                         else if ("tap".equals(k)) sTapToggle = "1".equals(v);
                         else if ("lyriclessclose".equals(k)) sCloseLyriclessCover = "1".equals(v);
                         else if ("fadewp".equals(k)) sFadeWp = "1".equals(v);
@@ -2807,7 +2807,7 @@ public class Main extends XposedModule {
                         }
                         if (i.hasExtra("foldnotifs")) {
                             sMcFoldNotifs = i.getBooleanExtra("foldnotifs", false);
-                            LockIslands.INSTANCE.setOnlyUnderCover(sMcFoldNotifs);
+                            LockIslands.INSTANCE.setOffBesidePlayer(sMcFoldNotifs);
                         }
                         if (i.hasExtra("titlecenter")) {
                             sMcTitleCenter = i.getBooleanExtra("titlecenter", false);
@@ -9162,7 +9162,6 @@ public class Main extends XposedModule {
      * notification stack has inflated anything.
      */
     private static void applyMediaCard() {
-        LockIslands.syncUnderCover();
         applyMediaCard(0);
     }
 

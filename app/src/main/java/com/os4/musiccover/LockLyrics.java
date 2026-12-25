@@ -879,7 +879,6 @@ final class LockLyrics {
 
     static void setPlayerChosen(boolean chosen) {
         sPlayerChosen = chosen;
-        LockIslands.syncUnderCover();
         if (chosen) sBpmCompanionChosen = false;
     }
 
@@ -909,7 +908,6 @@ final class LockLyrics {
      */
     static void choosePlayer() {
         sPlayerChosen = true;
-        LockIslands.syncUnderCover();
         Main.refreshMediaCardForMorph();
         refresh();
     }
@@ -2139,7 +2137,6 @@ final class LockLyrics {
 
     /** Anything that may change whether the view should be showing. */
     static void refresh() {
-        LockIslands.syncUnderCover();
         SplitLyrics.sync();
         ClockCollapse.refreshArtworkSize();
         updateBlur();
