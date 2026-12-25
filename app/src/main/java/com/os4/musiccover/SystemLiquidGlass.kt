@@ -89,7 +89,7 @@ internal object SystemLiquidGlass {
         clocks.toList().forEach { it.invalidate() }
     }
 
-    fun redrawShade() = worn.entries.filter { it.value.key in shade }.forEach { it.key.invalidate() }
+    fun redrawShade() = worn.entries.filter { soft(it.value.key) }.forEach { it.key.invalidate() }
 
     fun set(key: String, on: Boolean, values: FloatArray) {
         if (values.size != 8) return
@@ -141,7 +141,7 @@ internal object SystemLiquidGlass {
                 if (view.isShown && (key !in shade || visible(view))) {
                     toScreen(view).getValues(now)
                     if (!now.contentEquals(item.at)) view.invalidate()
-                    if (key in shade) GlassBehind.shade.keepFresh()
+                    if (soft(key)) GlassBehind.shade.keepFresh()
                 }
                 return true
             }
@@ -158,9 +158,12 @@ internal object SystemLiquidGlass {
         }
         if (background) view.background = Glass(view, view.background)
         view.invalidate()
-        if (key !in shade) GlassBehind.lock.refresh(0)
+        if (!soft(key)) GlassBehind.lock.refresh(0)
         return true
     }
+
+    /** Parts whose ground is blurred too far for the lens's own taps. */
+    private fun soft(key: String) = key in shade || key == "clock"
 
     fun unwear(view: View) {
         worn.remove(view)?.stop?.invoke()
@@ -230,7 +233,7 @@ internal object SystemLiquidGlass {
     fun paint(view: View, canvas: Canvas) {
         val item = worn[view] ?: return
         val part = parts[item.key] ?: return
-        val behind = if (item.key in shade) GlassBehind.shade else GlassBehind.lock
+        val behind = if (soft(item.key)) GlassBehind.shade else GlassBehind.lock
         val art = behind.picture ?: return
         if (dozing || !canvas.isHardwareAccelerated) return
         val d = view.resources.displayMetrics.density
@@ -264,8 +267,8 @@ internal object SystemLiquidGlass {
             // bevel, refraction and blur are dp in the app.
             setFloatUniform("bevel", (part[1] * d).coerceIn(1f, half.coerceAtLeast(1f)))
             setFloatUniform("refraction", part[2] * d)
-            // The shade's picture is blurred already: blurring it again is twelve times the samples for nothing.
-            setFloatUniform("blur", if (item.key in shade) 0f else part[3] * d)
+            // A softened picture is blurred already: blurring it again is twelve times the samples for nothing.
+            setFloatUniform("blur", if (soft(item.key)) 0f else part[3] * d)
             setFloatUniform("dispersion", part[4])
             setFloatUniform("saturation", part[5])
             setFloatUniform("tint", part[6])
@@ -288,7 +291,8 @@ internal object SystemLiquidGlass {
         clocks.add(view)
         pending = null
         if (!on("clock") || dozing || view.width <= 1 || view.height <= 1 || !Main.keyguardLocked() ||
-            GlassBehind.lock.picture == null) {
+            GlassBehind.lock.picture == null || GlassBehind.shade.picture == null) {
+            GlassBehind.shade.keepFresh()
             unwear(view)
             return null
         }
@@ -441,14 +445,14 @@ half4 main(float2 at) {
         float2 m = (at - box.xy) * 0.5;
         float2 here = mask.eval(m).rg;
         cover = here.y;
-        // The digits have room around them for the shadow they cast.
-        shadow = 0.45 * highlight * mask.eval(m - float2(0.0, 3.0)).r;
+        // The digits have room around them for the faint shade that sets them off the ground.
+        shadow = 0.2 * highlight * mask.eval(m - float2(0.0, 3.0)).r;
         if (cover <= 0.0) return half4(0.0, 0.0, 0.0, half(shadow));
         float2 slant = float2(mask.eval(m + float2(2.0, 0.0)).r - mask.eval(m - float2(2.0, 0.0)).r,
             mask.eval(m + float2(0.0, 2.0)).r - mask.eval(m - float2(0.0, 2.0)).r);
         normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
         x = clamp(2.0 * (1.0 - here.x), 0.0, 1.0);
-        line = smoothstep(0.7, 1.0, x) * step(0.001, length(normal));
+        line = smoothstep(0.75, 1.0, x) * step(0.001, length(normal));
     } else {
         float2 q = abs(p) - (halfSize - float2(radius));
         float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
@@ -460,7 +464,7 @@ half4 main(float2 at) {
         float2 away = (o.x > 0.0 || o.y > 0.0) ? normalize(max(o, 0.0))
             : float2(step(o.y, o.x), 1.0 - step(o.y, o.x));
         normal = sign(p) * away;
-        line = 1.0 - smoothstep(0.0, 2.5, -d);
+        line = 1.0 - smoothstep(1.0, 3.5, -d);
     }
     float slope = 1.0 - sqrt(1.0 - x * x);
     // Never further than the part is thick: past that it shows a mirrored jumble.
@@ -475,18 +479,9 @@ half4 main(float2 at) {
     // Below zero it darkens.
     color = mix(color, float3(step(0.0, tint)), abs(tint));
     float facing = dot(normal, light);
-    // What makes it a solid: a shaded step behind the rim, light pooling on the lit side, a sheen
-    // across the face, and the rim itself all the way round.
-    float step_ = smoothstep(0.15, 0.6, x) * (1.0 - smoothstep(0.6, 0.95, x));
-    color *= 1.0 - 0.3 * highlight * step_ * clamp(0.4 - facing, 0.0, 1.0);
-    color += 0.2 * highlight * x * x * max(facing, 0.0);
-    color += 0.06 * highlight * dot(p / max(halfSize, float2(1.0)), light);
-    // The curved edge mirrors what lies just outside it, and light gathers towards the bottom.
-    if (highlight > 0.0 && slope > 0.05)
-        color = mix(color, min(behind(at + normal * reach * 1.5) * 1.2, float3(1.0)), 0.45 * highlight * slope);
-    float low = clamp((p.y + halfSize.y) / max(box.w, 1.0), 0.0, 1.0);
-    color += 0.05 * highlight * low * low;
-    color += line * highlight * (0.15 + facing * facing * (facing > 0.0 ? 1.0 : 0.7));
+    // A hairline that catches the light on two opposite corners, and a little of it spilling inwards.
+    float lit = facing * facing;
+    color += highlight * (line * (0.12 + 0.75 * lit) + 0.08 * x * x * lit);
     return half4(half3(clamp(color, 0.0, 1.0)) * half(cover), half(cover + shadow * (1.0 - cover)));
 }
 """
