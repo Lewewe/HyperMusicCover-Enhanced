@@ -744,6 +744,8 @@ public class Main extends XposedModule {
     private static long sCardSampleAt;
     private static ViewTreeObserver.OnPreDrawListener sCardGuard;
     private static View sCardGuarded, sCardArt, sCardTitle, sCardArtist;
+    /** Where the guard was added: a card taken off the window answers with another observer. */
+    private static ViewTreeObserver sCardGuardObserver;
     /** The title carrying our play/pause listener, and what it was clickable-wise before. */
     private static View sCardTitleTapped;
     private static boolean sCardTitleClickable;
@@ -10573,11 +10575,19 @@ public class Main extends XposedModule {
         sCardGuard = new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() { android.os.Trace.beginSection("MC cardGuard"); try {
+                // SystemUI rebuilds the lock screen (a theme change after start) and leaves this
+                // card behind: left guarding it, the old one took the lyrics button off the new.
+                if (!card.isAttachedToWindow()) {
+                    releaseCardGuard();
+                    applyMediaCard();
+                    return true;
+                }
                 assertMediaCard(card);
                 return true;
             } finally { android.os.Trace.endSection(); } }
         };
-        card.getViewTreeObserver().addOnPreDrawListener(sCardGuard);
+        sCardGuardObserver = card.getViewTreeObserver();
+        sCardGuardObserver.addOnPreDrawListener(sCardGuard);
         sCardGuarded = card;
         Xp.log(TAG + "media card guard installed");
     }
@@ -10598,9 +10608,11 @@ public class Main extends XposedModule {
         LyricsButton.release();
         if (d == null || g == null) return;
         try {
-            d.getViewTreeObserver().removeOnPreDrawListener(g);
+            ViewTreeObserver added = sCardGuardObserver;
+            (added != null && added.isAlive() ? added : d.getViewTreeObserver()).removeOnPreDrawListener(g);
         } catch (Throwable ignored) {
         }
+        sCardGuardObserver = null;
     }
 
     /** The OEM depth interactor's own switches, read by reflection. */

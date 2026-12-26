@@ -48,6 +48,7 @@ final class LyricsButton {
 
     private static android.view.ViewTreeObserver.OnPreDrawListener watch;
 
+    private static android.view.ViewTreeObserver watched;
     private static long animatorAt;
 
     private LyricsButton() {}
@@ -107,7 +108,8 @@ final class LyricsButton {
                 if (button != null) heal();
                 return true;
             };
-            host.getViewTreeObserver().addOnPreDrawListener(watch);
+            watched = host.getViewTreeObserver();
+            watched.addOnPreDrawListener(watch);
         }
         if (button == null) return 0f;
         // A lyricless BPM companion is a separate action, not a lyrics button.
@@ -348,7 +350,9 @@ final class LyricsButton {
         if (animator != null) animator.cancel();
         animator = null;
         if (host != null && button != null) {
-            if (watch != null) host.getViewTreeObserver().removeOnPreDrawListener(watch);
+            // A host taken off the window answers with another observer than the one watched.
+            if (watch != null) (watched != null && watched.isAlive() ? watched : host.getViewTreeObserver())
+                    .removeOnPreDrawListener(watch);
             host.removeView(button);
         }
         host = null;
