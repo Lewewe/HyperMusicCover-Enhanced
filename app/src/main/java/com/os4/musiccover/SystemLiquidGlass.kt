@@ -480,11 +480,10 @@ half4 main(float2 at) {
         color.b = behind(at + bend * (1.0 + dispersion)).b;
     }
     color = mix(float3(dot(color, float3(0.213, 0.715, 0.072))), color, saturation);
-    // Above zero it lightens. Below, it darkens as far as the ground is pale, so white text reads
-    // over it and a deep ground is left as it is.
+    // Above zero it lightens. Below, the glass goes against its ground: darker over a pale one,
+    // lighter over a deep one, so it stands apart from either.
     float pale = smoothstep(0.35, 0.85, dot(color, float3(0.213, 0.715, 0.072)));
-    if (tint >= 0.0) color = mix(color, float3(1.0), tint);
-    else color *= 1.0 + tint * (0.3 + 1.4 * pale);
+    color = mix(color, float3(tint >= 0.0 ? 1.0 : 1.0 - pale), abs(tint));
     float facing = dot(normal, light);
     // As iOS 27 rims its glass: a thin bright line where the light's axis meets the edge (top and
     // bottom), a hair of black where it does not (the sides), and hardly any glow inside.
