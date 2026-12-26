@@ -288,7 +288,7 @@ internal object SystemLiquidGlass {
     @JvmStatic fun clockCanvas(view: View): Canvas? {
         clocks.add(view)
         pending = null
-        if (!on("clock") || dozing || view.width <= 1 || view.height <= 1 || !Main.keyguardLocked() ||
+        if (!on("clock") || view.width <= 1 || view.height <= 1 || !Main.keyguardLocked() ||
             GlassBehind.lock.picture == null) {
             unwear(view)
             return null
