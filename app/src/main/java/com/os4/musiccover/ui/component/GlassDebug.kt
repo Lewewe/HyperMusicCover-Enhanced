@@ -50,8 +50,8 @@ object GlassDebug {
 
     private val system = listOf(
         Group("lock", systemStart, listOf("notification", "media", "capsule")),
-        // The capsule's glass, on a curve the digits' strokes have room for.
-        Group("clock", systemStart.toMutableList().also { it[0] = 14f; it[1] = 24f }),
+        // Clear and bending hard, as iOS 26 draws its digits with the frost slid all the way off.
+        Group("clock", systemStart.toMutableList().also { it[0] = 18f; it[1] = 26f; it[3] = .06f; it[5] = .04f; it[6] = 1f }),
         Group("control", systemStart, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
     )
 
@@ -116,6 +116,24 @@ object GlassDebug {
         prefs(context).edit().putFloat("${group.key}$index", value).apply()
         push(context, group)
     }
+
+    val clockGroup get() = system[1]
+
+    /** The clock's one control, as on iOS: 0 is clear glass, 1 is frosted. */
+    fun frost(group: Group) = (group.values[2] / FROST_BLUR).coerceIn(0f, 1f)
+
+    fun setFrost(context: Context, group: Group, frost: Float) {
+        val edit = prefs(context).edit()
+        // Blur, saturation and tint move together; the rest of the glass stays as it is.
+        for ((i, end) in listOf(2 to FROST_BLUR, 4 to 1.7f, 5 to .2f)) {
+            group.values[i] = group.defaults[i] + (end - group.defaults[i]) * frost
+            edit.putFloat("${group.key}$i", group.values[i])
+        }
+        edit.apply()
+        push(context, group)
+    }
+
+    private const val FROST_BLUR = 10f
 
     fun reset(context: Context, group: Group) {
         val edit = prefs(context).edit()

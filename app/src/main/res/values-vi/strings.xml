@@ -813,6 +813,7 @@
     <string name="glass_unlocked">Cài đặt liquid glass đã xuất hiện ở đầu trang</string>
     <string name="glass_settings">Liquid glass</string>
     <string name="glass_settings_summary">Các phần của app và hệ thống</string>
+    <string name="glass_frost">Độ mờ</string>
     <string name="glass_section_system">Hệ thống</string>
     <string name="glass_section_app">Ứng dụng</string>
     <string name="glass_reset">Về giá trị gốc</string>

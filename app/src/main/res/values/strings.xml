@@ -814,6 +814,7 @@
     <string name="glass_unlocked">Liquid glass settings are now at the top of this page</string>
     <string name="glass_settings">Liquid glass</string>
     <string name="glass_settings_summary">The app and system parts</string>
+    <string name="glass_frost">Frost</string>
     <string name="glass_section_system">System</string>
     <string name="glass_section_app">App</string>
     <string name="glass_reset">Reset to original</string>

@@ -411,7 +411,7 @@ internal object SystemLiquidGlass {
     fun redrawClocks() = Main.main().post { clocks.toList().forEach { it.invalidate() } }
 
     // The lens of HyperLiquidGlass, drawn straight to the view: no layer of its own per part.
-    // shortcut: twelve taps show as grain past a blur of about 15 dp.
+    // shortcut: 24 taps show as grain past a blur of about 20 dp.
     private const val LENS = """
 uniform shader art;
 uniform shader mask;
@@ -424,12 +424,12 @@ float3 behind(float2 at) {
     at = turn * at + move;
     if (blur < 0.5) return art.eval(at * artScale).rgb;
     float3 sum = float3(0.0);
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 24; i++) {
         float a = float(i) * 2.39996;
-        float r = blur * sqrt((float(i) + 0.5) / 12.0);
+        float r = blur * sqrt((float(i) + 0.5) / 24.0);
         sum += art.eval((at + float2(cos(a), sin(a)) * r) * artScale).rgb;
     }
-    return sum / 12.0;
+    return sum / 24.0;
 }
 
 half4 main(float2 at) {
@@ -451,7 +451,10 @@ half4 main(float2 at) {
             mask.eval(m + float2(0.0, 2.0)).r - mask.eval(m - float2(0.0, 2.0)).r);
         normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
         x = clamp(2.0 * (1.0 - here.x), 0.0, 1.0);
-        line = smoothstep(0.75, 1.0, x) * step(0.001, length(normal));
+        // The rim is measured from the outline itself: the curve's depth would make it as uneven
+        // as the strokes are.
+        line = 1.0 - min(min(mask.eval(m + float2(1.5, 0.0)).g, mask.eval(m - float2(1.5, 0.0)).g),
+            min(mask.eval(m + float2(0.0, 1.5)).g, mask.eval(m - float2(0.0, 1.5)).g));
         edge = smoothstep(0.92, 1.0, x);
     } else {
         float2 q = abs(p) - (halfSize - float2(radius));
@@ -481,16 +484,18 @@ half4 main(float2 at) {
     // over it and a deep ground is left as it is.
     float pale = smoothstep(0.35, 0.85, dot(color, float3(0.213, 0.715, 0.072)));
     if (tint >= 0.0) color = mix(color, float3(1.0), tint);
-    // The clock is read by its own shape: it goes the other way from its ground.
-    else if (shaped > 0.5) color = mix(color, float3(1.0 - pale), min(-2.0 * tint, 1.0));
     else color *= 1.0 + tint * (0.3 + 1.4 * pale);
     float facing = dot(normal, light);
     // As iOS 27 rims its glass: a thin bright line where the light's axis meets the edge (top and
     // bottom), a hair of black where it does not (the sides), and hardly any glow inside.
     float lit = facing * facing;
     float dark = edge * (1.0 - lit);
-    color = mix(color, float3(0.0), 0.5 * highlight * dark);
-    color += highlight * (line * (1.0 - dark) * (0.08 + 0.87 * lit) + x * x * (0.02 + 0.12 * lit));
+    // The clock is rimmed all round, as iOS rims its digits: bright, and no black at the sides.
+    if (shaped > 0.5) color += highlight * (line * (0.3 + 0.5 * lit) + x * x * 0.1);
+    else {
+        color = mix(color, float3(0.0), 0.5 * highlight * dark);
+        color += highlight * (line * (1.0 - dark) * (0.08 + 0.87 * lit) + x * x * (0.02 + 0.12 * lit));
+    }
     return half4(half3(clamp(color, 0.0, 1.0) * dim) * half(cover), half(cover + shadow * (1.0 - cover)));
 }
 """

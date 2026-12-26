@@ -821,6 +821,7 @@
     <string name="glass_unlocked">液态玻璃设置已出现在本页顶部</string>
     <string name="glass_settings">液态玻璃</string>
     <string name="glass_settings_summary">应用与系统组件</string>
+    <string name="glass_frost">磨砂程度</string>
     <string name="glass_section_system">系统</string>
     <string name="glass_section_app">应用</string>
     <string name="glass_reset">恢复默认</string>

@@ -57,7 +57,13 @@ internal fun GlassPageView(
                         checked = GlassDebug.isOn(group),
                         onCheckedChange = { GlassDebug.setOn(context, group, it) },
                     )
-                    if (GlassDebug.isOn(group)) Sliders(group)
+                    if (GlassDebug.isOn(group)) {
+                        if (group == GlassDebug.clockGroup) ValueSlider(
+                            title = stringResource(R.string.glass_frost), value = GlassDebug.frost(group),
+                            valueRange = 0f..1f, enabled = true, detent = 0f, unit = "%", displayScale = 100f,
+                        ) { GlassDebug.setFrost(context, group, it) }
+                        else Sliders(group)
+                    }
                 }
             }
         }
