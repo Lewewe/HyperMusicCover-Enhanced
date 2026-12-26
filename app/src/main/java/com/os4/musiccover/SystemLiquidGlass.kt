@@ -84,10 +84,16 @@ internal object SystemLiquidGlass {
     private var pendingLook: String? = null
     private val nowhere by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
     @Volatile private var dozing = false
+    /** When the display last went to sleep or woke. */
     private var woke = 0L
 
     /** Whether there is anything to take a picture for. */
-    fun wanted() = !dozing && lockOn() && Main.keyguardLocked()
+    fun wanted(): Boolean = !dozing && lockOn() && Main.keyguardLocked() &&
+        // Not while the screen is still coming up: a picture taken then is a dim one, and the glass
+        // would step through them. The one from before sleeping is brightened smoothly instead.
+        (GlassBehind.lock.picture == null || SystemClock.uptimeMillis() - woke > WAKING)
+
+    private const val WAKING = 500L
 
     /** Parts that sit over an app as often as over the lock screen, on a blurred ground. */
     private val shade = setOf("cc_tiles", "cc_sliders", "volume", "shade_cards")
@@ -98,9 +104,9 @@ internal object SystemLiquidGlass {
     @JvmStatic fun aod(on: Boolean) {
         val changed = dozing != on
         dozing = on
-        if (changed && !on) woke = SystemClock.uptimeMillis()
+        if (changed) woke = SystemClock.uptimeMillis()
         // The wallpaper zooms into place for a while after waking.
-        if (!on) GlassBehind.lock.refresh(1500)
+        if (!on) Main.main().postDelayed({ GlassBehind.lock.refresh(1000) }, WAKING + 20)
         if (changed) Main.main().post { redrawAll() }
     }
 
@@ -306,9 +312,10 @@ internal object SystemLiquidGlass {
             setFloatUniform("saturation", part[5])
             setFloatUniform("highlight", part[7])
             // The always-on display dims the wallpaper; the last picture is dimmed to match.
-            // Waking, the screen comes up over a moment: the glass comes up with it, or it flashes.
-            val lit = if (dozing) 0f else ((SystemClock.uptimeMillis() - woke) / 400f).coerceIn(0f, 1f)
-            if (!dozing && lit < 1f) view.postInvalidateOnAnimation()
+            // The screen dims and comes up over a moment: the glass goes with it, or it jumps.
+            val turned = ((SystemClock.uptimeMillis() - woke) / 400f).coerceIn(0f, 1f)
+            val lit = if (dozing) 1f - turned else turned
+            if (turned < 1f) view.postInvalidateOnAnimation()
             setFloatUniform("tint", part[6])
             // The clock is what the always-on display is read for: its glass is not dimmed.
             setFloatUniform("dim", if (item.mask != null) 1f else .42f + .58f * lit)
