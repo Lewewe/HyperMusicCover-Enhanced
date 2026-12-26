@@ -2175,6 +2175,12 @@ final class LockLyrics {
     /** Canvas hides the page while retaining this track's parsed lyrics and cache identity. */
     static void setCanvasLyricsVisible(boolean visible, String key, MediaController c) {
         if (!sEnabled) return;
+        // Before anything loads: setLines() drops the rows while the page still counts as hidden.
+        sTapHidden = !visible;
+        if (visible) {
+            sPlayerChosen = false;
+            sArtworkPage.preferCompact();
+        } else sArtworkPage.preferCover();
         if (visible && key != null && !key.isEmpty()) onTrack(key, c);
         if (visible && sLines.isEmpty()) {
             // An artwork tap may have cleared the rows without changing the track identity.
@@ -2186,9 +2192,6 @@ final class LockLyrics {
                 translateAsync(sKey, hit.lines, sGen);
             }
         }
-        sTapHidden = !visible;
-        if (visible) sArtworkPage.preferCompact();
-        else sArtworkPage.preferCover();
         refresh();
         Main.saveState();
     }
