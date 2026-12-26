@@ -305,10 +305,10 @@ internal object SystemLiquidGlass {
                 return Canvas(nowhere)
             }
         }
-        val bitmap = Bitmap.createBitmap(view.width / 2, view.height / 2, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         pending = bitmap
         pendingLook = look
-        return Canvas(bitmap).apply { scale(.5f, .5f) }
+        return Canvas(bitmap)
     }
 
     private val shaping = arrayOf("mText", "weight", "width", "height", "textSizePx", "mFontStyle",
@@ -349,7 +349,7 @@ internal object SystemLiquidGlass {
         item.read = SystemClock.uptimeMillis()
         item.look = pendingLook
         val bevel = (parts["clock"]?.get(1) ?: 16f) * view.resources.displayMetrics.density
-        val radius = (bevel / 8).toInt().coerceIn(3, 10)
+        val radius = (bevel / 4).toInt().coerceIn(6, 20)
         val print = pixels.contentHashCode() * 31 + radius
         if (print == item.drawn) return
         item.drawn = print
@@ -441,18 +441,18 @@ half4 main(float2 at) {
     // The curve is a band along the edge, never the whole part: the middle of clear glass is flat.
     float band = min(bevel, min(halfSize.x, halfSize.y) * 0.55);
     if (shaped > 0.5) {
-        float2 m = (at - box.xy) * 0.5;
+        float2 m = at - box.xy;
         float2 here = mask.eval(m).rg;
         cover = here.y;
         // The digits have room around them for the faint shade that sets them off the ground.
-        shadow = 0.2 * highlight * mask.eval(m - float2(0.0, 3.0)).r;
+        shadow = 0.2 * highlight * mask.eval(m - float2(0.0, 6.0)).r;
         if (cover <= 0.0) return half4(0.0, 0.0, 0.0, half(shadow));
-        float2 slant = float2(mask.eval(m + float2(2.0, 0.0)).r - mask.eval(m - float2(2.0, 0.0)).r,
-            mask.eval(m + float2(0.0, 2.0)).r - mask.eval(m - float2(0.0, 2.0)).r);
+        float2 slant = float2(mask.eval(m + float2(4.0, 0.0)).r - mask.eval(m - float2(4.0, 0.0)).r,
+            mask.eval(m + float2(0.0, 4.0)).r - mask.eval(m - float2(0.0, 4.0)).r);
         normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
         x = clamp(2.0 * (1.0 - here.x), 0.0, 1.0);
         // The rim is measured from the outline itself, as far in as the other parts' rim goes.
-        float2 w = float2(1.4, 0.0);
+        float2 w = float2(1.8, 0.0);
         edge = 0.0;
         line = 1.0 - min(min(mask.eval(m + w).g, mask.eval(m - w).g),
             min(mask.eval(m + w.yx).g, mask.eval(m - w.yx).g));
@@ -488,9 +488,9 @@ half4 main(float2 at) {
     float facing = dot(normal, light);
     // As iOS 27 rims its glass: a thin bright line where the light's axis meets the edge (top and
     // bottom), a hair of black where it does not (the sides), and hardly any glow inside.
-    // A digit is mostly upright strokes: black at their sides, as on the capsule's, would be
-    // most of its outline and dim the whole clock. Its sides are lit a little instead.
-    float lit = shaped > 0.5 ? max(facing * facing, 0.3) : facing * facing;
+    // A digit is mostly upright strokes: left dark at the sides, as the capsule's are, it would
+    // have next to no rim. Its rim goes all the way round, brightest at top and bottom.
+    float lit = shaped > 0.5 ? 0.22 + 0.4 * facing * facing : facing * facing;
     float dark = edge * (1.0 - lit);
     color = mix(color, float3(0.0), 0.5 * highlight * dark);
     color += highlight * (line * (1.0 - dark) * (0.08 + 0.87 * lit) + x * x * (0.02 + 0.12 * lit));
