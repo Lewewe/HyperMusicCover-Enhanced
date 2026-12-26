@@ -1578,7 +1578,9 @@ final class LockLyrics {
             @Override public void onReady(final NextLyrics.Lyrics result) {
                 if (restoreGen != sGen || !awaitedKey.equals(sKey) || sDemo) return;
                 // Settings changed during the read: settlePrefetched would drop it, so look up.
-                if (result != null && !result.lines.isEmpty() && NextLyrics.isCurrent(result.context)) {
+                if (result != null && !result.lines.isEmpty() && NextLyrics.isCurrent(result.context)
+                        // A stored online copy would stand in for the file's own lyric.
+                        && (result.source == LyricSource.SRC_LOCAL || LyricSource.streaming(pkgOf(awaitedKey)))) {
                     settlePrefetched(awaitedKey, result);
                     return;
                 }

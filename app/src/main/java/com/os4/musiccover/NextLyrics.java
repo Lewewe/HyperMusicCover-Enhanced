@@ -165,7 +165,10 @@ final class NextLyrics {
         String pkg = sPkg;
         List<Prefetch.Item> items = sItems;
         int at = sIndex;
-        if (pkg == null || items.isEmpty() || at < 0 || at + 1 >= items.size()) return;
+        // A player of files keeps its lyric in the file, which only the song that is playing can be
+        // read for: a queued answer from the network would be shown in its place (report #56).
+        if (pkg == null || !LyricSource.streaming(pkg)) return;
+        if (items.isEmpty() || at < 0 || at + 1 >= items.size()) return;
         final Prefetch.Item item = items.get(at + 1);
         if (item.title == null || item.title.isEmpty() || item.artist == null
                 || item.artist.isEmpty()) return;
