@@ -266,11 +266,11 @@ internal object MediaSoftArtworkFactory {
     fun appearance(tone: MediaFlowTone): MediaFlowAppearance = when (tone) {
         MediaFlowTone.DARK -> MediaFlowAppearance(
             surface = 0xff121316.toInt(),
-            surfaceBlend = 0.30f,
+            surfaceBlend = 0.22f,
             saturation = 1.18f
         )
         MediaFlowTone.LIGHT -> MediaFlowAppearance(
-            surface = 0xffe4e4e8.toInt(),
+            surface = 0xffd6d6da.toInt(),
             surfaceBlend = 0.65f,
             saturation = 1.30f
         )
