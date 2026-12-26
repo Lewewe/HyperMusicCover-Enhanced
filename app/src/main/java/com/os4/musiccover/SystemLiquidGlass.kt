@@ -304,13 +304,14 @@ internal object SystemLiquidGlass {
             setFloatUniform("blur", if (item.key in shade) 0f else part[3] * d)
             setFloatUniform("dispersion", part[4])
             setFloatUniform("saturation", part[5])
-            setFloatUniform("tint", part[6])
             setFloatUniform("highlight", part[7])
             // The always-on display dims the wallpaper; the last picture is dimmed to match.
             // Waking, the screen comes up over a moment: the glass comes up with it, or it flashes.
             val lit = if (dozing) 0f else ((SystemClock.uptimeMillis() - woke) / 400f).coerceIn(0f, 1f)
             if (!dozing && lit < 1f) view.postInvalidateOnAnimation()
-            setFloatUniform("dim", .42f + .58f * lit)
+            setFloatUniform("tint", part[6])
+            // The clock is what the always-on display is read for: its glass is not dimmed.
+            setFloatUniform("dim", if (item.mask != null) 1f else .42f + .58f * lit)
             val angle = Math.toRadians(part[8].toDouble())
             setFloatUniform("light", cos(angle).toFloat(), sin(angle).toFloat())
         }
