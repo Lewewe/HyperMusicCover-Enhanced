@@ -50,8 +50,9 @@ object GlassDebug {
 
     private val system = listOf(
         Group("lock", systemStart, listOf("notification", "media", "capsule")),
-        // The capsule's glass, its curve cut down to a digit's stroke, and not darkened.
-        Group("clock", systemStart.toMutableList().also { it[0] = 6f; it[1] = 9f; it[5] = 0f }),
+        // The capsule's glass. 15 is how wide its curve comes out on the capsule itself, which is
+        // wider than a digit's stroke: cut down to the stroke it could not be seen.
+        Group("clock", systemStart.toMutableList().also { it[0] = 15f }),
         Group("control", systemStart, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
     )
 

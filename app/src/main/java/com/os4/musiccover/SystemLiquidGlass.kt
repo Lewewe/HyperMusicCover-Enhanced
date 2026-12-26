@@ -437,13 +437,16 @@ half4 main(float2 at) {
     float2 p = at - box.xy - halfSize;
     float cover, x, line, edge;
     float2 normal;
+    float shadow = 0.0;
     // The curve is a band along the edge, never the whole part: the middle of clear glass is flat.
     float band = min(bevel, min(halfSize.x, halfSize.y) * 0.55);
     if (shaped > 0.5) {
         float2 m = (at - box.xy) * 0.5;
         float2 here = mask.eval(m).rg;
         cover = here.y;
-        if (cover <= 0.0) return half4(0.0);
+        // The digits have room around them for the faint shade that sets them off the ground.
+        shadow = 0.2 * highlight * mask.eval(m - float2(0.0, 3.0)).r;
+        if (cover <= 0.0) return half4(0.0, 0.0, 0.0, half(shadow));
         float2 slant = float2(mask.eval(m + float2(2.0, 0.0)).r - mask.eval(m - float2(2.0, 0.0)).r,
             mask.eval(m + float2(0.0, 2.0)).r - mask.eval(m - float2(0.0, 2.0)).r);
         normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
@@ -491,7 +494,7 @@ half4 main(float2 at) {
     float dark = edge * (1.0 - lit);
     color = mix(color, float3(0.0), 0.5 * highlight * dark);
     color += highlight * (line * (1.0 - dark) * (0.08 + 0.87 * lit) + x * x * (0.02 + 0.12 * lit));
-    return half4(half3(clamp(color, 0.0, 1.0) * dim) * half(cover), half(cover));
+    return half4(half3(clamp(color, 0.0, 1.0) * dim) * half(cover), half(cover + shadow * (1.0 - cover)));
 }
 """
 }
