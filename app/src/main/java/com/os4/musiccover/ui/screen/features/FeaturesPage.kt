@@ -206,7 +206,7 @@ private fun FeatureList(
                 }
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
-                        title = stringResource(R.string.glass_settings),
+                        title = stringResource(R.string.glass_feature_title),
                         startAction = { FeatureIcon(R.drawable.ic_features_glass) },
                         summary = stringResource(R.string.glass_feature_summary),
                         onClick = { onOpen(com.os4.musiccover.GlassActivity::class.java) },

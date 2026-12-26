@@ -840,6 +840,7 @@
         <item>Highlight</item>
         <item>Light angle</item>
     </string-array>
+    <string name="glass_feature_title">Liquid glass (Experiment)</string>
     <string name="glass_feature_summary">Inspired by iOS 26, cards and the navigation bar turn into liquid glass</string>
     <string name="glass_cards_switch">Liquid glass cards</string>
     <string name="glass_cards_summary">The background image bends at the edge of every card</string>

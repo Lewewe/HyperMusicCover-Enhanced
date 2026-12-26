@@ -847,6 +847,7 @@
         <item>高光</item>
         <item>光照角度</item>
     </string-array>
+    <string name="glass_feature_title">液态玻璃（实验）</string>
     <string name="glass_feature_summary">灵感来自 iOS 26，卡片和导航栏变成液态玻璃</string>
     <string name="glass_cards_switch">液态玻璃卡片</string>
     <string name="glass_cards_summary">背景图片在每张卡片边缘产生折射</string>
