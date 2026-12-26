@@ -358,7 +358,7 @@ internal object MediaOutputVisualizer {
             v.getDrawingRect(albumRect)
             host.offsetDescendantRectToMyCoords(v, albumRect)
             val density = host.resources.displayMetrics.density
-            val size = (24f * density).toInt().coerceAtLeast(1)
+            var size = (24f * density).toInt().coerceAtLeast(1)
             var centerX = host.width - 29f * density
             var centerY = albumRect.exactCenterY()
             // The ColorOS card moves the output button to the bottom-right slot: centre on the button itself.
@@ -367,6 +367,15 @@ internal object MediaOutputVisualizer {
                 b.getDrawingRect(rect)
                 host.offsetDescendantRectToMyCoords(b, rect)
                 centerX = rect.exactCenterX(); centerY = rect.exactCenterY()
+            } else icon.get()?.takeIf { it.width > 0 && it.isLaidOut }?.let { i ->
+                // The lock screen's own box, shift included, so the wave does not jump or shrink going into the AOD.
+                i.getDrawingRect(rect)
+                host.offsetDescendantRectToMyCoords(i, rect)
+                val w = i.width - i.paddingLeft - i.paddingRight
+                val h = i.height - i.paddingTop - i.paddingBottom
+                size = minOf(w, h).coerceAtLeast(1)
+                centerX = rect.left + i.paddingLeft + w * .5f + size * .125f
+                centerY = rect.top + i.paddingTop + h * .5f
             }
             aodBars.setBounds((centerX - size * .5f).toInt(), (centerY - size * .5f).toInt(),
                 (centerX + size * .5f).toInt(), (centerY + size * .5f).toInt())
