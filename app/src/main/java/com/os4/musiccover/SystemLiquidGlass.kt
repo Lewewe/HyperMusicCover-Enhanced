@@ -63,6 +63,7 @@ internal object SystemLiquidGlass {
     private var pendingLook: String? = null
     private val nowhere by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
     @Volatile private var dozing = false
+    private var woke = 0L
 
     /** Whether there is anything to take a picture for. */
     fun wanted() = !dozing && lockOn() && Main.keyguardLocked()
@@ -76,6 +77,7 @@ internal object SystemLiquidGlass {
     @JvmStatic fun aod(on: Boolean) {
         val changed = dozing != on
         dozing = on
+        if (changed && !on) woke = SystemClock.uptimeMillis()
         // The wallpaper zooms into place for a while after waking.
         if (!on) GlassBehind.lock.refresh(1500)
         if (changed) Main.main().post { redrawAll() }
@@ -165,6 +167,16 @@ internal object SystemLiquidGlass {
     fun unwear(view: View) {
         worn.remove(view)?.stop?.invoke()
         plain.remove(view)?.let { setBlurMode(view, it) }
+    }
+
+    /**
+     * HyperOS puts its material back on the digits as the screen wakes, between two draws of ours:
+     * held off for as long as they are glass, or they flash white.
+     */
+    @JvmStatic fun holdMaterial(view: View, mode: Int): Boolean {
+        if (mode == 0 || worn[view]?.mask == null) return false
+        plain[view] = mode
+        return true
     }
 
     /** Digits whose material we took off, with the mode to give back. */
@@ -270,7 +282,10 @@ internal object SystemLiquidGlass {
             setFloatUniform("tint", part[6])
             setFloatUniform("highlight", part[7])
             // The always-on display dims the wallpaper; the last picture is dimmed to match.
-            setFloatUniform("dim", if (dozing) .42f else 1f)
+            // Waking, the screen comes up over a moment: the glass comes up with it, or it flashes.
+            val lit = if (dozing) 0f else ((SystemClock.uptimeMillis() - woke) / 400f).coerceIn(0f, 1f)
+            if (!dozing && lit < 1f) view.postInvalidateOnAnimation()
+            setFloatUniform("dim", .42f + .58f * lit)
             val angle = Math.toRadians(part[8].toDouble())
             setFloatUniform("light", cos(angle).toFloat(), sin(angle).toFloat())
         }

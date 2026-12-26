@@ -1999,6 +1999,11 @@ public class Main extends XposedModule {
             for (String m : new String[]{"setSizeInternal", "setWidth", "setHeight", "setWeight"}) {
                 Xp.hookAll(timeView, m, axisLog);
             }
+            Xp.hookAll(View.class, "setMiViewBlurMode", chain -> {
+                boolean held = SystemLiquidGlass.holdMaterial((View) chain.getThisObject(),
+                        (Integer) chain.getArgs().get(0));
+                return held ? chain.proceed(new Object[]{0}) : chain.proceed();
+            });
             // Its bounds are computed inside its own draw; see ClockCollapse.onGlyphDrawn().
             Xp.hookAll(timeView, "onDraw", chain -> {
                 View glyph = (View) chain.getThisObject();
