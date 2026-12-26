@@ -12,6 +12,7 @@ import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -21,6 +22,7 @@ import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
+import java.nio.ByteBuffer
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
@@ -43,11 +45,30 @@ internal object SystemLiquidGlass {
         val at = FloatArray(9)
         /** The clock's digits: their shape, and what it was made from. */
         var mask: BitmapShader? = null
+        var deep: BitmapShader? = null
+        var gain = 1f
+        /** The digits' own part of the clock's view: the rest of it is not worth the GPU. */
+        val ink = RectF()
         var drawn = 0
         var look: String? = null
         var read = 0L
         var later: Runnable? = null
     }
+
+    /**
+     * A clock's digits as last drawn: alpha alone, which the GPU samples as it is for the outline,
+     * and a quarter of it in each direction for the CPU to blur into the depth. Two of each, taken in
+     * turn: the frame before may still be reading one.
+     */
+    private class Digits(width: Int, height: Int) {
+        val full = Array(2) { Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8) }
+        val small = Array(2) { Bitmap.createBitmap((width + 3) / 4, (height + 3) / 4, Bitmap.Config.ALPHA_8) }
+        val bytes = ByteArray(small[0].rowBytes * small[0].height)
+        var turn = 0
+    }
+
+    private val digits = WeakHashMap<View, Digits>()
+    private val shrink = Paint(Paint.FILTER_BITMAP_FLAG)
 
     private class Glass(val view: View, val before: Drawable?) : Drawable() {
         override fun draw(canvas: Canvas) = paint(view, canvas)
@@ -59,7 +80,7 @@ internal object SystemLiquidGlass {
 
     private val worn = WeakHashMap<View, Worn>()
     private val clocks: MutableSet<View> = Collections.newSetFromMap(WeakHashMap())
-    private var pending: Bitmap? = null
+    private var pending: Digits? = null
     private var pendingLook: String? = null
     private val nowhere by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
     @Volatile private var dozing = false
@@ -265,7 +286,11 @@ internal object SystemLiquidGlass {
         val m = item.at
         item.shader.run {
             setInputShader("art", art)
-            item.mask?.let { setInputShader("mask", it) }
+            item.mask?.let {
+                setInputShader("mask", it)
+                setInputShader("deep", item.deep!!)
+                setFloatUniform("gain", item.gain)
+            }
             setFloatUniform("shaped", if (item.mask == null) 0f else 1f)
             setFloatUniform("artScale", behind.scale)
             setFloatUniform("turn", floatArrayOf(m[0], m[3], m[1], m[4]))
@@ -291,7 +316,7 @@ internal object SystemLiquidGlass {
         }
         // A changed shader is only read again when it is set again.
         item.paint.shader = item.shader
-        canvas.drawRect(box, item.paint)
+        canvas.drawRect(if (item.mask == null) box else item.ink, item.paint)
     }
 
     // --- the clock ---
@@ -320,10 +345,13 @@ internal object SystemLiquidGlass {
                 return Canvas(nowhere)
             }
         }
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        pending = bitmap
+        val into = digits[view]?.takeIf { it.full[0].width == view.width && it.full[0].height == view.height }
+            ?: Digits(view.width, view.height).also { digits[view] = it }
+        val full = into.full[into.turn xor 1]
+        full.eraseColor(0)
+        pending = into
         pendingLook = look
-        return Canvas(bitmap)
+        return Canvas(full)
     }
 
     private val shaping = arrayOf("mText", "weight", "width", "height", "textSizePx", "mFontStyle",
@@ -350,32 +378,35 @@ internal object SystemLiquidGlass {
         paint(view, canvas)
     }
 
-    private fun readDigits(view: View, bitmap: Bitmap) {
-        val width = bitmap.width
-        val height = bitmap.height
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-        bitmap.recycle()
+    private fun readDigits(view: View, into: Digits) {
+        val next = into.turn xor 1
+        val full = into.full[next]
+        val small = into.small[next]
+        small.eraseColor(0)
+        Canvas(small).drawBitmap(full, null, Rect(0, 0, small.width, small.height), shrink)
+        val bytes = into.bytes
+        small.copyPixelsToBuffer(ByteBuffer.wrap(bytes))
         var top = 0
-        for (p in pixels) top = maxOf(top, p ushr 24)
+        for (b in bytes) top = maxOf(top, b.toInt() and 255)
         if (top == 0) return
         if (!isWorn(view) && !wear(view, "clock", background = false)) return
         val item = worn[view] ?: return
         item.read = SystemClock.uptimeMillis()
         item.look = pendingLook
         val bevel = (parts["clock"]?.get(1) ?: 16f) * view.resources.displayMetrics.density
-        val radius = (bevel / 4).toInt().coerceIn(6, 20)
-        val print = pixels.contentHashCode() * 31 + radius
-        if (print == item.drawn) return
+        val radius = (bevel / 16).toInt().coerceIn(2, 5)
+        val print = bytes.contentHashCode() * 31 + radius
+        if (print == item.drawn && item.mask != null) return
         item.drawn = print
         // Only the digits' own box is worked on: the view is several times their size.
-        var left = width
+        val stride = small.rowBytes
+        var left = small.width
         var right = -1
-        var first = height
+        var first = small.height
         var last = -1
-        for (i in pixels.indices) if (pixels[i] ushr 24 != 0) {
-            val x = i % width
-            val y = i / width
+        for (i in bytes.indices) if (bytes[i] != 0.toByte()) {
+            val x = i % stride
+            val y = i / stride
             if (x < left) left = x
             if (x > right) right = x
             if (y < first) first = y
@@ -384,19 +415,26 @@ internal object SystemLiquidGlass {
         val margin = radius * 2 + 2
         left = maxOf(left - margin, 0)
         first = maxOf(first - margin, 0)
-        val across = minOf(right + margin + 1, width) - left
-        val down = minOf(last + margin + 1, height) - first
+        val across = minOf(right + margin + 1, small.width) - left
+        val down = minOf(last + margin + 1, small.height) - first
         // The OEM's colour can be faint; the shape is what is wanted.
         val shape = IntArray(across * down) {
-            minOf((pixels[(first + it / across) * width + left + it % across] ushr 24) * 255 / top, 255)
+            minOf((bytes[(first + it / across) * stride + left + it % across].toInt() and 255) * 255 / top, 255)
         }
-        // Red: how deep inside the digit, a smooth slope for the lens. Green: the shape.
+        // How deep inside the digit, a smooth slope for the lens.
         val depth = blur(blur(shape, across, radius), across, radius)
-        pixels.fill(-0x1000000)
-        for (i in shape.indices) pixels[(first + i / across) * width + left + i % across] =
-            -0x1000000 or (depth[i] shl 16) or (shape[i] shl 8)
-        item.mask = BitmapShader(Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888),
-            Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+        bytes.fill(0)
+        for (i in depth.indices) bytes[(first + i / across) * stride + left + i % across] = depth[i].toByte()
+        small.copyPixelsFromBuffer(ByteBuffer.wrap(bytes))
+        into.turn = next
+        item.ink.set(left * 4f, first * 4f, (left + across) * 4f, (first + down) * 4f)
+        item.gain = 255f / top
+        item.mask = BitmapShader(full, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            .apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+        item.deep = BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            filterMode = BitmapShader.FILTER_MODE_LINEAR
+            setLocalMatrix(Matrix().apply { setScale(4f, 4f) })
+        }
     }
 
     /** A box blur, across then down. Past the edges is nothing, or with [stretch] the edge itself. */
@@ -429,7 +467,8 @@ internal object SystemLiquidGlass {
     // shortcut: 24 taps show as grain past a blur of about 20 dp.
     private const val LENS = """
 uniform shader art;
-uniform shader mask;
+uniform shader mask, deep;
+uniform float gain;
 uniform float2x2 turn;
 uniform float2 move, light;
 uniform float4 box;
@@ -457,20 +496,20 @@ half4 main(float2 at) {
     float band = min(bevel, min(halfSize.x, halfSize.y) * 0.55);
     if (shaped > 0.5) {
         float2 m = at - box.xy;
-        float2 here = mask.eval(m).rg;
+        float2 here = float2(deep.eval(m).a, min(mask.eval(m).a * gain, 1.0));
         cover = here.y;
         // The digits have room around them for the faint shade that sets them off the ground.
-        shadow = 0.2 * highlight * mask.eval(m - float2(0.0, 6.0)).r;
+        shadow = 0.2 * highlight * deep.eval(m - float2(0.0, 6.0)).a;
         if (cover <= 0.0) return half4(0.0, 0.0, 0.0, half(shadow));
-        float2 slant = float2(mask.eval(m + float2(4.0, 0.0)).r - mask.eval(m - float2(4.0, 0.0)).r,
-            mask.eval(m + float2(0.0, 4.0)).r - mask.eval(m - float2(0.0, 4.0)).r);
+        float2 slant = float2(deep.eval(m + float2(4.0, 0.0)).a - deep.eval(m - float2(4.0, 0.0)).a,
+            deep.eval(m + float2(0.0, 4.0)).a - deep.eval(m - float2(0.0, 4.0)).a);
         normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
         x = clamp(2.0 * (1.0 - here.x), 0.0, 1.0);
         // The rim is measured from the outline itself, as far in as the other parts' rim goes.
         float2 w = float2(1.8, 0.0);
         edge = 0.0;
-        line = 1.0 - min(min(mask.eval(m + w).g, mask.eval(m - w).g),
-            min(mask.eval(m + w.yx).g, mask.eval(m - w.yx).g));
+        line = 1.0 - min(1.0, gain * min(min(mask.eval(m + w).a, mask.eval(m - w).a),
+            min(mask.eval(m + w.yx).a, mask.eval(m - w.yx).a)));
     } else {
         float2 q = abs(p) - (halfSize - float2(radius));
         float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
