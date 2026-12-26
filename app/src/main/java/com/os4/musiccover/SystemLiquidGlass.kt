@@ -128,6 +128,9 @@ internal object SystemLiquidGlass {
         Main.main().post { redrawAll() }
     }
 
+    /** Whether any part over the wallpaper is blurred. */
+    fun frosting() = parts.any { it.key !in shade && it.value[0] == 1f && it.value[3] > 0f }
+
     fun on(key: String) = parts[key]?.get(0) == 1f
 
     /** Lines for the hook's state file. */
@@ -292,6 +295,8 @@ internal object SystemLiquidGlass {
         val m = item.at
         item.shader.run {
             setInputShader("art", art)
+            setInputShader("soft", behind.frosted ?: art)
+            setFloatUniform("softScale", if (behind.frosted == null) behind.scale else behind.frostedScale)
             item.mask?.let {
                 setInputShader("mask", it)
                 setInputShader("deep", item.deep!!)
@@ -480,7 +485,8 @@ uniform float gain;
 uniform float2x2 turn;
 uniform float2 move, light;
 uniform float4 box;
-uniform float artScale, shaped, radius, bevel, refraction, blur, dispersion, saturation, tint, highlight, dim;
+uniform shader soft;
+uniform float softScale, artScale, shaped, radius, bevel, refraction, blur, dispersion, saturation, tint, highlight, dim;
 
 float3 behind(float2 at) {
     at = turn * at + move;
@@ -489,9 +495,11 @@ float3 behind(float2 at) {
     for (int i = 0; i < 24; i++) {
         float a = float(i) * 2.39996;
         float r = blur * sqrt((float(i) + 0.5) / 24.0);
-        sum += art.eval((at + float2(cos(a), sin(a)) * r) * artScale).rgb;
+        sum += soft.eval((at + float2(cos(a), sin(a)) * r) * softScale).rgb;
     }
-    return sum / 24.0;
+    // Under a few pixels the small copy alone would be a jump from the sharp one.
+    float3 frosted = sum / 24.0;
+    return blur < 12.0 ? mix(art.eval(at * artScale).rgb, frosted, blur / 12.0) : frosted;
 }
 
 half4 main(float2 at) {
@@ -589,6 +597,12 @@ internal class GlassBehind private constructor(
 
     var picture: BitmapShader? = null
         private set
+
+    /** The picture again, small and smooth, for frosted glass. */
+    var frosted: BitmapShader? = null
+        private set
+    var frostedScale = 0f
+        private set
     private var bitmaps = ArrayDeque<Bitmap>()
     private var until = 0L
     private var busy = false
@@ -616,6 +630,13 @@ internal class GlassBehind private constructor(
         val bitmap = shot?.let { Xp.callMethod(it, "asBitmap") as Bitmap? }
         if (soft && bitmap != null) softened(bitmap) else bitmap
     }.getOrNull()
+
+    /** A quarter of the picture each way, halved twice so that nothing is skipped. */
+    private fun shrunk(picture: Bitmap): Bitmap {
+        var small = picture.copy(Bitmap.Config.ARGB_8888, false)
+        repeat(2) { small = Bitmap.createScaledBitmap(small, small.width / 2, small.height / 2, true) }
+        return small
+    }
 
     /** The last picture's pixels: the same ones again are no reason to redraw anything. */
     private var seen = 0
@@ -646,11 +667,17 @@ internal class GlassBehind private constructor(
     }
 
 
-    private fun got(bitmap: Bitmap?) {
+    private fun got(bitmap: Bitmap?, small: Bitmap?) {
         busy = false
         if (bitmap != null) {
             picture = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
                 .apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+            // Left to the collector: a frame on its way may still read the last one.
+            frosted = small?.let {
+                frostedScale = scale * it.width / bitmap.width
+                BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                    .apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+            }
             bitmaps.addLast(bitmap)
             // The last frames may still be on their way to the screen.
             if (bitmaps.size > 4) bitmaps.removeFirst().recycle()
@@ -683,7 +710,9 @@ internal class GlassBehind private constructor(
         val listener = listenerClass.getConstructor(ObjIntConsumer::class.java)
             .newInstance(ObjIntConsumer<Any?> { shot, _ ->
                 val bitmap = read(shot)
-                Main.main().post { got(bitmap) }
+                val small = bitmap?.takeIf { !soft && SystemLiquidGlass.frosting() }
+                    ?.let { runCatching { shrunk(it) }.getOrNull() }
+                Main.main().post { got(bitmap, small) }
             })
         val global = Class.forName("android.view.WindowManagerGlobal")
         val service = global.getMethod("getWindowManagerService").invoke(null)!!

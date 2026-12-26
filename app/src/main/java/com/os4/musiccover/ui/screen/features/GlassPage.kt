@@ -60,7 +60,7 @@ internal fun GlassPageView(
                     if (GlassDebug.isOn(group)) {
                         if (group == GlassDebug.clockGroup) ValueSlider(
                             title = stringResource(R.string.glass_frost), value = GlassDebug.frost(group),
-                            valueRange = 0f..1f, enabled = true, detent = 0f, unit = "%", displayScale = 100f,
+                            valueRange = 0f..1f, enabled = true, detent = .5f, unit = "%", displayScale = 100f,
                         ) { GlassDebug.setFrost(context, group, it) }
                         else Sliders(group)
                     }

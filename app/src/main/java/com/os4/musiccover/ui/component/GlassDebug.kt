@@ -48,11 +48,21 @@ object GlassDebug {
     /** Same order as R.array.glass_groups. */
     private val app = listOf(Group("card", cardStart), Group("bar", barStart), Group("indicator", dotStart))
 
+    private const val FROST_BLUR = 10f
+
+    /** Index, clear glass, frosted glass. */
+    private val frostEnds = listOf(
+        Triple(2, 0f, FROST_BLUR), Triple(4, systemStart[4], 1.7f), Triple(5, systemStart[5], .2f))
+
     private val system = listOf(
         Group("lock", systemStart, listOf("notification", "media", "capsule")),
         // The capsule's glass. 15 is how wide its curve comes out on the capsule itself, which is
         // wider than a digit's stroke: cut down to the stroke it could not be seen.
-        Group("clock", systemStart.toMutableList().also { it[0] = 15f }),
+        // It starts half frosted, as iOS does: the middle of what the slider moves.
+        Group("clock", systemStart.toMutableList().also {
+            it[0] = 15f
+            for ((i, clear, full) in frostEnds) it[i] = (clear + full) / 2
+        }),
         Group("control", systemStart, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
     )
 
@@ -126,15 +136,13 @@ object GlassDebug {
     fun setFrost(context: Context, group: Group, frost: Float) {
         val edit = prefs(context).edit()
         // Blur, saturation and tint move together; the rest of the glass stays as it is.
-        for ((i, end) in listOf(2 to FROST_BLUR, 4 to 1.7f, 5 to .2f)) {
-            group.values[i] = group.defaults[i] + (end - group.defaults[i]) * frost
+        for ((i, clear, full) in frostEnds) {
+            group.values[i] = clear + (full - clear) * frost
             edit.putFloat("${group.key}$i", group.values[i])
         }
         edit.apply()
         push(context, group)
     }
-
-    private const val FROST_BLUR = 10f
 
     fun reset(context: Context, group: Group) {
         val edit = prefs(context).edit()
