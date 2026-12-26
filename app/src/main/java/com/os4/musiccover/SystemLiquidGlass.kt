@@ -451,11 +451,12 @@ half4 main(float2 at) {
             mask.eval(m + float2(0.0, 2.0)).r - mask.eval(m - float2(0.0, 2.0)).r);
         normal = length(slant) > 0.004 ? -normalize(slant) : float2(0.0);
         x = clamp(2.0 * (1.0 - here.x), 0.0, 1.0);
-        // The rim is measured from the outline itself: the curve's depth would make it as uneven
-        // as the strokes are.
-        line = 1.0 - min(min(mask.eval(m + float2(1.5, 0.0)).g, mask.eval(m - float2(1.5, 0.0)).g),
-            min(mask.eval(m + float2(0.0, 1.5)).g, mask.eval(m - float2(0.0, 1.5)).g));
-        edge = smoothstep(0.92, 1.0, x);
+        // The rim is measured from the outline itself, as far in as the other parts' rim goes.
+        float2 n = float2(0.8, 0.0), w = float2(1.4, 0.0);
+        edge = 1.0 - min(min(mask.eval(m + n).g, mask.eval(m - n).g),
+            min(mask.eval(m + n.yx).g, mask.eval(m - n.yx).g));
+        line = 1.0 - min(min(mask.eval(m + w).g, mask.eval(m - w).g),
+            min(mask.eval(m + w.yx).g, mask.eval(m - w.yx).g));
     } else {
         float2 q = abs(p) - (halfSize - float2(radius));
         float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
@@ -472,7 +473,7 @@ half4 main(float2 at) {
     }
     float slope = 1.0 - sqrt(1.0 - x * x);
     // Past its own width the edge folds back what it shows, as thick glass does; not much past it.
-    float reach = shaped > 0.5 ? bevel : band * 1.6;
+    float reach = (shaped > 0.5 ? bevel : band) * 1.6;
     float2 bend = -normal * slope * min(refraction, reach);
     float3 color = behind(at + bend);
     if (dispersion > 0.0 && slope > 0.01) {
@@ -490,12 +491,8 @@ half4 main(float2 at) {
     // bottom), a hair of black where it does not (the sides), and hardly any glow inside.
     float lit = facing * facing;
     float dark = edge * (1.0 - lit);
-    // The clock is rimmed all round, as iOS rims its digits: bright, and no black at the sides.
-    if (shaped > 0.5) color += highlight * (line * (0.3 + 0.5 * lit) + x * x * 0.1);
-    else {
-        color = mix(color, float3(0.0), 0.5 * highlight * dark);
-        color += highlight * (line * (1.0 - dark) * (0.08 + 0.87 * lit) + x * x * (0.02 + 0.12 * lit));
-    }
+    color = mix(color, float3(0.0), 0.5 * highlight * dark);
+    color += highlight * (line * (1.0 - dark) * (0.08 + 0.87 * lit) + x * x * (0.02 + 0.12 * lit));
     return half4(half3(clamp(color, 0.0, 1.0) * dim) * half(cover), half(cover + shadow * (1.0 - cover)));
 }
 """

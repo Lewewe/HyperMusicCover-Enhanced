@@ -50,8 +50,8 @@ object GlassDebug {
 
     private val system = listOf(
         Group("lock", systemStart, listOf("notification", "media", "capsule")),
-        // Clear and bending hard, as iOS 26 draws its digits with the frost slid all the way off.
-        Group("clock", systemStart.toMutableList().also { it[0] = 18f; it[1] = 26f; it[3] = .06f; it[5] = .04f; it[6] = 1f }),
+        // The capsule's glass, its curve cut down to the width of a digit's stroke.
+        Group("clock", systemStart.toMutableList().also { it[0] = 6f; it[1] = 9f }),
         Group("control", systemStart, listOf("cc_tiles", "cc_sliders", "volume", "shade_cards")),
     )
 
