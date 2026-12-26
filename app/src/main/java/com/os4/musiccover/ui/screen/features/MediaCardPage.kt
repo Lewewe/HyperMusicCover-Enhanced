@@ -144,10 +144,6 @@ internal fun MediaCardPageView(isBlurEnabled: Boolean, refreshKey: Int, onBack: 
                         MotionChoice(scope, values, module.alive, push, listOf(R.string.media_style_native,
                             R.string.media_flow_dynamic, R.string.media_flow_cover, R.string.media_flow_artwork, R.string.media_flow_disabled))
                     }
-                    if (style == 5) {
-                        MediaChoice(scope, "tone", R.string.media_background_tone,
-                            listOf(R.string.media_theme_light, R.string.media_theme_dark), values, module.alive, push)
-                    }
                     if (style > 0 || values.getValue("$scope.flow") in 1..3) {
                         MediaSwitch(scope, "animate", R.string.media_background_animate, values, module.alive, push)
                     }

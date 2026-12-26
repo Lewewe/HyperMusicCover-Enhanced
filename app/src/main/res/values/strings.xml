@@ -418,7 +418,6 @@
     <string name="media_background_radial">Radial gradient</string>
     <string name="media_background_linear">Linear gradient</string>
     <string name="media_background_soft">Soft cover</string>
-    <string name="media_background_tone">Soft cover tone</string>
     <string name="media_theme">Background theme</string>
     <string name="media_theme_system">Follow system</string>
     <string name="media_theme_light">Light</string>

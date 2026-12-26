@@ -83,7 +83,6 @@ internal class MediaCardBackgroundRenderer(
         style: Int,
         blurAmount: Int,
         autoInvert: Boolean,
-        softCoverTone: Int,
         width: Int,
         height: Int
     ): RenderedNotificationMediaBackground? {
@@ -97,7 +96,6 @@ internal class MediaCardBackgroundRenderer(
             style,
             blurAmount,
             autoInvert,
-            softCoverTone,
             width,
             height
         )
@@ -110,7 +108,6 @@ internal class MediaCardBackgroundRenderer(
         style: Int,
         blurAmount: Int,
         autoInvert: Boolean,
-        softCoverTone: Int,
         width: Int,
         height: Int
     ): RenderedNotificationMediaBackground? {
@@ -127,7 +124,6 @@ internal class MediaCardBackgroundRenderer(
             style,
             blurAmount,
             autoInvert,
-            softCoverTone,
             width,
             height
         )
@@ -139,7 +135,6 @@ internal class MediaCardBackgroundRenderer(
         style: Int,
         blurAmount: Int,
         autoInvert: Boolean,
-        softCoverTone: Int,
         width: Int,
         height: Int
     ): RenderedNotificationMediaBackground? {
@@ -152,7 +147,6 @@ internal class MediaCardBackgroundRenderer(
             style,
             blurAmount,
             autoInvert,
-            softCoverTone,
             darkMode,
             width,
             height
@@ -165,13 +159,13 @@ internal class MediaCardBackgroundRenderer(
             source.recycle()
             return null
         }
-        val colors = colorConfig(style, profile, autoInvert, softCoverTone)
+        val colors = colorConfig(style, profile, autoInvert)
         val result = when (style) {
             1 -> renderCoverArt(source, colors, darkMode, fingerprint, width, height)
             2 -> renderBlurredCover(source, colors, blurAmount, width, height)
             3 -> renderRadialGradient(source, colors, width, height)
             4 -> renderLinearGradient(source, colors, width, height)
-            5 -> renderSoftCover(profile.rawColors, softCoverTone, width, height)
+            5 -> renderSoftCover(profile.rawColors, width, height)
             else -> null
         }
         source.recycle()
@@ -183,8 +177,7 @@ internal class MediaCardBackgroundRenderer(
     private fun colorConfig(
         style: Int,
         profile: ArtworkProfile,
-        autoInvert: Boolean,
-        softCoverTone: Int
+        autoInvert: Boolean
     ): NotificationMediaColorConfig {
         val palette = profile.palette
         return when (style) {
@@ -202,25 +195,7 @@ internal class MediaCardBackgroundRenderer(
                 val background = palette.accent1[if (reverse) 3 else 8]
                 NotificationMediaColorConfig(text, text, background, background)
             }
-            5 -> {
-                val tone = softCoverTone.toFlowTone()
-                val surface = MediaSoftArtworkFactory.appearance(tone).surface
-                if (tone == MediaFlowTone.LIGHT) {
-                    NotificationMediaColorConfig(
-                        0xff1d1d1f.toInt(),
-                        0xa61d1d1f.toInt(),
-                        surface,
-                        surface
-                    )
-                } else {
-                    NotificationMediaColorConfig(
-                        Color.WHITE,
-                        0xccffffff.toInt(),
-                        surface,
-                        surface
-                    )
-                }
-            }
+            5 -> MediaSoftArtworkFactory.COVER.surface.let { NotificationMediaColorConfig(Color.WHITE, 0xccffffff.toInt(), it, it) }
             else -> NotificationMediaColorConfig(Color.WHITE, Color.WHITE, Color.BLACK, Color.BLACK)
         }
     }
@@ -362,12 +337,10 @@ internal class MediaCardBackgroundRenderer(
 
     private fun renderSoftCover(
         rawColors: List<Int>,
-        softCoverTone: Int,
         width: Int,
         height: Int
     ): Bitmap = MediaSoftArtworkFactory.renderStatic(
         palette = MediaSoftPaletteExtractor.fromColors(rawColors),
-        tone = softCoverTone.toFlowTone(),
         width = width,
         height = height
     )
@@ -539,13 +512,6 @@ internal class MediaCardBackgroundRenderer(
         return this and 0x00ffffff or (alpha.coerceIn(0, 255) shl 24)
     }
 
-    private fun Int.toFlowTone(): MediaFlowTone =
-        if (this == 0) {
-            MediaFlowTone.LIGHT
-        } else {
-            MediaFlowTone.DARK
-        }
-
     private data class ArtworkProfile(
         val palette: MonetPalette,
         val brightness: Float,
@@ -562,7 +528,6 @@ internal class MediaCardBackgroundRenderer(
         val style: Int,
         val blurAmount: Int,
         val autoInvert: Boolean,
-        val softCoverTone: Int,
         val darkMode: Boolean,
         val width: Int,
         val height: Int

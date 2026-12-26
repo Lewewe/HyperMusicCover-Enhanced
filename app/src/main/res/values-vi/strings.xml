@@ -418,7 +418,6 @@
     <string name="media_background_radial">Gradient tỏa từ tâm</string>
     <string name="media_background_linear">Gradient tuyến tính</string>
     <string name="media_background_soft">Nền màu dịu từ ảnh bìa</string>
-    <string name="media_background_tone">Tông sáng/tối của nền màu dịu</string>
     <string name="media_theme">Chế độ màu nền</string>
     <string name="media_theme_system">Theo hệ thống</string>
     <string name="media_theme_light">Sáng</string>

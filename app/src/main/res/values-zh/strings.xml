@@ -426,7 +426,6 @@
     <string name="media_background_radial">径向渐变</string>
     <string name="media_background_linear">线性渐变</string>
     <string name="media_background_soft">柔光封面</string>
-    <string name="media_background_tone">柔光封面明暗</string>
     <string name="media_theme">背景主题</string>
     <string name="media_theme_system">跟随系统</string>
     <string name="media_theme_light">浅色</string>

@@ -237,7 +237,6 @@ internal object MediaSoftArtworkFactory {
 
     fun renderStatic(
         palette: MediaSoftPalette,
-        tone: MediaFlowTone,
         width: Int,
         height: Int
     ): Bitmap {
@@ -248,7 +247,7 @@ internal object MediaSoftArtworkFactory {
         drawLayer(canvas, texture, width, height, angle = 97f, zoom = 1.48f, offsetX = -0.08f, offsetY = -0.06f, alpha = 82)
         drawLayer(canvas, texture, width, height, angle = 218f, zoom = 1.58f, offsetX = 0.07f, offsetY = 0.08f, alpha = 62)
 
-        val appearance = appearance(tone)
+        val appearance = COVER
         val result = createBitmap(width, height)
         val saturationMatrix = ColorMatrix().apply { setSaturation(appearance.saturation) }
         Canvas(result).apply {
@@ -263,14 +262,17 @@ internal object MediaSoftArtworkFactory {
         return result
     }
 
+    /** Soft cover has one look, between the flow's two: white text stays readable on it. */
+    val COVER = MediaFlowAppearance(surface = 0xff55555d.toInt(), surfaceBlend = 0.40f, saturation = 1.24f)
+
     fun appearance(tone: MediaFlowTone): MediaFlowAppearance = when (tone) {
         MediaFlowTone.DARK -> MediaFlowAppearance(
             surface = 0xff121316.toInt(),
-            surfaceBlend = 0.22f,
+            surfaceBlend = 0.39f,
             saturation = 1.18f
         )
         MediaFlowTone.LIGHT -> MediaFlowAppearance(
-            surface = 0xffd6d6da.toInt(),
+            surface = 0xfff3f3f5.toInt(),
             surfaceBlend = 0.65f,
             saturation = 1.30f
         )
