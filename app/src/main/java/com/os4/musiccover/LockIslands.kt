@@ -221,7 +221,58 @@ internal object LockIslands {
     fun allowsBottomStack(): Boolean = allowBottomStack && stackMembers.size > 1
     fun foldsOnSwipe(): Boolean = notificationDefault != "NUMBER"
 
-    private fun collectsOrdinary(): Boolean = !foldsOnSwipe() || nativeStack
+    private fun collectsOrdinary(): Boolean =
+        !(offBesidePlayer && playerAlone()) && (!foldsOnSwipe() || nativeStack)
+
+    /** Request 15: beside the player alone, notifications are HyperOS's own. */
+    @Volatile private var offBesidePlayer = false
+    /** The media card is out on the lock screen, not put away into the capsule. */
+    @Volatile private var playerCard = false
+    private var playerWasAlone = false
+
+    fun setOffBesidePlayer(on: Boolean) {
+        if (offBesidePlayer == on) return
+        offBesidePlayer = on
+        playerWasAlone = playerAlone()
+        main.post { collectionChanged("capsule off beside the player: $on") }
+    }
+
+    /** The player is there, with neither the big cover nor the lyrics. */
+    private fun playerAlone(): Boolean =
+        if (Main.coverModeOn()) LockLyrics.playerPage() else playerCard
+
+    fun setPlayerCard(out: Boolean) {
+        playerCard = out
+        syncPlayer()
+    }
+
+    /** Asked wherever that can change; does nothing until it has. */
+    @JvmStatic fun syncPlayer() {
+        if (!offBesidePlayer) return
+        val alone = playerAlone()
+        if (alone == playerWasAlone) return
+        playerWasAlone = alone
+        main.post { collectionChanged(if (alone) "player alone" else "player alone no more") }
+    }
+
+    /** The island took the ordinary notifications, or gave them back to the stack. */
+    private fun collectionChanged(why: String) {
+        applyNotificationDefault = true
+        endArrival(why)
+        arrived.clear()
+        val collects = collectsOrdinary()
+        if (!collects) {
+            stackMembers = emptyList()
+            stackNote = null
+        }
+        updateFolding()
+        publish()
+        invalidate(why)
+        // The stack stays where it was scrolled to: take it to the folded count, or back to the
+        // state HyperOS's own setting asks for.
+        main.post { if (Main.onKeyguardNow()) NumState.goTo(
+            if (collects) notificationDefault else NumState.systemDefault(), why = why) }
+    }
 
     fun setNotificationStyle(style: Int, allowStack: Boolean) {
         val default = when (style) {
@@ -404,6 +455,7 @@ internal object LockIslands {
     private var cover = false
 
     fun setCoverMode(value: Boolean) {
+        syncPlayer()
         if (value) {
             main.removeCallbacks(coverOff)
             if (!cover) {
@@ -1173,13 +1225,14 @@ internal object LockIslands {
 
     private fun hiddenLine(lead: Note) = lead.redacted && android.text.TextUtils.equals(lead.text, hiddenText())
 
-    /** Preserve Chinese wording; use English for every other device language. */
+    /** Preserve the redacted wording; localize the fallback without exposing notification content. */
     private fun stackText(lead: Note, n: Int): CharSequence {
         // The count is not in the line any more: "n+" at the pill's right end (Note.count). Read
         // "16 notifications · ..." the line began with a number (the user, 2026-10-22).
         if (!hiddenLine(lead)) return lead.text
         if (SystemUiLanguage.isChinese()) return if (n <= 1) lead.text else "你有多条新消息"
-        return if (n <= 1) "New notification" else "New notifications"
+        return if (n <= 1) SystemUiLanguage.text("你有一条新消息", "New notification", "Thông báo mới")
+        else SystemUiLanguage.text("你有多条新消息", "New notifications", "Có nhiều thông báo mới")
     }
 
     /** A notification island's standing, released or not; null for one this lock screen has not got. */

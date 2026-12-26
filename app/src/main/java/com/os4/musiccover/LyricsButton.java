@@ -36,8 +36,6 @@ final class LyricsButton {
     /** Coming back to the title from nowhere: this swap has only its growing half. */
     private static boolean swapArriving;
     /** Where it rests by the title, kept across unlocks: it grows back there, not on the moving title. */
-    private static float restLeft = Float.NaN, titleLeft;
-    private static boolean holdLeft;
     /** Where it last rested, and where a jump of its spot holds it until it has faded out. */
     private static float[] restAt, heldAt;
     private static final float JUMP_DP = 6f;
@@ -48,11 +46,21 @@ final class LyricsButton {
     private static final float BLUR_DP = 8f;
     private static final long SWAP_MS = 220L;
 
+    private static android.view.ViewTreeObserver.OnPreDrawListener watch;
+
+    private static android.view.ViewTreeObserver watched;
+    private static long animatorAt;
+
     private LyricsButton() {}
 
     static float update(View card, boolean show, boolean controls, boolean beside) {
         if (!(card instanceof ViewGroup)) return 0f;
         if (host != card) release();
+        // The card can drop our child when it rebuilds itself; held on to, it never came back.
+        if (button != null && button.getParent() != host) {
+            Xp.log("MCButton: taken off the card, adding it again");
+            release();
+        }
         canvasControls = controls;
         // Leaving (the next track has no lyrics), it stays in its slot: swapping back to the title
         // on the way out pushed the title right for a moment as the button went.
@@ -81,7 +89,7 @@ final class LyricsButton {
             int pad = Math.round(8f * density);
             button.setPadding(pad, pad, pad, pad);
             String language = card.getResources().getConfiguration().getLocales().get(0).getLanguage();
-            button.setContentDescription("zh".equals(language) ? "显示歌词" : "Show lyrics");
+            button.setContentDescription(SystemUiLanguage.forLanguage(language, "显示歌词", "Show lyrics", "Hiện lời bài hát"));
             button.setOnClickListener(v -> {
                 if (canvasControls) Main.toggleCanvasLyrics();
                 else if (!LockLyrics.hasLyrics() && LockLyrics.bpmCompanionAvailable()) {
@@ -95,6 +103,13 @@ final class LyricsButton {
             button.setVisibility(View.INVISIBLE);
             int size = Math.round(SIZE_DP * density);
             host.addView(button, new ViewGroup.LayoutParams(size, size));
+            // The card writes its own constraints back whenever it likes, not only when we draw.
+            if (watch == null) watch = () -> {
+                if (button != null) heal();
+                return true;
+            };
+            watched = host.getViewTreeObserver();
+            watched.addOnPreDrawListener(watch);
         }
         if (button == null) return 0f;
         // A lyricless BPM companion is a separate action, not a lyrics button.
@@ -120,18 +135,75 @@ final class LyricsButton {
                 progress = (float) a.getAnimatedValue();
                 applyLook();
             });
+            animatorAt = android.os.SystemClock.uptimeMillis();
             animator.start();
         }
         boolean hide = LockLyrics.lyricsShowing();
-        boolean chinese = "zh".equals(card.getResources().getConfiguration().getLocales().get(0).getLanguage());
+        String language = card.getResources().getConfiguration().getLocales().get(0).getLanguage();
         button.setContentDescription(faceAction
-                ? (chinese ? (LockLyrics.bpmCompanionShown() ? "隐藏节拍表情" : "显示节拍表情")
-                           : (LockLyrics.bpmCompanionShown() ? "Hide beat companion" : "Show beat companion"))
-                : (chinese ? (hide ? "隐藏歌词" : "显示歌词")
-                    : (hide ? "Hide lyrics" : "Show lyrics")));
+                ? (LockLyrics.bpmCompanionShown()
+                    ? SystemUiLanguage.forLanguage(language, "隐藏节拍表情", "Hide beat companion", "Ẩn Kaomoji theo nhịp")
+                    : SystemUiLanguage.forLanguage(language, "显示节拍表情", "Show beat companion", "Hiện Kaomoji theo nhịp"))
+                : (hide
+                    ? SystemUiLanguage.forLanguage(language, "隐藏歌词", "Hide lyrics", "Ẩn lời bài hát")
+                    : SystemUiLanguage.forLanguage(language, "显示歌词", "Show lyrics", "Hiện lời bài hát")));
         // The title gives the button room only while it is drawn by the title, eased across the
         // whole swap so the title glides rather than jumping.
         return (SIZE_DP + GAP_DP) * card.getResources().getDisplayMetrics().density * progress * titleShare;
+    }
+
+    /**
+     * At rest the button must look the way its state says. The card's own layout passes can write
+     * alpha and visibility back onto its children, and nothing drew them again until a restart.
+     */
+    private static void heal() {
+        // It has been found on the card at 0x0: nothing to see until SystemUI restarted.
+        int size = Math.round(SIZE_DP * button.getResources().getDisplayMetrics().density);
+        ViewGroup.LayoutParams lp = button.getLayoutParams();
+        if (lp.width != size || lp.height != size) {
+            Xp.log("MCButton: sized " + lp.width + "x" + lp.height + " by the card, put back");
+            lp.width = lp.height = size;
+            button.setLayoutParams(lp);
+        } else if (button.getWidth() == 0) {
+            // Added in the middle of a layout pass the card may never come back for it.
+            Xp.log("MCButton: never laid out, asked=" + button.isLayoutRequested() + ", laid out here");
+            int exact = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY);
+            button.measure(exact, exact);
+            button.layout(0, 0, size, size);
+        }
+        // Seen "running" at 0 for good, with the button never shown: past its time, it is finished.
+        if (animator != null && animator.isRunning()) {
+            if (android.os.SystemClock.uptimeMillis() - animatorAt < 600L) return;
+            Xp.log("MCButton: appearance stuck at " + progress + ", ended");
+            animator.end();
+        }
+        if (swap != null) return;
+        // The appearance is at one end or the other once nothing is animating it.
+        float end = requested ? 1f : 0f;
+        if (progress != end) {
+            Xp.log("MCButton: appearance stopped at " + progress + ", finished to " + end);
+            progress = end;
+        }
+        swapLook = gone() ? 0f : 1f;
+        float look = progress * swapLook;
+        int visibility = !requested && progress == 0f ? View.GONE : look > 0f ? View.VISIBLE : View.INVISIBLE;
+        if (Math.abs(button.getAlpha() - look) < .01f && button.getVisibility() == visibility) return;
+        Xp.log("MCButton: drawn alpha=" + button.getAlpha() + " vis=" + button.getVisibility()
+                + " for look=" + look + ", redrawn");
+        applyLook();
+    }
+
+    /** For `op lyricstate`: everything that decides whether the button is seen. */
+    static String describe() {
+        ImageView b = button;
+        String state = "progress=" + progress + " swapLook=" + swapLook + " requested=" + requested
+                + " beside=" + besideControls + "/" + shownBeside + " canvas=" + canvasControls
+                + " swap=" + (swap != null) + " animating=" + (animator != null && animator.isRunning());
+        if (b == null) return "button=none " + state;
+        return "button=" + b.getWidth() + "x" + b.getHeight() + " lp=" + b.getLayoutParams().width
+                + " vis=" + b.getVisibility() + " alpha=" + b.getAlpha() + " layoutAsked=" + b.isLayoutRequested()
+                + "/" + host.isLayoutRequested() + " onCard=" + (b.getParent() == host)
+                + " host=" + host.getClass().getSimpleName() + " " + state;
     }
 
     private static void startSwap() {
@@ -140,7 +212,6 @@ final class LyricsButton {
         // It grows by the title from the start, not from the slot it left at the middle.
         if (swapArriving) {
             shownBeside = false;
-            holdLeft = !Float.isNaN(restLeft);
         }
         titleFrom = titleShare;
         swap = ValueAnimator.ofFloat(0f, 1f);
@@ -191,25 +262,16 @@ final class LyricsButton {
         if (layout == null || layout.getLineCount() == 0) return;
         float density = card.getResources().getDisplayMetrics().density;
         int size = Math.round(SIZE_DP * density);
-        float titleX = position(card, title, true) + title.getPaddingLeft() + layout.getLineLeft(0);
         float top = position(card, title, false);
         float bottom = artist != null && artist.isShown()
                 ? position(card, artist, false) + artist.getHeight() : top + title.getHeight();
-        if (!Float.isFinite(titleX) || !Float.isFinite(top) || !Float.isFinite(bottom)) return;
-        // Where it rests whatever the progress: the title is pushed right by the inset update()
-        // returns (its share of the progress), and following the title it slid in from the left.
-        float left = titleX - (SIZE_DP + GAP_DP) * density * progress * titleShare;
+        if (!Float.isFinite(top) || !Float.isFinite(bottom)) return;
         float y = (top + bottom - size) / 2f;
-        if (!shownBeside) {
-            // The cover's spring outlasts the swap: held until the title has reached it, or has
-            // truly stopped elsewhere. Its slow tail still moves, so letting go on that jumped.
-            float riding = left;
-            if (holdLeft && swap == null && (Math.abs(riding - restLeft) < 1f
-                    || Math.abs(riding - titleLeft) < .01f)) holdLeft = false;
-            if (holdLeft) left = restLeft;
-            else if (swap == null && progress >= 1f) restLeft = riding;
-            titleLeft = riding;
-        }
+        // Its own place, the thumbnail's left edge, wherever the title is drawn: riding the title
+        // it moved with every change of song and followed a centred title into the middle.
+        float left = artwork == null ? Float.NaN : position(card, artwork, true);
+        if (!Float.isFinite(left)) left = card.getPaddingLeft() + 24f * density;
+        left = Math.max(card.getPaddingLeft(), left);
         if (shownBeside) {
             float artLeft = artwork == null ? 16f * density : position(card, artwork, true);
             float artWidth = artwork == null ? size : artwork.getWidth();
@@ -287,7 +349,12 @@ final class LyricsButton {
     static void release() {
         if (animator != null) animator.cancel();
         animator = null;
-        if (host != null && button != null) host.removeView(button);
+        if (host != null && button != null) {
+            // A host taken off the window answers with another observer than the one watched.
+            if (watch != null) (watched != null && watched.isAlive() ? watched : host.getViewTreeObserver())
+                    .removeOnPreDrawListener(watch);
+            host.removeView(button);
+        }
         host = null;
         button = null;
         notesDrawable = null;
@@ -300,7 +367,6 @@ final class LyricsButton {
         shownBeside = false;
         swapLook = 1f;
         swapPastMiddle = false;
-        holdLeft = false;
         titleFrom = titleShare;
         restAt = heldAt = null;
         titleShare = titleFrom = 0f;

@@ -9,7 +9,7 @@ object MediaCardConfig {
     /** Lock screen player layout: HyperOS's own, or the ColorOS 17 card ([ColorOsMediaCard]). */
     const val STYLE_COLOROS = 1
     /** HyperOS card background options; the ColorOS style ignores them, all but the background motion. */
-    val hyperOsBackground = setOf("background", "theme", "tone", "blur", "invert")
+    val hyperOsBackground = setOf("background", "theme", "blur", "invert")
 
     /** Visualizer bar colour modes: the artwork gradient, white, dark grey, the custom colour. */
     const val WAVE_GRADIENT = 0
@@ -39,7 +39,7 @@ object MediaCardConfig {
     val scopes = listOf("notification", "island")
     val defaults = linkedMapOf("style" to 0, "cover" to 0, "scrollText" to 0, "hideSource" to 0, "hideDevice" to 0,
         "background" to 0, "theme" to 0, "flow" to 0, "pauseRestore" to 1,
-        "animate" to 1, "blur" to 8, "invert" to 1, "tone" to 1, "visualizer" to 0, "outputWave" to 0, "lockOutputWave" to 0, "hideWaveDevice" to 0, "btSync" to 1, "btOffset" to 0,
+        "animate" to 1, "blur" to 8, "invert" to 1, "visualizer" to 0, "outputWave" to 0, "lockOutputWave" to 0, "hideWaveDevice" to 0, "btSync" to 1, "btOffset" to 0,
         "waveColor" to 0, "waveCustom" to WAVE_CUSTOM_DEFAULT, "roundCover" to 0)
 
     fun limit(name: String, value: Int): Int = when (name) {

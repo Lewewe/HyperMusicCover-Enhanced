@@ -946,7 +946,7 @@ object MediaCardRuntime {
                         val scale = minOf(1f, 640f / w, 400f / h)
                         val result = engine.renderDrawable(ctx, drawable, packageName, style,
                             snapshot.getValue("$scope.blur"), snapshot.getValue("$scope.invert") != 0,
-                            snapshot.getValue("$scope.tone"), maxOf(1, (w * scale).toInt()),
+                            maxOf(1, (w * scale).toInt()),
                             maxOf(1, (h * scale).toInt())) ?: return@execute
                         bitmap = result.bitmap
                         val owned = result.bitmap

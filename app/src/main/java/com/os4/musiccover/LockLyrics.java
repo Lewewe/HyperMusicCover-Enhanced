@@ -879,6 +879,7 @@ final class LockLyrics {
 
     static void setPlayerChosen(boolean chosen) {
         sPlayerChosen = chosen;
+        LockIslands.syncPlayer();
         if (chosen) sBpmCompanionChosen = false;
     }
 
@@ -908,6 +909,7 @@ final class LockLyrics {
      */
     static void choosePlayer() {
         sPlayerChosen = true;
+        LockIslands.syncPlayer();
         Main.refreshMediaCardForMorph();
         refresh();
     }
@@ -1576,7 +1578,9 @@ final class LockLyrics {
             @Override public void onReady(final NextLyrics.Lyrics result) {
                 if (restoreGen != sGen || !awaitedKey.equals(sKey) || sDemo) return;
                 // Settings changed during the read: settlePrefetched would drop it, so look up.
-                if (result != null && !result.lines.isEmpty() && NextLyrics.isCurrent(result.context)) {
+                if (result != null && !result.lines.isEmpty() && NextLyrics.isCurrent(result.context)
+                        // A stored online copy would stand in for the file's own lyric.
+                        && (result.source == LyricSource.SRC_LOCAL || LyricSource.streaming(pkgOf(awaitedKey)))) {
                     settlePrefetched(awaitedKey, result);
                     return;
                 }
@@ -2137,6 +2141,7 @@ final class LockLyrics {
 
     /** Anything that may change whether the view should be showing. */
     static void refresh() {
+        LockIslands.syncPlayer();
         SplitLyrics.sync();
         ClockCollapse.refreshArtworkSize();
         updateBlur();
@@ -2172,6 +2177,12 @@ final class LockLyrics {
     /** Canvas hides the page while retaining this track's parsed lyrics and cache identity. */
     static void setCanvasLyricsVisible(boolean visible, String key, MediaController c) {
         if (!sEnabled) return;
+        // Before anything loads: setLines() drops the rows while the page still counts as hidden.
+        sTapHidden = !visible;
+        if (visible) {
+            sPlayerChosen = false;
+            sArtworkPage.preferCompact();
+        } else sArtworkPage.preferCover();
         if (visible && key != null && !key.isEmpty()) onTrack(key, c);
         if (visible && sLines.isEmpty()) {
             // An artwork tap may have cleared the rows without changing the track identity.
@@ -2183,9 +2194,6 @@ final class LockLyrics {
                 translateAsync(sKey, hit.lines, sGen);
             }
         }
-        sTapHidden = !visible;
-        if (visible) sArtworkPage.preferCompact();
-        else sArtworkPage.preferCover();
         refresh();
         Main.saveState();
     }

@@ -184,6 +184,10 @@
     <string name="card_section">Media player</string>
     <string name="card_tab">Player</string>
     <string name="card_title_tap">Tap the title to pause</string>
+    <string name="card_title_center">Center the song title</string>
+    <string name="card_title_center_summary">While the big cover art is open, the title and artist sit in the middle of the media player</string>
+    <string name="cover_fold_notifs">No notification capsule beside the player alone</string>
+    <string name="cover_fold_notifs_summary">With just the media player, notifications stay as HyperOS shows them. With the big cover art or lyrics open, the lock screen capsule works as usual</string>
     <string name="media_bar_glow">Progress bar glow</string>
     <string name="lyrics_two_finger_tap">Two-finger tap the cover to switch to the lyrics</string>
     <!-- Three states rather than two; see the default strings for what they mean. -->
@@ -414,7 +418,6 @@
     <string name="media_background_radial">Radial gradient</string>
     <string name="media_background_linear">Linear gradient</string>
     <string name="media_background_soft">Soft cover</string>
-    <string name="media_background_tone">Soft cover tone</string>
     <string name="media_theme">Background theme</string>
     <string name="media_theme_system">Follow system</string>
     <string name="media_theme_light">Light</string>
@@ -502,8 +505,10 @@
     <string name="clock_full_depth_summary">When “Depth” mode is enabled, HyperOS will keep part of the clock, such as the hour display in front of the object.\nEnable this feature to place the entire clock behind the object, just like on iOS.</string>
     <string name="island_length">Extra Super Island length</string>
     <string name="island_length_summary">Stretch the Super Island to both sides, it still stops short of the clock and the battery.</string>
-    <string name="island_round_ends">Fully round both ends of Super Island</string>
-    <string name="island_round_ends_summary">HyperOS slightly flattens both ends of the Super Island.\nTurn this on for true half circles as on iPhone, the expanded island keeps its shape</string>
+    <string name="island_round_ends">Super Island end rounding</string>
+    <string name="island_round_ends_summary">HyperOS slightly flattens both ends of the Super Island. 0 keeps that shape, 100% makes true half circles as on iPhone, lower values square them. The expanded island keeps its shape</string>
+    <string name="island_rim">Always outline the Super Island</string>
+    <string name="island_rim_summary">HyperOS only draws the thin outline over dark screens, so the island can vanish on a black background. Turn this on to keep it everywhere</string>
     <string name="island_iphone_radius">Expanded Island rounded corners</string>
     <string name="island_iphone_radius_summary">Rounder corners follow the screen edge, text under the camera moves down and text in the corners moves inward.\nThe dot matches the Xiaomi 17 Pro\'s screen corners, as on iPhone.</string>
     <string name="ab_tab_unlocked">A/B tab enabled</string>

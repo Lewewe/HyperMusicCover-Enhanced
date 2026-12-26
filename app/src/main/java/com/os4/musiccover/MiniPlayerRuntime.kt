@@ -9709,7 +9709,9 @@ private class MiniPlayerController(
         // Whatever a cut-short morph or the capsule's fade left on its content.
         player?.setContentBlur(0f)
         player?.setContentAlpha(1f)
-        if (folded) player?.visibility = View.VISIBLE
+        // Swiped away, the last one leaves nothing to fold into: the pill shown again only faded out (report 54).
+        if (folded) player?.visibility =
+            if (LockIslands.notes.isEmpty() && MUSIC_ISLAND !in islandKeys) View.GONE else View.VISIBLE
         smallIsland?.alpha = 1f
         // The small island's place as the fold left it: whoever came down into it stays. Nobody
         // did, and a card out from before came home: that one comes up there, growing in (the
@@ -12225,7 +12227,7 @@ private class MiniPlayerController(
         val shown = traced("MC b.thumb") { thumbnailFor(musicCover(metadata), view) }
         view.setToggleShown(true)
         view.bind(
-            metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().ifBlank { SystemUiLanguage.text("正在播放", "Now playing") },
+            metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().ifBlank { SystemUiLanguage.text("正在播放", "Now playing", "Đang phát") },
             metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
                 .ifBlank { metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty() },
             shown,
@@ -12272,7 +12274,7 @@ private class MiniPlayerController(
             icon = { TextFaceDrawable("${note.count}+", android.graphics.Color.WHITE,
                 13f * context.resources.displayMetrics.scaledDensity) },
             background = { null },
-            label = SystemUiLanguage.text("${note.count} 条通知", "${note.count} notifications"),
+            label = SystemUiLanguage.text("${note.count} 条通知", "${note.count} notifications", "${note.count} thông báo"),
             onClick = { expandNote(note.key) },
             wide = true,
         ) else null
@@ -13162,6 +13164,7 @@ private class MiniPlayerController(
                 "cc=$controlCenterOpen landed=${sceneLandedAt != 0L} morph=${morph != null} " +
                 "scene=${Main.coverSceneActive()}")
         }
+        LockIslands.setPlayerCard(sessionUsable && nativeRequested)
         LockIslands.setActive(active)
         if (!keyguardOwned) selectedIsland = null
         // While a flight is out and coming back, its end is the small island's place: the small
