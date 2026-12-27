@@ -71,10 +71,6 @@
 
 安装扩展：打开 **Extensions** 页，选择想要的扩展，点 **Download**，再按提示操作。
 
-### 制作你自己的扩展
-
-有 HMC-E 还没做到的想法？**[查看扩展开发指南](docs/extensions.md)**（英文），然后提交 Issue 和 Pull Request。
-
 应用支持 English、简体中文和 Tiếng Việt。
 
 ## 反馈

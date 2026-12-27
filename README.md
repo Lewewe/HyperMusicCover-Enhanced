@@ -71,10 +71,6 @@ They offer you experiences that the original module would struggle to provide—
 
 To add an extension, open the **Extensions** tab, select the extension you want, tap **Download**, and follow the steps it shows.
 
-### Make your own extension
-
-Have an idea HMC-E doesn't cover? **[Read how to write an extension](docs/extensions.md)**, then open an issue and send a pull request.
-
 The app is available in English, 简体中文 and Tiếng Việt.
 
 ## Feedback
