@@ -57,6 +57,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     private long changedAt;
     /** HyperMask's motion for the change in flight, or null for the built-in swap. */
     private MaskEngine mask;
+    private boolean maskBack;
     private final float[] maskFrame = new float[8];
     private final RectF restBox = new RectF();
     private static final long MASK_MAX_MS = 900L;
@@ -742,6 +743,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         current = p;
         boolean newTrack = previous != null && !Main.sameTrack(previous.trackKey, p.trackKey);
         mask = newTrack && Main.sMaskSwap ? MaskExtension.engine(getContext()) : null;
+        maskBack = CoverPush.recentSkipDir() < 0;
         boolean flip = mask == null && Main.sCoverFlip && newTrack;
         if (flip) startFlip(CoverPush.recentSkipDir());
         // Reveal ready artwork promptly, but fade out the treatment rather than cutting it.
@@ -1288,10 +1290,11 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     private boolean drawMask(Canvas canvas, float radius, float density) {
         if (mask == null || previous == null) return false;
         try {
-            if (mask.frame((SystemClock.uptimeMillis() - changedAt) / 1000f, maskFrame)) {
+            if (mask.frame((SystemClock.uptimeMillis() - changedAt) / 1000f, maskBack, maskFrame)) {
                 restBox.set(square);
-                drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
+                if (!maskBack) drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
                 drawMaskCard(canvas, current, radius, density, 4, currentWaitNode);
+                if (maskBack) drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
                 square.set(restBox);
                 return true;
             }

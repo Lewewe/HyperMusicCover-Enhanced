@@ -10,5 +10,5 @@ public interface MaskEngine {
      *
      * @return false once both have settled
      */
-    boolean frame(float seconds, float[] out);
+    boolean frame(float seconds, boolean back, float[] out);
 }
