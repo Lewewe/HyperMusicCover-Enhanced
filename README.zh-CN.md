@@ -31,13 +31,14 @@
 | ✨ **小米沉浸歌词** | 灵感来自小米背屏的歌词模式：MiSans 歌词映出身后的色彩，沿用小米自己的动画曲线 |
 | (・ω・) **颜文字伙伴** | 听纯音乐时的好伙伴：它会跟着节拍跳动，一直陪着你，开着大封面也在 |
 | 📊 **音频可视化** *(Beta)* | 灵感来自 iOS 灵动岛，让你看到音乐真正的节拍，显示位置和颜色都能自定义 |
-| 📱 **iPhone-ify** *(A/B)* | 让小米超级岛尽量接近 iOS 灵动岛：围绕摄像头显示，带上它的动画和双岛并存 |
+| 📱 **iPhone-ify** *(A/B)* | 让小米超级岛尽量接近 iOS 灵动岛：围绕摄像头显示，带上它的动画和双岛并存，还可以调整两端圆角和描边 |
 | 🧩 **锁屏小组件** *(A/B)* | 参考 iOS 27，电量、闹钟和天气小组件直接放在锁屏上，全屏专辑封面出现时自动让开 |
-| 🎛️ **播放器外观** | 专辑封面形状、背景、材质、配色和歌名滚动，锁屏媒体播放器和展开超级岛还有 ColorOS 17 样式可选 |
+| 🎛️ **播放器外观** | 专辑封面形状、背景、材质、配色、歌名滚动与居中，锁屏媒体播放器和展开超级岛还有 ColorOS 17 样式可选 |
+| 🧊 **液态玻璃** *(实验性)* | 灵感来自 iOS 26，媒体播放器、通知、锁屏胶囊、时钟和控制中心变成液态玻璃 |
 | 🔔 **通知与 AOD** | 和通知堆叠、HyperOS 与 ColorOS 风格胶囊、息屏显示都能配合 |
 | 📲 **折叠屏** | 支持小米 MIX Flip 系列，外屏体验也一并改进 |
 | 📟 **平板支持** | 横屏时歌词与大封面并排，锁屏胶囊适配横竖屏，让大屏空间得到充分利用 |
-| 🫧 **个性化界面** | Monet 主题、悬浮导航栏与液态玻璃；平板横屏时提供侧边栏，子页面可以在主页面旁边打开 |
+| 🫧 **个性化界面** | Monet 主题、自定义背景图片、悬浮导航栏、液态玻璃与设置搜索；平板横屏时提供侧边栏，子页面可以在主页面旁边打开 |
 | ⬆️ **一键更新** | 通过更新卡片直接更新；有 Root 的话还会自动重启作用域。Nightly 通道能第一时间用上最新修复 |
 
 每次的改动都写在[发布页](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases)。本页跟着 `main` 分支走，这里列出的功能可能要到下一个版本才有。
@@ -50,7 +51,7 @@
 
 | | |
 | --- | --- |
-| <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** | Spotify 锁屏动态背景 |
+| <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** *(Beta)* | Spotify 锁屏动态背景 |
 | <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Beta)* | StandBy 风格的待机界面：手机横放充电时，可以看到正在播放的音乐和小组件。平板上从锁屏媒体播放器打开 |
 | <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(Beta)* | 小米 17 Pro 系列与 18 Pro 系列背屏：全面重新设计背屏音乐播放器，由 HMC-E 提供歌词和频谱 |
 | <img src="https://raw.githubusercontent.com/puhboo/HyperStanza/HEAD/docs/images/app-icon.png" alt="" width="24" height="24" align="center" /> **[HyperStanza](https://github.com/puhboo/HyperStanza)** *(Alpha)* | 由 puhboo 开发，让锁屏歌词动起来：从柔和的逐字发光，到灵感来自 Folia 的全屏“隐喻”风格 |
@@ -73,7 +74,7 @@
 
 ## 反馈
 
-目前在小米 17 Pro、小米 MIX Flip 和搭载 HyperOS 4 的平板上测试，其他设备可能会遇到我们没见过的问题。更新消息发在 [Telegram 频道](https://t.me/HyperMusicCoverEnhancedChannel)，有问题可以去 [Telegram 群组](https://t.me/HyperMusicCoverEnhanced) 问。报 bug 可以点击“导出日志”按钮，把设备信息、设置、扩展运行记录及保存的应用崩溃直接发送给开发者，每份报告都有编号。也可以[提交 Issue](https://github.com/Lewewe/HyperMusicCover-Enhanced/issues)，写上设备、HyperOS 版本、模块版本和音乐应用。
+目前在小米 17 Pro、小米 MIX Flip 和搭载 HyperOS 4 的平板上测试，其他设备可能会遇到我们没见过的问题。更新消息发在 [Telegram 频道](https://t.me/HyperMusicCoverEnhancedChannel)，有问题可以去 [Telegram 群组](https://t.me/HyperMusicCoverEnhanced) 问。报 bug 可以点击“导出日志”按钮，把设备信息、设置、扩展运行记录及保存的应用崩溃直接发送给开发者，每份报告都有编号。缺什么功能？用“功能建议”告诉开发者，回复会直接出现在应用里。也可以[提交 Issue](https://github.com/Lewewe/HyperMusicCover-Enhanced/issues)，写上设备、HyperOS 版本、模块版本和音乐应用。
 
 ## 构建
 
@@ -95,6 +96,7 @@ cd HyperMusicCover-Enhanced
 - [DaguDuiyuan](https://github.com/DaguDuiyuan)：歌词对齐与逐字时间轴
 - [CialloUM](https://www.coolapk.com/u/37608778)：方形封面卡片与歌词设置
 - [tuankietcom3130-lgtm](https://github.com/tuankietcom3130-lgtm)：越南语翻译
+- [AdamKarim07](https://github.com/AdamKarim07)：BiniLyrics 重定向修复
 - [zyl6932](https://github.com/zyl6932/HyperMusicCover)：原始 HyperMusicCover 项目
 - [juren233 / HyperLyrics-Enhanced](https://github.com/juren233/HyperLyrics-Enhanced)：播放器外观功能基础（[详情](docs/media-card-customization.md)）
 - [miuix](https://github.com/compose-miuix-ui/miuix) 及应用内致谢页列出的其他库

@@ -31,13 +31,14 @@ Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover)
 | ✨ **Xiaomi Immersive Lyrics** | Inspired by the lyrics mode of the Xiaomi rear screen — MiSans lyrics that pick up the colors behind them, moving on Xiaomi’s own springs |
 | (・ω・) **Kaomoji companion** | If you need a companion for instrumental music, this is a great choice—it’ll bounce to the beat and follow you around, even with the big cover art. |
 | 📊 **Audio-reactive visualizer** *(beta)* | Inspired by iOS Dynamic Island, the Visualizer lets you see the true beat of the music, with options to customize where it appears and its colors to enhance the experience |
-| 📱 **iPhone-ify** *(A/B)* | Make the Xiaomi Super Island look as much like iOS Dynamic Island as possible — around the camera, with its animations and two islands at once |
+| 📱 **iPhone-ify** *(A/B)* | Make the Xiaomi Super Island look as much like iOS Dynamic Island as possible — around the camera, with its animations and two islands at once, plus settings for its end rounding and outline |
 | 🧩 **Lock screen widgets** *(A/B)* | Inspired by iOS 27, battery, alarm and weather widgets sit right on the lock screen and step aside for the full-screen cover art |
-| 🎛️ **Player styling** | Cover art shape, backgrounds, materials, colors and scrolling titles, plus a ColorOS 17 style for the lock screen media player and the Expanded Island |
+| 🎛️ **Player styling** | Cover art shape, backgrounds, materials, colors, scrolling and centered titles, plus a ColorOS 17 style for the lock screen media player and the Expanded Island |
+| 🧊 **Liquid Glass** *(experiment)* | Inspired by iOS 26, the media player, notifications, lock screen capsule, clock and Control Center turn into liquid glass |
 | 🔔 **Notifications & AOD** | Plays well with the notification stack, HyperOS and ColorOS-style capsules, and the always-on display |
 | 📲 **Foldables** | Supports the Xiaomi MIX Flip series, featuring an improved outer display for an enhanced experience |
 | 📟 **Tablets** | Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen |
-| 🫧 **Make the app yours** | Monet themes, a floating navigation bar and Liquid Glass, with a side rail and pages that open beside each other on landscape tablets |
+| 🫧 **Make the app yours** | Monet themes, your own background picture, a floating navigation bar, Liquid Glass and searchable settings, with a side rail and pages that open beside each other on landscape tablets |
 | ⬆️ **One-tap updates** | An update card lets you update directly — with root access it restarts the scopes for you, and the Nightly channel brings the newest fixes first |
 
 Every change is in the [release notes](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases). This page tracks `main`, so a feature listed here may only land in the next release.
@@ -50,7 +51,7 @@ They offer you experiences that the original module would struggle to provide—
 
 | | |
 | --- | --- |
-| <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** | Spotify Canvas on your lock screen |
+| <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** *(beta)* | Spotify Canvas on your lock screen |
 | <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(beta)* | A Stand By-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media player |
 | <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(beta)* | Xiaomi 17 Pro and 18 Pro series rear screen: A major redesign of the rear-screen music player, delivering the best features developers could hope for, with lyrics and a visualizer powered by HMC-E |
 | <img src="https://raw.githubusercontent.com/puhboo/HyperStanza/HEAD/docs/images/app-icon.png" alt="" width="24" height="24" align="center" /> **[HyperStanza](https://github.com/puhboo/HyperStanza)** *(alpha)* | Made by puhboo, it brings the lyrics on your lock screen to life, from a subtle word-by-word glow to the full-screen Metaphor style inspired by Folia |
@@ -73,7 +74,7 @@ The app is available in English, 简体中文 and Tiếng Việt.
 
 ## Feedback
 
-Testing covers a Xiaomi 17 Pro, a Xiaomi MIX Flip and a tablet running HyperOS 4, so other devices may turn up things we haven't seen. News goes out on the [Telegram channel](https://t.me/HyperMusicCoverEnhancedChannel). For questions, there's the [Telegram group](https://t.me/HyperMusicCoverEnhanced). To report a bug, click the “Export Logs” button to send device details, settings, extension traces and saved app crashes directly to the developer; each report gets a number. You can also [open an issue](https://github.com/Lewewe/HyperMusicCover-Enhanced/issues) and include your device, HyperOS version, module version and music app.
+Testing covers a Xiaomi 17 Pro, a Xiaomi MIX Flip and a tablet running HyperOS 4, so other devices may turn up things we haven't seen. News goes out on the [Telegram channel](https://t.me/HyperMusicCoverEnhancedChannel). For questions, there's the [Telegram group](https://t.me/HyperMusicCoverEnhanced). To report a bug, click the “Export Logs” button to send device details, settings, extension traces and saved app crashes directly to the developer; each report gets a number. Missing something? Use “Request a feature”; replies from the developer come back to the app. You can also [open an issue](https://github.com/Lewewe/HyperMusicCover-Enhanced/issues) and include your device, HyperOS version, module version and music app.
 
 ## Build
 
@@ -83,7 +84,7 @@ cd HyperMusicCover-Enhanced
 ./gradlew :app:assembleRelease :hyper-canvas:assembleRelease
 ```
 
-You'll need Android SDK 37, sign the app and extensions with the same key (`keystore.properties`): The module only accepts extensions with the same key
+You'll need Android SDK 37. Sign the app and extensions with the same key (`keystore.properties`): the module only accepts extensions with the same key.
 
 ## Credits
 
@@ -95,6 +96,7 @@ You'll need Android SDK 37, sign the app and extensions with the same key (`keys
 - [DaguDuiyuan](https://github.com/DaguDuiyuan): lyric alignment and word timing
 - [CialloUM](https://www.coolapk.com/u/37608778): square cover card and lyric settings
 - [tuankietcom3130-lgtm](https://github.com/tuankietcom3130-lgtm): Vietnamese translation
+- [AdamKarim07](https://github.com/AdamKarim07): BiniLyrics redirect fix
 - [zyl6932](https://github.com/zyl6932/HyperMusicCover): original HyperMusicCover
 - [juren233 / HyperLyrics-Enhanced](https://github.com/juren233/HyperLyrics-Enhanced): player styling foundation ([details](docs/media-card-customization.md))
 - [miuix](https://github.com/compose-miuix-ui/miuix) and the other libraries listed in the app's Credits page
