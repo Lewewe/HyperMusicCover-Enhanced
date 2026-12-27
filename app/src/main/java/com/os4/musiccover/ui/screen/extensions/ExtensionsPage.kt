@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -65,6 +66,10 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
     val aliveShown = shows(HyperStanzaInfo.name, R.string.hyperstanza_list_summary)
     val rearShown = shows(HyperRearInfo.name, R.string.hyperrear_list_summary)
     val oceanShown = shows("HyperOcean", R.string.hyperocean_list_summary)
+    // Not published yet, so its card only shows where it is installed.
+    val maskShown = shows("HyperMask", R.string.hypermask_list_summary) && remember(isCurrent) {
+        runCatching { context.packageManager.getPackageInfo(HYPERMASK_PACKAGE, 0) }.isSuccess
+    }
     AnimatedContent(targetState = selected, label = "Extension navigation",
         transitionSpec = {
             val direction = if (targetState != null) 1 else -1
@@ -84,7 +89,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
                     SearchBar(query, { query = it }, Modifier.padding(horizontal = 12.dp).padding(vertical = 12.dp),
                         hint = R.string.search_extensions)
                 }
-                if (!(canvasShown || standbyShown || aliveShown || rearShown || oceanShown)) item(key = "none") {
+                if (!(canvasShown || standbyShown || aliveShown || rearShown || maskShown || oceanShown)) item(key = "none") {
                     GlassPanel(Modifier.padding(horizontal = 12.dp)) {
                         BasicComponent(summary = stringResource(R.string.search_no_extension))
                     }
@@ -112,6 +117,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
                         lines = listOfNotNull(rear.hookNote, rear.rootNote).map { (text, color) -> stringResource(text) to color },
                         offerDownload = rearSupported)
                 }
+                if (maskShown) item(key = "mask") { HyperMaskCard() }
                 if (oceanShown) item(key = "soon") { SmallTitle(text = stringResource(R.string.extension_coming_soon)) }
                 if (oceanShown) item(key = "ocean") {
                     ComingSoonCard("HyperOcean", R.drawable.ic_extension_hyperocean,

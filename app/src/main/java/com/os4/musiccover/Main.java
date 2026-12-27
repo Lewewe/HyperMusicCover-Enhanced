@@ -669,6 +669,8 @@ public class Main extends XposedModule {
     private static volatile boolean sFodFace;
     /** The big cover art turns over on a track change while it is shrunk (CoverCardLayer). */
     static volatile boolean sCoverFlip;
+    /** HyperMask's track change on the big cover art, while that extension is installed. */
+    static volatile boolean sMaskSwap = true;
     /** The colour regions over the big cover's backdrop drift (CoverGlow); off, they stand still. */
     static volatile boolean sHyperGradient;
     static volatile boolean sGlowDrift = true;
@@ -2231,6 +2233,7 @@ public class Main extends XposedModule {
                     + "\nchargeisland=" + (sChargeIsland ? 1 : 0)
                     + "\nfodface=" + (sFodFace ? 1 : 0)
                     + "\ncoverflip=" + (sCoverFlip ? 1 : 0)
+                    + "\nmaskswap=" + (sMaskSwap ? 1 : 0)
                     + "\nglowdrift=" + (sGlowDrift ? 1 : 0)
                     + "\nmeshbackdrop=" + (sMeshBackdrop ? 1 : 0)
                     // aodsmall and lyrics are not written: both are fixed on, and loadState does
@@ -2456,6 +2459,7 @@ public class Main extends XposedModule {
                         else if ("chargeisland".equals(k)) sChargeIsland = "1".equals(v);
                         else if ("fodface".equals(k)) sFodFace = "1".equals(v);
                         else if ("coverflip".equals(k)) sCoverFlip = "1".equals(v);
+                        else if ("maskswap".equals(k)) sMaskSwap = "1".equals(v);
                         else if ("glowdrift".equals(k)) sGlowDrift = "1".equals(v);
                         else if ("meshbackdrop".equals(k)) sMeshBackdrop = "1".equals(v);
                         else if ("colon".equals(k)) HyperTweaks.sForceColon = "1".equals(v);
@@ -3340,6 +3344,9 @@ public class Main extends XposedModule {
                         sCoverFlip = i.getBooleanExtra("on", !sCoverFlip);
                         saveState();
                         Xp.log(TAG + "cover flip " + (sCoverFlip ? "on" : "off"));
+                    } else if ("maskswap".equals(op)) {
+                        sMaskSwap = i.getBooleanExtra("on", !sMaskSwap);
+                        saveState();
                     } else if ("glowdrift".equals(op)) {
                         sGlowDrift = i.getBooleanExtra("on", !sGlowDrift);
                         saveState();
@@ -3648,6 +3655,7 @@ public class Main extends XposedModule {
                         out.putBoolean("chargeisland", sChargeIsland);
                         out.putBoolean("fodface", sFodFace);
                         out.putBoolean("coverflip", sCoverFlip);
+                        out.putBoolean("maskswap", sMaskSwap);
                         out.putBoolean("glowdrift", sGlowDrift);
                         out.putBoolean("meshbackdrop", sMeshBackdrop);
                         out.putBoolean("aodsmall", sAodSmall);

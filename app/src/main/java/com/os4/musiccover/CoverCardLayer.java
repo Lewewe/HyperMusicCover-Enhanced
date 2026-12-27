@@ -3,6 +3,8 @@
 // Modifications Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover;
 
+import com.os4.musiccover.maskapi.MaskEngine;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BlurMaskFilter;
@@ -53,6 +55,11 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
 
     private Prepared current, previous;
     private long changedAt;
+    /** HyperMask's motion for the change in flight, or null for the built-in swap. */
+    private MaskEngine mask;
+    private final float[] maskFrame = new float[8];
+    private final RectF restBox = new RectF();
+    private static final long MASK_MAX_MS = 900L;
     private long lastFrame;
     private boolean ticking;
     private float opacity;
@@ -719,15 +726,25 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         if (p == null || p == current || p.generation != sGeneration
                 || !CoverPush.currentPush(p.pushGeneration, p.trackKey)) return;
         boolean revealReady = isReadyRectangularUpgrade(p);
+        // A sharper copy of the same song's art arriving mid-change must not cut the motion.
+        if (mask != null && previous != null && current != null
+                && Main.sameTrack(current.trackKey, p.trackKey)) {
+            current.recycle();
+            current = p;
+            ClockCollapse.refreshArtworkSize();
+            start();
+            return;
+        }
         if (previous != null) previous.recycle();
         previous = current;
         current = p;
         boolean newTrack = previous != null && !Main.sameTrack(previous.trackKey, p.trackKey);
-        boolean flip = Main.sCoverFlip && newTrack;
+        mask = newTrack && Main.sMaskSwap ? MaskExtension.engine(getContext()) : null;
+        boolean flip = mask == null && Main.sCoverFlip && newTrack;
         if (flip) startFlip(CoverPush.recentSkipDir());
         // Reveal ready artwork promptly, but fade out the treatment rather than cutting it.
         // Turning over, the old art is kept till the turn is edge-on (doFrame lets it go).
-        trackFadeMs = flip ? FLIP_HOLD_MS : revealReady ? 120L : TRACK_FADE_MS;
+        trackFadeMs = mask != null ? MASK_MAX_MS : flip ? FLIP_HOLD_MS : revealReady ? 120L : TRACK_FADE_MS;
         flipSwap = flip;
         // The treatment follows the cover scale across the artwork swap, not its crossfade.
         if (newTrack) {
@@ -1236,6 +1253,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
                 drawSide, scale.value * (RISE_FROM + (1f - RISE_FROM) * rise), shownAspect());
         square.set(actual.x, actual.y, actual.x + actual.w, actual.y + actual.h);
         float radius = style.radius(Math.min(actual.w, actual.h));
+        if (drawMask(canvas, radius, density)) return;
         int turned = canvas.save();
         applyFlip(canvas, square.centerX(), square.centerY());
         // The shadow is keyed on the corner at the RESTING side, not the moving one - see
@@ -1262,6 +1280,60 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         canvas.drawRoundRect(square, radius, radius, paint);
         paint.setStyle(Paint.Style.FILL);
         canvas.restoreToCount(turned);
+    }
+
+    /** @return whether HyperMask drew this frame in place of the card. */
+    private boolean drawMask(Canvas canvas, float radius, float density) {
+        if (mask == null || previous == null) return false;
+        try {
+            if (mask.frame((SystemClock.uptimeMillis() - changedAt) / 1000f, maskFrame)) {
+                restBox.set(square);
+                drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
+                drawMaskCard(canvas, current, radius, density, 4, currentWaitNode);
+                square.set(restBox);
+                return true;
+            }
+        } catch (Throwable t) {
+            Xp.w("HyperMask frame failed: " + t);
+        }
+        // Settled: let the old art go on the next tick and draw the card as ever.
+        mask = null;
+        trackFadeMs = 1L;
+        return false;
+    }
+
+    private void drawMaskCard(Canvas canvas, Prepared p, float radius, float density, int i,
+                              RenderNode node) {
+        float s = maskFrame[i], alpha = Math.min(1f, maskFrame[i + 2]), blur = maskFrame[i + 3] * density;
+        if (alpha <= 0f || s <= 0f) return;
+        float w = restBox.width() * s, h = restBox.height() * s;
+        float cx = restBox.centerX(), cy = restBox.centerY() + maskFrame[i + 1] * restBox.height();
+        square.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
+        drawShadow(canvas, square, style.cornerShare(drawSide), opacity * alpha, paint);
+        int save = canvas.save();
+        clipPath.reset();
+        clipPath.addRoundRect(square, radius * s, radius * s, Path.Direction.CW);
+        canvas.clipPath(clipPath);
+        if (blur >= 1f && canvas.isHardwareAccelerated()) {
+            int left = (int) Math.floor(square.left), top = (int) Math.floor(square.top);
+            node.setPosition(left, top, (int) Math.ceil(square.right), (int) Math.ceil(square.bottom));
+            node.setRenderEffect(RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
+            Canvas target = node.beginRecording();
+            target.translate(-left, -top);
+            drawArt(target, p, alpha);
+            node.endRecording();
+            canvas.drawRenderNode(node);
+        } else {
+            node.setRenderEffect(null);
+            drawArt(canvas, p, alpha);
+        }
+        canvas.restoreToCount(save);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(density);
+        paint.setColor(0x40FFFFFF);
+        paint.setAlpha(Math.round(opacity * alpha * 64f));
+        canvas.drawRoundRect(square, radius * s, radius * s, paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
     /**

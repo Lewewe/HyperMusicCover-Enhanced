@@ -21,6 +21,7 @@
 
 # HyperStanza is a separate APK compiled against these names; renamed, its engine fails to load.
 -keep class com.os4.musiccover.aliveapi.** { *; }
+-keep class com.os4.musiccover.maskapi.** { *; }
 
 -repackageclasses
 

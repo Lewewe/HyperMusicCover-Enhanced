@@ -865,4 +865,5 @@
     <string name="glass_blur">模糊</string>
     <string name="glass_refraction">折射</string>
     <string name="glass_tint">着色</string>
+    <string name="hypermask_list_summary">&#20026;&#22823;&#23553;&#38754;&#25552;&#20379;&#20840;&#26032;&#30340;&#20999;&#27468;&#21160;&#30011;</string>
 </resources>
