@@ -24,6 +24,28 @@ class TrackNameTest {
     private val em = TrackName.EM
 
     @Test
+    fun anUnlistedPlayerIsRecognisedBySongSingerArtist() {
+        // Xiaomi Music, report #59: the first update is plain, the next sings into TITLE.
+        val pkg = "com.example.car"
+        TrackName.note(pkg, "第六感", "Reol", "第六感", 191000)
+        TrackName.note(pkg, "第六感 - Reol", "第六感-Reol", "第六感", 191000)
+        assertTrue(TrackName.sameSong(pkg, "第六感", "第六感 - Reol"))
+    }
+
+    @Test
+    fun anUnlistedPlayerIsRecognisedByATitleThatKeepsMoving() {
+        val pkg = "com.example.moving"
+        TrackName.note(pkg, "Song", "Singer", "Album", 200000)
+        TrackName.note(pkg, "line one", "Singer", "Album", 200000)
+        assertFalse(TrackName.sameSong(pkg, "Song", "line one"))
+        TrackName.note(pkg, "line two", "Singer", "Album", 200000)
+        assertTrue(TrackName.sameSong(pkg, "Song", "line two"))
+        // Another length is another song.
+        TrackName.note(pkg, "Next", "Singer", "Album", 210000)
+        assertFalse(TrackName.sameSong(pkg, "Song", "Next"))
+    }
+
+    @Test
     fun qishuiSpellsTheSongBeforeAnEmDash() {
         val artist = "霍希进行曲 (秋天的风她不曾见过桃花)${em}AKA时空恋人"
         assertEquals("AKA时空恋人", TrackName.singer(null, artist, null))

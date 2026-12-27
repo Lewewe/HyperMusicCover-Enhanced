@@ -310,12 +310,15 @@ final class TrackName {
         } catch (Throwable t) {
             return "";
         }
+        return songKey(pkg, md.getString(MediaMetadata.METADATA_KEY_ARTIST),
+                md.getString(MediaMetadata.METADATA_KEY_ALBUM), dur);
+    }
+
+    private static String songKey(String pkg, String artist, String album, long dur) {
         if (dur <= 0) {
             return "";
         }
-        String album = md.getString(MediaMetadata.METADATA_KEY_ALBUM);
-        return pkg + "|" + singer(pkg, md.getString(MediaMetadata.METADATA_KEY_ARTIST), album)
-                + "|" + album + "|" + dur;
+        return pkg + "|" + singer(pkg, artist, album) + "|" + album + "|" + dur;
     }
 
     static String songKey(MediaController c) {
@@ -355,17 +358,26 @@ final class TrackName {
         if (pkg == null || md == null) {
             return;
         }
-        String title;
         try {
-            title = md.getString(MediaMetadata.METADATA_KEY_TITLE);
-        } catch (Throwable t) {
-            return;
+            note(pkg, md.getString(MediaMetadata.METADATA_KEY_TITLE),
+                    md.getString(MediaMetadata.METADATA_KEY_ARTIST),
+                    md.getString(MediaMetadata.METADATA_KEY_ALBUM),
+                    md.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        } catch (Throwable ignored) {
         }
-        String song = songKey(pkg, md);
+    }
+
+    static void note(String pkg, String title, String artist, String album, long dur) {
+        String song = songKey(pkg, artist, album, dur);
         if (title == null || song.isEmpty()) {
             return;
         }
+        // ARTIST read as "song-singer" is a player singing into TITLE, known from its first line.
+        boolean sung = sung(pkg, artist, album) != null;
         synchronized (sSongOf) {
+            if (sung) {
+                sSung.put(song, true);
+            }
             sSongOf.put(pkg + "|" + title, song);
             String last = sLastTitle.put(song, title);
             if (last != null && !last.equals(title)) {
@@ -374,6 +386,9 @@ final class TrackName {
             }
         }
     }
+
+    /** Songs whose ARTIST was read as "song-singer". */
+    private static final Map<String, Boolean> sSung = bounded();
 
     /** The last title each song was seen with, to notice the title moving under one song. */
     private static final Map<String, String> sLastTitle = bounded();
@@ -416,11 +431,11 @@ final class TrackName {
 
     /** Whether two titles from one player were last seen on the same song. */
     static boolean sameSong(String pkg, String titleA, String titleB) {
-        // Keep strict artwork identity for players whose TITLE is already the song name.
-        if (!allowsTitleAliases(pkg)) return false;
         synchronized (sSongOf) {
             String a = sSongOf.get(pkg + "|" + titleA);
-            return a != null && a.equals(sSongOf.get(pkg + "|" + titleB));
+            if (a == null || !a.equals(sSongOf.get(pkg + "|" + titleB))) return false;
+            // Strict for a player whose TITLE is the song name, until it shows it sings into it.
+            return allowsTitleAliases(pkg) || sSung.containsKey(a) || singsIntoTitle(a);
         }
     }
 
