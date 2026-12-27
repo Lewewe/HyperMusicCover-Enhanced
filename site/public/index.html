@@ -13,6 +13,17 @@
 </head>
 <body>
 <header>
+  <button class="make-btn" popovertarget="make-extension" aria-label="Make your own extension"><span aria-hidden="true">🧩</span><span class="label">Make your own extension</span></button>
+  <div id="make-extension" class="make" popover>
+    <h2>Make your own extension</h2>
+    <p>An extension is its own APK and LSPosed module: it does one job HMC-E doesn't, and HMC-E draws its settings page and handles its updates, so you only build the fun part.</p>
+    <ol>
+      <li><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">Open an issue</a> first: what it does, which apps it hooks and what it needs from HMC-E.</li>
+      <li>Publish the source under a licence compatible with AGPL-3.0, and sign your releases with your own key.</li>
+      <li>Build the module and its settings bridge, then send a pull request that adds its card to HMC-E.</li>
+    </ol>
+    <p><a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/docs/extensions.md">Read the developer guide →</a></p>
+  </div>
   <div class="lang"><a class="report-btn" href="/reports/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Reports</a> <span class="seg"><strong>English</strong><a href="/zh/" lang="zh-CN">简体中文</a><a href="/vi/" lang="vi">Tiếng Việt</a></span></div>
   <div class="hero">
     <img src="/images/app-icon.png" alt="HyperMusicCover-Enhanced app icon" width="128" height="128">
@@ -71,17 +82,6 @@
       <div class="card"><img src="/images/extensions/hyperocean.png" alt=""><h3>HyperOcean <span class="tag">(coming soon)</span></h3><p>An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way</p></div>
     </div>
     <p>To add an extension, open the <strong>Extensions</strong> tab in HMC-E, select the extension you want, tap <strong>Download</strong>, and follow the steps it shows.</p>
-  </section>
-
-  <section id="make-extension">
-    <h2>Make your own extension</h2>
-    <p>An extension is its own APK and LSPosed module: it does one job HMC-E doesn't, and HMC-E draws its settings page and handles its updates, so you only build the fun part.</p>
-    <ol>
-      <li><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">Open an issue</a> first: what it does, which apps it hooks and what it needs from HMC-E.</li>
-      <li>Publish the source under a licence compatible with AGPL-3.0, and sign your releases with your own key.</li>
-      <li>Build the module and its settings bridge, then send a pull request that adds its card to HMC-E.</li>
-    </ol>
-    <p><a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/docs/extensions.md">Read the developer guide →</a></p>
   </section>
 
   <section id="install">
