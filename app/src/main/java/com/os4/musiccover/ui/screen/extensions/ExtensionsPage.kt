@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.component.GlassPanel
 import com.os4.musiccover.ui.screen.features.SearchBar
@@ -43,8 +44,12 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
     HyperImmersiveUpdates(standby, isCurrent)
     HyperRearUpdates(rear, isCurrent)
     HyperStanzaUpdates(alive, isCurrent)
+    val mask = remember { ReleaseState(HyperMaskInfo) }
+    var module by remember { mutableStateOf(ModuleBridge.State()) }
     LaunchedEffect(isCurrent) {
         if (isCurrent) {
+            mask.refreshLocal(context)
+            module = ModuleBridge.queryAlive(context)
             canvas.release.refreshLocal(context)
             standby.release.refreshLocal(context)
             rear.release.refreshLocal(context)
@@ -67,8 +72,10 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
     val rearShown = shows(HyperRearInfo.name, R.string.hyperrear_list_summary)
     val oceanShown = shows("HyperOcean", R.string.hyperocean_list_summary)
     // Not published yet, so its card only shows where it is installed.
-    val maskShown = shows("HyperMask", R.string.hypermask_list_summary) && remember(isCurrent) {
-        runCatching { context.packageManager.getPackageInfo(HYPERMASK_PACKAGE, 0) }.isSuccess
+    val maskShown = shows(HyperMaskInfo.name, R.string.hypermask_list_summary) && mask.installedVersion != null
+    val setMask = { on: Boolean ->
+        module = module.copy(maskSwap = on)
+        ModuleBridge.setMaskSwap(context, on)
     }
     AnimatedContent(targetState = selected, label = "Extension navigation",
         transitionSpec = {
@@ -82,6 +89,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
             HyperImmersiveInfo.name -> HyperImmersivePage(standby, isBlurEnabled, extraBottomPadding, back)
             HyperRearInfo.name -> HyperRearPage(rear, isBlurEnabled, extraBottomPadding, back)
             HyperStanzaInfo.name -> HyperStanzaPage(alive, isBlurEnabled, extraBottomPadding, back)
+            HyperMaskInfo.name -> HyperMaskPage(mask, module, setMask, isBlurEnabled, extraBottomPadding, back)
             else -> PageScaffold(title = stringResource(R.string.tab_extensions), isBlurEnabled = isBlurEnabled,
                 extraBottomPadding = extraBottomPadding, onBack = null) {
                 // Keyed: a filtered card must not take over another card's remembered icon.
@@ -117,7 +125,11 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
                         lines = listOfNotNull(rear.hookNote, rear.rootNote).map { (text, color) -> stringResource(text) to color },
                         offerDownload = rearSupported)
                 }
-                if (maskShown) item(key = "mask") { HyperMaskCard() }
+                if (maskShown) item(key = "mask") {
+                    ExtensionHeroCard(HyperMaskInfo, mask, stringResource(R.string.hypermask_list_summary),
+                        CardSetup(ready = true), onOpen = { selected = HyperMaskInfo.name },
+                        animateButton = isCurrent)
+                }
                 if (oceanShown) item(key = "soon") { SmallTitle(text = stringResource(R.string.extension_coming_soon)) }
                 if (oceanShown) item(key = "ocean") {
                     ComingSoonCard("HyperOcean", R.drawable.ic_extension_hyperocean,

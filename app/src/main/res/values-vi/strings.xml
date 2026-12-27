@@ -858,4 +858,7 @@
     <string name="glass_refraction">Khúc xạ</string>
     <string name="glass_tint">Màu phủ</string>
     <string name="hypermask_list_summary">Hi&#7879;u &#7913;ng chuy&#7875;n b&#224;i m&#7899;i cho &#7843;nh b&#236;a l&#7899;n</string>
+    <string name="hypermask_uninstall_summary">G&#7905; ti&#7879;n &#237;ch b&#7857;ng quy&#7873;n root.</string>
+    <string name="hypermask_removed">&#272;&#227; g&#7905; HyperMask.</string>
+    <string name="hypermask_remove_failed">Kh&#244;ng th&#7875; g&#7905; HyperMask. H&#227;y ki&#7875;m tra quy&#7873;n root v&#224; th&#7917; l&#7841;i.</string>
 </resources>
