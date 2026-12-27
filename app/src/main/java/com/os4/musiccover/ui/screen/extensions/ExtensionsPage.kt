@@ -58,6 +58,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
             standby.release.check(context)
             rear.release.check(context) // Unsupported phones too: its changelog is still readable.
             alive.release.check(context)
+            mask.check(context)
         }
     }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -71,8 +72,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
     val aliveShown = shows(HyperStanzaInfo.name, R.string.hyperstanza_list_summary)
     val rearShown = shows(HyperRearInfo.name, R.string.hyperrear_list_summary)
     val oceanShown = shows("HyperOcean", R.string.hyperocean_list_summary)
-    // Not published yet, so its card only shows where it is installed.
-    val maskShown = shows(HyperMaskInfo.name, R.string.hypermask_list_summary) && mask.installedVersion != null
+    val maskShown = shows(HyperMaskInfo.name, R.string.hypermask_list_summary)
     val setMask = { on: Boolean ->
         module = module.copy(maskSwap = on)
         ModuleBridge.setMaskSwap(context, on)

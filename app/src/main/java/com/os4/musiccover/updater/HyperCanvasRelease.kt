@@ -75,7 +75,6 @@ internal object HyperImmersiveRelease : ExtensionRelease("com.yzc26623.HyperImme
 
 internal object HyperRearRelease : ExtensionRelease("com.yzc26623.HyperRear", "HyperRear")
 
-// Not published yet: nothing asks GitHub until it is.
 internal object HyperMaskRelease : ExtensionRelease("com.yzc26623.HyperMask", "HyperMask")
 
 // Change the owner/name here if the HyperStanza repository lives under another GitHub account.
