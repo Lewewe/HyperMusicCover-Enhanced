@@ -57,22 +57,39 @@ final class Http {
         long started = android.os.SystemClock.uptimeMillis();
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            conn.setReadTimeout(READ_TIMEOUT_MS);
-            // Named rather than left to the platform's default: LrcLib asks callers to identify
-            // themselves, and an unattributed request is one its operators cannot tell apart
-            // from a scraper.
-            conn.setRequestProperty("User-Agent", "HyperMusicCover");
-            int code = conn.getResponseCode();
-            if (code != 200) {
-                Xp.log("[" + tag + "] HTTP " + code + " in "
-                        + (android.os.SystemClock.uptimeMillis() - started) + "ms");
-                // Nothing of its body is read, so it cannot go back to the pool: let it go.
-                conn.disconnect();
-                return new Reply(null, code);
+            String current = url;
+            for (int hop = 0; hop < 4; hop++) {
+                conn = (HttpURLConnection) new URL(current).openConnection();
+                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                conn.setReadTimeout(READ_TIMEOUT_MS);
+                conn.setInstanceFollowRedirects(false);
+                // Named rather than left to the platform's default: LrcLib asks callers to identify
+                // themselves, and an unattributed request is one its operators cannot tell apart
+                // from a scraper.
+                conn.setRequestProperty("User-Agent", "HyperMusicCover");
+                int code = conn.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String location = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    conn = null;
+                    if (location == null || location.isEmpty()) {
+                        return new Reply(null, code);
+                    }
+                    current = new URL(new URL(current), location).toString();
+                    continue;
+                }
+                if (code != 200) {
+                    Xp.log("[" + tag + "] HTTP " + code + " in "
+                            + (android.os.SystemClock.uptimeMillis() - started) + "ms");
+                    // Nothing of its body is read, so it cannot go back to the pool: let it go.
+                    conn.disconnect();
+                    return new Reply(null, code);
+                }
+                return new Reply(read(conn.getInputStream()), 200);
             }
-            return new Reply(read(conn.getInputStream()), 200);
+            Xp.log("[" + tag + "] too many redirects in "
+                    + (android.os.SystemClock.uptimeMillis() - started) + "ms");
+            return new Reply(null, 307);
         } catch (Throwable t) {
             Xp.w("[" + tag + "] request failed after "
                     + (android.os.SystemClock.uptimeMillis() - started) + "ms: " + t);
