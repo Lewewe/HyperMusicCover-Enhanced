@@ -48,6 +48,11 @@ android {
         buildConfigField("boolean", "LEGACY", legacyPackage.toString())
         buildConfigField("String", "UPDATE_API_URL", "\"$updateApiUrl\"")
         manifestPlaceholders["localUpdates"] = localUpdates.toString()
+        // Nightly builds wear their own launcher icon, so they are told apart from a release.
+        val nightly = (findProperty("mcVersionSuffix") as String?)?.startsWith("-nightly") == true
+        manifestPlaceholders["appIcon"] = if (nightly) "@mipmap/ic_launcher_nightly" else "@mipmap/ic_launcher"
+        manifestPlaceholders["appRoundIcon"] =
+            if (nightly) "@mipmap/ic_launcher_nightly" else "@mipmap/ic_launcher_round"
         minSdk = 35
         targetSdk = 37
         // Build properties can override the release version for local test builds.
