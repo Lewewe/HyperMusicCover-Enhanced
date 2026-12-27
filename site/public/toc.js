@@ -2,10 +2,10 @@
 (() => {
   const lang = document.documentElement.lang.slice(0, 2);
   const root = lang === "en" ? "/" : `/${lang}/`;
-  const [title, here, pages, home, reports, langs, develop] = {
-    en: ["Contents", "On this page", "Pages", "Home", "Reports", "Language", "Make an extension"],
-    zh: ["目录", "本页内容", "页面", "首页", "报告", "语言", "制作扩展"],
-    vi: ["Mục lục", "Trong trang này", "Các trang", "Trang chủ", "Báo cáo", "Ngôn ngữ", "Làm tiện ích"],
+  const [title, here, pages, home, reports, langs] = {
+    en: ["Contents", "On this page", "Pages", "Home", "Reports", "Language"],
+    zh: ["目录", "本页内容", "页面", "首页", "报告", "语言"],
+    vi: ["Mục lục", "Trong trang này", "Các trang", "Trang chủ", "Báo cáo", "Ngôn ngữ"],
   }[lang];
   const nav = document.createElement("nav");
   nav.id = "toc";
@@ -31,7 +31,7 @@
     return [h.textContent, `#${box.id}`];
   }));
   group(pages, [[home, root], ...["HMC-E", "HyperCanvas", "HyperImmersive", "HyperRear", "HyperStanza"].map((n) =>
-    [`Wiki: ${n}`, `${root}wiki/${n === "HMC-E" ? "hmce" : n.toLowerCase()}/`]), [develop, `${root}develop/`], [reports, `${root}reports/`]]);
+    [`Wiki: ${n}`, `${root}wiki/${n === "HMC-E" ? "hmce" : n.toLowerCase()}/`]), [reports, `${root}reports/`]]);
   group(langs, [...document.querySelectorAll(".lang a[lang], .lang strong")].map((e) =>
     [e.textContent, e.getAttribute("href") || location.pathname]));
   nav.addEventListener("click", (e) => { if (e.target.closest("a")) nav.hidePopover(); });

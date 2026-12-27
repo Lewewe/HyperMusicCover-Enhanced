@@ -1,8 +1,7 @@
 # hmce.yzc26623.top
 
 The HMC-E website: static pages in English (`public/`), 简体中文 (`public/zh/`) and Tiếng Việt (`public/vi/`),
-one stylesheet, and `public/toc.js` for the contents button. The developer guide (`public/**/develop/`) follows `docs/extensions.md`.
-Text is taken from the README and follows README-STYLE.md; when the README
+one stylesheet, and `public/toc.js` for the contents button. Text is taken from the README and follows README-STYLE.md; when the README
 changes, update all three.
 
 The Changelogs section fills itself: `public/changelog.js` reads `/api/releases`, which
