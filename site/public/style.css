@@ -157,6 +157,13 @@ a.card.link:hover { border-color: var(--accent); }
 .wiki-nav { font-size: 14px; color: var(--muted); padding-top: 8px; text-align: center; }
 .wiki section { padding: 20px; margin: 12px 0; }
 .wiki li { margin: 8px 0; }
+.wiki code { font-size: .9em; overflow-wrap: anywhere; }
+.wiki pre { overflow-x: auto; padding: 14px; border-radius: 14px; background: var(--field); font-size: 13px; line-height: 1.5; }
+.wiki pre code { font-size: inherit; overflow-wrap: normal; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+td code { overflow-wrap: normal; }
 .form label { display: block; margin: 0 0 12px; font-weight: 600; }
 .form input:not([type=file]), .form textarea {
   display: block; width: 100%; margin-top: 4px; padding: 12px 14px; font: inherit; font-weight: 400;
