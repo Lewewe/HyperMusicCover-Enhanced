@@ -55,6 +55,7 @@ They offer you experiences that the original module would struggle to provide—
 | <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(beta)* | A Stand By-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media player |
 | <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(beta)* | Xiaomi 17 Pro and 18 Pro series rear screen: A major redesign of the rear-screen music player, delivering the best features developers could hope for, with lyrics and a visualizer powered by HMC-E |
 | <img src="https://raw.githubusercontent.com/puhboo/HyperStanza/HEAD/docs/images/app-icon.png" alt="" width="24" height="24" align="center" /> **[HyperStanza](https://github.com/puhboo/HyperStanza)** *(alpha)* | Made by puhboo, it brings the lyrics on your lock screen to life, from a subtle word-by-word glow to the full-screen Metaphor style inspired by Folia |
+| <img src="docs/images/extensions/hypermask.png" alt="" width="24" height="24" align="center" /> **[HyperMask](https://github.com/Lewewe/HyperMask)** *(alpha, no release yet)* | A new track change for the big cover art: the old cover lifts away and the new one rises from behind the media player |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(coming soon)* | An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way |
 
 ## Install
@@ -69,6 +70,10 @@ They offer you experiences that the original module would struggle to provide—
 > Starting with 1.1.8, HMC-E uses `top.yzc26623.HMCEnhanced` only. If you still use `com.yzc26623.HyperMusicCoverEnhanced`, update to [1.1.7](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/tag/v1.1.7) first, then tap **Ready to migrate** on the home page. With root access, it installs the new package and transfers your settings.
 
 To add an extension, open the **Extensions** tab, select the extension you want, tap **Download**, and follow the steps it shows.
+
+### Make your own extension
+
+Have an idea HMC-E doesn't cover? **[Read how to write an extension](docs/extensions.md)**, then open an issue and send a pull request.
 
 The app is available in English, 简体中文 and Tiếng Việt.
 

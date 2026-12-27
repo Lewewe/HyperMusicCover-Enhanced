@@ -55,6 +55,7 @@
 | <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Beta)* | StandBy 风格的待机界面：手机横放充电时，可以看到正在播放的音乐和小组件。平板上从锁屏媒体播放器打开 |
 | <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(Beta)* | 小米 17 Pro 系列与 18 Pro 系列背屏：全面重新设计背屏音乐播放器，由 HMC-E 提供歌词和频谱 |
 | <img src="https://raw.githubusercontent.com/puhboo/HyperStanza/HEAD/docs/images/app-icon.png" alt="" width="24" height="24" align="center" /> **[HyperStanza](https://github.com/puhboo/HyperStanza)** *(Alpha)* | 由 puhboo 开发，让锁屏歌词动起来：从柔和的逐字发光，到灵感来自 Folia 的全屏“隐喻”风格 |
+| <img src="docs/images/extensions/hypermask.png" alt="" width="24" height="24" align="center" /> **[HyperMask](https://github.com/Lewewe/HyperMask)** *(Alpha，尚未发布)* | 为大封面带来新的切歌动画：旧封面向上淡出，新封面从媒体播放器后方升起 |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(即将推出)* | OriginOS 风格锁屏，在 HyperOS 上流畅、一致地体验 OriginOS |
 
 ## 安装
@@ -69,6 +70,10 @@
 > 从 1.1.8 起，HMC-E 仅提供新包名 `top.yzc26623.HMCEnhanced`。如果还在使用 `com.yzc26623.HyperMusicCoverEnhanced`，请先更新到 [1.1.7](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/tag/v1.1.7)，再点首页的 **准备好迁移了** 卡片。有 Root 权限时，它会安装新包名版本并迁移设置。
 
 安装扩展：打开 **Extensions** 页，选择想要的扩展，点 **Download**，再按提示操作。
+
+### 制作你自己的扩展
+
+有 HMC-E 还没做到的想法？**[查看扩展开发指南](docs/extensions.md)**（英文），然后提交 Issue 和 Pull Request。
 
 应用支持 English、简体中文和 Tiếng Việt。
 
