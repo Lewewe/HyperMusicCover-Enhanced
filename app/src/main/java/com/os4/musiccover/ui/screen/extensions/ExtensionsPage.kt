@@ -20,8 +20,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.os4.musiccover.R
+import com.os4.musiccover.ui.component.GlassPanel
+import com.os4.musiccover.ui.screen.features.SearchBar
 import com.os4.musiccover.ui.util.PageScaffold
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.SmallTitle
 
 /**
@@ -50,6 +56,15 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
     }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = isCurrent && selected != null) { selected = null }
+    var query by rememberSaveable { mutableStateOf("") }
+    @Composable
+    fun shows(name: String, summary: Int) =
+        "$name ${stringResource(summary)}".contains(query.trim(), ignoreCase = true)
+    val canvasShown = shows(HyperCanvasInfo.name, R.string.hypercanvas_list_summary)
+    val standbyShown = shows(HyperImmersiveInfo.name, R.string.hyperimmersive_list_summary)
+    val aliveShown = shows(HyperStanzaInfo.name, R.string.hyperstanza_list_summary)
+    val rearShown = shows(HyperRearInfo.name, R.string.hyperrear_list_summary)
+    val oceanShown = shows("HyperOcean", R.string.hyperocean_list_summary)
     AnimatedContent(targetState = selected, label = "Extension navigation",
         transitionSpec = {
             val direction = if (targetState != null) 1 else -1
@@ -64,31 +79,41 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
             HyperStanzaInfo.name -> HyperStanzaPage(alive, isBlurEnabled, extraBottomPadding, back)
             else -> PageScaffold(title = stringResource(R.string.tab_extensions), isBlurEnabled = isBlurEnabled,
                 extraBottomPadding = extraBottomPadding, onBack = null) {
-                item {
+                // Keyed: a filtered card must not take over another card's remembered icon.
+                item(key = "search") {
+                    SearchBar(query, { query = it }, Modifier.padding(horizontal = 12.dp).padding(vertical = 12.dp),
+                        hint = R.string.search_extensions)
+                }
+                if (!(canvasShown || standbyShown || aliveShown || rearShown || oceanShown)) item(key = "none") {
+                    GlassPanel(Modifier.padding(horizontal = 12.dp)) {
+                        BasicComponent(summary = stringResource(R.string.search_no_extension))
+                    }
+                }
+                if (canvasShown) item(key = "canvas") {
                     ExtensionHeroCard(HyperCanvasInfo, canvas.release, stringResource(R.string.hypercanvas_list_summary),
                         canvas.cardSetup, onOpen = { if (canvas.canOpen) selected = HyperCanvasInfo.name },
                         needsScoped = canvas.scoped, animateButton = isCurrent)
                 }
-                item {
+                if (standbyShown) item(key = "standby") {
                     ExtensionHeroCard(HyperImmersiveInfo, standby.release, stringResource(R.string.hyperimmersive_list_summary),
                         standby.cardSetup, onOpen = { if (standby.canOpen) selected = HyperImmersiveInfo.name },
                         animateButton = isCurrent)
                 }
-                item {
+                if (aliveShown) item(key = "alive") {
                     ExtensionHeroCard(HyperStanzaInfo, alive.release, stringResource(R.string.hyperstanza_list_summary),
                         alive.cardSetup, onOpen = { if (alive.canOpen) selected = HyperStanzaInfo.name },
                         animateButton = isCurrent,
                         lines = if (alive.restartNeeded) listOf(stringResource(R.string.hyperstanza_restart_needed) to Color(0xFFE0A100)) else emptyList())
                 }
-                item {
+                if (rearShown) item(key = "rear") {
                     ExtensionHeroCard(HyperRearInfo, rear.release, stringResource(R.string.hyperrear_list_summary),
                         rear.cardSetup, onOpen = { if (rear.canOpen) selected = HyperRearInfo.name },
                         animateButton = isCurrent,
                         lines = listOfNotNull(rear.hookNote, rear.rootNote).map { (text, color) -> stringResource(text) to color },
                         offerDownload = rearSupported)
                 }
-                item { SmallTitle(text = stringResource(R.string.extension_coming_soon)) }
-                item {
+                if (oceanShown) item(key = "soon") { SmallTitle(text = stringResource(R.string.extension_coming_soon)) }
+                if (oceanShown) item(key = "ocean") {
                     ComingSoonCard("HyperOcean", R.drawable.ic_extension_hyperocean,
                         stringResource(R.string.hyperocean_list_summary))
                 }

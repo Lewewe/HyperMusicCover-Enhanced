@@ -114,7 +114,8 @@ private val PAGES = listOf(
 
 /** A pill in the picked card style: soft, frosted or liquid glass, like the cards under it. */
 @Composable
-internal fun SearchBar(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchBar(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier,
+    hint: Int = R.string.search_settings) {
     val focus = LocalFocusManager.current
     val radius = 26.dp
     val muted = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -131,7 +132,7 @@ internal fun SearchBar(query: String, onQueryChange: (String) -> Unit, modifier:
                 Row(Modifier.height(52.dp).padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(MiuixIcons.Symbol.Search.toImageVector(), null, Modifier.size(20.dp), tint = muted)
                     Box(Modifier.weight(1f).padding(start = 12.dp)) {
-                        if (query.isEmpty()) Text(stringResource(R.string.search_settings), color = muted)
+                        if (query.isEmpty()) Text(stringResource(hint), color = muted)
                         field()
                     }
                     if (query.isNotEmpty()) IconButton(onClick = { onQueryChange(""); focus.clearFocus() },

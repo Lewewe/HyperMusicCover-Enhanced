@@ -804,6 +804,8 @@
     <string name="search_settings">Tìm kiếm cài đặt</string>
     <string name="search_nothing">Không tìm thấy cài đặt nào</string>
     <string name="search_clear">Xóa tìm kiếm</string>
+    <string name="search_extensions">Tìm extension</string>
+    <string name="search_no_extension">Không tìm thấy extension</string>
     <string name="sent_replied">Đã trả lời</string>
     <string name="sent_reply">Phản hồi của nhà phát triển:\n%1$s</string>
     <string name="reply_channel">Phản hồi báo cáo lỗi</string>

@@ -805,6 +805,8 @@
     <string name="search_settings">Search settings</string>
     <string name="search_nothing">No setting found</string>
     <string name="search_clear">Clear</string>
+    <string name="search_extensions">Search extensions</string>
+    <string name="search_no_extension">No extension found</string>
     <string name="sent_replied">Replied</string>
     <string name="sent_reply">Reply from the developer:\n%1$s</string>
     <string name="reply_channel">Replies to reports</string>
