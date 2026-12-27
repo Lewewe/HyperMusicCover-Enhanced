@@ -67,9 +67,21 @@
       <a class="card link" href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt=""><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>A StandBy-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media player</p></a>
       <a class="card link" href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt=""><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro and 18 Pro series rear screen: a major redesign of the rear-screen music player, with lyrics and a visualizer powered by HMC-E</p></a>
       <a class="card link" href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt=""><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Alive lyric effects for the lock screen: Subtle, Dramatic, Eye-candy and the Metaphor ink film, by puhboo</p></a>
+      <a class="card link" href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt=""><h3>HyperMask <span class="tag">(alpha, not released yet)</span></h3><p>A new track change for the big cover art: the old cover lifts away and the new one rises from behind the media player</p></a>
       <div class="card"><img src="/images/extensions/hyperocean.png" alt=""><h3>HyperOcean <span class="tag">(coming soon)</span></h3><p>An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way</p></div>
     </div>
     <p>To add an extension, open the <strong>Extensions</strong> tab in HMC-E, select the extension you want, tap <strong>Download</strong>, and follow the steps it shows.</p>
+  </section>
+
+  <section id="make-extension">
+    <h2>Make your own extension</h2>
+    <p>An extension is its own APK and LSPosed module: it does one job HMC-E doesn't, and HMC-E draws its settings page and handles its updates, so you only build the fun part.</p>
+    <ol>
+      <li><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">Open an issue</a> first: what it does, which apps it hooks and what it needs from HMC-E.</li>
+      <li>Publish the source under a licence compatible with AGPL-3.0, and sign your releases with your own key.</li>
+      <li>Build the module and its settings bridge, then send a pull request that adds its card to HMC-E.</li>
+    </ol>
+    <p><a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/docs/extensions.md">Read the developer guide →</a></p>
   </section>
 
   <section id="install">
