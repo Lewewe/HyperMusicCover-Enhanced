@@ -502,6 +502,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
                     || LockLyrics.wantsCompactArtwork()
                     || !Main.sameTrack(expectedTrackKey, Main.sTrackKey)
                     || !Main.sameTrack(requestedKey, v.current.trackKey)) return;
+            // HyperMask moves the cards itself; the wait's blur and dim would sit over that.
+            if (Main.sMaskSwap && MaskExtension.engine(v.getContext()) != null) return;
             v.skipWaiting = true;
             v.skipEffectActive = true;
             v.skipContracted = v.scale.value < CardSpring.PLAYING - 0.001f;
