@@ -504,7 +504,10 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
                     || !Main.sameTrack(expectedTrackKey, Main.sTrackKey)
                     || !Main.sameTrack(requestedKey, v.current.trackKey)) return;
             // HyperMask moves the cards itself; the wait's blur and dim would sit over that.
-            if (Main.sMaskSwap && MaskExtension.engine(v.getContext()) != null) return;
+            if (Main.sMaskSwap && MaskExtension.engine(v.getContext()) != null) {
+                v.holdFull();
+                return;
+            }
             v.skipWaiting = true;
             v.skipEffectActive = true;
             v.skipContracted = v.scale.value < CardSpring.PLAYING - 0.001f;
@@ -512,6 +515,16 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
             v.postDelayed(v.skipWaitTimeout, 4000L);
             v.start();
         });
+    }
+
+    private long holdFullUntil;
+
+    /** A HyperMask track change keeps the card full size through the player's brief non-playing. */
+    private void holdFull() {
+        holdFullUntil = SystemClock.uptimeMillis() + 1500L;
+        // A real pause inside the window still has to shrink once it closes.
+        postDelayed(this::start, 1500L);
+        start();
     }
 
     private void endSkipWait() {
@@ -743,6 +756,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         current = p;
         boolean newTrack = previous != null && !Main.sameTrack(previous.trackKey, p.trackKey);
         mask = newTrack && Main.sMaskSwap ? MaskExtension.engine(getContext()) : null;
+        if (mask != null) holdFull();
         maskBack = CoverPush.recentSkipDir() < 0;
         boolean flip = mask == null && Main.sCoverFlip && newTrack;
         if (flip) startFlip(CoverPush.recentSkipDir());
@@ -1190,7 +1204,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         else rise += (1f - rise) * Math.min(1f, dt * 3f / response);
         if (rise > 0.998f) rise = 1f;
         if (Math.abs(opacity - target) < 0.002f) opacity = target;
-        float scaleTarget = playing ? CardSpring.PLAYING : CardSpring.PAUSED;
+        float scaleTarget = playing || SystemClock.uptimeMillis() < holdFullUntil
+                ? CardSpring.PLAYING : CardSpring.PAUSED;
         if (phase == ClockCollapse.Phase.AOD) scale.snap(scaleTarget);
         // At the response the app's 缩放动画阻尼 sets, so the card keeps time with the clock,
         // the wallpaper and the morph instead of running on a clock of its own.
