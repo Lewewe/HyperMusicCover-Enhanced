@@ -137,6 +137,7 @@ object ModuleBridge {
         /** The big cover art turns over on a track change while shrunk. See Main.sCoverFlip. */
         val coverFlip: Boolean = false,
         val maskSwap: Boolean = true,
+        val maskStyle: Int = 0,
         /** The colour regions over the big cover's backdrop drift. See Main.sGlowDrift. */
         val glowDrift: Boolean = true,
         /** The moving colours are a mesh gradient. See Main.sMeshBackdrop. */
@@ -596,6 +597,9 @@ object ModuleBridge {
 
     fun setMaskSwap(context: Context, on: Boolean) =
         send(context, "maskswap") { putExtra("on", on) }
+
+    fun setMaskStyle(context: Context, style: Int) =
+        send(context, "maskstyle") { putExtra("value", style) }
 
     fun setGlowDrift(context: Context, on: Boolean) =
         send(context, "glowdrift") { putExtra("on", on) }
@@ -1093,6 +1097,7 @@ object ModuleBridge {
             fodAfterFace = b.getBoolean("fodface", false),
             coverFlip = b.getBoolean("coverflip", false),
             maskSwap = b.getBoolean("maskswap", true),
+            maskStyle = b.getInt("maskstyle", 0),
             glowDrift = b.getBoolean("glowdrift", true),
             meshBackdrop = b.getBoolean("meshbackdrop", false),
             aodSmall = b.getBoolean("aodsmall", true),

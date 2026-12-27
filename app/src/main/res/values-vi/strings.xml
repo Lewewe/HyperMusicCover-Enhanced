@@ -861,4 +861,6 @@
     <string name="hypermask_uninstall_summary">G&#7905; ti&#7879;n &#237;ch b&#7857;ng quy&#7873;n root.</string>
     <string name="hypermask_removed">&#272;&#227; g&#7905; HyperMask.</string>
     <string name="hypermask_remove_failed">Kh&#244;ng th&#7875; g&#7905; HyperMask. H&#227;y ki&#7875;m tra quy&#7873;n root v&#224; th&#7917; l&#7841;i.</string>
+    <string name="hypermask_style_title">Ho&#7841;t &#7843;nh chuy&#7875;n b&#224;i</string>
+    <string name="hypermask_style_deck">X&#7845;p th&#7867;</string>
 </resources>

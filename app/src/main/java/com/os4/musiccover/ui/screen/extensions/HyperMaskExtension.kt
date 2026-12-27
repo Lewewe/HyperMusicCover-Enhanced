@@ -8,6 +8,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
+import com.os4.musiccover.ui.util.LocalPopupBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import com.os4.musiccover.ui.util.PageScaffold
 import com.os4.musiccover.uninstallExtension
 import com.os4.musiccover.updater.HyperMaskRelease
@@ -19,6 +21,7 @@ internal val HyperMaskInfo = ExtensionInfo("HyperMask", "Alpha", HyperMaskReleas
 /** HyperMask's page. Its one setting lives in the module; styles join it here. */
 @Composable
 internal fun HyperMaskPage(release: ReleaseState, module: ModuleBridge.State, setMask: (Boolean) -> Unit,
+    setStyle: (Int) -> Unit,
     isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
     LaunchedEffect(release.installedVersion) { if (release.installedVersion == null) onBack() }
     PageScaffold(title = HyperMaskInfo.name, isBlurEnabled = isBlurEnabled,
@@ -37,6 +40,12 @@ internal fun HyperMaskPage(release: ReleaseState, module: ModuleBridge.State, se
                     enabled = module.alive,
                     onCheckedChange = setMask,
                 )
+                GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                    title = stringResource(R.string.hypermask_style_title),
+                    items = listOf("ColorOS", stringResource(R.string.hypermask_style_deck)),
+                    selectedIndex = module.maskStyle.coerceIn(0, 1),
+                    enabled = module.alive && module.maskSwap,
+                    onSelectedIndexChange = setStyle)
             }
         }
         item {

@@ -58,7 +58,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     /** HyperMask's motion for the change in flight, or null for the built-in swap. */
     private MaskEngine mask;
     private boolean maskBack;
-    private final float[] maskFrame = new float[8];
+    private final float[] maskFrame = new float[13];
     private final RectF restBox = new RectF();
     private static final long MASK_MAX_MS = 900L;
     private long lastFrame;
@@ -1305,11 +1305,13 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     private boolean drawMask(Canvas canvas, float radius, float density) {
         if (mask == null || previous == null) return false;
         try {
-            if (mask.frame((SystemClock.uptimeMillis() - changedAt) / 1000f, maskBack, maskFrame)) {
+            if (mask.frame(Main.sMaskStyle, (SystemClock.uptimeMillis() - changedAt) / 1000f,
+                    maskBack, maskFrame)) {
                 restBox.set(square);
-                if (!maskBack) drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
-                drawMaskCard(canvas, current, radius, density, 4, currentWaitNode);
-                if (maskBack) drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
+                boolean oldOnTop = maskFrame[12] > 0.5f;
+                if (!oldOnTop) drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
+                drawMaskCard(canvas, current, radius, density, 6, currentWaitNode);
+                if (oldOnTop) drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
                 square.set(restBox);
                 return true;
             }
@@ -1327,8 +1329,11 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         float s = maskFrame[i], alpha = Math.min(1f, maskFrame[i + 2]), blur = maskFrame[i + 3] * density;
         if (alpha <= 0f || s <= 0f) return;
         float w = restBox.width() * s, h = restBox.height() * s;
-        float cx = restBox.centerX(), cy = restBox.centerY() + maskFrame[i + 1] * restBox.height();
+        float cx = restBox.centerX() + maskFrame[i + 4] * restBox.width();
+        float cy = restBox.centerY() + maskFrame[i + 1] * restBox.height();
         square.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
+        int tilted = canvas.save();
+        canvas.rotate(maskFrame[i + 5], cx, square.bottom);
         drawShadow(canvas, square, style.cornerShare(drawSide), opacity * alpha, paint);
         int save = canvas.save();
         clipPath.reset();
@@ -1354,6 +1359,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         paint.setAlpha(Math.round(opacity * alpha * 64f));
         canvas.drawRoundRect(square, radius * s, radius * s, paint);
         paint.setStyle(Paint.Style.FILL);
+        canvas.restoreToCount(tilted);
     }
 
     /**
