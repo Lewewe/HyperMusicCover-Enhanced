@@ -29,7 +29,7 @@ head = (f"<b>A new HMC-E Nightly is out 🌙 / 新的 Nightly 版本来了</b>\n
 text = head + "\n\n" + html.escape(notes[:3000], quote=False)
 url = f"https://nightly.link/{repo}/actions/runs/{os.environ['RUN_ID']}/HMCEnhanced-{tag}.zip"
 payload = {
-    "chat_id": "@HyperMusicCoverEnhancedChannel",
+    "chat_id": "@HMCECI",
     "text": text,
     "parse_mode": "HTML",
     "link_preview_options": {"is_disabled": True},
