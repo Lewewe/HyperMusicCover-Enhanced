@@ -674,6 +674,8 @@ public class Main extends XposedModule {
     static volatile boolean sMaskSwap = true;
     /** Which of HyperMask's track changes: 0 the ColorOS stack, 1 the card deck. */
     static volatile int sMaskStyle;
+    /** HyperMask's own settings, as JSON; HyperMask names the keys. */
+    static volatile String sMaskCfg = "{}";
     /** The colour regions over the big cover's backdrop drift (CoverGlow); off, they stand still. */
     static volatile boolean sHyperGradient;
     static volatile boolean sGlowDrift = true;
@@ -2240,6 +2242,7 @@ public class Main extends XposedModule {
                     + "\ncoverflip=" + (sCoverFlip ? 1 : 0)
                     + "\nmaskswap=" + (sMaskSwap ? 1 : 0)
                     + "\nmaskstyle=" + sMaskStyle
+                    + "\nmaskcfg=" + sMaskCfg
                     + "\nglowdrift=" + (sGlowDrift ? 1 : 0)
                     + "\nmeshbackdrop=" + (sMeshBackdrop ? 1 : 0)
                     // aodsmall and lyrics are not written: both are fixed on, and loadState does
@@ -2472,6 +2475,7 @@ public class Main extends XposedModule {
                         else if ("coverflip".equals(k)) sCoverFlip = "1".equals(v);
                         else if ("maskswap".equals(k)) sMaskSwap = "1".equals(v);
                         else if ("maskstyle".equals(k)) sMaskStyle = v.matches("\\d{1,2}") ? Integer.parseInt(v) : 0;
+                        else if ("maskcfg".equals(k)) sMaskCfg = v;
                         else if ("glowdrift".equals(k)) sGlowDrift = "1".equals(v);
                         else if ("meshbackdrop".equals(k)) sMeshBackdrop = "1".equals(v);
                         else if ("colon".equals(k)) HyperTweaks.sForceColon = "1".equals(v);
@@ -3380,6 +3384,10 @@ public class Main extends XposedModule {
                     } else if ("maskstyle".equals(op)) {
                         sMaskStyle = i.getIntExtra("value", 0);
                         saveState();
+                    } else if ("maskcfg".equals(op)) {
+                        String json = i.getStringExtra("json");
+                        sMaskCfg = json != null ? json : "{}";
+                        saveState();
                     } else if ("glowdrift".equals(op)) {
                         sGlowDrift = i.getBooleanExtra("on", !sGlowDrift);
                         saveState();
@@ -3694,6 +3702,7 @@ public class Main extends XposedModule {
                         out.putBoolean("coverflip", sCoverFlip);
                         out.putBoolean("maskswap", sMaskSwap);
                         out.putInt("maskstyle", sMaskStyle);
+                        out.putString("maskcfg", sMaskCfg);
                         out.putBoolean("glowdrift", sGlowDrift);
                         out.putBoolean("meshbackdrop", sMeshBackdrop);
                         out.putBoolean("aodsmall", sAodSmall);

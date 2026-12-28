@@ -81,6 +81,12 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
         module = module.copy(maskStyle = style)
         ModuleBridge.setMaskStyle(context, style)
     }
+    val setMaskValue = { key: String, value: Any ->
+        val json = runCatching { org.json.JSONObject(module.maskCfg) }.getOrDefault(org.json.JSONObject())
+            .put(key, if (value is List<*>) org.json.JSONArray(value) else value).toString()
+        module = module.copy(maskCfg = json)
+        ModuleBridge.setMaskCfg(context, json)
+    }
     AnimatedContent(targetState = selected, label = "Extension navigation",
         transitionSpec = {
             val direction = if (targetState != null) 1 else -1
@@ -93,7 +99,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
             HyperImmersiveInfo.name -> HyperImmersivePage(standby, isBlurEnabled, extraBottomPadding, back)
             HyperRearInfo.name -> HyperRearPage(rear, isBlurEnabled, extraBottomPadding, back)
             HyperStanzaInfo.name -> HyperStanzaPage(alive, isBlurEnabled, extraBottomPadding, back)
-            HyperMaskInfo.name -> HyperMaskPage(mask, module, setMask, setMaskStyle, isBlurEnabled, extraBottomPadding, back)
+            HyperMaskInfo.name -> HyperMaskPage(mask, module, setMask, setMaskStyle, setMaskValue, isBlurEnabled, extraBottomPadding, back)
             else -> PageScaffold(title = stringResource(R.string.tab_extensions), isBlurEnabled = isBlurEnabled,
                 extraBottomPadding = extraBottomPadding, onBack = null) {
                 // Keyed: a filtered card must not take over another card's remembered icon.

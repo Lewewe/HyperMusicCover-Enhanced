@@ -139,6 +139,7 @@ object ModuleBridge {
         val coverFlip: Boolean = false,
         val maskSwap: Boolean = true,
         val maskStyle: Int = 0,
+        val maskCfg: String = "{}",
         /** The colour regions over the big cover's backdrop drift. See Main.sGlowDrift. */
         val glowDrift: Boolean = true,
         /** The moving colours are a mesh gradient. See Main.sMeshBackdrop. */
@@ -608,6 +609,9 @@ object ModuleBridge {
 
     fun setMaskStyle(context: Context, style: Int) =
         send(context, "maskstyle") { putExtra("value", style) }
+
+    fun setMaskCfg(context: Context, json: String) =
+        send(context, "maskcfg") { putExtra("json", json) }
 
     fun setGlowDrift(context: Context, on: Boolean) =
         send(context, "glowdrift") { putExtra("on", on) }
@@ -1117,6 +1121,7 @@ object ModuleBridge {
             coverFlip = b.getBoolean("coverflip", false),
             maskSwap = b.getBoolean("maskswap", true),
             maskStyle = b.getInt("maskstyle", 0),
+            maskCfg = b.getString("maskcfg") ?: "{}",
             glowDrift = b.getBoolean("glowdrift", true),
             meshBackdrop = b.getBoolean("meshbackdrop", false),
             aodSmall = b.getBoolean("aodsmall", true),

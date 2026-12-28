@@ -28,6 +28,13 @@ internal object LegacySchemas {
                 R.string.hyperrear_rest_never_warning).lock()))
     }
 
+    /** 0.1.0 and 0.2.0 declare nothing; 0.1.0 does not name its styles either. */
+    fun hyperMask(c: Context, styles: List<String>) = schema(group(c.getString(R.string.extension_group_effects),
+        switch(c, "on", R.string.hypermask_list_summary, R.string.hypermask_list_summary)
+            .apply { putString("title", "HyperMask") },
+        item(c, "choice", "style", R.string.hypermask_style_title, null, "on")
+            .apply { putStringArrayList("choices", ArrayList(styles)) }))
+
     fun hyperImmersive(c: Context) = schema(
         group(null,
             switch(c, "enabled", R.string.hyperimmersive_title, R.string.hyperimmersive_summary),
