@@ -213,7 +213,8 @@ object LogSender {
         val text = app.getString(R.string.logs_send_failed_share)
         nm.notify(SHARE_ID, Notification.Builder(app, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle(app.getString(if (request) R.string.request_failed_title else R.string.logs_send_failed_title))
+            .setContentTitle(app.getString(if (request) R.string.request_failed_title else R.string.logs_send_failed_title) +
+                " (${LogExport.lastError})")
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(tap)

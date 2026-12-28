@@ -131,6 +131,10 @@ object LogExport {
         } ?: -1L
     }.getOrDefault(-1L)
 
+    /** Why the last [send] failed, shown with the failure so a screenshot of it says what broke. */
+    @Volatile var lastError = ""
+        private set
+
     /**
      * Sends [log] (null: a feature request, which has none), [reason] and any photos or videos through [RELAY] as one multipart form,
      * calling [onProgress] (0 to 99, off the main thread) as it goes. Null on no network or a
@@ -197,12 +201,15 @@ object LogExport {
                 if (conn.responseCode == 429) {
                     LogSender.waitForSend(context, conn.getHeaderFieldInt("Retry-After", 60))
                     null
-                } else if (conn.responseCode != 200) null else conn.getHeaderField("X-HMC-Id").orEmpty() to
+                } else if (conn.responseCode != 200) {
+                    lastError = "HTTP ${conn.responseCode}"
+                    null
+                } else conn.getHeaderField("X-HMC-Id").orEmpty() to
                     (Regex("\\d+").find(conn.inputStream.bufferedReader().readText())?.value?.toInt() ?: 0)
             } finally {
                 conn.disconnect()
             }
-        }.getOrNull()
+        }.onFailure { lastError = it.javaClass.simpleName }.getOrNull()
     }
 
     fun mediaName(context: Context, uri: Uri): String = runCatching {
