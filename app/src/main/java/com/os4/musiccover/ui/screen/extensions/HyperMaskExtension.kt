@@ -4,6 +4,8 @@ package com.os4.musiccover.ui.screen.extensions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.os4.musiccover.ModuleBridge
@@ -23,6 +25,16 @@ internal val HyperMaskInfo = ExtensionInfo("HyperMask", "Alpha", HyperMaskReleas
 internal fun HyperMaskPage(release: ReleaseState, module: ModuleBridge.State, setMask: (Boolean) -> Unit,
     setStyle: (Int) -> Unit,
     isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val deck = stringResource(R.string.hypermask_style_deck)
+    // HyperMask names its own styles, so a new one needs no new HMC-E. 0.1.0 named none.
+    val styles = remember(release.installedVersion, context.resources.configuration) {
+        runCatching {
+            val theirs = context.createPackageContext(HyperMaskRelease.PACKAGE, 0)
+                .createConfigurationContext(context.resources.configuration).resources
+            theirs.getStringArray(theirs.getIdentifier("mask_styles", "array", HyperMaskRelease.PACKAGE)).toList()
+        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: listOf("ColorOS", deck)
+    }
     LaunchedEffect(release.installedVersion) { if (release.installedVersion == null) onBack() }
     PageScaffold(title = HyperMaskInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
@@ -42,14 +54,8 @@ internal fun HyperMaskPage(release: ReleaseState, module: ModuleBridge.State, se
                 )
                 GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                     title = stringResource(R.string.hypermask_style_title),
-                    items = listOf(
-                        "ColorOS",
-                        stringResource(R.string.hypermask_style_deck),
-                        stringResource(R.string.hypermask_style_carousel),
-                        stringResource(R.string.hypermask_style_focus),
-                        stringResource(R.string.hypermask_style_drop),
-                    ),
-                    selectedIndex = module.maskStyle.coerceIn(0, 4),
+                    items = styles,
+                    selectedIndex = module.maskStyle.coerceIn(0, styles.lastIndex),
                     enabled = module.alive && module.maskSwap,
                     onSelectedIndexChange = setStyle)
             }
