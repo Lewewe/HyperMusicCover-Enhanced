@@ -237,12 +237,13 @@ private const val FAKE_REPEAT = "M7,7h10v3l4,-4 -4,-4v3L5,5v6h2L7,7zM17,17L7,17v
             val extra = actions.getOrNull(4) as? View ?: return
             val output = field("seamless") as? View ?: return
             if (swapped() && host.width > 0 && output.width > 0) {
-                val centre = 28f * LAYOUT_SCALE * density // the app icon's inset plus half its size
-                val x = if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) centre else host.width - centre
+                val row = 28f * LAYOUT_SCALE * density // the app icon's centre line: its inset plus half its size
+                val side = 64f * LAYOUT_SCALE * density // inset, icon, gap, half the bars
+                val x = if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) side else host.width - side
                 extra.translationX = (output.left - extra.left).toFloat()
                 extra.translationY = (output.top - extra.top) + rowShift
                 output.translationX = x - (output.left + output.width / 2f)
-                output.translationY = centre - (output.top + output.height / 2f)
+                output.translationY = row - (output.top + output.height / 2f)
             } else {
                 extra.translationX = 0f; extra.translationY = 0f
                 output.translationX = 0f; output.translationY = rowShift
@@ -443,9 +444,7 @@ private const val FAKE_REPEAT = "M7,7h10v3l4,-4 -4,-4v3L5,5v6h2L7,7zM17,17L7,17v
             val icon = sourceIcon ?: return
             val size = (24f * LAYOUT_SCALE * density).roundToInt()
             val inset = (16f * LAYOUT_SCALE * density).roundToInt()
-            // Beside the visualizer once that has moved up into the corner.
-            val corner = inset + if (swapped()) size + (12f * LAYOUT_SCALE * density).roundToInt() else 0
-            val left = if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) corner else host.width - corner - size
+            val left = if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) inset else host.width - inset - size
             if (icon.bounds.left != left || icon.bounds.top != inset || icon.bounds.width() != size) {
                 icon.setBounds(left, inset, left + size, inset + size)
             }
