@@ -9,6 +9,7 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -51,6 +52,8 @@ final class AmapNav {
     private static Messenger sServer;
     private static boolean sAsked;
     private static boolean sShown;
+    /** Shades the top of the map so the small clock reads over a light one. */
+    private static View sScrim;
 
     static boolean wanted() {
         return sEnabled;
@@ -115,6 +118,16 @@ final class AmapNav {
         view.setTranslationZ(-10f);
         ((ViewGroup) root).addView(view, 0, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View scrim = new View(root.getContext());
+        scrim.setId(View.generateViewId());
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xB3000000, 0x66000000, 0}));
+        scrim.setVisibility(View.INVISIBLE);
+        scrim.setTranslationZ(-10f);
+        ((ViewGroup) root).addView(scrim, 1, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Math.round(root.getResources().getDisplayMetrics().heightPixels * 0.4f)));
+        sScrim = scrim;
         sView = view;
         sObserver = root.getViewTreeObserver();
         sObserver.addOnPreDrawListener(PRE_DRAW);
@@ -171,6 +184,7 @@ final class AmapNav {
         if (show != sShown) {
             sShown = show;
             view.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
+            sScrim.setVisibility(view.getVisibility());
             Bundle data = extras(view);
             data.putInt("state", show ? 1 : 2);
             send(MSG_STATE, data);
@@ -206,7 +220,11 @@ final class AmapNav {
         if (m.what == MSG_SURFACE && sView != null) {
             SurfaceControlViewHost.SurfacePackage page = m.getData()
                     .getParcelable("SurfacePackage", SurfaceControlViewHost.SurfacePackage.class);
-            if (page != null) sView.setChildSurfacePackage(page);
+            if (page != null) {
+                sView.setChildSurfacePackage(page);
+                // Only once there is a map: a navigation 高德 draws none for keeps its clock.
+                LockHold.take(LockHold.Owner.MAP, Main.screenOnCached(), "amap");
+            }
             Xp.log(TAG + "map surface " + (page != null));
         }
         return true;
@@ -240,7 +258,11 @@ final class AmapNav {
                 // Never connected.
             }
         }
+        LockHold.give(LockHold.Owner.MAP, Main.screenOnCached());
         view.clearChildSurfacePackage();
+        ViewGroup scrimParent = (ViewGroup) sScrim.getParent();
+        if (scrimParent != null) scrimParent.removeView(sScrim);
+        sScrim = null;
         ViewGroup parent = (ViewGroup) view.getParent();
         if (parent != null) parent.removeView(view);
         sView = null;
