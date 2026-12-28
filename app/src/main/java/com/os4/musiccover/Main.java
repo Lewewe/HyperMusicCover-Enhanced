@@ -1168,6 +1168,7 @@ public class Main extends XposedModule {
         SubScreenRebind.INSTANCE.install(cl);
         // "Has notifications" as the clock faces are told it, less the rows nobody can see.
         NotifPresence.install(cl);
+            AmapNav.install(cl);
 
         try {
             sContainerCls = Xp.findClass(CLS_CONTAINER, cl);
@@ -2280,6 +2281,7 @@ public class Main extends XposedModule {
                 + "\nislandroundpct=" + IslandRoundEnds.wanted()
                 + "\nislandrim=" + (IslandRoundEnds.rimWanted() ? 1 : 0)
                     + "\nislandsoft=" + (IslandRoundEnds.softWanted() ? 1 : 0)
+                    + "\namapmap=" + (AmapNav.wanted() ? 1 : 0)
                     + "\nislandsmoothing=" + IslandRoundEnds.smoothingWanted()
                 + "\nislandlength=" + IslandLength.extraDp()
                 + "\nclockfulldepth=" + (ClockFullDepth.wanted() ? 1 : 0)
@@ -2500,6 +2502,7 @@ public class Main extends XposedModule {
                 else if ("islandroundpct".equals(k)) IslandRoundEnds.configure(Integer.parseInt(v));
                 else if ("islandrim".equals(k)) IslandRoundEnds.configureRim("1".equals(v));
                 else if ("islandsoft".equals(k)) IslandRoundEnds.configureSoft("1".equals(v));
+                else if ("amapmap".equals(k)) AmapNav.configure("1".equals(v));
                 else if ("islandsmoothing".equals(k)) IslandRoundEnds.configureSmoothing(Integer.parseInt(v));
                         else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
             else if ("clockfulldepth".equals(k)) ClockFullDepth.configure("1".equals(v));
@@ -3021,6 +3024,9 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("islandlength".equals(op)) {
                         IslandLength.configure(i.getIntExtra("v", IslandLength.extraDp()));
+                        saveStateSoon();
+                    } else if ("amapmap".equals(op)) {
+                        AmapNav.configure(i.getBooleanExtra("on", false));
                         saveStateSoon();
                     } else if ("islandsoft".equals(op)) {
                         IslandRoundEnds.configureSoft(i.getBooleanExtra("on", false));
@@ -3720,6 +3726,7 @@ public class Main extends XposedModule {
         out.putInt("islandroundpct", IslandRoundEnds.wanted());
         out.putBoolean("islandrim", IslandRoundEnds.rimWanted());
         out.putBoolean("islandsoft", IslandRoundEnds.softWanted());
+        out.putBoolean("amapmap", AmapNav.wanted());
         out.putInt("islandsmoothing", IslandRoundEnds.smoothingWanted());
                         out.putInt("islandlength", IslandLength.extraDp());
         out.putBoolean("clockfulldepth", ClockFullDepth.wanted());
@@ -11530,7 +11537,7 @@ public class Main extends XposedModule {
      * pulling the shade down handed us the card at its position in the panel, up in the corner,
      * and the preview then drew the lock screen's card up there too.
      */
-    private static boolean keyguardShowing() {
+    static boolean keyguardShowing() {
         refreshSysReads();
         return sSysLocked;
     }

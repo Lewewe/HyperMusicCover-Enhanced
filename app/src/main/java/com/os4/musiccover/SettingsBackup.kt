@@ -62,6 +62,7 @@ object SettingsBackup {
     private const val KEY_ISLAND_ROUND_PERCENT = "islandRoundPercent"
     private const val KEY_ISLAND_RIM = "islandRim"
     private const val KEY_ISLAND_SOFT = "islandSoft"
+    private const val KEY_AMAP_MAP = "amapMap"
     private const val KEY_ISLAND_SMOOTHING = "islandSmoothing"
     private const val KEY_CLOCK_FULL_DEPTH = "clockFullDepth"
     private const val KEY_LOCK_WIDGETS = "lockWidgets"
@@ -160,6 +161,7 @@ object SettingsBackup {
         json.put(KEY_ISLAND_ROUND_PERCENT, module.islandRoundPercent)
         json.put(KEY_ISLAND_RIM, module.islandRim)
         json.put(KEY_ISLAND_SOFT, module.islandSoft)
+        json.put(KEY_AMAP_MAP, module.amapMap)
         json.put(KEY_ISLAND_SMOOTHING, module.islandSmoothing)
         json.put(KEY_CLOCK_FULL_DEPTH, module.clockFullDepth)
         json.put(KEY_LOCK_WIDGETS, module.lockWidgets)
@@ -336,6 +338,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_ISLAND_SOFT)) {
                 ModuleBridge.setIslandSoft(context, obj.getBoolean(KEY_ISLAND_SOFT))
+            }
+            if (obj.has(KEY_AMAP_MAP)) {
+                ModuleBridge.setAmapMap(context, obj.getBoolean(KEY_AMAP_MAP))
             }
             if (obj.has(KEY_ISLAND_RIM)) {
                 ModuleBridge.setIslandRim(context, obj.getBoolean(KEY_ISLAND_RIM))
