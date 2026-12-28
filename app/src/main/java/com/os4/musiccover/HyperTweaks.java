@@ -139,6 +139,7 @@ final class HyperTweaks {
         if (!sPluginHooked) watchForPlugin();
         clockColon(cl, "systemui", () -> sForceColon);
         mediaBarGlow(cl, () -> sBarGlow);
+        mediaBarRewind(cl);
         coverUnlockFade(cl, Main::coverModeOn);
         TinyTemplate.install(cl);
         UnlockIsland.install(cl);
@@ -257,6 +258,96 @@ final class HyperTweaks {
         } catch (Throwable t) {
             failed(what, t);
         }
+    }
+
+    /**
+     * A jump back to the start slides the fill back rather than blinking it empty. The card's bar
+     * is written by one place, which sets the value outright; after it has, the old value is put
+     * back and run down to the new one. ColorOS's card draws a bar of its own and is left alone.
+     */
+    private static void mediaBarRewind(ClassLoader cl) {
+        String what = "media-bar-rewind";
+        try {
+            Xp.hookAll(Xp.findClass(
+                    "com.android.systemui.statusbar.notification.mediacontrol.MiuiSeekBarRenderStateApplier",
+                    cl), "apply", chain -> {
+                if (!(chain.getArgs().get(0) instanceof android.widget.SeekBar)) return chain.proceed();
+                android.widget.SeekBar bar = (android.widget.SeekBar) chain.getArgs().get(0);
+                int before = bar.getProgress();
+                int beforeMax = bar.getMax();
+                Object result = chain.proceed();
+                try {
+                    Object scrubbing = Xp.getObjectField(chain.getArgs().get(3), "scrubbing");
+                    rewind(bar, before, beforeMax, Boolean.TRUE.equals(scrubbing));
+                } catch (Throwable t) {
+                    Xp.log(TAG + "media bar rewind skipped: " + t);
+                }
+                return result;
+            });
+            ok(what);
+        } catch (Throwable t) {
+            failed(what, t);
+        }
+    }
+
+    /** A run back in flight: where it is heading, and what it last wrote on the bar. */
+    private static final class Rewind {
+        android.animation.ValueAnimator animator;
+        int target;
+        int written;
+    }
+
+    private static final java.util.Map<android.widget.SeekBar, Rewind> sRewinds =
+            new java.util.WeakHashMap<>();
+
+    private static void rewind(android.widget.SeekBar bar, int before, int beforeMax, boolean scrubbing) {
+        Rewind running = sRewinds.get(bar);
+        if (running != null) {
+            if (scrubbing) {
+                running.animator.cancel();
+                return;
+            }
+            // The card wrote a newer position mid-run: head there, from where the fill is.
+            if (bar.getProgress() != running.written) running.target = bar.getProgress();
+            bar.setProgress(running.written);
+            return;
+        }
+        if (scrubbing || !bar.isShown() || bar.isPressed()
+                || bar.getProgressDrawable() instanceof ColorOsMediaCard.ColorOsProgress
+                || !rewinds(before, beforeMax, bar.getProgress(), bar.getMax())) {
+            return;
+        }
+        final Rewind run = new Rewind();
+        final float from = before / (float) beforeMax;
+        run.target = bar.getProgress();
+        run.written = Math.round(from * bar.getMax());
+        run.animator = android.animation.ValueAnimator.ofFloat(0f, 1f).setDuration(450);
+        run.animator.setInterpolator(new android.view.animation.DecelerateInterpolator(2f));
+        run.animator.addUpdateListener(a -> {
+            float t = (float) a.getAnimatedValue();
+            if (bar.isPressed()) {
+                a.cancel();
+                return;
+            }
+            float start = from * bar.getMax();
+            run.written = Math.round(start + (run.target - start) * t);
+            bar.setProgress(run.written);
+        });
+        run.animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                sRewinds.remove(bar);
+            }
+        });
+        sRewinds.put(bar, run);
+        bar.setProgress(run.written);
+        run.animator.start();
+    }
+
+    /** Back to the first two seconds, from far enough along that the jump would be seen. */
+    static boolean rewinds(int before, int beforeMax, int after, int afterMax) {
+        return beforeMax > 0 && afterMax > 0 && after < 2000
+                && before / (float) beforeMax - after / (float) afterMax > 0.03f;
     }
 
     /** The bars this module has put into the shader mode, for the touch guard above. */
