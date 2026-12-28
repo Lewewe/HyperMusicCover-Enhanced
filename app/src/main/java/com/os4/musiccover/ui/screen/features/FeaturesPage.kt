@@ -5,6 +5,7 @@
 // Modifications Copyright (C) 2026 puhboo
 package com.os4.musiccover.ui.screen.features
 
+import androidx.compose.animation.AnimatedVisibility
 import com.os4.musiccover.ui.component.GlassPanel
 import org.json.JSONObject
 import com.os4.musiccover.ui.component.GlassTextButton
@@ -341,20 +342,47 @@ internal fun TweaksPageView(
                 }
                 if (t == 1) {
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    ValueSlider(
-                        title = stringResource(R.string.island_round_ends),
-                        summary = stringResource(R.string.island_round_ends_summary),
-                        value = module.islandRoundPercent.toFloat(),
-                        valueRange = 0f..100f,
+                    AnimatedVisibility(visible = !module.islandSoft) {
+                        ValueSlider(
+                            title = stringResource(R.string.island_round_ends),
+                            summary = stringResource(R.string.island_round_ends_summary),
+                            value = module.islandRoundPercent.toFloat(),
+                            valueRange = 0f..100f,
+                            enabled = module.alive && !colorOsPlayer,
+                            detent = 0f,
+                            unit = " %",
+                            onValueChange = {
+                                val percent = it.toInt()
+                                module = module.copy(islandRoundPercent = percent)
+                                ModuleBridge.setIslandRoundPercent(context, percent)
+                            },
+                        )
+                    }
+                    SwitchPreference(
+                        title = stringResource(R.string.island_soft),
+                        summary = stringResource(R.string.island_soft_summary),
+                        checked = module.islandSoft,
                         enabled = module.alive && !colorOsPlayer,
-                        detent = 0f,
-                        unit = " %",
-                        onValueChange = {
-                            val percent = it.toInt()
-                            module = module.copy(islandRoundPercent = percent)
-                            ModuleBridge.setIslandRoundPercent(context, percent)
+                        onCheckedChange = {
+                            module = module.copy(islandSoft = it)
+                            ModuleBridge.setIslandSoft(context, it)
                         },
                     )
+                    AnimatedVisibility(visible = module.islandSoft) {
+                        ValueSlider(
+                            title = stringResource(R.string.island_smoothing),
+                            value = module.islandSmoothing.toFloat(),
+                            valueRange = 0f..100f,
+                            enabled = module.alive && !colorOsPlayer,
+                            detent = 80f,
+                            unit = " %",
+                            onValueChange = {
+                                val percent = it.toInt()
+                                module = module.copy(islandSmoothing = percent)
+                                ModuleBridge.setIslandSmoothing(context, percent)
+                            },
+                        )
+                    }
                     SwitchPreference(
                         title = stringResource(R.string.island_rim),
                         summary = stringResource(R.string.island_rim_summary),

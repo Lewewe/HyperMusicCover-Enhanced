@@ -2279,6 +2279,8 @@ public class Main extends XposedModule {
                     + "\nislandiphonefocusblack=" + (IslandIphoneGestures.focusBlack() ? 1 : 0)
                 + "\nislandroundpct=" + IslandRoundEnds.wanted()
                 + "\nislandrim=" + (IslandRoundEnds.rimWanted() ? 1 : 0)
+                    + "\nislandsoft=" + (IslandRoundEnds.softWanted() ? 1 : 0)
+                    + "\nislandsmoothing=" + IslandRoundEnds.smoothingWanted()
                 + "\nislandlength=" + IslandLength.extraDp()
                 + "\nclockfulldepth=" + (ClockFullDepth.wanted() ? 1 : 0)
                 + "\nlockwidgets=" + (LockWidgets.enabled() ? 1 : 0)
@@ -2496,6 +2498,8 @@ public class Main extends XposedModule {
                 else if ("islandroundends".equals(k)) IslandRoundEnds.configure("1".equals(v) ? 100 : 0);
                 else if ("islandroundpct".equals(k)) IslandRoundEnds.configure(Integer.parseInt(v));
                 else if ("islandrim".equals(k)) IslandRoundEnds.configureRim("1".equals(v));
+                else if ("islandsoft".equals(k)) IslandRoundEnds.configureSoft("1".equals(v));
+                else if ("islandsmoothing".equals(k)) IslandRoundEnds.configureSmoothing(Integer.parseInt(v));
                         else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
             else if ("clockfulldepth".equals(k)) ClockFullDepth.configure("1".equals(v));
             else if ("lockwidgets".equals(k)) LockWidgets.configure("1".equals(v), LockWidgets.top(), LockWidgets.spec(), LockWidgets.backed());
@@ -3014,6 +3018,12 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("islandlength".equals(op)) {
                         IslandLength.configure(i.getIntExtra("v", IslandLength.extraDp()));
+                        saveStateSoon();
+                    } else if ("islandsoft".equals(op)) {
+                        IslandRoundEnds.configureSoft(i.getBooleanExtra("on", false));
+                        saveStateSoon();
+                    } else if ("islandsmoothing".equals(op)) {
+                        IslandRoundEnds.configureSmoothing(i.getIntExtra("v", IslandRoundEnds.smoothingWanted()));
                         saveStateSoon();
                     } else if ("islandroundends".equals(op)) {
                         IslandRoundEnds.configure(i.getIntExtra("v", IslandRoundEnds.wanted()));
@@ -3706,6 +3716,8 @@ public class Main extends XposedModule {
                         out.putBoolean("islandiphonefocusblack", IslandIphoneGestures.focusBlack());
         out.putInt("islandroundpct", IslandRoundEnds.wanted());
         out.putBoolean("islandrim", IslandRoundEnds.rimWanted());
+        out.putBoolean("islandsoft", IslandRoundEnds.softWanted());
+        out.putInt("islandsmoothing", IslandRoundEnds.smoothingWanted());
                         out.putInt("islandlength", IslandLength.extraDp());
         out.putBoolean("clockfulldepth", ClockFullDepth.wanted());
         out.putBoolean("lockwidgets", LockWidgets.enabled());

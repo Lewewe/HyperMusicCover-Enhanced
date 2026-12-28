@@ -2,6 +2,9 @@ package com.os4.musiccover
 
 import android.view.View
 import android.view.ViewGroup
+import androidx.graphics.shapes.CornerRounding
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.toPath
 import java.lang.reflect.Field
 import java.util.Collections
 import java.util.WeakHashMap
@@ -33,6 +36,8 @@ object IslandRoundEnds {
     /** 0 leaves HyperOS's shape; 1..100 is the ends' radius as a share of a half circle. */
     @Volatile private var percent = 0
     @Volatile private var rim = false
+    @Volatile private var soft = false
+    @Volatile private var smoothing = 80
     @Volatile private var installed = false
     private val state: Field? = runCatching {
         View::class.java.getDeclaredField("mSmoothCornerState").apply { isAccessible = true }
@@ -41,10 +46,27 @@ object IslandRoundEnds {
 
     @JvmStatic fun wanted(): Int = percent
     @JvmStatic fun rimWanted(): Boolean = rim
+    @JvmStatic fun softWanted(): Boolean = soft
+    @JvmStatic fun smoothingWanted(): Int = smoothing
 
     @JvmStatic fun configureRim(on: Boolean) {
         if (rim == on) return
         rim = on
+        refresh()
+    }
+
+    /** Ends that ease into the straight edges (#55). */
+    @JvmStatic fun configureSoft(on: Boolean) {
+        if (soft == on) return
+        soft = on
+        refresh()
+    }
+
+    /** How far they ease: 0 is a plain half circle, 100 the softest. */
+    @JvmStatic fun configureSmoothing(value: Int) {
+        val v = value.coerceIn(0, 100)
+        if (smoothing == v) return
+        smoothing = v
         refresh()
     }
 
@@ -129,7 +151,7 @@ object IslandRoundEnds {
             val pct = percent
             val top = chain.args.getOrNull(0) as? Float
             val bottom = chain.args.getOrNull(1) as? Float
-            if (r !is Float || pct !in 1..99 || top == null || bottom == null ||
+            if (r !is Float || soft || pct !in 1..99 || top == null || bottom == null ||
                 MediaCardRuntime.colorOs() || r < (bottom - top) / 2f - 0.5f) r
             else r * pct / 100f
         }
@@ -144,14 +166,36 @@ object IslandRoundEnds {
         val bottom = background.getDeclaredField("actualHeight").apply { isAccessible = true }
         val drawable = background.getDeclaredField("drawable").apply { isAccessible = true }
         val stroke = background.getDeclaredField("stokeWidth").apply { isAccessible = true }
+        val left = background.getDeclaredField("actualLeft").apply { isAccessible = true }
+        val right = background.getDeclaredField("actualWidth").apply { isAccessible = true }
+        val strokePaint = android.graphics.drawable.GradientDrawable::class.java
+            .getDeclaredField("mStrokePaint").apply { isAccessible = true }
+        val path = android.graphics.Path()
         Xp.hookAll(background, "onDraw") { chain ->
+            // The background view only carries the rim: draw it along the same path.
+            if (soft && !MediaCardRuntime.colorOs()) runCatching {
+                val view = chain.thisObject as View
+                val shape = drawable.get(view) as android.graphics.drawable.GradientDrawable
+                val paint = strokePaint.get(shape) as? android.graphics.Paint
+                val id = view.resources.getIdentifier("island_radius", "dimen", "miui.systemui.plugin")
+                val t = top.getInt(view)
+                val b = bottom.getInt(view)
+                if (shape.color == null && paint != null && id != 0 && (b - t) / 2f <= view.resources.getDimension(id)) {
+                    // actualWidth and actualHeight are the right and bottom edges; HyperOS grows
+                    // them by the stroke width, and the rim sits half a stroke inside that.
+                    val out = stroke.getInt(view) - paint.strokeWidth / 2f
+                    softCapsule(path, left.getInt(view) - out, t - out, right.getInt(view) + out, b + out)
+                    (chain.args[0] as android.graphics.Canvas).drawPath(path, paint)
+                    return@hookAll null
+                }
+            }.onFailure { Xp.w("Soft island rim failed: $it") }
             val pct = percent
             val view = chain.thisObject as? View
             if (view != null) runCatching {
                 val shape = drawable.get(view) as? android.graphics.drawable.GradientDrawable ?: return@runCatching
                 val half = (bottom.getInt(view) - top.getInt(view)) / 2f
                 val id = view.resources.getIdentifier("island_radius", "dimen", "miui.systemui.plugin")
-                val squared = pct in 1..99 && !MediaCardRuntime.colorOs() &&
+                val squared = !soft && pct in 1..99 && !MediaCardRuntime.colorOs() &&
                     id != 0 && half <= view.resources.getDimension(id)
                 val radius = if (squared) half * pct / 100f + stroke.getInt(view) else radii[shape] ?: return@runCatching
                 if (shape.cornerRadius == radius) return@runCatching
@@ -162,10 +206,44 @@ object IslandRoundEnds {
         }
     }
 
+    /** A capsule with smoothed corners: at 100% the curve starts two radii in from each end. */
+    private fun softCapsule(p: android.graphics.Path, l: Float, t: Float, r: Float, b: Float) {
+        val w = r - l
+        val h = b - t
+        p.set(RoundedPolygon(
+            vertices = floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h),
+            rounding = CornerRounding(minOf(w, h) / 2f, smoothing / 100f),
+            centerX = w / 2f,
+            centerY = h / 2f,
+        ).toPath())
+        p.offset(l, t)
+    }
+
+    /** HyperOS's own outline of the island, redrawn soft while it is a full capsule. */
+    private class SoftOutline(val delegate: android.view.ViewOutlineProvider) : android.view.ViewOutlineProvider() {
+        private val rect = android.graphics.Rect()
+        override fun getOutline(view: View, outline: android.graphics.Outline) {
+            delegate.getOutline(view, outline)
+            // The expanded card's corners are far short of half its height: left alone.
+            if (!outline.getRect(rect) || outline.radius < rect.height() / 2f - 1.5f) return
+            val path = android.graphics.Path()
+            softCapsule(path, rect.left.toFloat(), rect.top.toFloat(), rect.right.toFloat(), rect.bottom.toFloat())
+            outline.setPath(path)
+        }
+    }
+
+    private fun applySoft(root: View) {
+        val provider = root.outlineProvider ?: return
+        val on = soft && !MediaCardRuntime.colorOs()
+        if (on && provider !is SoftOutline) root.outlineProvider = SoftOutline(provider)
+        else if (!on && provider is SoftOutline) root.outlineProvider = provider.delegate
+    }
+
     private fun apply(root: View, compact: Boolean) {
+        applySoft(root)
         val f = state ?: return
         // The ColorOS 17 capsule is its own shape; leave it alone.
-        val off = percent > 0 && compact && !MediaCardRuntime.colorOs()
+        val off = percent > 0 && !soft && compact && !MediaCardRuntime.colorOs()
         walk(root) { view ->
             val node = renderNode?.get(view)
             val saved = original[view]

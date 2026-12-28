@@ -101,7 +101,7 @@ private val PAGES = listOf(
     SearchPage(TweaksActivity::class.java, 0, listOf(R.string.features_tweaks_title, R.string.tweaks_lock_screen),
         listOf(R.string.depth_open, R.string.clock_full_depth, R.string.hide_fingerprint, R.string.fod_after_face, R.string.fp_sink)),
     SearchPage(TweaksActivity::class.java, 1, listOf(R.string.features_tweaks_title, R.string.tweaks_tab_capsule),
-        listOf(R.string.island_round_ends, R.string.island_rim, R.string.island_length)),
+        listOf(R.string.island_round_ends, R.string.island_soft, R.string.island_rim, R.string.island_length)),
     SearchPage(TweaksActivity::class.java, 2, listOf(R.string.features_tweaks_title, R.string.tweaks_tab_iphone),
         listOf(R.string.lock_island, R.string.battery_fill, R.string.charge_island, R.string.island_iphone_gestures,
             R.string.island_iphone_landing, R.string.island_iphone_top, R.string.island_iphone_focus_black,

@@ -507,6 +507,9 @@
     <string name="island_length_summary">Kéo dài đảo về hai bên nhưng vẫn chừa chỗ cho đồng hồ và pin.</string>
     <string name="island_round_ends">Độ bo hai đầu đảo động</string>
     <string name="island_round_ends_summary">HyperOS làm hai đầu đảo động hơi dẹt. 0 giữ nguyên, 100% là nửa hình tròn như iPhone, số càng thấp càng vuông. Đảo động mở rộng không đổi.</string>
+    <string name="island_soft">Bo mềm hai đầu đảo động</string>
+    <string name="island_soft_summary">Hai đầu đảo thu gọn chuyển dần vào cạnh thẳng.</string>
+    <string name="island_smoothing">Độ mượt</string>
     <string name="island_rim">Luôn hiện viền đảo động</string>
     <string name="island_rim_summary">HyperOS chỉ vẽ viền mảnh trên màn hình tối, nên đảo có thể chìm vào nền đen. Bật để viền hiện ở mọi nơi.</string>
     <string name="island_iphone_radius">Bo góc đảo động mở rộng</string>

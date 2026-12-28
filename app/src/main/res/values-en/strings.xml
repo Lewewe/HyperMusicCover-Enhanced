@@ -507,6 +507,9 @@
     <string name="island_length_summary">Stretch the Super Island to both sides, it still stops short of the clock and the battery.</string>
     <string name="island_round_ends">Super Island end rounding</string>
     <string name="island_round_ends_summary">HyperOS slightly flattens both ends of the Super Island. 0 keeps that shape, 100% makes true half circles as on iPhone, lower values square them. The expanded island keeps its shape</string>
+    <string name="island_soft">Smooth Super Island ends</string>
+    <string name="island_soft_summary">Eases both ends of the collapsed island into the straight edges</string>
+    <string name="island_smoothing">Smoothness</string>
     <string name="island_rim">Always outline the Super Island</string>
     <string name="island_rim_summary">HyperOS only draws the thin outline over dark screens, so the island can vanish on a black background. Turn this on to keep it everywhere</string>
     <string name="island_iphone_radius">Expanded Island rounded corners</string>

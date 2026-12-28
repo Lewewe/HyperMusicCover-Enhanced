@@ -180,6 +180,8 @@ dependencies {
     implementation(libs.commonmark.ext.task.list.items)
     implementation(libs.androidx.webkit)
     implementation("androidx.window:window:1.5.0")
+    // The soft island ends (#55): a rounded polygon with corner smoothing.
+    implementation("androidx.graphics:graphics-shapes:1.1.0")
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

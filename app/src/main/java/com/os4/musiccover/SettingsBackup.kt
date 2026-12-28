@@ -61,6 +61,8 @@ object SettingsBackup {
     private const val KEY_ISLAND_ROUND_ENDS = "islandRoundEnds"
     private const val KEY_ISLAND_ROUND_PERCENT = "islandRoundPercent"
     private const val KEY_ISLAND_RIM = "islandRim"
+    private const val KEY_ISLAND_SOFT = "islandSoft"
+    private const val KEY_ISLAND_SMOOTHING = "islandSmoothing"
     private const val KEY_CLOCK_FULL_DEPTH = "clockFullDepth"
     private const val KEY_LOCK_WIDGETS = "lockWidgets"
     private const val KEY_LOCK_WIDGETS_TOP = "lockWidgetsTop"
@@ -156,6 +158,8 @@ object SettingsBackup {
             json.put(KEY_ISLAND_IPHONE_FOCUS_BLACK, module.islandIphoneFocusBlack)
         json.put(KEY_ISLAND_ROUND_PERCENT, module.islandRoundPercent)
         json.put(KEY_ISLAND_RIM, module.islandRim)
+        json.put(KEY_ISLAND_SOFT, module.islandSoft)
+        json.put(KEY_ISLAND_SMOOTHING, module.islandSmoothing)
         json.put(KEY_CLOCK_FULL_DEPTH, module.clockFullDepth)
         json.put(KEY_LOCK_WIDGETS, module.lockWidgets)
         json.put(KEY_LOCK_WIDGETS_TOP, module.lockWidgetsTop)
@@ -325,6 +329,12 @@ object SettingsBackup {
                 ModuleBridge.setIslandRoundPercent(context, obj.getInt(KEY_ISLAND_ROUND_PERCENT))
             } else if (obj.has(KEY_ISLAND_ROUND_ENDS)) {
                 ModuleBridge.setIslandRoundPercent(context, if (obj.getBoolean(KEY_ISLAND_ROUND_ENDS)) 100 else 0)
+            }
+            if (obj.has(KEY_ISLAND_SMOOTHING)) {
+                ModuleBridge.setIslandSmoothing(context, obj.getInt(KEY_ISLAND_SMOOTHING))
+            }
+            if (obj.has(KEY_ISLAND_SOFT)) {
+                ModuleBridge.setIslandSoft(context, obj.getBoolean(KEY_ISLAND_SOFT))
             }
             if (obj.has(KEY_ISLAND_RIM)) {
                 ModuleBridge.setIslandRim(context, obj.getBoolean(KEY_ISLAND_RIM))
