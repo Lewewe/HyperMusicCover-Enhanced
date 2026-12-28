@@ -134,6 +134,7 @@ final class LockLyrics {
     static volatile boolean sProviderKugou = true;
     static volatile boolean sProviderLrcLib = true;
     static volatile boolean sProviderBiniLyrics = true;
+    static volatile boolean sProviderUnison = false;
     static volatile boolean sProviderVariants = true;
     static volatile boolean sOfflineCache = true;
     static final int SEARCH_ORIGINAL = 0, SEARCH_EXTENDED = 1;
@@ -2340,6 +2341,8 @@ final class LockLyrics {
                 return "ttmlhub";
             case LyricSource.SRC_BINILYRICS:
                 return "binilyrics";
+            case LyricSource.SRC_UNISON:
+                return "unison";
             default:
                 return "none";
         }

@@ -88,6 +88,7 @@
     <string name="credits_group_tools">Framework and distribution</string>
     <string name="credits_lewewe">Maintains the Enhanced fork for HyperOS 4, improving artwork, lyrics, status icons, notification gestures, AOD, and player customization.</string>
     <string name="credits_puhboo">Online lyric translation, extended lyric search with BiniLyrics and caching, better word timing, on-device transliteration, the Kaomoji companion, flow backgrounds, HDR highlights and the Alive lyric effects, now the HyperStanza extension</string>
+    <string name="credits_unison">Community lyrics for songs other sources miss</string>
     <string name="credits_kienvu">The optional HyperOS Gradient for lock screen lyrics, Soft Glass and lighting on ColorOS 17 media cards, and fixes for video wallpapers and Blend clocks</string>
     <string name="credits_takekazex">Adaptive Super Island slots on the lock screen, with smoother island switching and gestures</string>
     <string name="credits_dagu">Left, centre or right alignment for lock screen lyrics, and fuller word-by-word timing at the end of a line</string>
@@ -324,6 +325,7 @@
     <string name="extras_provider_kuwo">Kuwo</string>
     <string name="extras_provider_lrclib">LrcLib</string>
     <string name="extras_provider_binilyrics">BiniLyrics</string>
+    <string name="extras_provider_unison">Unison (community word-timed lyrics)</string>
     <string name="extras_provider_netease">NetEase</string>
     <string name="extras_provider_qq">QQ Music</string>
     <string name="extras_provider_variants">Try title and artist variants</string>

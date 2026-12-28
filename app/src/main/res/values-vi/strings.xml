@@ -88,6 +88,7 @@
     <string name="credits_group_tools">Khung phát triển và phân phối</string>
     <string name="credits_lewewe">Duy trì bản Enhanced cho HyperOS 4, cải tiến ảnh bìa, lời bài hát, biểu tượng trạng thái, cử chỉ thông báo, màn hình luôn bật (AOD) và khả năng tùy chỉnh trình phát.</string>
     <string name="credits_puhboo">Dịch lời bài hát trực tuyến, mở rộng nguồn tìm lời với BiniLyrics và bộ nhớ đệm, cải thiện đồng bộ từng từ, phiên âm trên thiết bị, Kaomoji theo nhịp, nền chuyển động, điểm sáng HDR và hiệu ứng Alive (nay thuộc tiện ích HyperStanza).</string>
+    <string name="credits_unison">Nguồn lời của cộng đồng, cho bài các nguồn khác không có</string>
     <string name="credits_kienvu">Tùy chọn HyperOS Gradient cho lời bài hát, Soft Glass và hiệu ứng ánh sáng cho thẻ nhạc ColorOS 17, sửa lỗi hình nền video và đồng hồ Blend</string>
     <string name="credits_takekazex">Vị trí viên thuốc tự thích ứng trên màn hình khóa, chuyển đổi và thao tác mượt hơn</string>
     <string name="credits_dagu">Căn lời bài hát trái, giữa hoặc phải trên màn hình khóa, và đồng bộ từng từ đầy đủ hơn ở cuối dòng</string>
@@ -324,6 +325,7 @@
     <string name="extras_provider_kuwo">Kuwo</string>
     <string name="extras_provider_lrclib">LrcLib</string>
     <string name="extras_provider_binilyrics">BiniLyrics</string>
+    <string name="extras_provider_unison">Unison (lời theo từng chữ do cộng đồng làm)</string>
     <string name="extras_provider_netease">NetEase</string>
     <string name="extras_provider_qq">QQ Music</string>
     <string name="extras_provider_variants">Tìm cả tên bài hát hoặc nghệ sĩ khác cách viết</string>

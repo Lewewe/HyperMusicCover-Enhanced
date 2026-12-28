@@ -66,6 +66,7 @@ final class LyricSource {
     /** LunaBeat's TTML Hub, keyed by the platform's song id like the AMLL database. */
     static final int SRC_HUB = 10;
     static final int SRC_BINILYRICS = 11;
+    static final int SRC_UNISON = 12;
 
     interface Callback {
         /**

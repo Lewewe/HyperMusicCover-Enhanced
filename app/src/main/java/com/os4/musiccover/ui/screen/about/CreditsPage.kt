@@ -79,6 +79,11 @@ fun CreditsPageContent(
 
     val lyricCredits = listOf(
         Credit(
+            "Unison",
+            stringResource(R.string.credits_unison),
+            "https://unison.betterlyrics.org",
+        ),
+        Credit(
             "@Lewewe",
             stringResource(R.string.credits_lewewe),
             "https://github.com/Lewewe/HyperMusicCover-Enhanced",

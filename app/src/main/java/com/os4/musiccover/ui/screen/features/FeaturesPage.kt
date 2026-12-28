@@ -1486,6 +1486,9 @@ private fun LyricSearchControls(
             providerPreference(R.string.extras_provider_binilyrics, module.providerBiniLyrics) {
                 module.copy(providerBiniLyrics = it)
             }
+            providerPreference(R.string.extras_provider_unison, module.providerUnison) {
+                module.copy(providerUnison = it)
+            }
         }
         }
     }

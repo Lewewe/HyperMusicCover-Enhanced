@@ -230,6 +230,7 @@ object ModuleBridge {
         val providerKugou: Boolean = true,
         val providerLrcLib: Boolean = true,
         val providerBiniLyrics: Boolean = true,
+        val providerUnison: Boolean = false,
         val providerVariants: Boolean = true,
         val lyricOfflineCache: Boolean = true,
         /** Draw each line's romanisation under it, over the translation. Off by default. */
@@ -785,13 +786,14 @@ object ModuleBridge {
             "kugou" to state.providerKugou,
             "lrclib" to state.providerLrcLib,
             "binilyrics" to state.providerBiniLyrics,
+            "unison" to state.providerUnison,
             "variants" to state.providerVariants,
         ))
 
     /** Partial restores change only the provider fields present in the backup. */
     fun setLyricProviders(context: Context, values: Map<String, Boolean>) =
         send(context, "lyricproviders") {
-            for (key in listOf("qq", "netease", "kuwo", "kugou", "lrclib", "binilyrics", "variants")) {
+            for (key in listOf("qq", "netease", "kuwo", "kugou", "lrclib", "binilyrics", "unison", "variants")) {
                 values[key]?.let { putExtra(key, it) }
             }
         }
@@ -1171,6 +1173,7 @@ object ModuleBridge {
             providerKugou = b.getBoolean("providerkugou", true),
             providerLrcLib = b.getBoolean("providerlrclib", true),
             providerBiniLyrics = b.getBoolean("providerbinilyrics", true),
+            providerUnison = b.getBoolean("providerunison", false),
             providerVariants = b.getBoolean("providervariants", true),
             lyricOfflineCache = b.getBoolean("lyricofflinecache", true),
             lyricsRoma = b.getBoolean("lyricroma", false),

@@ -2293,6 +2293,7 @@ public class Main extends XposedModule {
                     + "\nproviderkugou=" + (LockLyrics.sProviderKugou ? 1 : 0)
                     + "\nproviderlrclib=" + (LockLyrics.sProviderLrcLib ? 1 : 0)
                     + "\nproviderbinilyrics=" + (LockLyrics.sProviderBiniLyrics ? 1 : 0)
+                    + "\nproviderunison=" + (LockLyrics.sProviderUnison ? 1 : 0)
                     + "\nprovidervariants=" + (LockLyrics.sProviderVariants ? 1 : 0)
                     + "\nlyricofflinecache=" + (LockLyrics.sOfflineCache ? 1 : 0)
                     // Off when absent, which is what every file from before it had.
@@ -2512,6 +2513,7 @@ public class Main extends XposedModule {
                         else if ("providerkugou".equals(k)) LockLyrics.sProviderKugou = "1".equals(v);
                         else if ("providerlrclib".equals(k)) LockLyrics.sProviderLrcLib = "1".equals(v);
                         else if ("providerbinilyrics".equals(k)) LockLyrics.sProviderBiniLyrics = "1".equals(v);
+                        else if ("providerunison".equals(k)) LockLyrics.sProviderUnison = "1".equals(v);
                         else if ("providervariants".equals(k)) LockLyrics.sProviderVariants = "1".equals(v);
                         else if ("lyricofflinecache".equals(k)) LockLyrics.sOfflineCache = "1".equals(v);
                         else if ("lyricroma".equals(k)) LockLyrics.sRoma = "1".equals(v);
@@ -2893,6 +2895,7 @@ public class Main extends XposedModule {
                         LockLyrics.sProviderKugou = i.getBooleanExtra("kugou", LockLyrics.sProviderKugou);
                         LockLyrics.sProviderLrcLib = i.getBooleanExtra("lrclib", LockLyrics.sProviderLrcLib);
                         LockLyrics.sProviderBiniLyrics = i.getBooleanExtra("binilyrics", LockLyrics.sProviderBiniLyrics);
+                        LockLyrics.sProviderUnison = i.getBooleanExtra("unison", LockLyrics.sProviderUnison);
                         LockLyrics.sProviderVariants = i.getBooleanExtra("variants", LockLyrics.sProviderVariants);
                         if (!previous.equals(NextLyrics.configurationKey())) LockLyrics.searchModeChanged();
                         saveState();
@@ -3730,6 +3733,7 @@ public class Main extends XposedModule {
                         out.putBoolean("providerkugou", LockLyrics.sProviderKugou);
                         out.putBoolean("providerlrclib", LockLyrics.sProviderLrcLib);
                         out.putBoolean("providerbinilyrics", LockLyrics.sProviderBiniLyrics);
+                        out.putBoolean("providerunison", LockLyrics.sProviderUnison);
                         out.putBoolean("providervariants", LockLyrics.sProviderVariants);
                         out.putBoolean("lyricofflinecache", LockLyrics.sOfflineCache);
                         out.putBoolean("lyricroma", LockLyrics.sRoma);

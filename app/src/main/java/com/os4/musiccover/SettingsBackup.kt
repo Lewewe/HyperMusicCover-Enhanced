@@ -79,13 +79,14 @@ object SettingsBackup {
         "lyricsProviderKugou" to "kugou",
         "lyricsProviderLrcLib" to "lrclib",
         "lyricsProviderBiniLyrics" to "binilyrics",
+        "lyricsProviderUnison" to "unison",
         "lyricsProviderVariants" to "variants",
     )
 
     /** Export preferences only; provider and translation credentials stay on the device. */
     internal fun writeLyricProviders(json: JSONObject, module: ModuleBridge.State) {
         val values = listOf(module.providerQq, module.providerNetease, module.providerKuwo,
-            module.providerKugou, module.providerLrcLib, module.providerBiniLyrics, module.providerVariants)
+            module.providerKugou, module.providerLrcLib, module.providerBiniLyrics, module.providerUnison, module.providerVariants)
         LYRIC_PROVIDER_KEYS.keys.forEachIndexed { index, key -> json.put(key, values[index]) }
     }
 

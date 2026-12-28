@@ -88,6 +88,7 @@
     <string name="credits_group_tools">运行与分发</string>
     <string name="credits_lewewe">维护面向 HyperOS 4 的 Enhanced 分支，改进封面、歌词、状态栏图标、通知手势、息屏显示和播放器自定义。</string>
     <string name="credits_puhboo">歌词在线翻译、带 BiniLyrics 与缓存的扩展歌词搜索、更准确的逐字时间轴、本地音译、颜文字伙伴、流动背景、HDR 高光，以及 Alive 歌词效果（现为 HyperStanza 扩展）</string>
+    <string name="credits_unison">社区歌词库，补充其他来源缺少的歌曲</string>
     <string name="credits_kienvu">锁屏歌词的可选 HyperOS 渐变、ColorOS 17 媒体卡片的柔光玻璃与光效，以及视频壁纸和 Blend 时钟的修复</string>
     <string name="credits_takekazex">锁屏超级岛的自适应岛位，让超级岛切换和手势更顺畅</string>
     <string name="credits_dagu">锁屏歌词的左、中、右对齐，以及行末逐字时间轴的改进</string>
@@ -330,6 +331,7 @@
     <string name="extras_provider_kuwo">酷我音乐</string>
     <string name="extras_provider_lrclib">LrcLib</string>
     <string name="extras_provider_binilyrics">BiniLyrics</string>
+    <string name="extras_provider_unison">Unison（社区逐字歌词）</string>
     <string name="extras_provider_netease">网易云音乐</string>
     <string name="extras_provider_qq">QQ 音乐</string>
     <string name="extras_provider_variants">尝试不同的歌曲和歌手名称</string>

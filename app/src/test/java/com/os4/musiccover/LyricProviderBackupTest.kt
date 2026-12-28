@@ -23,7 +23,7 @@ class LyricProviderBackupTest {
         SettingsBackup.writeLyricProviders(json, state)
         val restored = SettingsBackup.readLyricProviders(JSONObject(json.toString()))
         assertEquals(mapOf("qq" to false, "netease" to true, "kuwo" to false,
-            "kugou" to true, "lrclib" to false, "binilyrics" to false, "variants" to false), restored)
+            "kugou" to true, "lrclib" to false, "binilyrics" to false, "unison" to false, "variants" to false), restored)
         assertFalse(json.toString().contains("secret"))
         assertFalse(json.has("lyricTranslateApiKey"))
     }
