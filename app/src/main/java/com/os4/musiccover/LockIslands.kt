@@ -222,37 +222,52 @@ internal object LockIslands {
     fun foldsOnSwipe(): Boolean = notificationDefault != "NUMBER"
 
     private fun collectsOrdinary(): Boolean =
-        !(offBesidePlayer && playerAlone()) && (!foldsOnSwipe() || nativeStack)
+        !capsuleOff() && (!foldsOnSwipe() || nativeStack)
 
     /** Request 15: beside the player alone, notifications are HyperOS's own. */
     @Volatile private var offBesidePlayer = false
     /** The media card is out on the lock screen, not put away into the capsule. */
     @Volatile private var playerCard = false
-    private var playerWasAlone = false
+    /** Without music, notifications are HyperOS's own too. */
+    @Volatile private var offWithoutMusic = false
+    /** A usable music session, as its card, the cover or in the capsule. */
+    @Volatile private var music = false
+    private var wasOff = false
 
     fun setOffBesidePlayer(on: Boolean) {
         if (offBesidePlayer == on) return
         offBesidePlayer = on
-        playerWasAlone = playerAlone()
+        wasOff = capsuleOff()
         main.post { collectionChanged("capsule off beside the player: $on") }
     }
+
+    fun setOffWithoutMusic(on: Boolean) {
+        if (offWithoutMusic == on) return
+        offWithoutMusic = on
+        wasOff = capsuleOff()
+        main.post { collectionChanged("capsule off without music: $on") }
+    }
+
+    private fun capsuleOff(): Boolean = offBesidePlayer && playerAlone() ||
+        offWithoutMusic && !music && !Main.coverModeOn()
 
     /** The player is there, with neither the big cover nor the lyrics. */
     private fun playerAlone(): Boolean =
         if (Main.coverModeOn()) LockLyrics.playerPage() else playerCard
 
-    fun setPlayerCard(out: Boolean) {
-        playerCard = out
+    fun setPlayer(cardOut: Boolean, hasMusic: Boolean) {
+        playerCard = cardOut
+        music = hasMusic
         syncPlayer()
     }
 
     /** Asked wherever that can change; does nothing until it has. */
     @JvmStatic fun syncPlayer() {
-        if (!offBesidePlayer) return
-        val alone = playerAlone()
-        if (alone == playerWasAlone) return
-        playerWasAlone = alone
-        main.post { collectionChanged(if (alone) "player alone" else "player alone no more") }
+        if (!offBesidePlayer && !offWithoutMusic) return
+        val off = capsuleOff()
+        if (off == wasOff) return
+        wasOff = off
+        main.post { collectionChanged(if (off) "capsule off here" else "capsule back") }
     }
 
     /** The island took the ordinary notifications, or gave them back to the stack. */

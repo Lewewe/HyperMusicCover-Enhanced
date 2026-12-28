@@ -31,6 +31,7 @@ object SettingsBackup {
     private const val KEY_CARD_TITLE_TAP = "cardTitleTap"
     private const val KEY_CARD_TITLE_CENTER = "cardTitleCenter"
     private const val KEY_CARD_FOLD_NOTIFS = "cardFoldNotifs"
+    private const val KEY_CARD_FOLD_IDLE = "cardFoldIdle"
     private const val KEY_HIDE_FINGERPRINT = "hideFingerprint"
     private const val KEY_LOCK_ISLAND = "lockIsland"
     private const val KEY_BATTERY_FILL = "batteryFill"
@@ -130,6 +131,7 @@ object SettingsBackup {
             json.put(KEY_CARD_TITLE_TAP, module.mcTitleTap)
         json.put(KEY_CARD_TITLE_CENTER, module.mcTitleCenter)
         json.put(KEY_CARD_FOLD_NOTIFS, module.mcFoldNotifs)
+        json.put(KEY_CARD_FOLD_IDLE, module.mcFoldIdle)
             json.put(KEY_HIDE_FINGERPRINT, module.hideFingerprint)
             json.put(KEY_LOCK_ISLAND, module.lockIsland)
             json.put(KEY_BATTERY_FILL, module.batteryFill)
@@ -211,6 +213,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_CARD_FOLD_NOTIFS)) {
                 ModuleBridge.setCardFoldNotifs(context, obj.getBoolean(KEY_CARD_FOLD_NOTIFS))
+            }
+            if (obj.has(KEY_CARD_FOLD_IDLE)) {
+                ModuleBridge.setCardFoldIdle(context, obj.getBoolean(KEY_CARD_FOLD_IDLE))
             }
             if (obj.has(KEY_CARD_TITLE_CENTER)) {
                 ModuleBridge.setCardTitleCenter(context, obj.getBoolean(KEY_CARD_TITLE_CENTER))

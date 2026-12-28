@@ -649,6 +649,7 @@ public class Main extends XposedModule {
     private static volatile boolean sMcTitleCenter;
     /** No notification capsule beside the player alone (request 15). */
     private static volatile boolean sMcFoldNotifs;
+    private static volatile boolean sMcFoldIdle;
     /**
      * Hide the lock screen fingerprint ring. Unlike the two card switches above, this one is not
      * tied to cover mode: an icon that appeared and vanished as the music started and stopped
@@ -2214,6 +2215,7 @@ public class Main extends XposedModule {
                     + "\nmctap=" + (sMcTitleTap ? 1 : 0)
                 + "\nmccenter=" + (sMcTitleCenter ? 1 : 0)
                 + "\nmcfold=" + (sMcFoldNotifs ? 1 : 0)
+                + "\nmcfoldidle=" + (sMcFoldIdle ? 1 : 0)
                     + "\ntap=" + (sTapToggle ? 1 : 0)
                     + "\nlyriclessclose=" + (sCloseLyriclessCover ? 1 : 0)
                     + "\nfadewp=" + (sFadeWp ? 1 : 0)
@@ -2447,6 +2449,7 @@ public class Main extends XposedModule {
                         else if ("mctap".equals(k)) sMcTitleTap = "1".equals(v);
                 else if ("mccenter".equals(k)) sMcTitleCenter = "1".equals(v);
                 else if ("mcfold".equals(k)) LockIslands.INSTANCE.setOffBesidePlayer(sMcFoldNotifs = "1".equals(v));
+                else if ("mcfoldidle".equals(k)) LockIslands.INSTANCE.setOffWithoutMusic(sMcFoldIdle = "1".equals(v));
                         else if ("tap".equals(k)) sTapToggle = "1".equals(v);
                         else if ("lyriclessclose".equals(k)) sCloseLyriclessCover = "1".equals(v);
                         else if ("fadewp".equals(k)) sFadeWp = "1".equals(v);
@@ -2832,6 +2835,10 @@ public class Main extends XposedModule {
                         if (i.hasExtra("foldnotifs")) {
                             sMcFoldNotifs = i.getBooleanExtra("foldnotifs", false);
                             LockIslands.INSTANCE.setOffBesidePlayer(sMcFoldNotifs);
+                        }
+                        if (i.hasExtra("foldidle")) {
+                            sMcFoldIdle = i.getBooleanExtra("foldidle", false);
+                            LockIslands.INSTANCE.setOffWithoutMusic(sMcFoldIdle);
                         }
                         if (i.hasExtra("titlecenter")) {
                             sMcTitleCenter = i.getBooleanExtra("titlecenter", false);
@@ -3673,6 +3680,7 @@ public class Main extends XposedModule {
                         out.putBoolean("mctap", sMcTitleTap);
         out.putBoolean("mccenter", sMcTitleCenter);
         out.putBoolean("mcfold", sMcFoldNotifs);
+        out.putBoolean("mcfoldidle", sMcFoldIdle);
                         out.putBoolean("tap", sTapToggle);
                         out.putBoolean("lyriclessclose", sCloseLyriclessCover);
                         out.putBoolean("fadewp", sFadeWp);

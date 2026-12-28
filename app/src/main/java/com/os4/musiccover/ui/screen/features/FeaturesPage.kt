@@ -74,6 +74,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
@@ -1648,13 +1649,37 @@ private fun CardGroup(
         SwitchPreference(
             title = stringResource(R.string.cover_fold_notifs),
             summary = stringResource(R.string.cover_fold_notifs_summary),
-            checked = module.mcFoldNotifs,
+            checked = module.mcFoldNotifs || module.mcFoldIdle,
             enabled = enabled && module.lockCover,
             onCheckedChange = {
-                onChange(module.copy(mcFoldNotifs = it))
+                // Turned on it starts as the one case it used to be: beside the player alone.
+                onChange(module.copy(mcFoldNotifs = it, mcFoldIdle = false))
                 ModuleBridge.setCardFoldNotifs(context, it)
+                ModuleBridge.setCardFoldIdle(context, false)
             },
         )
+        AnimatedVisibility(visible = module.mcFoldNotifs || module.mcFoldIdle) {
+            Column {
+                CheckboxPreference(
+                    title = stringResource(R.string.cover_fold_notifs_idle),
+                    checked = module.mcFoldIdle,
+                    enabled = enabled && module.lockCover,
+                    onCheckedChange = {
+                        onChange(module.copy(mcFoldIdle = it))
+                        ModuleBridge.setCardFoldIdle(context, it)
+                    },
+                )
+                CheckboxPreference(
+                    title = stringResource(R.string.cover_fold_notifs_alone),
+                    checked = module.mcFoldNotifs,
+                    enabled = enabled && module.lockCover,
+                    onCheckedChange = {
+                        onChange(module.copy(mcFoldNotifs = it))
+                        ModuleBridge.setCardFoldNotifs(context, it)
+                    },
+                )
+            }
+        }
         // The progress bar's glow, the island's look on the card's own bar (#49). Not tied to
         // cover mode either: it is the OEM's card in every mode.
         SwitchPreference(
