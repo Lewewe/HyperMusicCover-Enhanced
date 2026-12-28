@@ -2463,7 +2463,7 @@ public class Main extends XposedModule {
                         else if ("fodface".equals(k)) sFodFace = "1".equals(v);
                         else if ("coverflip".equals(k)) sCoverFlip = "1".equals(v);
                         else if ("maskswap".equals(k)) sMaskSwap = "1".equals(v);
-                        else if ("maskstyle".equals(k)) sMaskStyle = "1".equals(v) ? 1 : 0;
+                        else if ("maskstyle".equals(k)) sMaskStyle = v.matches("[0-4]") ? Integer.parseInt(v) : 0;
                         else if ("glowdrift".equals(k)) sGlowDrift = "1".equals(v);
                         else if ("meshbackdrop".equals(k)) sMeshBackdrop = "1".equals(v);
                         else if ("colon".equals(k)) HyperTweaks.sForceColon = "1".equals(v);

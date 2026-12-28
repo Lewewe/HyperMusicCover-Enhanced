@@ -42,8 +42,14 @@ internal fun HyperMaskPage(release: ReleaseState, module: ModuleBridge.State, se
                 )
                 GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                     title = stringResource(R.string.hypermask_style_title),
-                    items = listOf("ColorOS", stringResource(R.string.hypermask_style_deck)),
-                    selectedIndex = module.maskStyle.coerceIn(0, 1),
+                    items = listOf(
+                        "ColorOS",
+                        stringResource(R.string.hypermask_style_deck),
+                        stringResource(R.string.hypermask_style_carousel),
+                        stringResource(R.string.hypermask_style_focus),
+                        stringResource(R.string.hypermask_style_drop),
+                    ),
+                    selectedIndex = module.maskStyle.coerceIn(0, 4),
                     enabled = module.alive && module.maskSwap,
                     onSelectedIndexChange = setStyle)
             }
