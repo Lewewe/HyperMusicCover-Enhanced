@@ -700,7 +700,7 @@ internal object LockIslands {
             System.currentTimeMillis() - sbn.postTime > ARRIVAL_FRESH_MS) return
         val quiet = before != null && (sbn.isOngoing ||
             sbn.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
-        if (!quiet) arrived[sbn.key] = sbn.postTime
+        if (!quiet && MiniPlayerRuntime.newNotificationCard()) arrived[sbn.key] = sbn.postTime
     }
 
     private const val ARRIVAL_FRESH_MS = 10_000L

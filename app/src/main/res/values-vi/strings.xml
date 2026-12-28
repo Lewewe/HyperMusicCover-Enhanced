@@ -385,6 +385,8 @@
     <string name="tweaks_tab_iphone">Phong cách iPhone</string>
     <string name="mini_pill_only_notifications">Chỉ mở thông báo bằng viên thuốc</string>
     <string name="mini_pill_only_notifications_summary">Chỉ vuốt lên viên thuốc mới mở danh sách thông báo. Tắt cử chỉ vuốt thông báo mặc định của HyperOS.</string>
+    <string name="mini_new_notification_card">Thông báo mới nổi lên thành thẻ</string>
+    <string name="mini_new_notification_card_summary">Thông báo mới hiện thành một thẻ riêng trước khi vào viên thuốc. Tắt đi thì chỉ con số tăng lên.</string>
     <string name="mini_notification_compact">Thu nhỏ viên thuốc thông báo</string>
     <string name="mini_notification_compact_summary">Khi mở trình phát nhạc, thu nhỏ và hạ viên thuốc thông báo; vị trí phím tắt không đổi.</string>
     <string name="mini_notification_compact_unavailable">Cần cảm biến vân tay nằm dưới màn hình, gần mép dưới. Không hỗ trợ cảm biến ở vị trí cao hoặc ở cạnh máy.</string>

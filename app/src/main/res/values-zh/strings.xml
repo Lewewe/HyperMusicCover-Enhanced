@@ -393,6 +393,8 @@
     <string name="tweaks_tab_iphone">iPhone-ify</string>
     <string name="mini_pill_only_notifications">仅从胶囊展开通知</string>
     <string name="mini_pill_only_notifications_summary">只有在胶囊上向上滑动才会展开通知列表，HyperOS 自带的通知上滑手势关闭。</string>
+    <string name="mini_new_notification_card">新通知弹出为卡片</string>
+    <string name="mini_new_notification_card_summary">新通知先以单独的卡片显示，再收进胶囊。关闭后只增加胶囊上的数量。</string>
     <string name="mini_notification_compact">缩小通知胶囊</string>
     <string name="mini_notification_compact_summary">音乐播放器展开时缩小并下移通知胶囊，快捷按钮保持原位。</string>
     <string name="mini_notification_compact_unavailable">仅支持位置较低的屏下指纹，较高的屏下指纹及侧边指纹无法启用。</string>

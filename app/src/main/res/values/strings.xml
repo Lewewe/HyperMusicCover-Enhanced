@@ -385,6 +385,8 @@
     <string name="tweaks_tab_iphone">iPhone-ify</string>
     <string name="mini_pill_only_notifications">Open notifications from the capsule only</string>
     <string name="mini_pill_only_notifications_summary">The notification list opens only when you swipe up on the capsule. HyperOS\'s own swipe on the notifications is off.</string>
+    <string name="mini_new_notification_card">New notifications pop out as a card</string>
+    <string name="mini_new_notification_card_summary">A new notification shows as a card of its own before it goes into the capsule. Turn it off to only raise the count.</string>
     <string name="mini_notification_compact">Compact notification capsule</string>
     <string name="mini_notification_compact_summary">While the media player is open, the notification capsule gets smaller and moves down. The shortcut buttons stay where they are.</string>
     <string name="mini_notification_compact_unavailable">Needs a fingerprint sensor low under the display. High or side-mounted sensors are not supported.</string>

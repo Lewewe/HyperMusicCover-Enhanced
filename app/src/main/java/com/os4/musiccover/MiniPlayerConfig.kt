@@ -66,6 +66,8 @@ object MiniPlayerConfig {
 
     /** Only a swipe up on the pill opens the notifications; HyperOS's swipe on the stack is off. */
     const val PILL_ONLY_NOTIFICATIONS = "pillOnlyNotifications"
+    /** A new notification comes out as a card of its own before it goes into the capsule. */
+    const val NEW_NOTIFICATION_CARD = "newNotificationCard"
     const val NOTIFICATION_STYLE = "ordinaryNotifications"
     const val NOTIFICATIONS_CAPSULE = 0
     const val NOTIFICATIONS_LIST = 1
@@ -119,6 +121,7 @@ object MiniPlayerConfig {
         COLOROS_FOOT_BLUR to true,
         COMPACT_NOTIFICATIONS to false,
         PILL_ONLY_NOTIFICATIONS to false,
+        NEW_NOTIFICATION_CARD to true,
         NOTIFICATION_STYLE to NOTIFICATIONS_CAPSULE,
         ALLOW_BOTTOM_STACK to false,
         NOTIFICATION_STYLE_WITHOUT_STACK to NOTIFICATIONS_CAPSULE,

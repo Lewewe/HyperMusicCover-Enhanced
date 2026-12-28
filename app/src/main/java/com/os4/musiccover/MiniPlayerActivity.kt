@@ -216,6 +216,11 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                             checked = config.optBoolean(MiniPlayerConfig.PILL_ONLY_NOTIFICATIONS),
                             enabled = enabled,
                             onCheckedChange = { push(MiniPlayerConfig.PILL_ONLY_NOTIFICATIONS, it) })
+                        SwitchPreference(title = stringResource(R.string.mini_new_notification_card),
+                            summary = stringResource(R.string.mini_new_notification_card_summary),
+                            checked = config.optBoolean(MiniPlayerConfig.NEW_NOTIFICATION_CARD, true),
+                            enabled = enabled,
+                            onCheckedChange = { push(MiniPlayerConfig.NEW_NOTIFICATION_CARD, it) })
                         SwitchPreference(title = stringResource(R.string.mini_notification_compact),
                             summary = stringResource(when {
                                 compactAvailable -> R.string.mini_notification_compact_summary

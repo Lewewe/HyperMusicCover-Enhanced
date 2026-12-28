@@ -65,7 +65,7 @@ private val PAGES = listOf(
             R.string.mini_custom_row_size, R.string.mini_widen, R.string.mini_list_without_player, R.string.mini_note_text_scroll,
             R.string.mini_status_at_date, R.string.islands_background_blur)),
     SearchPage(MiniPlayerActivity::class.java, 1, listOf(R.string.features_mini_title, R.string.mini_notifications_section),
-        listOf(R.string.mini_allow_bottom_stack, R.string.mini_pill_only_notifications, R.string.mini_notification_compact,
+        listOf(R.string.mini_allow_bottom_stack, R.string.mini_pill_only_notifications, R.string.mini_new_notification_card, R.string.mini_notification_compact,
             R.string.mini_notification_size, R.string.mini_notification_drop)),
     SearchPage(CoverActivity::class.java, 0, listOf(R.string.features_cover_title, R.string.cover_section),
         listOf(R.string.lock_cover, R.string.cover_style, R.string.cover_full_blur, R.string.cover_bias,
