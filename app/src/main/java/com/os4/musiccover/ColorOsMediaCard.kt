@@ -51,8 +51,14 @@ internal object ColorOsMediaCard {
     private const val START = 6
     private const val END = 7
     private const val PARENT = 0
+private const val APP_ACTION_PAD_DP = 10f
+// Material "favorite" and "repeat" on their 24-unit grid, the shape players send.
+private const val FAKE_HEART = "M12,21.35l-1.45,-1.32C5.4,15.36 2,12.28 2,8.5 2,5.42 4.42,3 7.5,3c1.74,0 3.41,0.81 4.5,2.09C13.09,3.81 14.76,3 16.5,3 19.58,3 22,5.42 22,8.5c0,3.78 -3.4,6.86 -8.55,11.54L12,21.35z"
+private const val FAKE_REPEAT = "M7,7h10v3l4,-4 -4,-4v3L5,5v6h2L7,7zM17,17L7,17v-3l-4,4 4,4v-3h12v-6h-2v4z"
 
     const val HEIGHT_DP = 157f
+    /** Probe op fakeactions: stand-in heart and repeat, for the app actions no player at hand has. */
+    @JvmField @Volatile var fakeActions = false
     const val LAYOUT_SCALE = HEIGHT_DP / 144f
     private const val SECONDARY = 0x8AFFFFFF.toInt() // coui_color_label_secondary_dark
     private const val TRACK = 0x26FFFFFF // coui_color_label_quaternary_dark
@@ -175,8 +181,18 @@ internal object ColorOsMediaCard {
             style("elapsedTimeView", 10f, SECONDARY, false, Gravity.CENTER)
             style("totalTimeView", 10f, SECONDARY, false, Gravity.CENTER)
             // ColorOS draws 36dp glyph boxes in 42dp slots (media_card_button_hot_area_padding 3dp).
-            actions.filterIsInstance<ImageView>().forEach { button ->
-                val pad = (3f * LAYOUT_SCALE * density).roundToInt()
+            if (fakeActions) listOf(0 to FAKE_HEART, 4 to FAKE_REPEAT).forEach { (slot, path) ->
+                val button = actions.getOrNull(slot) as? ImageView ?: return@forEach
+                button.setImageDrawable(android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.PathShape(
+                    androidx.core.graphics.PathParser.createPathFromPathData(path), 24f, 24f)).apply {
+                    paint.color = Color.WHITE; intrinsicWidth = 96; intrinsicHeight = 96
+                })
+                button.visibility = View.VISIBLE; button.alpha = 1f
+            }
+            actions.forEachIndexed { slot, view ->
+                val button = view as? ImageView ?: return@forEachIndexed
+                // Apps' own actions (the outer slots) fill their box, unlike the transport glyphs.
+                val pad = ((if (slot == 0 || slot == 4) APP_ACTION_PAD_DP else 3f) * LAYOUT_SCALE * density).roundToInt()
                 buttons.getOrPut(button) { ButtonState(button.scaleType, button.paddingLeft, button.paddingTop, button.paddingRight, button.paddingBottom) }
                 if (button.scaleType != ImageView.ScaleType.FIT_CENTER) button.scaleType = ImageView.ScaleType.FIT_CENTER
                 if (button.paddingLeft != pad || button.paddingTop != pad) button.setPadding(pad, pad, pad, pad)
@@ -189,6 +205,7 @@ internal object ColorOsMediaCard {
                     params.width = size; params.height = size; icon.layoutParams = params
                 }
             }
+            place(density)
             // HyperOS resets the card to 185dp after AOD (onFullAodStateChanged); the stack reads
             // MiuiMediaHeaderView.mediaLockScreenHeight. Both use the adapted height; AOD keeps its own size.
             val target = (HEIGHT_DP * density).roundToInt()
@@ -202,6 +219,33 @@ internal object ColorOsMediaCard {
                     val lock = Xp.getObjectField(header, "mediaLockScreenHeight") as Int
                     if (lock != target) { if (headerHeight == 0) headerHeight = lock; Xp.setObjectField(header, "mediaLockScreenHeight", target) }
                 }
+            }
+        }
+
+        /** A fifth app action takes the output's slot, as on ColorOS, and the visualizer goes up by the app icon. */
+        private fun swapped(): Boolean {
+            val extra = actions.getOrNull(4) as? ImageView ?: return false
+            return extra.visibility == View.VISIBLE && extra.drawable != null
+        }
+
+        /** How far [wake] still holds the bottom row up. */
+        private var rowShift = 0f
+
+        /** By translation, so HyperOS's constraint sets stay as they are. */
+        private fun place(density: Float) {
+            val host = field("player") as? View ?: return
+            val extra = actions.getOrNull(4) as? View ?: return
+            val output = field("seamless") as? View ?: return
+            if (swapped() && host.width > 0 && output.width > 0) {
+                val centre = 28f * LAYOUT_SCALE * density // the app icon's inset plus half its size
+                val x = if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) centre else host.width - centre
+                extra.translationX = (output.left - extra.left).toFloat()
+                extra.translationY = (output.top - extra.top) + rowShift
+                output.translationX = x - (output.left + output.width / 2f)
+                output.translationY = centre - (output.top + output.height / 2f)
+            } else {
+                extra.translationX = 0f; extra.translationY = 0f
+                output.translationX = 0f; output.translationY = rowShift
             }
         }
 
@@ -323,7 +367,7 @@ internal object ColorOsMediaCard {
             val res = (field("player") as? View)?.resources ?: return
             val delta = (HEIGHT_DP * res.displayMetrics.density).roundToInt() - fromHeight
             if (delta <= 0) return
-            val row = (actions.take(4) + field("seamless")).filterIsInstance<View>()
+            val row = actions.take(4).filterIsInstance<View>()
             val seekRow = listOf(field("elapsedTimeView"), field("totalTimeView")).filterIsInstance<View>()
             reveal?.cancel()
             reveal = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -331,7 +375,9 @@ internal object ColorOsMediaCard {
                 interpolator = TEXT_SWITCH
                 addUpdateListener {
                     val f = it.animatedValue as Float
-                    row.forEach { v -> v.translationY = -delta * (1f - f) }
+                    rowShift = -delta * (1f - f)
+                    row.forEach { v -> v.translationY = rowShift }
+                    place(res.displayMetrics.density)
                     seekRow.forEach { v -> v.alpha = f }
                     progress?.reveal = f
                 }
@@ -355,6 +401,7 @@ internal object ColorOsMediaCard {
             val hidden = seekRow + listOfNotNull(field("seekBar") as? View)
             hidden.forEach { it.visibility = View.VISIBLE }
             reveal?.cancel(); sleepAnim?.cancel()
+            rowShift = 0f
             sleepAnim = ValueAnimator.ofFloat(1f, 0f).apply {
                 duration = 300
                 interpolator = TEXT_SWITCH
@@ -396,7 +443,9 @@ internal object ColorOsMediaCard {
             val icon = sourceIcon ?: return
             val size = (24f * LAYOUT_SCALE * density).roundToInt()
             val inset = (16f * LAYOUT_SCALE * density).roundToInt()
-            val left = if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) inset else host.width - inset - size
+            // Beside the visualizer once that has moved up into the corner.
+            val corner = inset + if (swapped()) size + (12f * LAYOUT_SCALE * density).roundToInt() else 0
+            val left = if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) corner else host.width - corner - size
             if (icon.bounds.left != left || icon.bounds.top != inset || icon.bounds.width() != size) {
                 icon.setBounds(left, inset, left + size, inset + size)
             }
@@ -414,6 +463,7 @@ internal object ColorOsMediaCard {
             texts.clear()
             buttons.forEach { (button, state) -> button.scaleType = state.scale; button.setPadding(state.l, state.t, state.r, state.b) }
             buttons.clear()
+            listOfNotNull(actions.getOrNull(4) as? View, field("seamless") as? View).forEach { it.translationX = 0f; it.translationY = 0f }
             outputIconSize?.let { size -> (field("seamlessIcon") as? ImageView)?.let { icon ->
                 icon.layoutParams?.let { params -> params.width = size.first; params.height = size.second; icon.layoutParams = params }
             } }; outputIconSize = null

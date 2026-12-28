@@ -3567,6 +3567,9 @@ public class Main extends XposedModule {
                         setResultData(chargeAnimReport());
                     } else if ("views".equals(op)) {
                         dumpViewTree(i.getBooleanExtra("root", false));
+                    } else if ("fakeactions".equals(op)) {
+                        ColorOsMediaCard.fakeActions = i.getBooleanExtra("on", false);
+                        MediaCardRuntime.refreshAll();
                     } else if ("mediastyle".equals(op)) {
                         if (i.hasExtra("json")) MediaCardRuntime.configure(i.getStringExtra("json"));
                         else MediaCardRuntime.set(i.getStringExtra("key"), i.getIntExtra("v", 0));

@@ -565,6 +565,11 @@ object MediaCardRuntime {
         } finally { applying = false }
     }
 
+    @JvmStatic fun refreshAll() {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { refreshAll() }; return }
+        states.values.strongCopy().flatten().forEach { it.apply() }
+    }
+
     @JvmStatic fun refreshMotion() {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post { refreshMotion() }; return }
         states.values.strongCopy().flatten().forEach { it.motion() }
