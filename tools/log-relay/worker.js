@@ -63,6 +63,7 @@ async function handle(request, env) {
   {
     const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+    if (request.method === "GET" && path.startsWith("/releases/")) return releases(env, path.slice("/releases/".length));
     if (request.method === "POST" && path === "/telegram") return button(request, env);
     if (path === "/mine" || path.startsWith("/mine/")) return mine(request, env, path);
     const route = /^\/(telegram|webhook)\/(report|feature)$/.exec(path);
@@ -96,6 +97,29 @@ async function handle(request, env) {
       await rpc(gate, { op: "finish", ticket, sent: !!result?.ok }).catch(() => {});
     }
   }
+}
+
+// The extensions' releases, asked from GitHub once for everyone: a phone alone gets 60 calls an hour.
+const REPOS = new Set(["Lewewe/HyperCanvas", "Lewewe/HyperImmersive", "Lewewe/HyperRear",
+  "Lewewe/HyperMask", "puhboo/HyperStanza"]);
+const FRESH_MS = 10 * 60_000;
+
+async function releases(env, repo) {
+  if (!REPOS.has(repo)) return new Response("unknown", { status: 404 });
+  const key = `https://log.yzc26623.top/releases/${repo}`;
+  const cache = globalThis.caches?.default;
+  const held = await cache?.match(key);
+  if (held && Date.now() - Number(held.headers.get("X-Fetched")) < FRESH_MS) return held;
+  const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=20`, { headers: {
+    Accept: "application/vnd.github+json", "User-Agent": "hmce-log-relay",
+    ...(env.GITHUB_TOKEN && { Authorization: `Bearer ${env.GITHUB_TOKEN}` }) } }).catch(() => null);
+  // An old answer beats none.
+  if (!res?.ok) return held ?? new Response("unavailable", { status: 502 });
+  const slim = (await res.json()).filter((r) => !r.draft).map((r) => ({ tag_name: r.tag_name, body: r.body,
+    assets: (r.assets ?? []).map((a) => ({ name: a.name, browser_download_url: a.browser_download_url })) }));
+  const out = Response.json(slim, { headers: { "Cache-Control": "max-age=86400", "X-Fetched": String(Date.now()) } });
+  await cache?.put(key, out.clone());
+  return out;
 }
 
 async function submit(request, env, version) {

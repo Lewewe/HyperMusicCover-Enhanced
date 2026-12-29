@@ -183,3 +183,11 @@ const legacy = "0".repeat(32);
 kv.set("own:" + legacy, JSON.stringify({messages:[8],verdict:"ok"}));
 assert.deepEqual(await (await call("/mine",{method:"POST",body:JSON.stringify({ids:[legacy]})})).json(), {[legacy]:"ok"});
 console.log("ok");
+// Extension releases: listed repositories only, drafts and unused fields dropped.
+{
+  globalThis.fetch = async () => Response.json([{ tag_name: "v1", body: "n", author: {}, assets: [{ name: "a.apk", browser_download_url: "u", uploader: {} }] }, { tag_name: "v2", draft: true }]);
+  const get = (repo) => worker.fetch(new Request(`https://log.yzc26623.top/releases/${repo}`), {});
+  assert.deepEqual(await (await get("Lewewe/HyperRear")).json(), [{ tag_name: "v1", body: "n", assets: [{ name: "a.apk", browser_download_url: "u" }] }]);
+  assert.equal((await get("someone/else")).status, 404);
+  console.log("releases ok");
+}

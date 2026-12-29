@@ -134,6 +134,7 @@ internal class ReleaseState(val info: ExtensionInfo) {
         if (latest != null && System.currentTimeMillis() - checkedAt < RECHECK_MS) { checking = false; return }
         checking = true
         githubOnly = false
+        if (latest == null) latest = info.release.stored(context)
         try {
             latest = info.release.latest(context)
             checkedAt = System.currentTimeMillis()

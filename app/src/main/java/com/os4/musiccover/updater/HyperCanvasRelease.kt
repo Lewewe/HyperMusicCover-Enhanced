@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.updater
 
+import com.os4.musiccover.LogExport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -42,30 +43,54 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
         return null
     }
 
+    private fun store(context: android.content.Context) =
+        context.getSharedPreferences("extension_releases", 0)
+
+    /** What GitHub said last time, so the page and its changelog show before (or without) an answer. */
+    fun stored(context: android.content.Context): Release? =
+        store(context).getString(PACKAGE, null)?.let { runCatching { parse(it) }.getOrNull() }
+
+    /** The relay first, which spares this phone's GitHub quota; GitHub itself if that fails. */
     suspend fun latest(context: android.content.Context): Release = withContext(Dispatchers.IO) {
-        GithubRateLimit.request(context, "https://api.github.com/repos/$owner/$name/releases?per_page=20") { connection ->
+        val text = relayed() ?: GithubRateLimit.request(context,
+            "https://api.github.com/repos/$owner/$name/releases?per_page=20") { connection ->
             check(connection.responseCode == 200) { "GitHub HTTP ${connection.responseCode}" }
-            val releases = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
-            val notes = (0 until releases.length()).map { releases.getJSONObject(it) }
-                .filterNot { it.optBoolean("draft") }
-                // A release with no notes has "body": null, which optString would turn into "null".
-                .map { it.getString("tag_name").removePrefix("v") to (if (it.isNull("body")) "" else it.optString("body")) }
-            for (i in 0 until releases.length()) {
-                val release = releases.getJSONObject(i)
-                if (release.optBoolean("draft")) continue
-                val assets = release.optJSONArray("assets") ?: continue
-                for (j in 0 until assets.length()) {
-                    val asset = assets.getJSONObject(j)
-                    val assetName = asset.optString("name")
-                    val url = asset.optString("browser_download_url")
-                    if (assetName.matches(Regex("$name-[A-Za-z0-9._-]+\\.apk"))
-                        && url.startsWith("https://github.com/$owner/$name/releases/download/")) {
-                        return@request Release(release.getString("tag_name").removePrefix("v"), GithubAsset(assetName, url), notes)
-                    }
+            connection.inputStream.bufferedReader().use { it.readText() }
+        }
+        parse(text).also { store(context).edit().putString(PACKAGE, text).apply() }
+    }
+
+    private fun relayed(): String? = runCatching {
+        val connection = HttpCall("${LogExport.RELAY}/releases/$owner/$name", 8_000).open("application/json")
+        try {
+            check(connection.responseCode == 200)
+            connection.inputStream.bufferedReader().use { it.readText() }.also { parse(it) }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrNull()
+
+    fun parse(text: String): Release {
+        val releases = JSONArray(text)
+        val notes = (0 until releases.length()).map { releases.getJSONObject(it) }
+            .filterNot { it.optBoolean("draft") }
+            // A release with no notes has "body": null, which optString would turn into "null".
+            .map { it.getString("tag_name").removePrefix("v") to (if (it.isNull("body")) "" else it.optString("body")) }
+        for (i in 0 until releases.length()) {
+            val release = releases.getJSONObject(i)
+            if (release.optBoolean("draft")) continue
+            val assets = release.optJSONArray("assets") ?: continue
+            for (j in 0 until assets.length()) {
+                val asset = assets.getJSONObject(j)
+                val assetName = asset.optString("name")
+                val url = asset.optString("browser_download_url")
+                if (assetName.matches(Regex("$name-[A-Za-z0-9._-]+\\.apk"))
+                    && url.startsWith("https://github.com/$owner/$name/releases/download/")) {
+                    return Release(release.getString("tag_name").removePrefix("v"), GithubAsset(assetName, url), notes)
                 }
             }
-            error("No $name APK is available")
         }
+        error("No $name APK is available")
     }
 }
 
