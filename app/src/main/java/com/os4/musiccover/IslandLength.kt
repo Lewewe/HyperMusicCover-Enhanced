@@ -57,6 +57,19 @@ object IslandLength {
     }
 
     private fun installSmall(loader: ClassLoader) {
+        // HyperOS grows the big island's left side by half the small one, which moves its middle a
+        // quarter of the small width left, but slides the content by a fixed padding. Make up the rest.
+        runCatching {
+            val base = Xp.findClass(BASE, loader)
+            Xp.hookAll(base, "computeBigIslandTx") { chain ->
+                val tx = chain.proceed() as Float
+                val view = chain.thisObject as View
+                // Args 0 and 2 are the big island's x alone and beside the small one.
+                if (smallDp == 0 || chain.args[0] == chain.args[2] || view.layoutDirection == View.LAYOUT_DIRECTION_RTL) tx
+                else tx - (smallDp * view.resources.displayMetrics.density).toInt() / 4
+            }
+            for (m in base.declaredMethods) if (m.name == "updateBigIslandLayoutWithAnim") Xp.api().deoptimize(m)
+        }.onFailure { Xp.w("Big island content not centred: $it") }
         runCatching {
             Xp.hookAll(Xp.findClass(BASE, loader), "reset") { chain ->
                 val result = chain.proceed()
