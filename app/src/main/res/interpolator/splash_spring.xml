@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small overshoot that settles. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.3" android:controlY1="1.35" android:controlX2="0.55" android:controlY2="1" />

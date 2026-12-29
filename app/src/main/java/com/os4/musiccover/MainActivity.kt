@@ -191,8 +191,66 @@ class MainActivity : ComponentActivity() {
         // of this runs, so it can only be steered through the configuration. Normally a no-op -
         // it only does anything the first launch after the theme mode changes.
         AppNightMode.apply(this, savedSettings.themeMode)
-        // Show the UI as soon as Compose is ready, without an icon-animation delay.
         holdSplashUntilContentIsReady()
+        // A quick start would take the splash away mid-animation: the UI is drawn underneath and
+        // the splash stays on top of it for what is left of the icon's.
+        splashScreen.setOnExitAnimationListener { splash ->
+            val start = splash.iconAnimationStart
+            val length = splash.iconAnimationDuration
+            val left = if (start == null || length == null) 0L
+                else length.minus(java.time.Duration.between(start, java.time.Instant.now())).toMillis()
+            val wait = left.coerceAtLeast(0L)
+            // The icon stays where it is and dissolves; the app comes out from behind it. The
+            // system draws the icon on a surface of its own, which cannot be blurred, so its last
+            // frame takes its place for the way out.
+            splash.postDelayed({
+                splash.iconView?.let { icon ->
+                    val still = android.widget.ImageView(this).apply { setImageResource(R.drawable.splash_icon_end) }
+                    val at = IntArray(2).also { icon.getLocationInWindow(it) }
+                    splash.addView(still, android.widget.FrameLayout.LayoutParams(icon.width, icon.height))
+                    // HyperOS draws a splash icon half as large again as the view that holds it.
+                    still.scaleX = 1.5f
+                    still.scaleY = 1.5f
+                    still.x = at[0].toFloat()
+                    still.y = at[1].toFloat()
+                    still.post { icon.visibility = View.INVISIBLE }
+                }
+                findViewById<View>(android.R.id.content).apply {
+                    // Rounded as the screen is while it is on its way, on black so the corners read.
+                    val corner = rootWindowInsets
+                        ?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_LEFT)?.radius?.toFloat() ?: 0f
+                    outlineProvider = object : android.view.ViewOutlineProvider() {
+                        override fun getOutline(view: View, outline: android.graphics.Outline) =
+                            outline.setRoundRect(0, 0, view.width, view.height, corner)
+                    }
+                    clipToOutline = true
+                    val behind = window.decorView.background
+                    window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
+                    scaleX = 0.55f
+                    scaleY = 0.55f
+                    animate().scaleX(1f).scaleY(1f).setStartDelay(60L).setDuration(680L)
+                        .setInterpolator(android.view.animation.PathInterpolator(0.25f, 0.85f, 0.25f, 1f))
+                        .withEndAction {
+                            clipToOutline = false
+                            window.setBackgroundDrawable(behind)
+                        }
+                }
+                android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = 280L
+                    addUpdateListener {
+                        val f = it.animatedValue as Float
+                        val radius = 1f + 60f * f
+                        splash.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                            radius, radius, android.graphics.Shader.TileMode.CLAMP))
+                        splash.alpha = 1f - f
+                    }
+                    addListener(object : android.animation.AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(a: android.animation.Animator) = splash.remove()
+                    })
+                    start()
+                }
+            }, wait)
+        }
 
         setContent {
             // Re-read on the way back from the theme screen, which saves its own changes while

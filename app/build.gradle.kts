@@ -67,6 +67,9 @@ android {
     }
 
     sourceSets.getByName("main").res.srcDir(if (legacyPackage) "src/legacy/res" else "src/current/res")
+    // The animated splash icon is the launcher icon's, so Nightly has its own.
+    val nightlyBuild = (findProperty("mcVersionSuffix") as String?)?.startsWith("-nightly") == true
+    sourceSets.getByName("main").res.srcDir(if (nightlyBuild) "src/splash-nightly/res" else "src/splash-stable/res")
 
     signingConfigs {
         if (releaseStorePath != null) {

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by the launcher icon's shapes; the splash screen plays it once. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+    <vector android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+        <group android:translateX="90" android:translateY="90">
+        <group android:name="badge" android:pivotX="54" android:pivotY="54" android:scaleX="1.3" android:scaleY="1.3">
+        <group android:pivotX="54" android:pivotY="54" android:scaleX="1.7094" android:scaleY="1.7094">
+            <clip-path android:pathData="M36,18h36a18,18 0,0 1,18 18v36a18,18 0,0 1,-18 18h-36a18,18 0,0 1,-18 -18v-36a18,18 0,0 1,18 -18z" />
+            <path android:pathData="M18,18h72v72h-72z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="18" android:startY="18" android:endX="90" android:endY="90">
+                        <item android:offset="0" android:color="#FFFFE9DA" />
+                        <item android:offset="0.4" android:color="#FFFF8A8A" />
+                        <item android:offset="0.7" android:color="#FFFF6E8F" />
+                        <item android:offset="1" android:color="#FFD6508F" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <group android:name="cover" android:pivotX="54" android:pivotY="44.5" android:scaleX="2.6" android:scaleY="2.6">
+                <path android:name="coverFill" android:fillColor="#FFFFFF" android:fillAlpha="0" android:pathData="M40.5,26.8h27a4.2,4.2 0,0 1,4.2,4.2v27a4.2,4.2 0,0 1,-4.2,4.2h-27a4.2,4.2 0,0 1,-4.2,-4.2v-27a4.2,4.2 0,0 1,4.2,-4.2z" />
+            </group>
+            <group android:name="bar" android:translateY="30">
+                <path android:name="barFill" android:fillColor="#FFFFFF" android:fillAlpha="0" android:pathData="M40.5,64.2h27a4.2,4.2 0,0 1,4.2,4.2v8.6a4.2,4.2 0,0 1,-4.2,4.2h-27a4.2,4.2 0,0 1,-4.2,-4.2v-8.6a4.2,4.2 0,0 1,4.2,-4.2z" />
+            </group>
+        </group>
+        </group>
+        </group>
+    </vector>
+    </aapt:attr>
+    <target android:name="badge">
+        <aapt:attr name="android:animation">
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueFrom="0.75" android:valueTo="1.3"
+                android:valueType="floatType" android:startOffset="0" android:duration="420"
+                android:interpolator="@interpolator/splash_spring" />
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="0.75" android:valueTo="1.3"
+                android:valueType="floatType" android:startOffset="0" android:duration="420"
+                android:interpolator="@interpolator/splash_spring" />
+        </set>
+        </aapt:attr>
+    </target>
+    <target android:name="cover">
+        <aapt:attr name="android:animation">
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueFrom="2.6" android:valueTo="1"
+                android:valueType="floatType" android:startOffset="80" android:duration="620"
+                android:interpolator="@android:interpolator/fast_out_extra_slow_in" />
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="2.6" android:valueTo="1"
+                android:valueType="floatType" android:startOffset="80" android:duration="620"
+                android:interpolator="@android:interpolator/fast_out_extra_slow_in" />
+        </set>
+        </aapt:attr>
+    </target>
+    <target android:name="coverFill">
+        <aapt:attr name="android:animation">
+        <set>
+            <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.7"
+                android:valueType="floatType" android:startOffset="80" android:duration="240"
+                android:interpolator="@android:interpolator/fast_out_extra_slow_in" />
+        </set>
+        </aapt:attr>
+    </target>
+    <target android:name="bar">
+        <aapt:attr name="android:animation">
+        <set>
+            <objectAnimator android:propertyName="translateY" android:valueFrom="30" android:valueTo="0"
+                android:valueType="floatType" android:startOffset="320" android:duration="480"
+                android:interpolator="@interpolator/splash_spring" />
+        </set>
+        </aapt:attr>
+    </target>
+    <target android:name="barFill">
+        <aapt:attr name="android:animation">
+        <set>
+            <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.7"
+                android:valueType="floatType" android:startOffset="320" android:duration="200"
+                android:interpolator="@android:interpolator/fast_out_extra_slow_in" />
+        </set>
+        </aapt:attr>
+    </target>
+</animated-vector>
