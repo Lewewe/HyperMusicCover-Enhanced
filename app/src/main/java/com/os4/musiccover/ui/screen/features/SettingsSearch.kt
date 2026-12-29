@@ -40,6 +40,7 @@ import com.os4.musiccover.CoverActivity
 import com.os4.musiccover.ExtrasActivity
 import com.os4.musiccover.FlipActivity
 import com.os4.musiccover.GlassActivity
+import com.os4.musiccover.IslandActivity
 import com.os4.musiccover.MediaCardActivity
 import com.os4.musiccover.MiniPlayerActivity
 import com.os4.musiccover.R
@@ -63,16 +64,16 @@ private val PAGES = listOf(
     SearchPage(MiniPlayerActivity::class.java, 0, listOf(R.string.features_mini_title, R.string.mini_general_section),
         listOf(R.string.mini_enabled, R.string.mini_style, R.string.mini_coloros_full_size, R.string.mini_coloros_foot_blur,
             R.string.mini_custom_row_size, R.string.mini_widen, R.string.mini_list_without_player, R.string.mini_note_text_scroll,
-            R.string.mini_status_at_date, R.string.islands_background_blur)),
+            R.string.mini_status_at_date, R.string.islands_background_blur, R.string.lock_island, R.string.charge_island)),
     SearchPage(MiniPlayerActivity::class.java, 1, listOf(R.string.features_mini_title, R.string.mini_notifications_section),
         listOf(R.string.mini_allow_bottom_stack, R.string.mini_pill_only_notifications, R.string.mini_new_notification_card, R.string.mini_notification_compact,
             R.string.mini_notification_size, R.string.mini_notification_drop)),
     SearchPage(CoverActivity::class.java, 0, listOf(R.string.features_cover_title, R.string.cover_section),
         listOf(R.string.lock_cover, R.string.cover_style, R.string.cover_full_blur, R.string.cover_bias,
             R.string.cover_hide_player_background, R.string.cover_on_tap, R.string.cover_wallpaper_dim,
-            R.string.mini_media_collapsed, R.string.cover_flip, R.string.cover_glow_drift, R.string.cover_glow_style)),
+            R.string.mini_media_collapsed, R.string.cover_flip, R.string.cover_glow_drift, R.string.cover_glow_style, R.string.amap_map)),
     SearchPage(CoverActivity::class.java, 1, listOf(R.string.features_cover_title, R.string.clock_section),
-        listOf(R.string.clock_size, R.string.clock_beside_date, R.string.clock_force_colon)),
+        listOf(R.string.clock_size, R.string.clock_beside_date, R.string.clock_force_colon, R.string.depth_open, R.string.clock_full_depth)),
     SearchPage(CoverActivity::class.java, 2, listOf(R.string.features_cover_title, R.string.card_tab),
         listOf(R.string.card_title_tap, R.string.card_title_center, R.string.cover_fold_notifs, R.string.media_bar_glow)),
     SearchPage(MediaCardActivity::class.java, 0, listOf(R.string.media_customization_title, R.string.media_tab_visualizer),
@@ -98,14 +99,15 @@ private val PAGES = listOf(
             R.string.flip_rear_level, R.string.flip_rear_timeout, R.string.flip_rear_dark)),
     SearchPage(TabletActivity::class.java, 0, listOf(R.string.tablet_title),
         listOf(R.string.tablet_split_lyrics, R.string.tablet_hi_button, R.string.tablet_capsule_left)),
-    SearchPage(TweaksActivity::class.java, 0, listOf(R.string.features_tweaks_title, R.string.tweaks_lock_screen),
-        listOf(R.string.depth_open, R.string.clock_full_depth, R.string.amap_map, R.string.hide_fingerprint, R.string.fod_after_face, R.string.fp_sink)),
-    SearchPage(TweaksActivity::class.java, 1, listOf(R.string.features_tweaks_title, R.string.tweaks_tab_capsule),
-        listOf(R.string.island_round_ends, R.string.island_soft, R.string.island_rim, R.string.island_progress, R.string.island_length, R.string.island_small_width)),
-    SearchPage(TweaksActivity::class.java, 2, listOf(R.string.features_tweaks_title, R.string.tweaks_tab_iphone),
-        listOf(R.string.lock_island, R.string.battery_fill, R.string.charge_island, R.string.island_iphone_gestures,
-            R.string.island_iphone_landing, R.string.island_iphone_top, R.string.island_iphone_focus_black,
-            R.string.island_iphone_radius)),
+    SearchPage(IslandActivity::class.java, 0, listOf(R.string.features_island_title, R.string.island_tab_shape),
+        listOf(R.string.island_round_ends, R.string.island_soft, R.string.island_rim, R.string.island_length, R.string.island_small_width)),
+    SearchPage(IslandActivity::class.java, 1, listOf(R.string.features_island_title, R.string.island_tab_progress),
+        listOf(R.string.island_progress)),
+    SearchPage(IslandActivity::class.java, 2, listOf(R.string.features_island_title, R.string.tweaks_tab_iphone),
+        listOf(R.string.island_iphone_gestures, R.string.island_iphone_landing, R.string.island_iphone_top,
+            R.string.island_iphone_focus_black, R.string.island_iphone_radius)),
+    SearchPage(TweaksActivity::class.java, 0, listOf(R.string.features_tweaks_title),
+        listOf(R.string.battery_fill, R.string.hide_fingerprint, R.string.fod_after_face, R.string.fp_sink)),
     SearchPage(null, 0, listOf(R.string.tab_settings),
         listOf(R.string.update_channel, R.string.export_settings, R.string.import_settings, R.string.settings_theme,
             R.string.hide_launcher_icon, R.string.card_style, R.string.app_background, R.string.settings_language,

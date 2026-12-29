@@ -361,9 +361,8 @@
     <string name="lyrics_online_target_hint">Ngôn ngữ đích (mặc định: en)</string>
     <string name="extras_section">Cài đặt lời bài hát</string>
     <string name="extras_summary">Lời bài hát, bản dịch, hiệu ứng và nguồn lời</string>
-    <string name="features_tweaks_title">Tùy chỉnh khác</string>
-    <string name="features_tweaks_summary">Các tùy chỉnh hệ thống ngoài phần phát nhạc trên màn hình khóa</string>
-    <string name="tweaks_lock_screen">Màn hình khóa</string>
+    <string name="features_tweaks_title">Khác</string>
+    <string name="features_tweaks_summary">Pin, vân tay và các mục khác</string>
     <string name="depth_open">Bỏ giới hạn hiệu ứng chiều sâu</string>
     <string name="depth_open_summary">Cho phép mọi hình nền màn hình khóa, kể cả hình nền bên thứ ba, dùng hiệu ứng chiều sâu. Hiệu ứng vẫn hoạt động khi đồng hồ che chủ thể.</string>
     <string name="depth_open_restart_hint">Khởi động lại SystemUI và trình chỉnh sửa màn hình khóa để áp dụng.</string>
@@ -381,7 +380,6 @@
     <string name="lyrics_tab_sources">Nguồn</string>
     <string name="flip_tab_folded">Khi gập</string>
     <string name="flip_tab_open">Khi mở</string>
-    <string name="tweaks_tab_capsule">Viên thuốc</string>
     <string name="tweaks_tab_iphone">Phong cách iPhone</string>
     <string name="mini_pill_only_notifications">Chỉ mở thông báo bằng viên thuốc</string>
     <string name="mini_pill_only_notifications_summary">Chỉ vuốt lên viên thuốc mới mở danh sách thông báo. Tắt cử chỉ vuốt thông báo mặc định của HyperOS.</string>
@@ -888,4 +886,8 @@
     <string name="hypermask_style_deck">X&#7845;p th&#7867;</string>
     <string name="amap_map">Bản đồ AMap trên màn hình khóa</string>
     <string name="amap_map_summary">Hiện bản đồ toàn màn hình khi AMap dẫn đường đi bộ hoặc đạp xe.\nAi cầm máy đang khóa cũng thấy được vị trí của bạn.</string>
+    <string name="features_island_title">Đảo động</string>
+    <string name="features_island_summary">Hình dáng, vòng tiến trình và kiểu iPhone</string>
+    <string name="island_tab_shape">Hình dáng</string>
+    <string name="island_tab_progress">Tiến trình</string>
 </resources>

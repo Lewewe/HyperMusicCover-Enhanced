@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import com.os4.musiccover.ExtrasActivity
+import com.os4.musiccover.IslandActivity
 import com.os4.musiccover.CoverActivity
 import com.os4.musiccover.MediaCardActivity
 import com.os4.musiccover.DictionaryActivity
@@ -150,9 +151,19 @@ private fun FeatureList(
             } else Column {
                 // The 12dp under the bar that every other list page in this app leaves. It was
                 // missing on this one card, which put it flush against the title.
-                // The order is the user's (2026-09-30): the islands, the cover, the shade.
+                // The order is the user's (2026-12-30): the lock screen, the island, the player.
                 GlassPanel(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                ) {
+                    ArrowPreference(
+                        title = stringResource(R.string.features_cover_title),
+                        startAction = { FeatureIcon(R.drawable.ic_features_cover) },
+                        summary = stringResource(R.string.features_cover_summary),
+                        onClick = { onOpen(CoverActivity::class.java) },
+                    )
+                }
+                GlassPanel(
+                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
                 ) {
                     ArrowPreference(
                         title = stringResource(R.string.features_mini_title),
@@ -161,14 +172,12 @@ private fun FeatureList(
                         onClick = { onOpen(MiniPlayerActivity::class.java) },
                     )
                 }
-                GlassPanel(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
-                        title = stringResource(R.string.features_cover_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_cover) },
-                        summary = stringResource(R.string.features_cover_summary),
-                        onClick = { onOpen(CoverActivity::class.java) },
+                        title = stringResource(R.string.features_island_title),
+                        startAction = { FeatureIcon(R.drawable.ic_features_island) },
+                        summary = stringResource(R.string.features_island_summary),
+                        onClick = { onOpen(IslandActivity::class.java) },
                     )
                 }
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -187,6 +196,16 @@ private fun FeatureList(
                         startAction = { FeatureIcon(R.drawable.ic_features_lyrics) },
                         summary = stringResource(R.string.extras_summary),
                         onClick = { onOpen(ExtrasActivity::class.java) },
+                    )
+                }
+                GlassPanel(
+                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
+                ) {
+                    ArrowPreference(
+                        title = stringResource(R.string.features_tweaks_title),
+                        startAction = { FeatureIcon(R.drawable.ic_features_extras) },
+                        summary = stringResource(R.string.features_tweaks_summary),
+                        onClick = { onOpen(TweaksActivity::class.java) },
                     )
                 }
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -215,16 +234,6 @@ private fun FeatureList(
                         onClick = { onOpen(com.os4.musiccover.GlassActivity::class.java) },
                     )
                 }
-                GlassPanel(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.features_tweaks_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_extras) },
-                        summary = stringResource(R.string.features_tweaks_summary),
-                        onClick = { onOpen(TweaksActivity::class.java) },
-                    )
-                }
             }
         }
     }
@@ -242,14 +251,273 @@ private fun FeatureIcon(id: Int, enabled: Boolean = true) {
     )
 }
 
+/** Everything the module changes about the Super Island: its shape, the ring, and the iPhone ways. */
+@Composable
+internal fun IslandPageView(
+    isBlurEnabled: Boolean,
+    refreshKey: Int,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    var module by remember { mutableStateOf(ModuleBridge.State()) }
+    LaunchedEffect(refreshKey) { module = ModuleBridge.queryAlive(context) }
+    val colorOsPlayer = remember(module.mediaCardConfig) {
+        com.os4.musiccover.MediaCardConfig.parse(module.mediaCardConfig)
+            .getValue("notification.style") == com.os4.musiccover.MediaCardConfig.STYLE_COLOROS
+    }
+    val startTab = initialTab()
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
+    PageScaffold(
+        title = stringResource(R.string.features_island_title),
+        isBlurEnabled = isBlurEnabled,
+        onBack = onBack,
+        pinned = {
+            PageTabRow(listOf(stringResource(R.string.island_tab_shape), stringResource(R.string.island_tab_progress),
+                stringResource(R.string.tweaks_tab_iphone)), tab) { tab = it }
+        },
+    ) {
+        item {
+            TabContent(tab) { t ->
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    when (t) {
+                        0 -> {
+                            AnimatedVisibility(visible = !module.islandSoft) {
+                                ValueSlider(
+                                    title = stringResource(R.string.island_round_ends),
+                                    summary = stringResource(R.string.island_round_ends_summary),
+                                    value = module.islandRoundPercent.toFloat(),
+                                    valueRange = 0f..100f,
+                                    enabled = module.alive && !colorOsPlayer,
+                                    detent = 0f,
+                                    unit = " %",
+                                    onValueChange = {
+                                        val percent = it.toInt()
+                                        module = module.copy(islandRoundPercent = percent)
+                                        ModuleBridge.setIslandRoundPercent(context, percent)
+                                    },
+                                )
+                            }
+                            SwitchPreference(
+                                title = stringResource(R.string.island_soft),
+                                summary = stringResource(R.string.island_soft_summary),
+                                checked = module.islandSoft,
+                                enabled = module.alive && !colorOsPlayer,
+                                onCheckedChange = {
+                                    module = module.copy(islandSoft = it)
+                                    ModuleBridge.setIslandSoft(context, it)
+                                },
+                            )
+                            AnimatedVisibility(visible = module.islandSoft) {
+                                ValueSlider(
+                                    title = stringResource(R.string.island_smoothing),
+                                    value = module.islandSmoothing.toFloat(),
+                                    valueRange = 0f..100f,
+                                    enabled = module.alive && !colorOsPlayer,
+                                    detent = 80f,
+                                    unit = " %",
+                                    onValueChange = {
+                                        val percent = it.toInt()
+                                        module = module.copy(islandSmoothing = percent)
+                                        ModuleBridge.setIslandSmoothing(context, percent)
+                                    },
+                                )
+                            }
+                            SwitchPreference(
+                                title = stringResource(R.string.island_rim),
+                                summary = stringResource(R.string.island_rim_summary),
+                                checked = module.islandRim,
+                                enabled = module.alive,
+                                onCheckedChange = {
+                                    module = module.copy(islandRim = it)
+                                    ModuleBridge.setIslandRim(context, it)
+                                },
+                            )
+                            ValueSlider(
+                                title = stringResource(R.string.island_length),
+                                summary = stringResource(R.string.island_length_summary),
+                                value = module.islandLength.toFloat(),
+                                valueRange = 0f..com.os4.musiccover.IslandGesturePolicy.MAX_EXTRA_LENGTH_DP.toFloat(),
+                                enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
+                                    .prop("ro.build.characteristics").contains("tablet"),
+                                detent = 0f,
+                                unit = " dp",
+                                onValueChange = {
+                                    val dp = it.toInt()
+                                    module = module.copy(islandLength = dp)
+                                    ModuleBridge.setIslandLength(context, dp)
+                                },
+                            )
+                            val phone = !com.os4.musiccover.ui.screen.home.SystemVersion
+                                .prop("ro.build.characteristics").contains("tablet")
+                            // Off is a width of 0; on starts at 14 dp.
+                            SwitchPreference(
+                                title = stringResource(R.string.island_small),
+                                summary = stringResource(R.string.island_small_width_summary),
+                                checked = module.islandSmall > 0,
+                                enabled = module.alive && phone,
+                                onCheckedChange = {
+                                    val dp = if (it) 14 else 0
+                                    module = module.copy(islandSmall = dp)
+                                    ModuleBridge.setIslandSmall(context, dp)
+                                },
+                            )
+                            AnimatedVisibility(visible = module.islandSmall > 0) {
+                                ValueSlider(
+                                    title = stringResource(R.string.island_small_width),
+                                    value = module.islandSmall.coerceAtLeast(1).toFloat(),
+                                    valueRange = 1f..com.os4.musiccover.IslandGesturePolicy.MAX_EXTRA_SMALL_DP.toFloat(),
+                                    enabled = module.alive && phone && module.islandSmall > 0,
+                                    detent = 14f,
+                                    unit = " dp",
+                                    onValueChange = {
+                                        val dp = it.toInt()
+                                        module = module.copy(islandSmall = dp)
+                                        ModuleBridge.setIslandSmall(context, dp)
+                                    },
+                                )
+                            }
+                        }
+                        1 -> {
+                            SwitchPreference(
+                                title = stringResource(R.string.island_progress),
+                                summary = stringResource(R.string.island_progress_summary),
+                                checked = module.islandProgress,
+                                enabled = module.alive,
+                                onCheckedChange = {
+                                    module = module.copy(islandProgress = it)
+                                    ModuleBridge.setIslandProgress(context, it)
+                                },
+                            )
+                            AnimatedVisibility(visible = module.islandProgress) {
+                                Column {
+                                    var picking by remember { mutableStateOf(false) }
+                                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                                        title = stringResource(R.string.island_progress_color),
+                                        items = listOf(R.string.media_wave_color_white, R.string.island_progress_color_cover,
+                                            R.string.island_progress_color_gradient, R.string.media_wave_color_custom)
+                                            .map { stringResource(it) },
+                                        selectedIndex = module.islandProgressColor,
+                                        enabled = module.alive,
+                                        onSelectedIndexChange = {
+                                            if (it == IslandProgressRing.CUSTOM) picking = true else {
+                                                module = module.copy(islandProgressColor = it)
+                                                ModuleBridge.setIslandProgressStyle(context, "color", it)
+                                            }
+                                        },
+                                    )
+                                    if (module.islandProgressColor == IslandProgressRing.CUSTOM) {
+                                        ArrowPreference(title = stringResource(R.string.media_wave_color_pick),
+                                            summary = "#%08X".format(module.islandProgressCustom),
+                                            enabled = module.alive, onClick = { picking = true })
+                                    }
+                                    if (picking) ColorPickDialog(module.islandProgressCustom, onDismiss = { picking = false }) {
+                                        module = module.copy(islandProgressCustom = it, islandProgressColor = IslandProgressRing.CUSTOM)
+                                        ModuleBridge.setIslandProgressStyle(context, "custom", it)
+                                        ModuleBridge.setIslandProgressStyle(context, "color", IslandProgressRing.CUSTOM)
+                                    }
+                                    GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                                        title = stringResource(R.string.island_progress_direction),
+                                        items = listOf(R.string.island_progress_clockwise, R.string.island_progress_counter,
+                                            R.string.island_progress_from_top, R.string.island_progress_from_bottom)
+                                            .map { stringResource(it) },
+                                        selectedIndex = module.islandProgressDirection,
+                                        enabled = module.alive,
+                                        onSelectedIndexChange = {
+                                            module = module.copy(islandProgressDirection = it)
+                                            ModuleBridge.setIslandProgressStyle(context, "dir", it)
+                                        },
+                                    )
+                                    ValueSlider(
+                                        title = stringResource(R.string.island_progress_width),
+                                        value = module.islandProgressWidth.toFloat(),
+                                        valueRange = 50f..100f,
+                                        enabled = module.alive,
+                                        detent = 100f,
+                                        unit = " %",
+                                        onValueChange = {
+                                            val width = it.toInt()
+                                            module = module.copy(islandProgressWidth = width)
+                                            ModuleBridge.setIslandProgressStyle(context, "width", width)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        else -> {
+                            // Graduated from the A/B tab.
+                            SwitchPreference(
+                                title = stringResource(R.string.island_iphone_gestures),
+                                summary = stringResource(R.string.island_iphone_gestures_summary),
+                                checked = module.islandIphoneGestures,
+                                enabled = module.alive,
+                                onCheckedChange = {
+                                    module = module.copy(islandIphoneGestures = it)
+                                    ModuleBridge.setIslandIphoneGestures(context, it)
+                                },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.island_iphone_landing),
+                                summary = stringResource(R.string.island_iphone_landing_summary),
+                                checked = module.islandIphoneLanding,
+                                // Blocked where the card at the camera is, for the same reasons.
+                                enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
+                                    .prop("ro.build.characteristics").contains("tablet") && !colorOsPlayer,
+                                onCheckedChange = {
+                                    module = module.copy(islandIphoneLanding = it)
+                                    ModuleBridge.setIslandIphoneLanding(context, it)
+                                },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.island_iphone_top),
+                                summary = stringResource(R.string.island_iphone_top_summary),
+                                checked = module.islandIphoneTop,
+                                // Blocked on tablets (the module refuses it too): no camera to expand at. Blocked under
+                                // the ColorOS 17 player style as well, which the module also holds it off for.
+                                enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
+                                    .prop("ro.build.characteristics").contains("tablet") && !colorOsPlayer,
+                                onCheckedChange = {
+                                    module = module.copy(islandIphoneTop = it)
+                                    ModuleBridge.setIslandIphoneTop(context, it)
+                                },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.island_iphone_focus_black),
+                                summary = stringResource(R.string.island_iphone_focus_black_summary),
+                                checked = module.islandIphoneFocusBlack,
+                                enabled = module.alive && module.islandIphoneTop && !colorOsPlayer,
+                                onCheckedChange = {
+                                    module = module.copy(islandIphoneFocusBlack = it)
+                                    ModuleBridge.setIslandIphoneFocusBlack(context, it)
+                                },
+                            )
+                            AnimatedVisibility(visible = module.islandIphoneTop) {
+                                ValueSlider(
+                                    title = stringResource(R.string.island_iphone_radius),
+                                    summary = stringResource(R.string.island_iphone_radius_summary),
+                                    value = module.islandIphoneRadius.toFloat(),
+                                    valueRange = com.os4.musiccover.IslandGesturePolicy.MIN_RADIUS_DP.toFloat()..
+                                        com.os4.musiccover.IslandGesturePolicy.MAX_RADIUS_DP.toFloat(),
+                                    enabled = module.alive && module.islandIphoneTop && !colorOsPlayer,
+                                    detent = com.os4.musiccover.IslandGesturePolicy.DEFAULT_RADIUS_DP.toFloat(),
+                                    unit = " dp",
+                                    onValueChange = {
+                                        val dp = it.toInt()
+                                        module = module.copy(islandIphoneRadius = dp)
+                                        ModuleBridge.setIslandIphoneRadius(context, dp)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /**
- * Extras: HyperOS tweaks that have nothing to do with the cover. (The page called "extras" in the
- * code is the lyrics page; it predates this one.)
- *
- * The depth effect's limits (HyperTweaks, adapted from HyperChanger) were lifted unconditionally;
- * users asked for HyperChanger's switch, so it is one here, on by default as it has always been.
- * Its threshold is built once per process, hence the restart offered after a change - SystemUI
- * and the lock screen editor both.
+ * What has no home on the other pages. (The page called "extras" in the code is the lyrics page;
+ * this one is still called "tweaks".)
  */
 @Composable
 internal fun TweaksPageView(
@@ -258,265 +526,21 @@ internal fun TweaksPageView(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var module by remember { mutableStateOf(ModuleBridge.State()) }
     LaunchedEffect(refreshKey) { module = ModuleBridge.queryAlive(context) }
-    val colorOsPlayer = remember(module.mediaCardConfig) {
-        com.os4.musiccover.MediaCardConfig.parse(module.mediaCardConfig)
-            .getValue("notification.style") == com.os4.musiccover.MediaCardConfig.STYLE_COLOROS
-    }
-    var restartPending by rememberSaveable { mutableStateOf(false) }
-    var restarting by remember { mutableStateOf(false) }
-    var restartFailed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var sinkRestartPending by rememberSaveable { mutableStateOf(false) }
     var sinkRestarting by remember { mutableStateOf(false) }
     var sinkRestartFailed by remember { mutableStateOf(false) }
-    val startTab = initialTab()
-    var tab by rememberSaveable { mutableIntStateOf(startTab) }
     PageScaffold(
         title = stringResource(R.string.features_tweaks_title),
         isBlurEnabled = isBlurEnabled,
         onBack = onBack,
-        pinned = {
-            PageTabRow(listOf(stringResource(R.string.tweaks_lock_screen), stringResource(R.string.tweaks_tab_capsule), stringResource(R.string.tweaks_tab_iphone)), tab) { tab = it }
-        },
     ) {
         item {
-            TabContent(tab) { t ->
-                if (t == 0) {
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    SwitchPreference(
-                        title = stringResource(R.string.depth_open),
-                        summary = stringResource(R.string.depth_open_summary),
-                        checked = module.depthOpen,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(depthOpen = it)
-                            ModuleBridge.setDepthOpen(context, it)
-                            restartPending = true
-                            restartFailed = false
-                        },
-                    )
-                    if (restartPending) {
-                        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-                            MiuixText(
-                                text = stringResource(
-                                    if (restartFailed) R.string.fp_sink_restart_failed
-                                    else R.string.depth_open_restart_hint,
-                                ),
-                                fontSize = 13.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(bottom = 12.dp),
-                            )
-                            TextButton(
-                                text = stringResource(R.string.restart_systemui),
-                                enabled = module.alive && !restarting,
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    restarting = true
-                                    scope.launch {
-                                        try {
-                                            val restarted = withContext(Dispatchers.IO) {
-                                                ModuleBridge.restartDepthProcesses()
-                                            }
-                                            restartFailed = !restarted
-                                            if (restarted) restartPending = false
-                                        } finally {
-                                            restarting = false
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    SwitchPreference(
-                        title = stringResource(R.string.clock_full_depth),
-                        summary = stringResource(R.string.clock_full_depth_summary),
-                        checked = module.clockFullDepth,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(clockFullDepth = it)
-                            ModuleBridge.setClockFullDepth(context, it)
-                        },
-                    )
-                }
+            Column(Modifier.padding(top = 12.dp)) {
                 FlipAllAppsCard(module.alive, refreshKey)
-                }
-                if (t == 1) {
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    AnimatedVisibility(visible = !module.islandSoft) {
-                        ValueSlider(
-                            title = stringResource(R.string.island_round_ends),
-                            summary = stringResource(R.string.island_round_ends_summary),
-                            value = module.islandRoundPercent.toFloat(),
-                            valueRange = 0f..100f,
-                            enabled = module.alive && !colorOsPlayer,
-                            detent = 0f,
-                            unit = " %",
-                            onValueChange = {
-                                val percent = it.toInt()
-                                module = module.copy(islandRoundPercent = percent)
-                                ModuleBridge.setIslandRoundPercent(context, percent)
-                            },
-                        )
-                    }
-                    SwitchPreference(
-                        title = stringResource(R.string.island_soft),
-                        summary = stringResource(R.string.island_soft_summary),
-                        checked = module.islandSoft,
-                        enabled = module.alive && !colorOsPlayer,
-                        onCheckedChange = {
-                            module = module.copy(islandSoft = it)
-                            ModuleBridge.setIslandSoft(context, it)
-                        },
-                    )
-                    AnimatedVisibility(visible = module.islandSoft) {
-                        ValueSlider(
-                            title = stringResource(R.string.island_smoothing),
-                            value = module.islandSmoothing.toFloat(),
-                            valueRange = 0f..100f,
-                            enabled = module.alive && !colorOsPlayer,
-                            detent = 80f,
-                            unit = " %",
-                            onValueChange = {
-                                val percent = it.toInt()
-                                module = module.copy(islandSmoothing = percent)
-                                ModuleBridge.setIslandSmoothing(context, percent)
-                            },
-                        )
-                    }
-                    SwitchPreference(
-                        title = stringResource(R.string.island_progress),
-                        summary = stringResource(R.string.island_progress_summary),
-                        checked = module.islandProgress,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(islandProgress = it)
-                            ModuleBridge.setIslandProgress(context, it)
-                        },
-                    )
-                    AnimatedVisibility(visible = module.islandProgress) {
-                        Column {
-                            var picking by remember { mutableStateOf(false) }
-                            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                                title = stringResource(R.string.island_progress_color),
-                                items = listOf(R.string.media_wave_color_white, R.string.island_progress_color_cover,
-                                    R.string.island_progress_color_gradient, R.string.media_wave_color_custom)
-                                    .map { stringResource(it) },
-                                selectedIndex = module.islandProgressColor,
-                                enabled = module.alive,
-                                onSelectedIndexChange = {
-                                    if (it == IslandProgressRing.CUSTOM) picking = true else {
-                                        module = module.copy(islandProgressColor = it)
-                                        ModuleBridge.setIslandProgressStyle(context, "color", it)
-                                    }
-                                },
-                            )
-                            if (module.islandProgressColor == IslandProgressRing.CUSTOM) {
-                                ArrowPreference(title = stringResource(R.string.media_wave_color_pick),
-                                    summary = "#%08X".format(module.islandProgressCustom),
-                                    enabled = module.alive, onClick = { picking = true })
-                            }
-                            if (picking) ColorPickDialog(module.islandProgressCustom, onDismiss = { picking = false }) {
-                                module = module.copy(islandProgressCustom = it, islandProgressColor = IslandProgressRing.CUSTOM)
-                                ModuleBridge.setIslandProgressStyle(context, "custom", it)
-                                ModuleBridge.setIslandProgressStyle(context, "color", IslandProgressRing.CUSTOM)
-                            }
-                            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                                title = stringResource(R.string.island_progress_direction),
-                                items = listOf(R.string.island_progress_clockwise, R.string.island_progress_counter,
-                                    R.string.island_progress_from_top, R.string.island_progress_from_bottom)
-                                    .map { stringResource(it) },
-                                selectedIndex = module.islandProgressDirection,
-                                enabled = module.alive,
-                                onSelectedIndexChange = {
-                                    module = module.copy(islandProgressDirection = it)
-                                    ModuleBridge.setIslandProgressStyle(context, "dir", it)
-                                },
-                            )
-                            ValueSlider(
-                                title = stringResource(R.string.island_progress_width),
-                                value = module.islandProgressWidth.toFloat(),
-                                valueRange = 50f..100f,
-                                enabled = module.alive,
-                                detent = 100f,
-                                unit = " %",
-                                onValueChange = {
-                                    val width = it.toInt()
-                                    module = module.copy(islandProgressWidth = width)
-                                    ModuleBridge.setIslandProgressStyle(context, "width", width)
-                                },
-                            )
-                        }
-                    }
-                    SwitchPreference(
-                        title = stringResource(R.string.island_rim),
-                        summary = stringResource(R.string.island_rim_summary),
-                        checked = module.islandRim,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(islandRim = it)
-                            ModuleBridge.setIslandRim(context, it)
-                        },
-                    )
-                    ValueSlider(
-                        title = stringResource(R.string.island_length),
-                        summary = stringResource(R.string.island_length_summary),
-                        value = module.islandLength.toFloat(),
-                        valueRange = 0f..com.os4.musiccover.IslandGesturePolicy.MAX_EXTRA_LENGTH_DP.toFloat(),
-                        enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
-                            .prop("ro.build.characteristics").contains("tablet"),
-                        detent = 0f,
-                        unit = " dp",
-                        onValueChange = {
-                            val dp = it.toInt()
-                            module = module.copy(islandLength = dp)
-                            ModuleBridge.setIslandLength(context, dp)
-                        },
-                    )
-                    val phone = !com.os4.musiccover.ui.screen.home.SystemVersion
-                        .prop("ro.build.characteristics").contains("tablet")
-                    // Off is a width of 0; on starts at 14 dp.
-                    SwitchPreference(
-                        title = stringResource(R.string.island_small),
-                        summary = stringResource(R.string.island_small_width_summary),
-                        checked = module.islandSmall > 0,
-                        enabled = module.alive && phone,
-                        onCheckedChange = {
-                            val dp = if (it) 14 else 0
-                            module = module.copy(islandSmall = dp)
-                            ModuleBridge.setIslandSmall(context, dp)
-                        },
-                    )
-                    AnimatedVisibility(visible = module.islandSmall > 0) {
-                        ValueSlider(
-                            title = stringResource(R.string.island_small_width),
-                            value = module.islandSmall.coerceAtLeast(1).toFloat(),
-                            valueRange = 1f..com.os4.musiccover.IslandGesturePolicy.MAX_EXTRA_SMALL_DP.toFloat(),
-                            enabled = module.alive && phone && module.islandSmall > 0,
-                            detent = 14f,
-                            unit = " dp",
-                            onValueChange = {
-                                val dp = it.toInt()
-                                module = module.copy(islandSmall = dp)
-                                ModuleBridge.setIslandSmall(context, dp)
-                            },
-                        )
-                    }
-                }
-                }
-                if (t == 2) {
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    SwitchPreference(
-                        title = stringResource(R.string.lock_island),
-                        summary = stringResource(R.string.lock_island_summary),
-                        checked = module.lockIsland,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(lockIsland = it)
-                            ModuleBridge.setLockIsland(context, it)
-                        },
-                    )
                     SwitchPreference(
                         title = stringResource(R.string.battery_fill),
                         summary = stringResource(R.string.battery_fill_summary),
@@ -525,93 +549,6 @@ internal fun TweaksPageView(
                         onCheckedChange = {
                             module = module.copy(batteryFill = it)
                             ModuleBridge.setBatteryFill(context, it)
-                        },
-                    )
-                    SwitchPreference(
-                        title = stringResource(R.string.charge_island),
-                        summary = stringResource(R.string.charge_island_summary),
-                        checked = module.chargeIsland,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(chargeIsland = it)
-                            ModuleBridge.setChargeIsland(context, it)
-                        },
-                    )
-                    // Graduated from the A/B tab.
-                    SwitchPreference(
-                        title = stringResource(R.string.island_iphone_gestures),
-                        summary = stringResource(R.string.island_iphone_gestures_summary),
-                        checked = module.islandIphoneGestures,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(islandIphoneGestures = it)
-                            ModuleBridge.setIslandIphoneGestures(context, it)
-                        },
-                    )
-                    SwitchPreference(
-                        title = stringResource(R.string.island_iphone_landing),
-                        summary = stringResource(R.string.island_iphone_landing_summary),
-                        checked = module.islandIphoneLanding,
-                        // Blocked where the card at the camera is, for the same reasons.
-                        enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
-                            .prop("ro.build.characteristics").contains("tablet") && !colorOsPlayer,
-                        onCheckedChange = {
-                            module = module.copy(islandIphoneLanding = it)
-                            ModuleBridge.setIslandIphoneLanding(context, it)
-                        },
-                    )
-                    SwitchPreference(
-                        title = stringResource(R.string.island_iphone_top),
-                        summary = stringResource(R.string.island_iphone_top_summary),
-                        checked = module.islandIphoneTop,
-                        // Blocked on tablets (the module refuses it too): no camera to expand at. Blocked under
-                        // the ColorOS 17 player style as well, which the module also holds it off for.
-                        enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
-                            .prop("ro.build.characteristics").contains("tablet") && !colorOsPlayer,
-                        onCheckedChange = {
-                            module = module.copy(islandIphoneTop = it)
-                            ModuleBridge.setIslandIphoneTop(context, it)
-                        },
-                    )
-                    SwitchPreference(
-                        title = stringResource(R.string.island_iphone_focus_black),
-                        summary = stringResource(R.string.island_iphone_focus_black_summary),
-                        checked = module.islandIphoneFocusBlack,
-                        enabled = module.alive && module.islandIphoneTop && !colorOsPlayer,
-                        onCheckedChange = {
-                            module = module.copy(islandIphoneFocusBlack = it)
-                            ModuleBridge.setIslandIphoneFocusBlack(context, it)
-                        },
-                    )
-                    AnimatedVisibility(visible = module.islandIphoneTop) {
-                        ValueSlider(
-                            title = stringResource(R.string.island_iphone_radius),
-                            summary = stringResource(R.string.island_iphone_radius_summary),
-                            value = module.islandIphoneRadius.toFloat(),
-                            valueRange = com.os4.musiccover.IslandGesturePolicy.MIN_RADIUS_DP.toFloat()..
-                                com.os4.musiccover.IslandGesturePolicy.MAX_RADIUS_DP.toFloat(),
-                            enabled = module.alive && module.islandIphoneTop && !colorOsPlayer,
-                            detent = com.os4.musiccover.IslandGesturePolicy.DEFAULT_RADIUS_DP.toFloat(),
-                            unit = " dp",
-                            onValueChange = {
-                                val dp = it.toInt()
-                                module = module.copy(islandIphoneRadius = dp)
-                                ModuleBridge.setIslandIphoneRadius(context, dp)
-                            },
-                        )
-                    }
-                }
-                }
-                if (t == 0) {
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    SwitchPreference(
-                        title = stringResource(R.string.amap_map),
-                        summary = stringResource(R.string.amap_map_summary),
-                        checked = module.amapMap,
-                        enabled = module.alive,
-                        onCheckedChange = {
-                            module = module.copy(amapMap = it)
-                            ModuleBridge.setAmapMap(context, it)
                         },
                     )
                 }
@@ -703,9 +640,119 @@ internal fun TweaksPageView(
                         }
                     }
                 }
-                }
             }
         }
+    }
+}
+
+/** The depth effect's limits and the clock behind its object. */
+@Composable
+private fun DepthCard(module: ModuleBridge.State, onChange: (ModuleBridge.State) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var restartPending by rememberSaveable { mutableStateOf(false) }
+    var restarting by remember { mutableStateOf(false) }
+    var restartFailed by remember { mutableStateOf(false) }
+    Cluster {
+        SwitchPreference(
+            title = stringResource(R.string.depth_open),
+            summary = stringResource(R.string.depth_open_summary),
+            checked = module.depthOpen,
+            enabled = module.alive,
+            onCheckedChange = {
+                onChange(module.copy(depthOpen = it))
+                ModuleBridge.setDepthOpen(context, it)
+                restartPending = true
+                restartFailed = false
+            },
+        )
+        if (restartPending) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                MiuixText(
+                    text = stringResource(
+                        if (restartFailed) R.string.fp_sink_restart_failed
+                        else R.string.depth_open_restart_hint,
+                    ),
+                    fontSize = 13.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                TextButton(
+                    text = stringResource(R.string.restart_systemui),
+                    enabled = module.alive && !restarting,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        restarting = true
+                        scope.launch {
+                            try {
+                                val restarted = withContext(Dispatchers.IO) {
+                                    ModuleBridge.restartDepthProcesses()
+                                }
+                                restartFailed = !restarted
+                                if (restarted) restartPending = false
+                            } finally {
+                                restarting = false
+                            }
+                        }
+                    },
+                )
+            }
+        }
+        SwitchPreference(
+            title = stringResource(R.string.clock_full_depth),
+            summary = stringResource(R.string.clock_full_depth_summary),
+            checked = module.clockFullDepth,
+            enabled = module.alive,
+            onCheckedChange = {
+                onChange(module.copy(clockFullDepth = it))
+                ModuleBridge.setClockFullDepth(context, it)
+            },
+        )
+    }
+}
+
+@Composable
+private fun AmapCard(module: ModuleBridge.State, onChange: (ModuleBridge.State) -> Unit) {
+    val context = LocalContext.current
+    Cluster {
+        SwitchPreference(
+            title = stringResource(R.string.amap_map),
+            summary = stringResource(R.string.amap_map_summary),
+            checked = module.amapMap,
+            enabled = module.alive,
+            onCheckedChange = {
+                onChange(module.copy(amapMap = it))
+                ModuleBridge.setAmapMap(context, it)
+            },
+        )
+    }
+}
+
+/** The islands the lock screen itself shows, on the capsule's page. */
+@Composable
+internal fun LockIslandCard(module: ModuleBridge.State, onChange: (ModuleBridge.State) -> Unit) {
+    val context = LocalContext.current
+    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        SwitchPreference(
+            title = stringResource(R.string.lock_island),
+            summary = stringResource(R.string.lock_island_summary),
+            checked = module.lockIsland,
+            enabled = module.alive,
+            onCheckedChange = {
+                onChange(module.copy(lockIsland = it))
+                ModuleBridge.setLockIsland(context, it)
+            },
+        )
+        SwitchPreference(
+            title = stringResource(R.string.charge_island),
+            summary = stringResource(R.string.charge_island_summary),
+            checked = module.chargeIsland,
+            enabled = module.alive,
+            onCheckedChange = {
+                onChange(module.copy(chargeIsland = it))
+                ModuleBridge.setChargeIsland(context, it)
+            },
+        )
     }
 }
 
@@ -794,8 +841,14 @@ internal fun CoverPageView(
         item {
             TabContent(tab) { t ->
                 when (t) {
-                    0 -> CoverGroup(enabled, module) { module = it }
-                    1 -> ClockGroup(enabled, module) { module = it }
+                    0 -> Column {
+                        CoverGroup(enabled, module) { module = it }
+                        AmapCard(module) { module = it }
+                    }
+                    1 -> Column {
+                        ClockGroup(enabled, module) { module = it }
+                        DepthCard(module) { module = it }
+                    }
                     else -> CardGroup(enabled, module) { module = it }
                 }
             }

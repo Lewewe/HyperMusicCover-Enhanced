@@ -65,14 +65,16 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
     val context = LocalContext.current
     var configText by remember { mutableStateOf(MiniPlayerConfig.defaultJson()) }
     var alive by remember { mutableStateOf(false) }
+    var module by remember { mutableStateOf(ModuleBridge.State()) }
     var compactAvailable by remember { mutableStateOf(false) }
     val config = remember(configText) { JSONObject(configText) }
     // A setting the module did not take means it went away: grey the page until it answers again.
     val lost by ModuleBridge.lost.collectAsState()
-    LaunchedEffect(lost) { if (lost > 0) alive = false }
+    LaunchedEffect(lost) { if (lost > 0) { alive = false; module = module.copy(alive = false) } }
     LaunchedEffect(refreshKey, lost) {
         val reply = ModuleBridge.queryAlive(context)
         alive = reply.alive
+        module = reply
         compactAvailable = reply.notificationCompactingAvailable
         if (reply.alive) configText = reply.miniConfig
     }
@@ -199,6 +201,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                                 onValueChange = { push(MiniPlayerConfig.BACKGROUND_BLUR_BRIGHTNESS, it) })
                         }
                     }
+                    com.os4.musiccover.ui.screen.features.LockIslandCard(module) { module = it }
                 } else {
                     val allowStack = config.optBoolean(MiniPlayerConfig.ALLOW_BOTTOM_STACK)
                     val enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED)

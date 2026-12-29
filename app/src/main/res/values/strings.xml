@@ -361,9 +361,8 @@
     <string name="lyrics_online_target_hint">Target language (default: en)</string>
     <string name="extras_section">Lyrics settings</string>
     <string name="extras_summary">Lyrics, translations, effects and lyric sources</string>
-    <string name="features_tweaks_title">Extras</string>
-    <string name="features_tweaks_summary">Other interesting additional features</string>
-    <string name="tweaks_lock_screen">Lock screen</string>
+    <string name="features_tweaks_title">Others</string>
+    <string name="features_tweaks_summary">Battery, fingerprint and more</string>
     <string name="depth_open">Remove depth effect limit</string>
     <string name="depth_open_summary">Lets any lock screen wallpaper use the depth effect, third-party ones included, and keeps it when the clock covers the subject</string>
     <string name="depth_open_restart_hint">Restart System UI and the lock screen editor to apply this change.</string>
@@ -381,7 +380,6 @@
     <string name="lyrics_tab_sources">Sources</string>
     <string name="flip_tab_folded">Folded</string>
     <string name="flip_tab_open">Open</string>
-    <string name="tweaks_tab_capsule">Capsule</string>
     <string name="tweaks_tab_iphone">iPhone-ify</string>
     <string name="mini_pill_only_notifications">Open notifications from the capsule only</string>
     <string name="mini_pill_only_notifications_summary">The notification list opens only when you swipe up on the capsule. HyperOS\'s own swipe on the notifications is off.</string>
@@ -889,4 +887,8 @@
     <string name="hypermask_style_deck">Card deck</string>
     <string name="amap_map">AMap navigation on the lock screen</string>
     <string name="amap_map_summary">Full-screen map while AMap guides you on foot or by bike.\nAnyone holding your locked phone can see where you are.</string>
+    <string name="features_island_title">Super Island</string>
+    <string name="features_island_summary">Shape, progress ring and iPhone style</string>
+    <string name="island_tab_shape">Shape</string>
+    <string name="island_tab_progress">Progress</string>
 </resources>
