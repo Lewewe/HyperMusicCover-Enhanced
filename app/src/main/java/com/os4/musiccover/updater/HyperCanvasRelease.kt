@@ -57,7 +57,13 @@ internal open class ExtensionRelease(val PACKAGE: String, private val name: Stri
             check(connection.responseCode == 200) { "GitHub HTTP ${connection.responseCode}" }
             connection.inputStream.bufferedReader().use { it.readText() }
         }
-        parse(text).also { store(context).edit().putString(PACKAGE, text).apply() }
+        // Publish the release (and its Changelog button) only after the notes are on disk.
+        // This runs on IO, so a synchronous commit does not block the settings UI.
+        parse(text).also {
+            check(store(context).edit().putString(PACKAGE, text).commit()) {
+                "Could not save $name release notes"
+            }
+        }
     }
 
     private fun relayed(): String? = runCatching {
