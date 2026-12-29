@@ -65,6 +65,8 @@ internal class HyperCanvasModel(private val context: Context, private val resour
     val release = ReleaseState(HyperCanvasInfo)
     var state by mutableStateOf(Bundle())
     var hostBlocked by mutableStateOf(false)
+    /** HMC-E's cover style is full screen, which fixes how HyperCanvas shows its video. */
+    var fullCover by mutableStateOf(false)
     var setupBusy by mutableStateOf(false)
     var setupMessage by mutableStateOf("")
     var restartFailed by mutableStateOf(false)
@@ -191,6 +193,7 @@ internal class HyperCanvasModel(private val context: Context, private val resour
         val host = ModuleBridge.query(context)
         if (host.alive) {
             hostBlocked = host.hidePlayerBackground
+            fullCover = !host.hidePlayerBackground && host.coverStyle == 0
             state = HyperCanvasBridge.synchronizeBlock(context, hostBlocked)
         } else state = HyperCanvasBridge.query(context)
         val newIconRevision = runCatching {
@@ -299,11 +302,6 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
     }
     val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(model.release.installedVersion, locale) { model.loadSchema(locale) }
-    var fullCover by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        val module = ModuleBridge.query(context)
-        fullCover = module.alive && !module.hidePlayerBackground && module.coverStyle == 0
-    }
     PageScaffold(title = HyperCanvasInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperCanvasInfo, model.release.installedVersion)) {
@@ -325,7 +323,7 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
                 })
             }
         if (schema != null) extensionSchemaItems(schema, state, available = model.installed && !model.blocked,
-            fullCover = fullCover, onAction = { if (it == OPEN_WALLPAPER_BACKGROUND) context.startActivity(Intent(context, CoverActivity::class.java)) },
+            fullCover = model.fullCover, onAction = { if (it == OPEN_WALLPAPER_BACKGROUND) context.startActivity(Intent(context, CoverActivity::class.java)) },
             onSet = model::set)
         item {
             ExtensionManageGroup(HyperCanvasInfo, model.release, R.string.hypercanvas_uninstall_summary,

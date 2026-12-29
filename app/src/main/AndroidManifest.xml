@@ -241,6 +241,8 @@
             refuses it outright rather than loading it half way and failing at the entry point,
             which no longer exists in the old shape.
         -->
+        <!-- HyperCanvas offers Apple Music covers and the cover styles only to an HMC-E saying this. -->
+        <meta-data android:name="hypercanvas.videoCovers" android:value="true" />
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"
             android:value="HyperMusicCover-Enhanced by Lewewe - smoother lock screen music artwork and lyrics for HyperOS 4. Based on HyperMusicCover by zyl6932." />
