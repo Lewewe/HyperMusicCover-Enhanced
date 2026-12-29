@@ -5,6 +5,8 @@
 // Modifications Copyright (C) 2026 puhboo
 package com.os4.musiccover.ui.screen.features
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
@@ -188,7 +190,8 @@ private fun FeatureList(
                 if (grid) FeatureGrid(features, onOpen) else Column {
                     features.forEachIndexed { i, f ->
                         // The first card carries the gap under the search bar.
-                        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = if (i == 0) 12.dp else 0.dp, bottom = 12.dp)) {
+                        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = if (i == 0) 12.dp else 0.dp, bottom = 12.dp),
+                            glow = if (f.enabled) glowOf(f.icon) else null) {
                             ArrowPreference(
                                 title = stringResource(f.title),
                                 startAction = { FeatureIcon(f.icon, enabled = f.enabled) },
@@ -206,51 +209,69 @@ private fun FeatureList(
 
 private class Feature(val title: Int, val icon: Int, val summary: String, val target: Class<*>, val enabled: Boolean)
 
-/** The same pages three to a row, like a launcher: the icon and the name, to take in at a glance. */
+/** The same pages as tiles, two to a row, each lit in its icon's colour. An odd last one is wide. */
 @Composable
 private fun FeatureGrid(features: List<Feature>, onOpen: (Class<*>) -> Unit) {
-    Column(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        features.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        features.chunked(2).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { f ->
-                    GlassPanel(Modifier.weight(1f).aspectRatio(1f)) {
-                        Column(
-                            Modifier.fillMaxSize().clickable(enabled = f.enabled) { onOpen(f.target) }.padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
+                    GlassPanel(Modifier.weight(1f).fillMaxHeight(), glow = if (f.enabled) glowOf(f.icon) else null) {
+                        Column(Modifier.fillMaxWidth().clickable(enabled = f.enabled) { onOpen(f.target) }.padding(16.dp)) {
                             androidx.compose.foundation.Image(
                                 painter = androidx.compose.ui.res.painterResource(f.icon),
                                 contentDescription = null,
-                                modifier = Modifier.size(44.dp),
+                                modifier = Modifier.size(40.dp),
                                 alpha = if (f.enabled) 1f else 0.4f,
                             )
                             MiuixText(
                                 text = stringResource(f.title),
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp,
-                                textAlign = TextAlign.Center,
+                                fontSize = 16.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = if (f.enabled) MiuixTheme.colorScheme.onSurface
                                         else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(top = 8.dp),
+                                modifier = Modifier.padding(top = 16.dp),
+                            )
+                            MiuixText(
+                                text = f.summary,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(top = 4.dp),
                             )
                         }
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
     Spacer(Modifier.height(12.dp))
 }
 
-/** The row's icon, the way HyperOS Settings draws its own: a 28dp squircle before the title. */
+/** The fill of each ic_features_* squircle. */
+private fun glowOf(icon: Int): Color = Color(when (icon) {
+    R.drawable.ic_features_capsule -> 0xFF1DCD3A
+    R.drawable.ic_features_cover -> 0xFF8C9DB0
+    R.drawable.ic_features_extras -> 0xFF8C9DB0
+    R.drawable.ic_features_flip -> 0xFF3482FF
+    R.drawable.ic_features_glass -> 0xFF3AA8F0
+    R.drawable.ic_features_island -> 0xFF2B2B2E
+    R.drawable.ic_features_lyrics -> 0xFFFA5C5C
+    R.drawable.ic_features_media -> 0xFF7767F9
+    R.drawable.ic_features_tablet -> 0xFF8C9DB0
+    else -> 0xFF8E9BB0
+})
+
+/** The row's icon: the tile's squircle, before the title. */
 @Composable
 private fun FeatureIcon(id: Int, enabled: Boolean = true) {
     androidx.compose.foundation.Image(
         painter = androidx.compose.ui.res.painterResource(id),
         contentDescription = null,
-        modifier = Modifier.padding(end = 12.dp).size(28.dp),
+        modifier = Modifier.padding(end = 14.dp).size(40.dp),
         // Faded with the row it heads when that row is greyed out.
         alpha = if (enabled) 1f else 0.4f,
     )
