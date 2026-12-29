@@ -176,6 +176,8 @@ final class CanvasHostBridge {
             // itself, sharp, and only while that cover is up.
             boolean asCover = intent.getBooleanExtra("asCover", false);
             boolean card = Main.effectiveCoverStyle().mode == CoverCardStyle.CARD;
+            // On every answer, the early one below too: the extension locks its style to this.
+            out.putBoolean("canvasFullCover", !card);
             String video = intent.getStringExtra("video");
             if (asCover && card && video != null && !video.isEmpty()) {
                 CardVideo.load(context, video);
@@ -268,7 +270,6 @@ final class CanvasHostBridge {
 
     private static Bundle answer(Bundle out) {
         out.putBoolean("canvasBouncer", Main.bouncerShown());
-        out.putBoolean("canvasFullCover", Main.effectiveCoverStyle().mode != CoverCardStyle.CARD);
         out.putBoolean("canvasVisible", showInPill || !MiniPlayerRuntime.canvasPlayerInPill());
         out.putBoolean("canvasLarge", Main.coverModeOn() && (sharpCover ? LockLyrics.wantsCompactArtwork() || LockLyrics.wantsWindow()
                 : !LockLyrics.wantsCompactArtwork() || LockLyrics.wantsWindow()));
