@@ -140,6 +140,10 @@ final class CanvasHostBridge {
         if (!Main.coverModeOn()) CoverPush.pushArtAsync(false, false);
     }
     static boolean active() { return canvasReady && !MiniPlayerRuntime.canvasPlayerInPill() && Main.screenOnCached() && android.os.SystemClock.uptimeMillis() - lastFrame < 2500L; }
+    /** The players HyperCanvas has videos for: Spotify's Canvas, Apple Music's animated cover. */
+    private static boolean playsVideo(String pkg) {
+        return "com.spotify.music".equals(pkg) || "com.apple.android.music".equals(pkg);
+    }
     static Bundle frame(Context context, Intent intent) {
         boolean ready = intent.getBooleanExtra("ready", false);
         String track = intent.getStringExtra("track");
@@ -155,7 +159,7 @@ final class CanvasHostBridge {
                 verified = context.getPackageManager().checkSignatures(BuildConfig.APPLICATION_ID, "com.yzc26623.HyperCanvas") == android.content.pm.PackageManager.SIGNATURE_MATCH;
                 if (!verified) return out;
             }
-            if (ready && (Main.miniPlayerSession() == null || !"com.spotify.music".equals(Main.miniPlayerSession().getPackageName()))) {
+            if (ready && (Main.miniPlayerSession() == null || !playsVideo(Main.miniPlayerSession().getPackageName()))) {
                 // Said outright: the extension reads a missing answer as visible, and showed the
                 // video under the depth subject this side never hid for it.
                 out.putBoolean("canvasVisible", false);
