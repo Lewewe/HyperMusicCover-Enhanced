@@ -511,6 +511,7 @@
     <string name="clock_full_depth_summary">When “Depth” mode is enabled, HyperOS will keep part of the clock, such as the hour display in front of the object.\nEnable this feature to place the entire clock behind the object, just like on iOS.</string>
     <string name="island_length">Extra Super Island length</string>
     <string name="island_length_summary">Stretch the Super Island to both sides, it still stops short of the clock and the battery.</string>
+    <string name="island_small">Widen the small island</string>
     <string name="island_small_width">Extra small island width</string>
     <string name="island_small_width_summary">Widen the round island next to the Super Island into a short capsule.</string>
     <string name="island_round_ends">Super Island end rounding</string>

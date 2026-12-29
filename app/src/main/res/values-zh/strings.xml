@@ -519,6 +519,7 @@
     <string name="clock_full_depth_summary">开启「景深」模式后，HyperOS 会让部分时钟（比如小时）留在主体前面。\n打开此功能后整个时钟都在主体后面，和 iOS 一样。</string>
     <string name="island_length">超级岛加长</string>
     <string name="island_length_summary">让超级岛向两侧加长，到时钟和电量前会自动停下</string>
+    <string name="island_small">加宽小岛</string>
     <string name="island_small_width">小岛加宽</string>
     <string name="island_small_width_summary">让超级岛旁的圆形小岛变成短胶囊</string>
     <string name="island_round_ends">超级岛两端圆角</string>
