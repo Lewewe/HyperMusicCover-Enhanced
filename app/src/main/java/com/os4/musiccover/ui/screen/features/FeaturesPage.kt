@@ -488,19 +488,21 @@ internal fun TweaksPageView(
                             ModuleBridge.setIslandSmall(context, dp)
                         },
                     )
-                    ValueSlider(
-                        title = stringResource(R.string.island_small_width),
-                        value = module.islandSmall.coerceAtLeast(1).toFloat(),
-                        valueRange = 1f..com.os4.musiccover.IslandGesturePolicy.MAX_EXTRA_SMALL_DP.toFloat(),
-                        enabled = module.alive && phone && module.islandSmall > 0,
-                        detent = 14f,
-                        unit = " dp",
-                        onValueChange = {
-                            val dp = it.toInt()
-                            module = module.copy(islandSmall = dp)
-                            ModuleBridge.setIslandSmall(context, dp)
-                        },
-                    )
+                    AnimatedVisibility(visible = module.islandSmall > 0) {
+                        ValueSlider(
+                            title = stringResource(R.string.island_small_width),
+                            value = module.islandSmall.coerceAtLeast(1).toFloat(),
+                            valueRange = 1f..com.os4.musiccover.IslandGesturePolicy.MAX_EXTRA_SMALL_DP.toFloat(),
+                            enabled = module.alive && phone && module.islandSmall > 0,
+                            detent = 14f,
+                            unit = " dp",
+                            onValueChange = {
+                                val dp = it.toInt()
+                                module = module.copy(islandSmall = dp)
+                                ModuleBridge.setIslandSmall(context, dp)
+                            },
+                        )
+                    }
                 }
                 }
                 if (t == 2) {
@@ -581,21 +583,23 @@ internal fun TweaksPageView(
                             ModuleBridge.setIslandIphoneFocusBlack(context, it)
                         },
                     )
-                    ValueSlider(
-                        title = stringResource(R.string.island_iphone_radius),
-                        summary = stringResource(R.string.island_iphone_radius_summary),
-                        value = module.islandIphoneRadius.toFloat(),
-                        valueRange = com.os4.musiccover.IslandGesturePolicy.MIN_RADIUS_DP.toFloat()..
-                            com.os4.musiccover.IslandGesturePolicy.MAX_RADIUS_DP.toFloat(),
-                        enabled = module.alive && module.islandIphoneTop && !colorOsPlayer,
-                        detent = com.os4.musiccover.IslandGesturePolicy.DEFAULT_RADIUS_DP.toFloat(),
-                        unit = " dp",
-                        onValueChange = {
-                            val dp = it.toInt()
-                            module = module.copy(islandIphoneRadius = dp)
-                            ModuleBridge.setIslandIphoneRadius(context, dp)
-                        },
-                    )
+                    AnimatedVisibility(visible = module.islandIphoneTop) {
+                        ValueSlider(
+                            title = stringResource(R.string.island_iphone_radius),
+                            summary = stringResource(R.string.island_iphone_radius_summary),
+                            value = module.islandIphoneRadius.toFloat(),
+                            valueRange = com.os4.musiccover.IslandGesturePolicy.MIN_RADIUS_DP.toFloat()..
+                                com.os4.musiccover.IslandGesturePolicy.MAX_RADIUS_DP.toFloat(),
+                            enabled = module.alive && module.islandIphoneTop && !colorOsPlayer,
+                            detent = com.os4.musiccover.IslandGesturePolicy.DEFAULT_RADIUS_DP.toFloat(),
+                            unit = " dp",
+                            onValueChange = {
+                                val dp = it.toInt()
+                                module = module.copy(islandIphoneRadius = dp)
+                                ModuleBridge.setIslandIphoneRadius(context, dp)
+                            },
+                        )
+                    }
                 }
                 }
                 if (t == 0) {
@@ -913,14 +917,16 @@ private fun CoverGroup(
                 },
             )
             if (!module.hidePlayerBackground) {
-                ValueSlider(title = stringResource(R.string.cover_full_blur),
-                    summary = stringResource(R.string.cover_full_blur_summary),
-                    value = module.fullBlur.toFloat(), valueRange = 0f..100f,
-                    enabled = enabled, detent = 50f,
-                    unit = "%", onValueChange = {
-                        onChange(module.copy(fullBlur = it.toInt()))
-                        ModuleBridge.setFullBlur(context, it.toInt())
-                    })
+                AnimatedVisibility(visible = module.lockCover) {
+                    ValueSlider(title = stringResource(R.string.cover_full_blur),
+                        summary = stringResource(R.string.cover_full_blur_summary),
+                        value = module.fullBlur.toFloat(), valueRange = 0f..100f,
+                        enabled = enabled, detent = 50f,
+                        unit = "%", onValueChange = {
+                            onChange(module.copy(fullBlur = it.toInt()))
+                            ModuleBridge.setFullBlur(context, it.toInt())
+                        })
+                }
             }
             // The square's size, place and corners were sliders here and are fixed - it fills the room
             // it has, sits in the middle of it, and takes the media card's own corner radius, all of
@@ -930,18 +936,20 @@ private fun CoverGroup(
             // to stay a slider: where the cover sits vertically is a share of the screen, and the
             // screen is not the same on every phone.
             if (module.coverStyle == 0 && !module.hidePlayerBackground) {
-                ValueSlider(
-                    title = stringResource(R.string.cover_bias),
-                    value = module.bias,
-                    valueRange = 0f..1f,
-                    detent = 0.34f,
-                    decimal = true,
-                    enabled = enabled,
-                    onValueChange = {
-                        onChange(module.copy(bias = it))
-                        ModuleBridge.setBias(context, it)
-                    },
-                )
+                AnimatedVisibility(visible = module.lockCover) {
+                    ValueSlider(
+                        title = stringResource(R.string.cover_bias),
+                        value = module.bias,
+                        valueRange = 0f..1f,
+                        detent = 0.34f,
+                        decimal = true,
+                        enabled = enabled,
+                        onValueChange = {
+                            onChange(module.copy(bias = it))
+                            ModuleBridge.setBias(context, it)
+                        },
+                    )
+                }
             }
         }
         Cluster {
@@ -990,14 +998,16 @@ private fun CoverGroup(
                 },
             )
             if (module.hidePlayerBackground) {
-                ValueSlider(title = stringResource(R.string.cover_wallpaper_dim),
-                    summary = stringResource(R.string.cover_wallpaper_dim_summary),
-                    value = module.wallpaperDim.toFloat(), valueRange = 0f..80f,
-                    enabled = enabled && !changingBackdrop, detent = 35f,
-                    unit = "%", onValueChange = {
-                        onChange(module.copy(wallpaperDim = it.toInt()))
-                        ModuleBridge.setWallpaperDim(context, it.toInt())
-                    })
+                AnimatedVisibility(visible = module.lockCover) {
+                    ValueSlider(title = stringResource(R.string.cover_wallpaper_dim),
+                        summary = stringResource(R.string.cover_wallpaper_dim_summary),
+                        value = module.wallpaperDim.toFloat(), valueRange = 0f..80f,
+                        enabled = enabled && !changingBackdrop, detent = 35f,
+                        unit = "%", onValueChange = {
+                            onChange(module.copy(wallpaperDim = it.toInt()))
+                            ModuleBridge.setWallpaperDim(context, it.toInt())
+                        })
+                }
             }
             val miniConfig = JSONObject(module.miniConfig)
             SwitchPreference(
@@ -1063,22 +1073,24 @@ private fun ClockGroup(
     Column {
         Cluster {
             // Cap the collapsed clock at 55% to leave enough space for the big artwork.
-            ValueSlider(
-                title = stringResource(R.string.clock_size),
-                summary = stringResource(R.string.clock_size_summary),
-                value = (if (module.clockSize > 0f) module.clockSize else DEFAULT_CLOCK_SIZE)
-                    .coerceIn(CLOCK_SIZE_MIN, 0.55f),
-                valueRange = CLOCK_SIZE_MIN..0.55f,
-                detent = DEFAULT_CLOCK_SIZE,
-                enabled = enabled && module.lockCover,
-                unit = "%",
-                displayScale = 100f,
-                onValueChange = {
-                    val size = (it * 100f).roundToInt() / 100f
-                    onChange(module.copy(clockSize = size))
-                    ModuleBridge.setClockSize(context, size)
-                },
-            )
+            AnimatedVisibility(visible = module.lockCover) {
+                ValueSlider(
+                    title = stringResource(R.string.clock_size),
+                    summary = stringResource(R.string.clock_size_summary),
+                    value = (if (module.clockSize > 0f) module.clockSize else DEFAULT_CLOCK_SIZE)
+                        .coerceIn(CLOCK_SIZE_MIN, 0.55f),
+                    valueRange = CLOCK_SIZE_MIN..0.55f,
+                    detent = DEFAULT_CLOCK_SIZE,
+                    enabled = enabled && module.lockCover,
+                    unit = "%",
+                    displayScale = 100f,
+                    onValueChange = {
+                        val size = (it * 100f).roundToInt() / 100f
+                        onChange(module.copy(clockSize = size))
+                        ModuleBridge.setClockSize(context, size)
+                    },
+                )
+            }
             SwitchPreference(
                 title = stringResource(R.string.clock_beside_date),
                 summary = stringResource(R.string.clock_beside_date_summary),

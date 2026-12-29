@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.features
 
+import androidx.compose.animation.AnimatedVisibility
 import com.os4.musiccover.ui.component.GlassPanel
 import android.content.Context
 import android.provider.Settings
@@ -223,20 +224,22 @@ internal fun FlipPageView(
                             )
                         }
                         // Auto, it shows the rear screen's brightness as it moves; off, it sets it.
-                        ValueSlider(
-                            title = stringResource(R.string.flip_rear_level),
-                            summary = stringResource(R.string.flip_rear_level_summary),
-                            value = if (module.flipRearAuto && module.flipRearNow >= 0f) module.flipRearNow.coerceIn(1f, 100f) else module.flipRearLevel,
-                            valueRange = 1f..100f,
-                            enabled = module.alive && !module.flipRearAuto,
-                            detent = 100f,
-                            unit = "%",
-                            steps = 98,
-                            onValueChange = {
-                                module = module.copy(flipRearLevel = it)
-                                ModuleBridge.setFlipRearLevel(context, it)
-                            },
-                        )
+                        AnimatedVisibility(visible = !module.flipRearAuto) {
+                            ValueSlider(
+                                title = stringResource(R.string.flip_rear_level),
+                                summary = stringResource(R.string.flip_rear_level_summary),
+                                value = if (module.flipRearAuto && module.flipRearNow >= 0f) module.flipRearNow.coerceIn(1f, 100f) else module.flipRearLevel,
+                                valueRange = 1f..100f,
+                                enabled = module.alive && !module.flipRearAuto,
+                                detent = 100f,
+                                unit = "%",
+                                steps = 98,
+                                onValueChange = {
+                                    module = module.copy(flipRearLevel = it)
+                                    ModuleBridge.setFlipRearLevel(context, it)
+                                },
+                            )
+                        }
                     }
                     SmallTitle(text = stringResource(R.string.flip_rear_timer_section))
                     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
