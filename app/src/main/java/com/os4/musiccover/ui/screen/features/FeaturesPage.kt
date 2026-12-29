@@ -5,6 +5,10 @@
 // Modifications Copyright (C) 2026 puhboo
 package com.os4.musiccover.ui.screen.features
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.animation.AnimatedVisibility
 import com.os4.musiccover.IslandProgressRing
 import com.os4.musiccover.ui.component.GlassPanel
@@ -202,27 +206,38 @@ private fun FeatureList(
 
 private class Feature(val title: Int, val icon: Int, val summary: String, val target: Class<*>, val enabled: Boolean)
 
-/** The same pages two to a row: the icon and the name, to take in at a glance. */
+/** The same pages three to a row, like a launcher: the icon and the name, to take in at a glance. */
 @Composable
 private fun FeatureGrid(features: List<Feature>, onOpen: (Class<*>) -> Unit) {
-    Column(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        features.chunked(2).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        features.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { f ->
-                    GlassPanel(Modifier.weight(1f).fillMaxHeight()) {
-                        Column(Modifier.fillMaxWidth().clickable(enabled = f.enabled) { onOpen(f.target) }.padding(16.dp)) {
-                            FeatureIcon(f.icon, enabled = f.enabled)
+                    GlassPanel(Modifier.weight(1f).aspectRatio(1f)) {
+                        Column(
+                            Modifier.fillMaxSize().clickable(enabled = f.enabled) { onOpen(f.target) }.padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            androidx.compose.foundation.Image(
+                                painter = androidx.compose.ui.res.painterResource(f.icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(44.dp),
+                                alpha = if (f.enabled) 1f else 0.4f,
+                            )
                             MiuixText(
                                 text = stringResource(f.title),
-                                fontSize = 15.sp,
+                                fontSize = 13.sp,
+                                lineHeight = 16.sp,
+                                textAlign = TextAlign.Center,
                                 color = if (f.enabled) MiuixTheme.colorScheme.onSurface
                                         else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(top = 12.dp),
+                                modifier = Modifier.padding(top = 8.dp),
                             )
                         }
                     }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
