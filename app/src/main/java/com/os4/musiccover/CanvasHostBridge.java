@@ -5,6 +5,7 @@ package com.os4.musiccover;
 
 import android.content.Context;
 import android.content.Intent;
+import android.view.View;
 import android.os.Bundle;
 
 /** Optional extension handshake; without a ready Canvas the normal cover path is untouched. */
@@ -54,6 +55,32 @@ final class CanvasHostBridge {
     /** The extension already supplies its own live or frozen video backdrop. */
     /** Whether the Canvas has the wallpaper's cut-out subject hidden (syncDepth). */
     private static boolean depthHeld;
+    private static boolean bandHidden;
+    private static android.animation.ObjectAnimator bandFade;
+    /**
+     * The video in the full screen cover's band leaves with that cover. HyperCanvas only asks
+     * every 0.7s, so it stood bright over the frosting wallpaper and then cut out. Faded here by
+     * transitionAlpha, which its own alpha and visibility do not touch.
+     */
+    static void syncBandVideo() {
+        boolean hidden = Main.effectiveCoverStyle().mode != CoverCardStyle.CARD && (!Main.coverModeOn()
+                || LockLyrics.wantsCompactArtwork() || LockLyrics.wantsWindow());
+        if (hidden == bandHidden) return;
+        bandHidden = hidden;
+        View anchor = Main.sContainer;
+        View video = anchor == null ? null : anchor.getRootView().findViewWithTag("HMCSpotifyCanvas");
+        if (video == null) return;
+        if (bandFade != null) bandFade.cancel();
+        bandFade = android.animation.ObjectAnimator.ofFloat(video, "transitionAlpha",
+                video.getTransitionAlpha(), hidden ? 0f : 1f);
+        // Back, it waits for the wallpaper to clear first.
+        bandFade.setStartDelay(hidden ? 0L : 250L);
+        bandFade.setDuration(hidden ? 180L : 300L);
+        bandFade.start();
+        // Asked to look again now rather than at its next tick.
+        if (!hidden) anchor.getContext().sendBroadcast(
+                new Intent("com.os4.canvas.SCENE_CHANGED").setPackage("com.android.systemui"));
+    }
     private static final Runnable VIDEO_GONE = () -> CardVideo.unload("no more frames");
 
     /**
@@ -183,6 +210,7 @@ final class CanvasHostBridge {
                 // HyperCanvas polls 0.7s apart; silence means the video or the player went.
                 Main.main().postDelayed(VIDEO_GONE, 5000L);
             } else CardVideo.unload("no cover video");
+            syncBandVideo();
             if (asCover) {
                 release();
                 // Under lyrics the wallpaper frosts its cover, and the video goes with it.

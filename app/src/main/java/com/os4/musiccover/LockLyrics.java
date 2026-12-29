@@ -2155,6 +2155,7 @@ final class LockLyrics {
         if (sStill) drawStill();
         CoverCardLayer.refresh();
         CoverGlow.kick();
+        CanvasHostBridge.syncBandVideo();
         int buttonState = (sEnabled ? 1 : 0) | (hasDisplayContent() ? 2 : 0)
                 | (wantsCompactArtwork() ? 4 : 0) | (lyricsShowing() ? 8 : 0);
         if (buttonState != sLyricsButtonState) {
