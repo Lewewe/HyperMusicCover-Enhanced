@@ -268,6 +268,7 @@ final class CanvasHostBridge {
 
     private static Bundle answer(Bundle out) {
         out.putBoolean("canvasBouncer", Main.bouncerShown());
+        out.putBoolean("canvasFullCover", Main.effectiveCoverStyle().mode != CoverCardStyle.CARD);
         out.putBoolean("canvasVisible", showInPill || !MiniPlayerRuntime.canvasPlayerInPill());
         out.putBoolean("canvasLarge", Main.coverModeOn() && (sharpCover ? LockLyrics.wantsCompactArtwork() || LockLyrics.wantsWindow()
                 : !LockLyrics.wantsCompactArtwork() || LockLyrics.wantsWindow()));
