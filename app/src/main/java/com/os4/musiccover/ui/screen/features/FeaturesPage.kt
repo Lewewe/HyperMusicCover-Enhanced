@@ -385,6 +385,16 @@ internal fun TweaksPageView(
                         )
                     }
                     SwitchPreference(
+                        title = stringResource(R.string.island_progress),
+                        summary = stringResource(R.string.island_progress_summary),
+                        checked = module.islandProgress,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(islandProgress = it)
+                            ModuleBridge.setIslandProgress(context, it)
+                        },
+                    )
+                    SwitchPreference(
                         title = stringResource(R.string.island_rim),
                         summary = stringResource(R.string.island_rim_summary),
                         checked = module.islandRim,

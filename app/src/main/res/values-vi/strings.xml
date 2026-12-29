@@ -516,6 +516,8 @@
     <string name="island_soft">Bo mềm hai đầu đảo động</string>
     <string name="island_soft_summary">Hai đầu đảo thu gọn chuyển dần vào cạnh thẳng.</string>
     <string name="island_smoothing">Độ mượt</string>
+    <string name="island_progress">Tiến trình bài quanh Super Island</string>
+    <string name="island_progress_summary">Viền đảo nhạc đầy dần theo bài đang phát.</string>
     <string name="island_rim">Luôn hiện viền đảo động</string>
     <string name="island_rim_summary">HyperOS chỉ vẽ viền mảnh trên màn hình tối, nên đảo có thể chìm vào nền đen. Bật để viền hiện ở mọi nơi.</string>
     <string name="island_iphone_radius">Bo góc đảo động mở rộng</string>

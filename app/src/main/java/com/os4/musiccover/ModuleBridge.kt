@@ -218,6 +218,7 @@ object ModuleBridge {
         val islandIphoneFocusBlack: Boolean = true,
         val islandRoundPercent: Int = 0,
         val islandRim: Boolean = false,
+        val islandProgress: Boolean = false,
         val islandSoft: Boolean = false,
         val amapMap: Boolean = false,
         val islandSmoothing: Int = 80,
@@ -768,6 +769,9 @@ object ModuleBridge {
     fun setIslandRoundPercent(context: Context, percent: Int) =
         send(context, "islandroundends") { putExtra("v", percent) }
 
+    fun setIslandProgress(context: Context, on: Boolean) =
+        send(context, "islandprogress") { putExtra("on", on) }
+
     fun setIslandRim(context: Context, on: Boolean) =
         send(context, "islandrim") { putExtra("on", on) }
 
@@ -1173,6 +1177,7 @@ object ModuleBridge {
             islandIphoneFocusBlack = b.getBoolean("islandiphonefocusblack", true),
             islandRoundPercent = b.getInt("islandroundpct", 0),
             islandRim = b.getBoolean("islandrim", false),
+            islandProgress = b.getBoolean("islandprogress", false),
             islandSoft = b.getBoolean("islandsoft", false),
             amapMap = b.getBoolean("amapmap", false),
             islandSmoothing = b.getInt("islandsmoothing", 80),

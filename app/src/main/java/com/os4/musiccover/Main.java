@@ -2285,6 +2285,7 @@ public class Main extends XposedModule {
                     + "\nislandiphonefocusblack=" + (IslandIphoneGestures.focusBlack() ? 1 : 0)
                 + "\nislandroundpct=" + IslandRoundEnds.wanted()
                 + "\nislandrim=" + (IslandRoundEnds.rimWanted() ? 1 : 0)
+                    + "\nislandprogress=" + (IslandProgressRing.wanted() ? 1 : 0)
                     + "\nislandsoft=" + (IslandRoundEnds.softWanted() ? 1 : 0)
                     + "\namapmap=" + (AmapNav.wanted() ? 1 : 0)
                     + "\nislandsmoothing=" + IslandRoundEnds.smoothingWanted()
@@ -2509,6 +2510,7 @@ public class Main extends XposedModule {
                 else if ("islandroundpct".equals(k)) IslandRoundEnds.configure(Integer.parseInt(v));
                 else if ("islandrim".equals(k)) IslandRoundEnds.configureRim("1".equals(v));
                 else if ("islandsoft".equals(k)) IslandRoundEnds.configureSoft("1".equals(v));
+                else if ("islandprogress".equals(k)) IslandProgressRing.configure("1".equals(v));
                 else if ("amapmap".equals(k)) AmapNav.configure("1".equals(v));
                 else if ("islandsmoothing".equals(k)) IslandRoundEnds.configureSmoothing(Integer.parseInt(v));
                         else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
@@ -3047,6 +3049,9 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("islandroundends".equals(op)) {
                         IslandRoundEnds.configure(i.getIntExtra("v", IslandRoundEnds.wanted()));
+                        saveStateSoon();
+                    } else if ("islandprogress".equals(op)) {
+                        IslandProgressRing.configure(i.getBooleanExtra("on", false));
                         saveStateSoon();
                     } else if ("islandrim".equals(op)) {
                         IslandRoundEnds.configureRim(i.getBooleanExtra("on", false));
@@ -3742,6 +3747,7 @@ public class Main extends XposedModule {
                         out.putBoolean("islandiphonefocusblack", IslandIphoneGestures.focusBlack());
         out.putInt("islandroundpct", IslandRoundEnds.wanted());
         out.putBoolean("islandrim", IslandRoundEnds.rimWanted());
+        out.putBoolean("islandprogress", IslandProgressRing.wanted());
         out.putBoolean("islandsoft", IslandRoundEnds.softWanted());
         out.putBoolean("amapmap", AmapNav.wanted());
         out.putInt("islandsmoothing", IslandRoundEnds.smoothingWanted());

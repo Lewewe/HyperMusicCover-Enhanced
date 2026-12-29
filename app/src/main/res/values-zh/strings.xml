@@ -524,6 +524,8 @@
     <string name="island_soft">超级岛两端平滑过渡</string>
     <string name="island_soft_summary">让收起的超级岛两端柔和地过渡到直边</string>
     <string name="island_smoothing">平滑度</string>
+    <string name="island_progress">超级岛边缘进度条</string>
+    <string name="island_progress_summary">音乐超级岛的边缘随歌曲播放逐渐填满</string>
     <string name="island_rim">始终显示超级岛描边</string>
     <string name="island_rim_summary">HyperOS 只在深色画面上显示描边，纯黑背景下超级岛会看不清。开启后在任何画面上都保留描边</string>
     <string name="island_iphone_radius">展开超级岛圆角</string>

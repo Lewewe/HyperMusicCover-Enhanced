@@ -516,6 +516,8 @@
     <string name="island_soft">Smooth Super Island ends</string>
     <string name="island_soft_summary">Eases both ends of the collapsed island into the straight edges</string>
     <string name="island_smoothing">Smoothness</string>
+    <string name="island_progress">Track progress around the island</string>
+    <string name="island_progress_summary">The music island\u2019s edge fills as the song plays.</string>
     <string name="island_rim">Always outline the Super Island</string>
     <string name="island_rim_summary">HyperOS only draws the thin outline over dark screens, so the island can vanish on a black background. Turn this on to keep it everywhere</string>
     <string name="island_iphone_radius">Expanded Island rounded corners</string>

@@ -199,6 +199,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         val content = runCatching { Xp.findClass(CONTENT, loader) }.getOrNull() ?: return
         // The plugin's loader, found here, is the one the round ends need; it works without gestures.
         IslandRoundEnds.install(loader)
+        IslandProgressRing.install(loader)
         IslandLength.install(loader)
         val window = runCatching { Xp.findClass(WINDOW, loader) }.getOrNull() ?: return
         val touch = runCatching { Xp.findClass(TOUCH, loader) }.getOrNull() ?: return
