@@ -43,7 +43,8 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
  * restarted after a change). Types:
  * - `switch`: a Boolean.
  * - `time`: seconds, `min`..`max` (0 is always allowed, meaning never; `warning` shows then).
- * - `choice`: an Int, the index into `choices` (String list).
+ * - `choice`: an Int, the index into `choices` (String list). With `fullCover`, that index is
+ *   shown and cannot be changed while HMC-E's cover style is full screen.
  * - `slider`: an Int, `min`..`max`, snapping at `detent`, with `unit` after it.
  * - `multi`: a String list of selected `values`; `choices` are their labels, `all` is shown
  *   when nothing is selected, `done` closes the picker and `empty` is shown with no choices.
@@ -54,13 +55,13 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
  */
 @Suppress("DEPRECATION") // Bundle.get/getParcelableArrayList(String): the typed ones are API 33+, and these are Bundles.
 internal fun LazyListScope.extensionSchemaItems(schema: Bundle, state: Bundle, available: Boolean = true,
-    onAction: (method: String) -> Unit = {}, onSet: (key: String, value: Any, restartHost: Boolean) -> Unit) {
+    fullCover: Boolean = false, onAction: (method: String) -> Unit = {}, onSet: (key: String, value: Any, restartHost: Boolean) -> Unit) {
     val groups = schema.getParcelableArrayList<Bundle>("groups") ?: return
     @Composable
     fun Group(group: Bundle) = Column {
         group.getString("title")?.let { SmallTitle(text = it) }
         GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-            group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, available, onAction, onSet) }
+            group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, available, fullCover, onAction, onSet) }
         }
     }
     // Groups naming a tab share one tab row, where the first of them stands; the others stay outside it.
@@ -81,7 +82,7 @@ internal fun LazyListScope.extensionSchemaItems(schema: Bundle, state: Bundle, a
 
 @Suppress("DEPRECATION")
 @Composable
-private fun SchemaItem(item: Bundle, state: Bundle, available: Boolean, onAction: (String) -> Unit,
+private fun SchemaItem(item: Bundle, state: Bundle, available: Boolean, fullCover: Boolean, onAction: (String) -> Unit,
                        onSet: (String, Any, Boolean) -> Unit) {
     val key = item.getString("key")
     // Until its state has been read: no guessed value, and no "never" warning flashing up.
@@ -109,8 +110,10 @@ private fun SchemaItem(item: Bundle, state: Bundle, available: Boolean, onAction
             neverWarning = item.getString("warning").orEmpty(), onChange = { set(it) })
         "choice" -> {
             val choices = item.getStringArrayList("choices").orEmpty()
+            // Shown, not stored: back on the square card the user's own choice is still there.
+            val fixed = if (fullCover && item.containsKey("fullCover")) item.getInt("fullCover") else null
             if (choices.isNotEmpty()) GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = title, summary = summary, items = choices,
-                selectedIndex = state.getInt(key).coerceIn(0, choices.lastIndex), enabled = enabled,
+                selectedIndex = (fixed ?: state.getInt(key)).coerceIn(0, choices.lastIndex), enabled = enabled && fixed == null,
                 onSelectedIndexChange = { set(it) })
         }
         "slider" -> ValueSlider(title = title, summary = summary, value = state.getInt(key).toFloat(),

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -298,6 +299,11 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
     }
     val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(model.release.installedVersion, locale) { model.loadSchema(locale) }
+    var fullCover by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val module = ModuleBridge.query(context)
+        fullCover = module.alive && !module.hidePlayerBackground && module.coverStyle == 0
+    }
     PageScaffold(title = HyperCanvasInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperCanvasInfo, model.release.installedVersion)) {
@@ -319,7 +325,7 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
                 })
             }
         if (schema != null) extensionSchemaItems(schema, state, available = model.installed && !model.blocked,
-            onAction = { if (it == OPEN_WALLPAPER_BACKGROUND) context.startActivity(Intent(context, CoverActivity::class.java)) },
+            fullCover = fullCover, onAction = { if (it == OPEN_WALLPAPER_BACKGROUND) context.startActivity(Intent(context, CoverActivity::class.java)) },
             onSet = model::set)
         item {
             ExtensionManageGroup(HyperCanvasInfo, model.release, R.string.hypercanvas_uninstall_summary,
