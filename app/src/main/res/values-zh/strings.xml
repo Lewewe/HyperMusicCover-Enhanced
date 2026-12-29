@@ -526,6 +526,15 @@
     <string name="island_smoothing">平滑度</string>
     <string name="island_progress">超级岛边缘进度条</string>
     <string name="island_progress_summary">音乐超级岛的边缘随歌曲播放逐渐填满</string>
+    <string name="island_progress_color">颜色</string>
+    <string name="island_progress_color_cover">专辑封面</string>
+    <string name="island_progress_color_gradient">专辑封面渐变</string>
+    <string name="island_progress_direction">方向</string>
+    <string name="island_progress_clockwise">顺时针</string>
+    <string name="island_progress_counter">逆时针</string>
+    <string name="island_progress_from_top">从顶部向两侧</string>
+    <string name="island_progress_from_bottom">从底部向两侧</string>
+    <string name="island_progress_width">粗细</string>
     <string name="island_rim">始终显示超级岛描边</string>
     <string name="island_rim_summary">HyperOS 只在深色画面上显示描边，纯黑背景下超级岛会看不清。开启后在任何画面上都保留描边</string>
     <string name="island_iphone_radius">展开超级岛圆角</string>

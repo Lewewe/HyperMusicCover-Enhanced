@@ -2286,6 +2286,8 @@ public class Main extends XposedModule {
                 + "\nislandroundpct=" + IslandRoundEnds.wanted()
                 + "\nislandrim=" + (IslandRoundEnds.rimWanted() ? 1 : 0)
                     + "\nislandprogress=" + (IslandProgressRing.wanted() ? 1 : 0)
+                    + "\nislandprogressstyle=" + IslandProgressRing.getColorMode() + "," + IslandProgressRing.getCustom()
+                    + "," + IslandProgressRing.getDirection() + "," + IslandProgressRing.getWidth()
                     + "\nislandsoft=" + (IslandRoundEnds.softWanted() ? 1 : 0)
                     + "\namapmap=" + (AmapNav.wanted() ? 1 : 0)
                     + "\nislandsmoothing=" + IslandRoundEnds.smoothingWanted()
@@ -2511,6 +2513,11 @@ public class Main extends XposedModule {
                 else if ("islandrim".equals(k)) IslandRoundEnds.configureRim("1".equals(v));
                 else if ("islandsoft".equals(k)) IslandRoundEnds.configureSoft("1".equals(v));
                 else if ("islandprogress".equals(k)) IslandProgressRing.configure("1".equals(v));
+                else if ("islandprogressstyle".equals(k)) {
+                    String[] s = v.split(",");
+                    IslandProgressRing.configureStyle(Integer.parseInt(s[0]), Integer.parseInt(s[1]),
+                            Integer.parseInt(s[2]), Integer.parseInt(s[3]));
+                }
                 else if ("amapmap".equals(k)) AmapNav.configure("1".equals(v));
                 else if ("islandsmoothing".equals(k)) IslandRoundEnds.configureSmoothing(Integer.parseInt(v));
                         else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
@@ -3049,6 +3056,13 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("islandroundends".equals(op)) {
                         IslandRoundEnds.configure(i.getIntExtra("v", IslandRoundEnds.wanted()));
+                        saveStateSoon();
+                    } else if ("islandprogressstyle".equals(op)) {
+                        IslandProgressRing.configureStyle(
+                                i.getIntExtra("color", IslandProgressRing.getColorMode()),
+                                i.getIntExtra("custom", IslandProgressRing.getCustom()),
+                                i.getIntExtra("dir", IslandProgressRing.getDirection()),
+                                i.getIntExtra("width", IslandProgressRing.getWidth()));
                         saveStateSoon();
                     } else if ("islandprogress".equals(op)) {
                         IslandProgressRing.configure(i.getBooleanExtra("on", false));
@@ -3748,6 +3762,10 @@ public class Main extends XposedModule {
         out.putInt("islandroundpct", IslandRoundEnds.wanted());
         out.putBoolean("islandrim", IslandRoundEnds.rimWanted());
         out.putBoolean("islandprogress", IslandProgressRing.wanted());
+        out.putInt("islandprogresscolor", IslandProgressRing.getColorMode());
+        out.putInt("islandprogresscustom", IslandProgressRing.getCustom());
+        out.putInt("islandprogressdir", IslandProgressRing.getDirection());
+        out.putInt("islandprogresswidth", IslandProgressRing.getWidth());
         out.putBoolean("islandsoft", IslandRoundEnds.softWanted());
         out.putBoolean("amapmap", AmapNav.wanted());
         out.putInt("islandsmoothing", IslandRoundEnds.smoothingWanted());

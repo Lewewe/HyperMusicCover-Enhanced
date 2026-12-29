@@ -518,6 +518,15 @@
     <string name="island_smoothing">Smoothness</string>
     <string name="island_progress">Track progress around the island</string>
     <string name="island_progress_summary">The music island\u2019s edge fills as the song plays.</string>
+    <string name="island_progress_color">Color</string>
+    <string name="island_progress_color_cover">Cover art</string>
+    <string name="island_progress_color_gradient">Cover art gradient</string>
+    <string name="island_progress_direction">Direction</string>
+    <string name="island_progress_clockwise">Clockwise</string>
+    <string name="island_progress_counter">Counterclockwise</string>
+    <string name="island_progress_from_top">Both ways from the top</string>
+    <string name="island_progress_from_bottom">Both ways from the bottom</string>
+    <string name="island_progress_width">Thickness</string>
     <string name="island_rim">Always outline the Super Island</string>
     <string name="island_rim_summary">HyperOS only draws the thin outline over dark screens, so the island can vanish on a black background. Turn this on to keep it everywhere</string>
     <string name="island_iphone_radius">Expanded Island rounded corners</string>

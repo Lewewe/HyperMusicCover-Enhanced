@@ -518,6 +518,15 @@
     <string name="island_smoothing">Độ mượt</string>
     <string name="island_progress">Tiến trình bài quanh Super Island</string>
     <string name="island_progress_summary">Viền đảo nhạc đầy dần theo bài đang phát.</string>
+    <string name="island_progress_color">Màu</string>
+    <string name="island_progress_color_cover">Theo ảnh bìa</string>
+    <string name="island_progress_color_gradient">Chuyển màu theo ảnh bìa</string>
+    <string name="island_progress_direction">Hướng chạy</string>
+    <string name="island_progress_clockwise">Theo chiều kim đồng hồ</string>
+    <string name="island_progress_counter">Ngược chiều kim đồng hồ</string>
+    <string name="island_progress_from_top">Từ trên tỏa hai bên</string>
+    <string name="island_progress_from_bottom">Từ dưới tỏa hai bên</string>
+    <string name="island_progress_width">Độ dày</string>
     <string name="island_rim">Luôn hiện viền đảo động</string>
     <string name="island_rim_summary">HyperOS chỉ vẽ viền mảnh trên màn hình tối, nên đảo có thể chìm vào nền đen. Bật để viền hiện ở mọi nơi.</string>
     <string name="island_iphone_radius">Bo góc đảo động mở rộng</string>

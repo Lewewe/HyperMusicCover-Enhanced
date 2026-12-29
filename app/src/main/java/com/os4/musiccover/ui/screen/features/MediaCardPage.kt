@@ -238,25 +238,30 @@ private fun WaveColorChoice(values: Map<String, Int>, enabled: Boolean, push: (L
             },
             onClick = { picking = true })
     }
-    if (picking) {
-        var color by remember { mutableStateOf(Color(custom)) }
-        var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
-        GlassDialog(backdrop = LocalPopupBackdrop.current, show = open, title = stringResource(R.string.media_wave_color_pick),
-            onDismissRequest = { open = false }, onDismissFinished = { picking = false }) {
-            val dismiss = LocalDismissState.current
-            Column(Modifier.fillMaxWidth()) {
-                HsvColorPicker(color = color, onColorChanged = { color = it })
-                GlassTextButton(text = stringResource(R.string.media_wave_color_save),
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    primary = true,
-                    onClick = {
-                        push(listOf("island.waveCustom" to color.toArgb(),
-                            "island.waveColor" to MediaCardConfig.WAVE_CUSTOM))
-                        dismiss?.invoke()
-                    })
-                GlassTextButton(text = stringResource(R.string.media_wave_color_cancel),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { dismiss?.invoke() })
-            }
+    if (picking) ColorPickDialog(custom, onDismiss = { picking = false }) {
+        push(listOf("island.waveCustom" to it, "island.waveColor" to MediaCardConfig.WAVE_CUSTOM))
+    }
+}
+
+/** A colour picked in a dialog; [onSave] gets it, [onDismiss] once the dialog is gone. */
+@Composable
+internal fun ColorPickDialog(initial: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    var color by remember { mutableStateOf(Color(initial)) }
+    var open by remember { mutableStateOf(true) } // false plays the exit animation; the caller drops it after
+    GlassDialog(backdrop = LocalPopupBackdrop.current, show = open, title = stringResource(R.string.media_wave_color_pick),
+        onDismissRequest = { open = false }, onDismissFinished = onDismiss) {
+        val dismiss = LocalDismissState.current
+        Column(Modifier.fillMaxWidth()) {
+            HsvColorPicker(color = color, onColorChanged = { color = it })
+            GlassTextButton(text = stringResource(R.string.media_wave_color_save),
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                primary = true,
+                onClick = {
+                    onSave(color.toArgb())
+                    dismiss?.invoke()
+                })
+            GlassTextButton(text = stringResource(R.string.media_wave_color_cancel),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { dismiss?.invoke() })
         }
     }
 }

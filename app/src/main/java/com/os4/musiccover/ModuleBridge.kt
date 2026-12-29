@@ -219,6 +219,10 @@ object ModuleBridge {
         val islandRoundPercent: Int = 0,
         val islandRim: Boolean = false,
         val islandProgress: Boolean = false,
+        val islandProgressColor: Int = 0,
+        val islandProgressCustom: Int = -1,
+        val islandProgressDirection: Int = 0,
+        val islandProgressWidth: Int = 100,
         val islandSoft: Boolean = false,
         val amapMap: Boolean = false,
         val islandSmoothing: Int = 80,
@@ -772,6 +776,10 @@ object ModuleBridge {
     fun setIslandProgress(context: Context, on: Boolean) =
         send(context, "islandprogress") { putExtra("on", on) }
 
+    /** One of the ring's choices: "color", "custom", "dir" or "width". */
+    fun setIslandProgressStyle(context: Context, key: String, value: Int) =
+        send(context, "islandprogressstyle") { putExtra(key, value) }
+
     fun setIslandRim(context: Context, on: Boolean) =
         send(context, "islandrim") { putExtra("on", on) }
 
@@ -1178,6 +1186,10 @@ object ModuleBridge {
             islandRoundPercent = b.getInt("islandroundpct", 0),
             islandRim = b.getBoolean("islandrim", false),
             islandProgress = b.getBoolean("islandprogress", false),
+            islandProgressColor = b.getInt("islandprogresscolor", 0),
+            islandProgressCustom = b.getInt("islandprogresscustom", -1),
+            islandProgressDirection = b.getInt("islandprogressdir", 0),
+            islandProgressWidth = b.getInt("islandprogresswidth", 100),
             islandSoft = b.getBoolean("islandsoft", false),
             amapMap = b.getBoolean("amapmap", false),
             islandSmoothing = b.getInt("islandsmoothing", 80),

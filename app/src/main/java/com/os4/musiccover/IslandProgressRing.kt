@@ -2,6 +2,8 @@ package com.os4.musiccover
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
@@ -18,14 +20,34 @@ import java.util.Collections
 import java.util.WeakHashMap
 
 /**
- * The track's progress run round the edge of the compact music island (request 14): from the
- * top's middle, clockwise, drawn over the rim by the island's own background view.
+ * The track's progress run round the edge of the compact music island (request 14), drawn over
+ * the rim by the island's own background view.
  */
 object IslandProgressRing {
     private const val BASE = "miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView"
     private const val BACKGROUND = "miui.systemui.dynamicisland.DynamicIslandBackgroundView"
 
+    const val WHITE = 0
+    const val COVER = 1
+    const val GRADIENT = 2
+    const val CUSTOM = 3
+    const val CLOCKWISE = 0
+    const val COUNTER = 1
+    const val BOTH_FROM_TOP = 2
+    const val BOTH_FROM_BOTTOM = 3
+
     @Volatile private var on = false
+    @Volatile @JvmStatic var colorMode = WHITE
+        private set
+    @Volatile @JvmStatic var custom = -1
+        private set
+    @Volatile @JvmStatic var direction = CLOCKWISE
+        private set
+    /** Thickness, as a percentage of 1.5dp. */
+    @Volatile @JvmStatic var width = 100
+        private set
+    private var artKey: String? = null
+    private var art: IntArray = intArrayOf()
     @Volatile private var installed = false
     /** Each island's background view, and the content view that says what the island holds. */
     private val owners = Collections.synchronizedMap(WeakHashMap<View, WeakReference<View>>())
@@ -42,9 +64,21 @@ object IslandProgressRing {
 
     @JvmStatic fun wanted(): Boolean = on
 
+    @JvmStatic fun configureStyle(color: Int, customColor: Int, dir: Int, widthPct: Int) {
+        colorMode = color.coerceIn(WHITE, CUSTOM)
+        custom = customColor
+        direction = dir.coerceIn(CLOCKWISE, BOTH_FROM_BOTTOM)
+        width = widthPct.coerceIn(50, 300)
+        redraw()
+    }
+
     @JvmStatic fun configure(value: Boolean) {
         if (on == value) return
         on = value
+        redraw()
+    }
+
+    private fun redraw() {
         Main.main().post { synchronized(owners) { owners.keys.toList() }.forEach { it.invalidate() } }
     }
 
@@ -104,20 +138,58 @@ object IslandProgressRing {
         var position = state.position
         if (playing) position += ((SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) *
             state.playbackSpeed).toLong()
-        val width = 1.5f * view.resources.displayMetrics.density
-        val out = stroke - width / 2f
+        val line = 1.5f * view.resources.displayMetrics.density * width / 100f
+        val out = stroke - line / 2f
         val pct = IslandRoundEnds.wanted()
         val share = if (pct in 1..99) pct / 100f else 1f
         capsule(outline, l - out, t - out, r + out, b + out, share)
         measure.setPath(outline, false)
         part.rewind()
-        measure.getSegment(0f, measure.length * fraction(position, duration), part, true)
-        paint.strokeWidth = width
+        for ((from, to) in segments(direction, fraction(position, duration))) {
+            measure.getSegment(measure.length * from, measure.length * to, part, true)
+        }
+        paint.strokeWidth = line
+        colour(controller, l.toFloat(), r.toFloat())
         canvas.drawPath(part, paint)
     }
 
     internal fun fraction(position: Long, duration: Long): Float =
         if (duration <= 0L) 0f else (position.toFloat() / duration).coerceIn(0f, 1f)
+
+    /** The stretches of the outline to draw, in shares of it: 0 is the top's middle, clockwise. */
+    internal fun segments(direction: Int, f: Float): List<Pair<Float, Float>> = when (direction) {
+        COUNTER -> listOf(1f - f to 1f)
+        BOTH_FROM_TOP -> listOf(0f to f / 2f, 1f - f / 2f to 1f)
+        BOTH_FROM_BOTTOM -> listOf(.5f - f / 2f to .5f + f / 2f)
+        else -> listOf(0f to f)
+    }
+
+    private fun colour(controller: MediaController, left: Float, right: Float) {
+        paint.shader = null
+        paint.color = if (colorMode == CUSTOM) custom else -1
+        if (colorMode != COVER && colorMode != GRADIENT) return
+        val colors = coverColors(controller)
+        if (colors.isEmpty()) return
+        paint.color = colors[0]
+        if (colorMode == GRADIENT && colors.size > 1) {
+            paint.shader = LinearGradient(left, 0f, right, 0f, colors[0], colors[1], Shader.TileMode.CLAMP)
+        }
+    }
+
+    /** The artwork's two colours, picked to read on black; read once a song. */
+    private fun coverColors(controller: MediaController): IntArray {
+        val data = controller.metadata ?: return intArrayOf()
+        val key = data.getString(MediaMetadata.METADATA_KEY_TITLE) + "|" +
+            data.getString(MediaMetadata.METADATA_KEY_ARTIST)
+        if (key == artKey && art.isNotEmpty()) return art
+        val bitmap = data.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: data.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: return intArrayOf()
+        artKey = key
+        art = runCatching {
+            MediaCardColorExtractor.extractThemePalette(bitmap, 2).onBlackBackground.map { it or (0xFF shl 24) }.toIntArray()
+        }.getOrDefault(intArrayOf())
+        return art
+    }
 
     private fun capsule(p: Path, l: Float, t: Float, r: Float, b: Float, share: Float) {
         val d = (b - t) * share

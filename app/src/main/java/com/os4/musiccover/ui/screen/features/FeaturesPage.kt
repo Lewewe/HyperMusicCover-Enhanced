@@ -6,6 +6,7 @@
 package com.os4.musiccover.ui.screen.features
 
 import androidx.compose.animation.AnimatedVisibility
+import com.os4.musiccover.IslandProgressRing
 import com.os4.musiccover.ui.component.GlassPanel
 import org.json.JSONObject
 import com.os4.musiccover.ui.component.GlassTextButton
@@ -394,6 +395,60 @@ internal fun TweaksPageView(
                             ModuleBridge.setIslandProgress(context, it)
                         },
                     )
+                    AnimatedVisibility(visible = module.islandProgress) {
+                        Column {
+                            var picking by remember { mutableStateOf(false) }
+                            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                                title = stringResource(R.string.island_progress_color),
+                                items = listOf(R.string.media_wave_color_white, R.string.island_progress_color_cover,
+                                    R.string.island_progress_color_gradient, R.string.media_wave_color_custom)
+                                    .map { stringResource(it) },
+                                selectedIndex = module.islandProgressColor,
+                                enabled = module.alive,
+                                onSelectedIndexChange = {
+                                    if (it == IslandProgressRing.CUSTOM) picking = true else {
+                                        module = module.copy(islandProgressColor = it)
+                                        ModuleBridge.setIslandProgressStyle(context, "color", it)
+                                    }
+                                },
+                            )
+                            if (module.islandProgressColor == IslandProgressRing.CUSTOM) {
+                                ArrowPreference(title = stringResource(R.string.media_wave_color_pick),
+                                    summary = "#%08X".format(module.islandProgressCustom),
+                                    enabled = module.alive, onClick = { picking = true })
+                            }
+                            if (picking) ColorPickDialog(module.islandProgressCustom, onDismiss = { picking = false }) {
+                                module = module.copy(islandProgressCustom = it, islandProgressColor = IslandProgressRing.CUSTOM)
+                                ModuleBridge.setIslandProgressStyle(context, "custom", it)
+                                ModuleBridge.setIslandProgressStyle(context, "color", IslandProgressRing.CUSTOM)
+                            }
+                            GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                                title = stringResource(R.string.island_progress_direction),
+                                items = listOf(R.string.island_progress_clockwise, R.string.island_progress_counter,
+                                    R.string.island_progress_from_top, R.string.island_progress_from_bottom)
+                                    .map { stringResource(it) },
+                                selectedIndex = module.islandProgressDirection,
+                                enabled = module.alive,
+                                onSelectedIndexChange = {
+                                    module = module.copy(islandProgressDirection = it)
+                                    ModuleBridge.setIslandProgressStyle(context, "dir", it)
+                                },
+                            )
+                            ValueSlider(
+                                title = stringResource(R.string.island_progress_width),
+                                value = module.islandProgressWidth.toFloat(),
+                                valueRange = 50f..300f,
+                                enabled = module.alive,
+                                detent = 100f,
+                                unit = " %",
+                                onValueChange = {
+                                    val width = it.toInt()
+                                    module = module.copy(islandProgressWidth = width)
+                                    ModuleBridge.setIslandProgressStyle(context, "width", width)
+                                },
+                            )
+                        }
+                    }
                     SwitchPreference(
                         title = stringResource(R.string.island_rim),
                         summary = stringResource(R.string.island_rim_summary),

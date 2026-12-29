@@ -63,6 +63,9 @@ object SettingsBackup {
     private const val KEY_ISLAND_ROUND_PERCENT = "islandRoundPercent"
     private const val KEY_ISLAND_RIM = "islandRim"
     private const val KEY_ISLAND_PROGRESS = "islandProgress"
+    /** The ring's choices: the key in the file, and the module's extra for it. */
+    private val ISLAND_PROGRESS_STYLE = mapOf("islandProgressColor" to "color",
+        "islandProgressCustom" to "custom", "islandProgressDirection" to "dir", "islandProgressWidth" to "width")
     private const val KEY_ISLAND_SOFT = "islandSoft"
     private const val KEY_AMAP_MAP = "amapMap"
     private const val KEY_ISLAND_SMOOTHING = "islandSmoothing"
@@ -164,6 +167,10 @@ object SettingsBackup {
         json.put(KEY_ISLAND_ROUND_PERCENT, module.islandRoundPercent)
         json.put(KEY_ISLAND_RIM, module.islandRim)
         json.put(KEY_ISLAND_PROGRESS, module.islandProgress)
+        json.put("islandProgressColor", module.islandProgressColor)
+        json.put("islandProgressCustom", module.islandProgressCustom)
+        json.put("islandProgressDirection", module.islandProgressDirection)
+        json.put("islandProgressWidth", module.islandProgressWidth)
         json.put(KEY_ISLAND_SOFT, module.islandSoft)
         json.put(KEY_AMAP_MAP, module.amapMap)
         json.put(KEY_ISLAND_SMOOTHING, module.islandSmoothing)
@@ -348,6 +355,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_AMAP_MAP)) {
                 ModuleBridge.setAmapMap(context, obj.getBoolean(KEY_AMAP_MAP))
+            }
+            ISLAND_PROGRESS_STYLE.forEach { (key, extra) ->
+                if (obj.has(key)) ModuleBridge.setIslandProgressStyle(context, extra, obj.getInt(key))
             }
             if (obj.has(KEY_ISLAND_PROGRESS)) {
                 ModuleBridge.setIslandProgress(context, obj.getBoolean(KEY_ISLAND_PROGRESS))
