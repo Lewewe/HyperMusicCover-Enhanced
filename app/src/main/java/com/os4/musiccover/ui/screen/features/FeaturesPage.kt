@@ -313,16 +313,18 @@ internal fun IslandPageView(
                                     },
                                 )
                             }
-                            SwitchPreference(
-                                title = stringResource(R.string.island_rim),
-                                summary = stringResource(R.string.island_rim_summary),
-                                checked = module.islandRim,
-                                enabled = module.alive,
-                                onCheckedChange = {
-                                    module = module.copy(islandRim = it)
-                                    ModuleBridge.setIslandRim(context, it)
-                                },
-                            )
+                            }
+                            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                                SwitchPreference(
+                                    title = stringResource(R.string.island_rim),
+                                    summary = stringResource(R.string.island_rim_summary),
+                                    checked = module.islandRim,
+                                    enabled = module.alive,
+                                    onCheckedChange = {
+                                        module = module.copy(islandRim = it)
+                                        ModuleBridge.setIslandRim(context, it)
+                                    },
+                                )
                             }
                             SmallTitle(stringResource(R.string.island_group_size))
                             GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -454,21 +456,21 @@ internal fun IslandPageView(
                                     ModuleBridge.setIslandIphoneGestures(context, it)
                                 },
                             )
-                            SwitchPreference(
-                                title = stringResource(R.string.island_iphone_landing),
-                                summary = stringResource(R.string.island_iphone_landing_summary),
-                                checked = module.islandIphoneLanding,
-                                // Blocked where the card at the camera is, for the same reasons.
-                                enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
-                                    .prop("ro.build.characteristics").contains("tablet") && !colorOsPlayer,
-                                onCheckedChange = {
-                                    module = module.copy(islandIphoneLanding = it)
-                                    ModuleBridge.setIslandIphoneLanding(context, it)
-                                },
-                            )
                             }
                             SmallTitle(stringResource(R.string.island_group_camera))
                             GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                                SwitchPreference(
+                                    title = stringResource(R.string.island_iphone_landing),
+                                    summary = stringResource(R.string.island_iphone_landing_summary),
+                                    checked = module.islandIphoneLanding,
+                                    // Blocked where the card at the camera is, for the same reasons.
+                                    enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
+                                        .prop("ro.build.characteristics").contains("tablet") && !colorOsPlayer,
+                                    onCheckedChange = {
+                                        module = module.copy(islandIphoneLanding = it)
+                                        ModuleBridge.setIslandIphoneLanding(context, it)
+                                    },
+                                )
                             SwitchPreference(
                                 title = stringResource(R.string.island_iphone_top),
                                 summary = stringResource(R.string.island_iphone_top_summary),
@@ -510,6 +512,8 @@ internal fun IslandPageView(
                                 )
                             }
                             }
+                            SmallTitle(stringResource(R.string.group_lock_screen))
+                            LockIslandCard(module) { module = it }
                         }
                     }
             }
@@ -517,10 +521,7 @@ internal fun IslandPageView(
     }
 }
 
-/**
- * What has no home on the other pages. (The page called "extras" in the code is the lyrics page;
- * this one is still called "tweaks".)
- */
+/** The lock screen's own settings, and the status bar's one. (Still "tweaks" in the code.) */
 @Composable
 internal fun TweaksPageView(
     isBlurEnabled: Boolean,
@@ -541,19 +542,21 @@ internal fun TweaksPageView(
     ) {
         item {
             Column(Modifier.padding(top = 12.dp)) {
-                FlipAllAppsCard(module.alive, refreshKey)
+                SmallTitle(stringResource(R.string.clock_section))
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
-                        title = stringResource(R.string.battery_fill),
-                        summary = stringResource(R.string.battery_fill_summary),
-                        checked = module.batteryFill,
+                        title = stringResource(R.string.clock_force_colon),
+                        summary = stringResource(R.string.clock_force_colon_summary),
+                        checked = module.forceColon,
                         enabled = module.alive,
                         onCheckedChange = {
-                            module = module.copy(batteryFill = it)
-                            ModuleBridge.setBatteryFill(context, it)
+                            module = module.copy(forceColon = it)
+                            ModuleBridge.setForceColon(context, it)
                         },
                     )
                 }
+                SmallTitle(stringResource(R.string.depth_tab))
+                DepthCard(module) { module = it }
                 SmallTitle(text = stringResource(R.string.fingerprint_section))
                 // No in-display print (none, or on the power key): nothing here has anything to act on.
                 val fpEnabled = module.alive && module.fingerprintSensor
@@ -642,7 +645,63 @@ internal fun TweaksPageView(
                         }
                     }
                 }
+                SmallTitle(stringResource(R.string.group_navigation))
+                AmapCard(module) { module = it }
+                SmallTitle(stringResource(R.string.group_status_bar))
+                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    SwitchPreference(
+                        title = stringResource(R.string.battery_fill),
+                        summary = stringResource(R.string.battery_fill_summary),
+                        checked = module.batteryFill,
+                        enabled = module.alive,
+                        onCheckedChange = {
+                            module = module.copy(batteryFill = it)
+                            ModuleBridge.setBatteryFill(context, it)
+                        },
+                    )
+                }
             }
+        }
+    }
+}
+
+/** When the big cover art is up, whether the notifications stay HyperOS's own. */
+@Composable
+internal fun FoldNotifsRows(module: ModuleBridge.State, onChange: (ModuleBridge.State) -> Unit) {
+    val context = LocalContext.current
+    val enabled = module.alive
+    SwitchPreference(
+        title = stringResource(R.string.cover_fold_notifs),
+        summary = stringResource(R.string.cover_fold_notifs_summary),
+        checked = module.mcFoldNotifs || module.mcFoldIdle,
+        enabled = enabled && module.lockCover,
+        onCheckedChange = {
+            // Turned on it starts as the one case it used to be: beside the player alone.
+            onChange(module.copy(mcFoldNotifs = it, mcFoldIdle = false))
+            ModuleBridge.setCardFoldNotifs(context, it)
+            ModuleBridge.setCardFoldIdle(context, false)
+        },
+    )
+    AnimatedVisibility(visible = module.mcFoldNotifs || module.mcFoldIdle) {
+        Column {
+            CheckboxPreference(
+                title = stringResource(R.string.cover_fold_notifs_idle),
+                checked = module.mcFoldIdle,
+                enabled = enabled && module.lockCover,
+                onCheckedChange = {
+                    onChange(module.copy(mcFoldIdle = it))
+                    ModuleBridge.setCardFoldIdle(context, it)
+                },
+            )
+            CheckboxPreference(
+                title = stringResource(R.string.cover_fold_notifs_alone),
+                checked = module.mcFoldNotifs,
+                enabled = enabled && module.lockCover,
+                onCheckedChange = {
+                    onChange(module.copy(mcFoldNotifs = it))
+                    ModuleBridge.setCardFoldNotifs(context, it)
+                },
+            )
         }
     }
 }
@@ -837,18 +896,14 @@ internal fun CoverPageView(
         onBack = onBack,
         pinned = {
             PageTabRow(listOf(stringResource(R.string.cover_section), stringResource(R.string.clock_section),
-                stringResource(R.string.depth_tab), stringResource(R.string.card_tab)), tab) { tab = it }
+                stringResource(R.string.card_tab)), tab) { tab = it }
         },
     ) {
         item {
             TabContent(tab) { t ->
                 when (t) {
-                    0 -> Column {
-                        CoverGroup(enabled, module) { module = it }
-                        AmapCard(module) { module = it }
-                    }
+                    0 -> CoverGroup(enabled, module) { module = it }
                     1 -> ClockGroup(enabled, module) { module = it }
-                    2 -> DepthCard(module) { module = it }
                     else -> CardGroup(enabled, module) { module = it }
                 }
             }
@@ -1062,20 +1117,6 @@ private fun CoverGroup(
                         })
                 }
             }
-            val miniConfig = JSONObject(module.miniConfig)
-            SwitchPreference(
-                title = stringResource(R.string.mini_media_collapsed),
-                summary = stringResource(R.string.mini_media_collapsed_summary),
-                checked = miniConfig.optBoolean(MiniPlayerConfig.MEDIA_COLLAPSED_DEFAULT),
-                enabled = enabled && miniConfig.optBoolean(MiniPlayerConfig.ENABLED),
-                onCheckedChange = { collapsed ->
-                    val next = MiniPlayerConfig.normalizedJson(
-                        JSONObject(module.miniConfig)
-                            .put(MiniPlayerConfig.MEDIA_COLLAPSED_DEFAULT, collapsed).toString())
-                    onChange(module.copy(miniConfig = next))
-                    ModuleBridge.setMiniConfig(context, next)
-                },
-            )
         }
         Cluster {
             SwitchPreference(
@@ -1152,33 +1193,6 @@ private fun ClockGroup(
                 onCheckedChange = {
                     onChange(module.copy(clockBesideDate = it))
                     ModuleBridge.setClockBesideDate(context, it)
-                },
-            )
-        }
-        Cluster {
-            // Three rows were here and are gone: how far the date and the clock are moved together,
-            // how solid the liquid-glass styles go, and the spring the whole transition runs on. All
-            // three are fixed now - the first at the value cover mode has always been tuned to, the
-            // second at the OEM's own ramp end, and the spring at the OEM's preset for this
-            // transition, which is also what the wallpaper's crossfade is derived from. A fourth, the
-            // full-screen AOD keeping cover mode's small clock, is fixed on. See Main and LyricStyle
-            // for each value.
-            //
-            // Not a cover setting and not tied to cover mode: it is the clock the lock screen always
-            // has. It sits here because this is the page about the clock, and it is a switch rather
-            // than something always on because it changes what the clock looks like - which the
-            // other restrictions this module lifts do not.
-            //
-            // The summary is the switch's own caveat, asked for by the user: the hook is on the
-            // clock's isColonShow, so it can only speak for a style that has a colon to show.
-            SwitchPreference(
-                title = stringResource(R.string.clock_force_colon),
-                summary = stringResource(R.string.clock_force_colon_summary),
-                checked = module.forceColon,
-                enabled = enabled,
-                onCheckedChange = {
-                    onChange(module.copy(forceColon = it))
-                    ModuleBridge.setForceColon(context, it)
                 },
             )
         }
@@ -1803,40 +1817,6 @@ private fun CardGroup(
                 ModuleBridge.setCardTitleCenter(context, it)
             },
         )
-        SwitchPreference(
-            title = stringResource(R.string.cover_fold_notifs),
-            summary = stringResource(R.string.cover_fold_notifs_summary),
-            checked = module.mcFoldNotifs || module.mcFoldIdle,
-            enabled = enabled && module.lockCover,
-            onCheckedChange = {
-                // Turned on it starts as the one case it used to be: beside the player alone.
-                onChange(module.copy(mcFoldNotifs = it, mcFoldIdle = false))
-                ModuleBridge.setCardFoldNotifs(context, it)
-                ModuleBridge.setCardFoldIdle(context, false)
-            },
-        )
-        AnimatedVisibility(visible = module.mcFoldNotifs || module.mcFoldIdle) {
-            Column {
-                CheckboxPreference(
-                    title = stringResource(R.string.cover_fold_notifs_idle),
-                    checked = module.mcFoldIdle,
-                    enabled = enabled && module.lockCover,
-                    onCheckedChange = {
-                        onChange(module.copy(mcFoldIdle = it))
-                        ModuleBridge.setCardFoldIdle(context, it)
-                    },
-                )
-                CheckboxPreference(
-                    title = stringResource(R.string.cover_fold_notifs_alone),
-                    checked = module.mcFoldNotifs,
-                    enabled = enabled && module.lockCover,
-                    onCheckedChange = {
-                        onChange(module.copy(mcFoldNotifs = it))
-                        ModuleBridge.setCardFoldNotifs(context, it)
-                    },
-                )
-            }
-        }
         // The progress bar's glow, the island's look on the card's own bar (#49). Not tied to
         // cover mode either: it is the OEM's card in every mode.
         SwitchPreference(
@@ -2091,7 +2071,7 @@ private fun flipApps(context: android.content.Context): FlipApps {
 
 /** Every app on the outer screen launcher: MIX Flip and Flip 2 only, through system_server. */
 @Composable
-private fun FlipAllAppsCard(alive: Boolean, refreshKey: Int) {
+internal fun FlipAllAppsCard(alive: Boolean, refreshKey: Int) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val flip = android.os.Build.DEVICE == "ruyi" || android.os.Build.DEVICE == "bixi"

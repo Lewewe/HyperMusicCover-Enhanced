@@ -338,8 +338,8 @@
     <string name="lyrics_online_target_hint">Target language (default: en)</string>
     <string name="extras_section">Lyrics settings</string>
     <string name="extras_summary">Lyrics, translations, effects and lyric sources</string>
-    <string name="features_tweaks_title">Others</string>
-    <string name="features_tweaks_summary">Battery, fingerprint and more</string>
+    <string name="features_tweaks_title">Lock screen &amp; status bar</string>
+    <string name="features_tweaks_summary">Clock, depth effect, fingerprint, AMap and battery</string>
     <string name="depth_open">Remove depth effect limit</string>
     <string name="depth_open_summary">Lets any lock screen wallpaper use the depth effect, third-party ones included, and keeps it when the clock covers the subject</string>
     <string name="depth_open_restart_hint">Restart System UI and the lock screen editor to apply this change.</string>
@@ -885,7 +885,10 @@
     <string name="island_group_gestures">Gestures</string>
     <string name="island_group_camera">At the camera</string>
     <string name="depth_tab">Depth</string>
-    <string name="mini_islands_section">Islands</string>
     <string name="features_view_grid">Show as grid</string>
     <string name="features_view_list">Show as list</string>
+    <string name="group_lock_screen">Lock screen</string>
+    <string name="group_navigation">Navigation</string>
+    <string name="group_status_bar">Status bar</string>
+    <string name="group_music">Music</string>
 </resources>

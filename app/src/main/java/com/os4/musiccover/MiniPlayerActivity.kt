@@ -2,6 +2,7 @@
 // Copyright 2026 btm_m
 package com.os4.musiccover
 
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import com.os4.musiccover.ui.component.GlassPanel
 import android.content.Context
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
@@ -100,7 +101,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
         item {
             // Under the preview, not pinned: the preview answers both tabs.
             PageTabRow(listOf(stringResource(R.string.mini_general_section),
-                stringResource(R.string.mini_notifications_section), stringResource(R.string.mini_islands_section)), tab) { tab = it }
+                stringResource(R.string.mini_notifications_section)), tab) { tab = it }
         }
         item {
             TabContent(tab) { t ->
@@ -161,17 +162,21 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                                 .prop("ro.build.characteristics").contains("tablet"),
                             onCheckedChange = { push(MiniPlayerConfig.ADAPTIVE_WIDTH, it) })
                     }
+                    SmallTitle(stringResource(R.string.group_music))
                     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                        SwitchPreference(title = stringResource(R.string.mini_media_collapsed),
+                            summary = stringResource(R.string.mini_media_collapsed_summary),
+                            checked = config.optBoolean(MiniPlayerConfig.MEDIA_COLLAPSED_DEFAULT),
+                            enabled = alive && module.lockCover && config.optBoolean(MiniPlayerConfig.ENABLED),
+                            onCheckedChange = { push(MiniPlayerConfig.MEDIA_COLLAPSED_DEFAULT, it) })
                         SwitchPreference(title = stringResource(R.string.mini_list_without_player),
                             summary = stringResource(R.string.mini_list_without_player_summary),
                             checked = config.optBoolean(MiniPlayerConfig.LIST_WITHOUT_PLAYER),
                             enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
                             onCheckedChange = { push(MiniPlayerConfig.LIST_WITHOUT_PLAYER, it) })
-                        SwitchPreference(title = stringResource(R.string.mini_note_text_scroll),
-                            summary = stringResource(R.string.mini_note_text_scroll_summary),
-                            checked = config.optBoolean(MiniPlayerConfig.NOTE_TEXT_SCROLL, true),
-                            enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
-                            onCheckedChange = { push(MiniPlayerConfig.NOTE_TEXT_SCROLL, it) })
+                        com.os4.musiccover.ui.screen.features.FoldNotifsRows(module) { module = it }
+                    }
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         SwitchPreference(title = stringResource(R.string.mini_status_at_date),
                             summary = stringResource(R.string.mini_status_at_date_summary),
                             checked = config.optBoolean(MiniPlayerConfig.STATUS_AT_DATE),
@@ -201,8 +206,6 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                                 onValueChange = { push(MiniPlayerConfig.BACKGROUND_BLUR_BRIGHTNESS, it) })
                         }
                     }
-                } else if (t == 2) {
-                    com.os4.musiccover.ui.screen.features.LockIslandCard(module) { module = it }
                 } else {
                     val allowStack = config.optBoolean(MiniPlayerConfig.ALLOW_BOTTOM_STACK)
                     val enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED)
@@ -215,6 +218,11 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                         }
                     }
                     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                        SwitchPreference(title = stringResource(R.string.mini_note_text_scroll),
+                            summary = stringResource(R.string.mini_note_text_scroll_summary),
+                            checked = config.optBoolean(MiniPlayerConfig.NOTE_TEXT_SCROLL, true),
+                            enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
+                            onCheckedChange = { push(MiniPlayerConfig.NOTE_TEXT_SCROLL, it) })
                         SwitchPreference(title = stringResource(R.string.mini_pill_only_notifications),
                             summary = stringResource(R.string.mini_pill_only_notifications_summary),
                             checked = config.optBoolean(MiniPlayerConfig.PILL_ONLY_NOTIFICATIONS),

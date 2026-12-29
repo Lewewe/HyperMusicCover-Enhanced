@@ -108,6 +108,7 @@ internal fun FlipPageView(
                 }
                 if (t == 0) {
                 SmallTitle(text = stringResource(R.string.flip_outer_section))
+                FlipAllAppsCard(module.alive, refreshKey)
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
                         title = stringResource(R.string.mini_status_at_date),
