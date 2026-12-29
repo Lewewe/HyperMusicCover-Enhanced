@@ -47,6 +47,16 @@ final class FullCoverPop {
 
     private FullCoverPop() {}
 
+    /** Where a square cover's sharp band lands on screen: left, top, side, feather. */
+    static int[] screenBand() {
+        int sw = Main.sScreenW, sh = Main.sScreenH;
+        float top = (sh - sw) * Math.max(0f, Math.min(1f, Main.sBias));
+        int side = Math.round(sw * WALLPAPER_ZOOM);
+        float centreY = sh / 2f + (top + sw / 2f - sh / 2f) * WALLPAPER_ZOOM + sh * WALLPAPER_SHIFT;
+        return new int[]{(sw - side) / 2, Math.round(centreY - side / 2f), side,
+                Math.round(Math.min(240f, sw / 4f) * WALLPAPER_ZOOM)};
+    }
+
     static void play(boolean grow) {
         cancel();
         if (Main.coverMorphCardMode()) return;
