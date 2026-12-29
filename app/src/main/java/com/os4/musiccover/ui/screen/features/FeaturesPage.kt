@@ -474,6 +474,21 @@ internal fun TweaksPageView(
                             ModuleBridge.setIslandLength(context, dp)
                         },
                     )
+                    ValueSlider(
+                        title = stringResource(R.string.island_small_width),
+                        summary = stringResource(R.string.island_small_width_summary),
+                        value = module.islandSmall.toFloat(),
+                        valueRange = 0f..com.os4.musiccover.IslandGesturePolicy.MAX_EXTRA_SMALL_DP.toFloat(),
+                        enabled = module.alive && !com.os4.musiccover.ui.screen.home.SystemVersion
+                            .prop("ro.build.characteristics").contains("tablet"),
+                        detent = 0f,
+                        unit = " dp",
+                        onValueChange = {
+                            val dp = it.toInt()
+                            module = module.copy(islandSmall = dp)
+                            ModuleBridge.setIslandSmall(context, dp)
+                        },
+                    )
                 }
                 }
                 if (t == 2) {

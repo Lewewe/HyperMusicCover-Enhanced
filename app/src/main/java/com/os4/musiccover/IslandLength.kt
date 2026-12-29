@@ -9,15 +9,66 @@ import java.util.WeakHashMap
  * the clock and the battery; the extra goes into the sides and the minimum, so that cap still
  * holds. Not shorter: the music capsule is already at HyperOS's minimum, 14px over its content.
  * Phones only: a tablet sizes its capsule by other rules.
+ *
+ * The small island next to it is a circle; extra width makes it a short capsule (issue 58). HyperOS
+ * reads one field for its shape, its place and the room left for the big one, so that is all we set.
  */
 object IslandLength {
     private const val CONTENT = "miui.systemui.dynamicisland.window.content.DynamicIslandContentView"
+    private const val BASE = "miui.systemui.dynamicisland.window.content.DynamicIslandBaseContentView"
     private const val HELPER = "miui.systemui.dynamicisland.window.content.helpers.DynamicIslandContentViewPhoneHelper"
 
     @Volatile private var extraDp = 0
     private val islands: MutableMap<View, Boolean> = Collections.synchronizedMap(WeakHashMap())
 
     @JvmStatic fun extraDp(): Int = extraDp
+
+    @Volatile private var smallDp = 0
+    /** Every island HyperOS has sized, with the small width it gave it. */
+    private val smallBases: MutableMap<View, Int> = Collections.synchronizedMap(WeakHashMap())
+
+    @JvmStatic fun smallDp(): Int = smallDp
+
+    @JvmStatic fun configureSmall(dp: Int) {
+        val next = IslandGesturePolicy.extraSmallWidth(dp)
+        if (smallDp == next) return
+        smallDp = next
+        Main.main().post {
+            val sized = synchronized(smallBases) { smallBases.strongCopy() }
+            // All widths first: the big island's update is what lays both out again.
+            sized.forEach { (view, base) ->
+                runCatching { applySmall(view, base) }.onFailure { Xp.w("Small island width not applied: $it") }
+            }
+            sized.forEach { (view, _) ->
+                if (view.isAttachedToWindow && view.javaClass.name == CONTENT) runCatching { Xp.callMethod(view, "updateBigIslandViewWidth") }
+                    .onFailure { Xp.w("Small island width not applied: $it") }
+            }
+        }
+    }
+
+    private fun applySmall(view: View, base: Int) {
+        val width = base + (smallDp * android.content.res.Resources.getSystem().displayMetrics.density).toInt()
+        Xp.callMethod(view, "setSmallIslandViewWidth", width)
+        // Only the width: HyperOS made the height the circle's own size.
+        for (getter in arrayOf("getSmallIslandView", "getFakeSmallIsland")) {
+            val child = runCatching { Xp.callMethod(view, getter) as? View }.getOrNull() ?: continue
+            child.layoutParams?.let { it.width = width; child.layoutParams = it }
+        }
+    }
+
+    private fun installSmall(loader: ClassLoader) {
+        runCatching {
+            Xp.hookAll(Xp.findClass(BASE, loader), "reset") { chain ->
+                val result = chain.proceed()
+                (chain.thisObject as? View)?.let { view ->
+                    val base = Xp.callMethod(view, "getSmallIslandViewWidth") as Int
+                    smallBases[view] = base
+                    if (smallDp > 0) applySmall(view, base)
+                }
+                result
+            }
+        }.onFailure { Xp.w("Small island width unavailable: $it") }
+    }
 
     @JvmStatic fun configure(dp: Int) {
         val next = IslandGesturePolicy.extraLength(dp)
@@ -34,6 +85,7 @@ object IslandLength {
     private fun extraPx(): Int = (extraDp * android.content.res.Resources.getSystem().displayMetrics.density).toInt()
 
     fun install(loader: ClassLoader) {
+        if (!Main.sysProp("ro.build.characteristics").contains("tablet")) installSmall(loader)
         runCatching {
             val helper = Xp.findClass(HELPER, loader)
             Xp.hookAll(Xp.findClass(CONTENT, loader), "calculateBigIslandWidth") { chain ->

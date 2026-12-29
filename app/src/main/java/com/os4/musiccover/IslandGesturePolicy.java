@@ -32,6 +32,12 @@ public final class IslandGesturePolicy {
         return Math.max(0, Math.min(MAX_EXTRA_LENGTH_DP, dp));
     }
 
+    public static final int MAX_EXTRA_SMALL_DP = 30;
+
+    public static int extraSmallWidth(int dp) {
+        return Math.max(0, Math.min(MAX_EXTRA_SMALL_DP, dp));
+    }
+
     /** How far in from the bottom edge a corner of [radius] reaches, [x] in from the side. */
     static float cornerReach(float radius, float x) {
         if (x >= radius) return 0f;

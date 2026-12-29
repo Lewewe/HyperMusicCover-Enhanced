@@ -2292,6 +2292,7 @@ public class Main extends XposedModule {
                     + "\namapmap=" + (AmapNav.wanted() ? 1 : 0)
                     + "\nislandsmoothing=" + IslandRoundEnds.smoothingWanted()
                 + "\nislandlength=" + IslandLength.extraDp()
+                + "\nislandsmall=" + IslandLength.smallDp()
                 + "\nclockfulldepth=" + (ClockFullDepth.wanted() ? 1 : 0)
                 + "\nlockwidgets=" + (LockWidgets.enabled() ? 1 : 0)
                 + "\nlockwidgetstop=" + (LockWidgets.top() ? 1 : 0)
@@ -2521,6 +2522,7 @@ public class Main extends XposedModule {
                 else if ("amapmap".equals(k)) AmapNav.configure("1".equals(v));
                 else if ("islandsmoothing".equals(k)) IslandRoundEnds.configureSmoothing(Integer.parseInt(v));
                         else if ("islandlength".equals(k)) IslandLength.configure(Integer.parseInt(v));
+            else if ("islandsmall".equals(k)) IslandLength.configureSmall(Integer.parseInt(v));
             else if ("clockfulldepth".equals(k)) ClockFullDepth.configure("1".equals(v));
             else if ("lockwidgets".equals(k)) LockWidgets.configure("1".equals(v), LockWidgets.top(), LockWidgets.spec(), LockWidgets.backed());
             else if ("lockwidgetstop".equals(k)) LockWidgets.configure(LockWidgets.enabled(), "1".equals(v), LockWidgets.spec(), LockWidgets.backed());
@@ -3044,6 +3046,9 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("islandlength".equals(op)) {
                         IslandLength.configure(i.getIntExtra("v", IslandLength.extraDp()));
+                        saveStateSoon();
+                    } else if ("islandsmall".equals(op)) {
+                        IslandLength.configureSmall(i.getIntExtra("v", IslandLength.smallDp()));
                         saveStateSoon();
                     } else if ("amapmap".equals(op)) {
                         AmapNav.configure(i.getBooleanExtra("on", false));
@@ -3770,6 +3775,7 @@ public class Main extends XposedModule {
         out.putBoolean("amapmap", AmapNav.wanted());
         out.putInt("islandsmoothing", IslandRoundEnds.smoothingWanted());
                         out.putInt("islandlength", IslandLength.extraDp());
+        out.putInt("islandsmall", IslandLength.smallDp());
         out.putBoolean("clockfulldepth", ClockFullDepth.wanted());
         out.putBoolean("lockwidgets", LockWidgets.enabled());
         out.putBoolean("lockwidgetstop", LockWidgets.top());

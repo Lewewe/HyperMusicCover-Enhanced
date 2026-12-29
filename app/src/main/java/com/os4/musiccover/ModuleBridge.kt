@@ -227,6 +227,7 @@ object ModuleBridge {
         val amapMap: Boolean = false,
         val islandSmoothing: Int = 80,
         val islandLength: Int = 0,
+        val islandSmall: Int = 0,
     val clockFullDepth: Boolean = false,
         val lockWidgets: Boolean = false,
         val lockWidgetsTop: Boolean = true,
@@ -770,6 +771,9 @@ object ModuleBridge {
     fun setIslandLength(context: Context, dp: Int) =
         send(context, "islandlength") { putExtra("v", IslandGesturePolicy.extraLength(dp)) }
 
+    fun setIslandSmall(context: Context, dp: Int) =
+        send(context, "islandsmall") { putExtra("v", IslandGesturePolicy.extraSmallWidth(dp)) }
+
     fun setIslandRoundPercent(context: Context, percent: Int) =
         send(context, "islandroundends") { putExtra("v", percent) }
 
@@ -1194,6 +1198,7 @@ object ModuleBridge {
             amapMap = b.getBoolean("amapmap", false),
             islandSmoothing = b.getInt("islandsmoothing", 80),
             islandLength = IslandGesturePolicy.extraLength(b.getInt("islandlength", 0)),
+            islandSmall = IslandGesturePolicy.extraSmallWidth(b.getInt("islandsmall", 0)),
             clockFullDepth = b.getBoolean("clockfulldepth", false),
             lockWidgets = b.getBoolean("lockwidgets", false),
             lockWidgetsTop = b.getBoolean("lockwidgetstop", true),

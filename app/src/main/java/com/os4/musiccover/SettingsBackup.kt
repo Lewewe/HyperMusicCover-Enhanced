@@ -130,6 +130,7 @@ object SettingsBackup {
             json.put("coverOnTap", module.coverOnTap)
             json.put("lockCover", module.lockCover)
             json.put("islandLength", module.islandLength)
+            json.put("islandSmall", module.islandSmall)
             json.put("wallpaperDim", module.wallpaperDim)
             if (module.clockSize > 0f) json.put(KEY_CLOCK_SIZE, module.clockSize.toDouble())
             json.put(KEY_CARD_TITLE_TAP, module.mcTitleTap)
@@ -208,6 +209,7 @@ object SettingsBackup {
             if (obj.has("wallpaperDim")) ModuleBridge.setWallpaperDim(context, obj.getInt("wallpaperDim"))
             if (obj.has("lockCover")) ModuleBridge.setLockCover(context, obj.getBoolean("lockCover"))
             if (obj.has("islandLength")) ModuleBridge.setIslandLength(context, obj.getInt("islandLength"))
+            if (obj.has("islandSmall")) ModuleBridge.setIslandSmall(context, obj.getInt("islandSmall"))
             if (obj.has("coverOnTap")) {
                 ModuleBridge.setCoverOnTap(context, obj.getBoolean("coverOnTap"))
             }

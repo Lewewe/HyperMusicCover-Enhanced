@@ -511,6 +511,8 @@
     <string name="clock_full_depth_summary">Với hiệu ứng chiều sâu, HyperOS có thể để một phần đồng hồ nằm trước chủ thể. Bật để toàn bộ đồng hồ nằm sau chủ thể như iPhone.</string>
     <string name="island_length">Tăng độ dài đảo động</string>
     <string name="island_length_summary">Kéo dài đảo về hai bên nhưng vẫn chừa chỗ cho đồng hồ và pin.</string>
+    <string name="island_small_width">Tăng độ rộng đảo nhỏ</string>
+    <string name="island_small_width_summary">Kéo đảo tròn cạnh đảo động thành một viên thuốc ngắn.</string>
     <string name="island_round_ends">Độ bo hai đầu đảo động</string>
     <string name="island_round_ends_summary">HyperOS làm hai đầu đảo động hơi dẹt. 0 giữ nguyên, 100% là nửa hình tròn như iPhone, số càng thấp càng vuông. Đảo động mở rộng không đổi.</string>
     <string name="island_soft">Bo mềm hai đầu đảo động</string>
