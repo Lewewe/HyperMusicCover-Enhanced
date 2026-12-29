@@ -52,6 +52,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import com.os4.musiccover.ExtrasActivity
+import com.os4.musiccover.AppSettings
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import com.os4.musiccover.IslandActivity
 import com.os4.musiccover.CoverActivity
 import com.os4.musiccover.MediaCardActivity
@@ -129,6 +134,7 @@ private fun FeatureList(
     onResult: (Class<*>?, Int) -> Unit,
     onOpen: (Class<*>) -> Unit,
 ) {
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     // MIX Flip (ruyi) and MIX Flip 2 (bixi); anywhere else the page is greyed out.
     val flip = android.os.Build.DEVICE == "ruyi" || android.os.Build.DEVICE == "bixi"
@@ -137,8 +143,34 @@ private fun FeatureList(
     val tablet = remember {
         com.os4.musiccover.ui.screen.home.SystemVersion.prop("ro.build.characteristics").contains("tablet")
     }
+    val prefs = remember { context.getSharedPreferences(AppSettings.PREFS_NAME, android.content.Context.MODE_PRIVATE) }
+    var grid by remember { mutableStateOf(prefs.getBoolean("features_grid", false)) }
+    val features = listOf(
+        Feature(R.string.features_cover_title, R.drawable.ic_features_cover, stringResource(R.string.features_cover_summary), CoverActivity::class.java, true),
+        Feature(R.string.features_mini_title, R.drawable.ic_features_capsule, stringResource(R.string.features_mini_summary), MiniPlayerActivity::class.java, true),
+        Feature(R.string.features_island_title, R.drawable.ic_features_island, stringResource(R.string.features_island_summary), IslandActivity::class.java, true),
+        Feature(R.string.media_customization_title, R.drawable.ic_features_media, stringResource(R.string.media_customization_summary), MediaCardActivity::class.java, true),
+        Feature(R.string.extras_section, R.drawable.ic_features_lyrics, stringResource(R.string.extras_summary), ExtrasActivity::class.java, true),
+        Feature(R.string.features_tweaks_title, R.drawable.ic_features_extras, stringResource(R.string.features_tweaks_summary), TweaksActivity::class.java, true),
+        Feature(R.string.flip_title, R.drawable.ic_features_flip, stringResource(if (flip) R.string.flip_summary else R.string.flip_unsupported), com.os4.musiccover.FlipActivity::class.java, flip),
+        Feature(R.string.tablet_title, R.drawable.ic_features_tablet, stringResource(if (tablet) R.string.tablet_summary else R.string.tablet_unsupported), com.os4.musiccover.TabletActivity::class.java, tablet),
+        Feature(R.string.glass_feature_title, R.drawable.ic_features_glass, stringResource(R.string.glass_feature_summary), com.os4.musiccover.GlassActivity::class.java, true),
+    )
     PageScaffold(
         title = stringResource(R.string.tab_features),
+        actions = {
+            GlassIconButton(onClick = {
+                grid = !grid
+                prefs.edit().putBoolean("features_grid", grid).apply()
+            }) {
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(if (grid) R.drawable.ic_view_list else R.drawable.ic_view_grid),
+                    contentDescription = stringResource(if (grid) R.string.features_view_list else R.string.features_view_grid),
+                    modifier = Modifier.size(24.dp),
+                    tint = MiuixTheme.colorScheme.onSurface,
+                )
+            }
+        },
         isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding,
     ) {
@@ -148,95 +180,53 @@ private fun FeatureList(
         item {
             if (query.isNotBlank()) Column(Modifier.padding(top = 12.dp)) {
                 SearchResults(query, flip, tablet, onResult)
-            } else Column {
-                // The 12dp under the bar that every other list page in this app leaves. It was
-                // missing on this one card, which put it flush against the title.
-                // The order is the user's (2026-12-30): the lock screen, the island, the player.
-                GlassPanel(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.features_cover_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_cover) },
-                        summary = stringResource(R.string.features_cover_summary),
-                        onClick = { onOpen(CoverActivity::class.java) },
-                    )
-                }
-                GlassPanel(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.features_mini_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_capsule) },
-                        summary = stringResource(R.string.features_mini_summary),
-                        onClick = { onOpen(MiniPlayerActivity::class.java) },
-                    )
-                }
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    ArrowPreference(
-                        title = stringResource(R.string.features_island_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_island) },
-                        summary = stringResource(R.string.features_island_summary),
-                        onClick = { onOpen(IslandActivity::class.java) },
-                    )
-                }
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    ArrowPreference(
-                        title = stringResource(R.string.media_customization_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_media) },
-                        summary = stringResource(R.string.media_customization_summary),
-                        onClick = { onOpen(MediaCardActivity::class.java) },
-                    )
-                }
-                GlassPanel(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.extras_section),
-                        startAction = { FeatureIcon(R.drawable.ic_features_lyrics) },
-                        summary = stringResource(R.string.extras_summary),
-                        onClick = { onOpen(ExtrasActivity::class.java) },
-                    )
-                }
-                GlassPanel(
-                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.features_tweaks_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_extras) },
-                        summary = stringResource(R.string.features_tweaks_summary),
-                        onClick = { onOpen(TweaksActivity::class.java) },
-                    )
-                }
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    ArrowPreference(
-                        title = stringResource(R.string.flip_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_flip, enabled = flip) },
-                        summary = stringResource(if (flip) R.string.flip_summary else R.string.flip_unsupported),
-                        enabled = flip,
-                        onClick = { onOpen(com.os4.musiccover.FlipActivity::class.java) },
-                    )
-                }
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    ArrowPreference(
-                        title = stringResource(R.string.tablet_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_tablet, enabled = tablet) },
-                        summary = stringResource(if (tablet) R.string.tablet_summary else R.string.tablet_unsupported),
-                        enabled = tablet,
-                        onClick = { onOpen(com.os4.musiccover.TabletActivity::class.java) },
-                    )
-                }
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    ArrowPreference(
-                        title = stringResource(R.string.glass_feature_title),
-                        startAction = { FeatureIcon(R.drawable.ic_features_glass) },
-                        summary = stringResource(R.string.glass_feature_summary),
-                        onClick = { onOpen(com.os4.musiccover.GlassActivity::class.java) },
-                    )
+            } else {
+                if (grid) FeatureGrid(features, onOpen) else Column {
+                    features.forEachIndexed { i, f ->
+                        // The first card carries the gap under the search bar.
+                        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = if (i == 0) 12.dp else 0.dp, bottom = 12.dp)) {
+                            ArrowPreference(
+                                title = stringResource(f.title),
+                                startAction = { FeatureIcon(f.icon, enabled = f.enabled) },
+                                summary = f.summary,
+                                enabled = f.enabled,
+                                onClick = { onOpen(f.target) },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+private class Feature(val title: Int, val icon: Int, val summary: String, val target: Class<*>, val enabled: Boolean)
+
+/** The same pages two to a row: the icon and the name, to take in at a glance. */
+@Composable
+private fun FeatureGrid(features: List<Feature>, onOpen: (Class<*>) -> Unit) {
+    Column(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        features.chunked(2).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { f ->
+                    GlassPanel(Modifier.weight(1f).fillMaxHeight()) {
+                        Column(Modifier.fillMaxWidth().clickable(enabled = f.enabled) { onOpen(f.target) }.padding(16.dp)) {
+                            FeatureIcon(f.icon, enabled = f.enabled)
+                            MiuixText(
+                                text = stringResource(f.title),
+                                fontSize = 15.sp,
+                                color = if (f.enabled) MiuixTheme.colorScheme.onSurface
+                                        else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+                        }
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
 }
 
 /** The row's icon, the way HyperOS Settings draws its own: a 28dp squircle before the title. */
@@ -278,9 +268,10 @@ internal fun IslandPageView(
     ) {
         item {
             TabContent(tab) { t ->
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     when (t) {
                         0 -> {
+                            SmallTitle(stringResource(R.string.island_group_ends))
+                            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                             AnimatedVisibility(visible = !module.islandSoft) {
                                 ValueSlider(
                                     title = stringResource(R.string.island_round_ends),
@@ -332,6 +323,9 @@ internal fun IslandPageView(
                                     ModuleBridge.setIslandRim(context, it)
                                 },
                             )
+                            }
+                            SmallTitle(stringResource(R.string.island_group_size))
+                            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                             ValueSlider(
                                 title = stringResource(R.string.island_length),
                                 summary = stringResource(R.string.island_length_summary),
@@ -376,8 +370,10 @@ internal fun IslandPageView(
                                     },
                                 )
                             }
+                            }
                         }
                         1 -> {
+                            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                             SwitchPreference(
                                 title = stringResource(R.string.island_progress),
                                 summary = stringResource(R.string.island_progress_summary),
@@ -442,8 +438,11 @@ internal fun IslandPageView(
                                     )
                                 }
                             }
+                            }
                         }
                         else -> {
+                            SmallTitle(stringResource(R.string.island_group_gestures))
+                            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                             // Graduated from the A/B tab.
                             SwitchPreference(
                                 title = stringResource(R.string.island_iphone_gestures),
@@ -467,6 +466,9 @@ internal fun IslandPageView(
                                     ModuleBridge.setIslandIphoneLanding(context, it)
                                 },
                             )
+                            }
+                            SmallTitle(stringResource(R.string.island_group_camera))
+                            GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                             SwitchPreference(
                                 title = stringResource(R.string.island_iphone_top),
                                 summary = stringResource(R.string.island_iphone_top_summary),
@@ -507,9 +509,9 @@ internal fun IslandPageView(
                                     },
                                 )
                             }
+                            }
                         }
                     }
-                }
             }
         }
     }
@@ -835,7 +837,7 @@ internal fun CoverPageView(
         onBack = onBack,
         pinned = {
             PageTabRow(listOf(stringResource(R.string.cover_section), stringResource(R.string.clock_section),
-                stringResource(R.string.card_tab)), tab) { tab = it }
+                stringResource(R.string.depth_tab), stringResource(R.string.card_tab)), tab) { tab = it }
         },
     ) {
         item {
@@ -845,10 +847,8 @@ internal fun CoverPageView(
                         CoverGroup(enabled, module) { module = it }
                         AmapCard(module) { module = it }
                     }
-                    1 -> Column {
-                        ClockGroup(enabled, module) { module = it }
-                        DepthCard(module) { module = it }
-                    }
+                    1 -> ClockGroup(enabled, module) { module = it }
+                    2 -> DepthCard(module) { module = it }
                     else -> CardGroup(enabled, module) { module = it }
                 }
             }

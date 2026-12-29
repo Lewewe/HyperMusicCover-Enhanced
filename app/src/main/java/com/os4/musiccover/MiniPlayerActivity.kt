@@ -100,7 +100,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
         item {
             // Under the preview, not pinned: the preview answers both tabs.
             PageTabRow(listOf(stringResource(R.string.mini_general_section),
-                stringResource(R.string.mini_notifications_section)), tab) { tab = it }
+                stringResource(R.string.mini_notifications_section), stringResource(R.string.mini_islands_section)), tab) { tab = it }
         }
         item {
             TabContent(tab) { t ->
@@ -201,6 +201,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                                 onValueChange = { push(MiniPlayerConfig.BACKGROUND_BLUR_BRIGHTNESS, it) })
                         }
                     }
+                } else if (t == 2) {
                     com.os4.musiccover.ui.screen.features.LockIslandCard(module) { module = it }
                 } else {
                     val allowStack = config.optBoolean(MiniPlayerConfig.ALLOW_BOTTOM_STACK)

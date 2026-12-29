@@ -45,6 +45,11 @@ android {
         // and disable the old module when migrating. Internal classes and probe actions keep
         // their namespace so callers and documented diagnostics remain compatible.
         applicationId = if (legacyPackage) "com.yzc26623.HyperMusicCoverEnhanced" else "top.yzc26623.HMCEnhanced"
+        // -PmcIdSuffix=.test installs a second copy beside the real one, to try the app's pages
+        // without replacing the module. Layout only: the module answers the real package name alone.
+        val idSuffix = findProperty("mcIdSuffix") as String?
+        if (idSuffix != null) applicationId += idSuffix
+        manifestPlaceholders["appLabel"] = if (idSuffix != null) "HMC-E Test" else "@string/app_name"
         buildConfigField("boolean", "LEGACY", legacyPackage.toString())
         buildConfigField("String", "UPDATE_API_URL", "\"$updateApiUrl\"")
         manifestPlaceholders["localUpdates"] = localUpdates.toString()

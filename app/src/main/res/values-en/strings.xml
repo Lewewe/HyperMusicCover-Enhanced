@@ -580,7 +580,7 @@
     <string name="clock_section">Clock</string>
     <string name="fingerprint_section">Fingerprint</string>
     <string name="mini_general_section">General</string>
-    <string name="mini_notifications_section">Notifications</string>
+    <string name="mini_notifications_section">Alerts</string>
     <string name="mini_pill_size">Lock screen capsule size</string>
     <string name="mini_shortcut_size">Lock screen shortcut size</string>
     <string name="mini_custom_row_size">Customize capsule and shortcut sizes</string>
@@ -880,4 +880,12 @@
     <string name="features_island_summary">Shape, progress ring and iPhone style</string>
     <string name="island_tab_shape">Shape</string>
     <string name="island_tab_progress">Progress</string>
+    <string name="island_group_ends">Ends</string>
+    <string name="island_group_size">Size</string>
+    <string name="island_group_gestures">Gestures</string>
+    <string name="island_group_camera">At the camera</string>
+    <string name="depth_tab">Depth</string>
+    <string name="mini_islands_section">Islands</string>
+    <string name="features_view_grid">Show as grid</string>
+    <string name="features_view_list">Show as list</string>
 </resources>

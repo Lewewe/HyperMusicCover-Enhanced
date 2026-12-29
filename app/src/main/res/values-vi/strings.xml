@@ -890,4 +890,12 @@
     <string name="features_island_summary">Hình dáng, vòng tiến trình và kiểu iPhone</string>
     <string name="island_tab_shape">Hình dáng</string>
     <string name="island_tab_progress">Tiến trình</string>
+    <string name="island_group_ends">Hai đầu</string>
+    <string name="island_group_size">Kích thước</string>
+    <string name="island_group_gestures">Cử chỉ</string>
+    <string name="island_group_camera">Ở camera</string>
+    <string name="depth_tab">Độ sâu</string>
+    <string name="mini_islands_section">Đảo</string>
+    <string name="features_view_grid">Xem dạng lưới</string>
+    <string name="features_view_list">Xem dạng danh sách</string>
 </resources>

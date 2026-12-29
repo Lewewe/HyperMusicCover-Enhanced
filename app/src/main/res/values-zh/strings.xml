@@ -898,4 +898,12 @@
     <string name="features_island_summary">形状、进度环和 iPhone 风格</string>
     <string name="island_tab_shape">形状</string>
     <string name="island_tab_progress">进度</string>
+    <string name="island_group_ends">两端</string>
+    <string name="island_group_size">尺寸</string>
+    <string name="island_group_gestures">手势</string>
+    <string name="island_group_camera">摄像头处</string>
+    <string name="depth_tab">景深</string>
+    <string name="mini_islands_section">岛</string>
+    <string name="features_view_grid">网格视图</string>
+    <string name="features_view_list">列表视图</string>
 </resources>
