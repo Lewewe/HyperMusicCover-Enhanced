@@ -369,8 +369,8 @@
     <string name="lyrics_offline_cache">保留歌词以供离线播放</string>
     <string name="lyrics_offline_cache_summary">把歌词和在线翻译存在本机，网络慢或不稳定时很有用。找到更好的歌词时会替换缓存。关闭后会清除缓存。</string>
     <string name="extras_summary">歌词显示、翻译、动效与来源设置</string>
-    <string name="features_tweaks_title">锁屏与状态栏</string>
-    <string name="features_tweaks_summary">时钟、景深、指纹、高德导航和电量</string>
+    <string name="features_tweaks_title">更多功能</string>
+    <string name="features_tweaks_summary">其他有趣的附加功能</string>
     <string name="depth_open">去除景深限制</string>
     <string name="depth_open_summary">任意锁屏壁纸（包括第三方壁纸）均可使用景深效果，时钟遮挡主体时也保留景深</string>
     <string name="depth_open_restart_hint">请重启系统界面和锁屏编辑器以应用此更改。</string>
@@ -909,4 +909,5 @@
     <string name="group_navigation">导航</string>
     <string name="group_status_bar">状态栏</string>
     <string name="group_music">音乐</string>
+    <string name="tab_others">其他</string>
 </resources>

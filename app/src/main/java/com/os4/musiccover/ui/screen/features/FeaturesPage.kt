@@ -535,13 +535,20 @@ internal fun TweaksPageView(
     var sinkRestartPending by rememberSaveable { mutableStateOf(false) }
     var sinkRestarting by remember { mutableStateOf(false) }
     var sinkRestartFailed by remember { mutableStateOf(false) }
+    val startTab = initialTab()
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
     PageScaffold(
         title = stringResource(R.string.features_tweaks_title),
         isBlurEnabled = isBlurEnabled,
         onBack = onBack,
+        pinned = {
+            PageTabRow(listOf(stringResource(R.string.clock_section), stringResource(R.string.fingerprint_section),
+                stringResource(R.string.tab_others)), tab) { tab = it }
+        },
     ) {
         item {
-            Column(Modifier.padding(top = 12.dp)) {
+            TabContent(tab) { t ->
+                if (t == 0) {
                 SmallTitle(stringResource(R.string.clock_section))
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     SwitchPreference(
@@ -557,7 +564,7 @@ internal fun TweaksPageView(
                 }
                 SmallTitle(stringResource(R.string.depth_tab))
                 DepthCard(module) { module = it }
-                SmallTitle(text = stringResource(R.string.fingerprint_section))
+                } else if (t == 1) {
                 // No in-display print (none, or on the power key): nothing here has anything to act on.
                 val fpEnabled = module.alive && module.fingerprintSensor
                 GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -645,6 +652,7 @@ internal fun TweaksPageView(
                         }
                     }
                 }
+                } else {
                 SmallTitle(stringResource(R.string.group_navigation))
                 AmapCard(module) { module = it }
                 SmallTitle(stringResource(R.string.group_status_bar))
@@ -659,6 +667,7 @@ internal fun TweaksPageView(
                             ModuleBridge.setBatteryFill(context, it)
                         },
                     )
+                }
                 }
             }
         }

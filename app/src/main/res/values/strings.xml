@@ -361,8 +361,8 @@
     <string name="lyrics_online_target_hint">Target language (default: en)</string>
     <string name="extras_section">Lyrics settings</string>
     <string name="extras_summary">Lyrics, translations, effects and lyric sources</string>
-    <string name="features_tweaks_title">Lock screen &amp; status bar</string>
-    <string name="features_tweaks_summary">Clock, depth effect, fingerprint, AMap and battery</string>
+    <string name="features_tweaks_title">Extras</string>
+    <string name="features_tweaks_summary">Other interesting additional features</string>
     <string name="depth_open">Remove depth effect limit</string>
     <string name="depth_open_summary">Lets any lock screen wallpaper use the depth effect, third-party ones included, and keeps it when the clock covers the subject</string>
     <string name="depth_open_restart_hint">Restart System UI and the lock screen editor to apply this change.</string>
@@ -591,7 +591,7 @@
     <string name="clock_section">Clock</string>
     <string name="fingerprint_section">Fingerprint</string>
     <string name="mini_general_section">General</string>
-    <string name="mini_notifications_section">Alerts</string>
+    <string name="mini_notifications_section">Notifications</string>
     <string name="mini_pill_size">Lock screen capsule size</string>
     <string name="mini_shortcut_size">Lock screen shortcut size</string>
     <string name="mini_custom_row_size">Customize capsule and shortcut sizes</string>
@@ -902,4 +902,5 @@
     <string name="group_navigation">Navigation</string>
     <string name="group_status_bar">Status bar</string>
     <string name="group_music">Music</string>
+    <string name="tab_others">Others</string>
 </resources>

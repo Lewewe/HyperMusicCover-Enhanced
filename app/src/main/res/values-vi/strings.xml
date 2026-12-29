@@ -361,8 +361,8 @@
     <string name="lyrics_online_target_hint">Ngôn ngữ đích (mặc định: en)</string>
     <string name="extras_section">Cài đặt lời bài hát</string>
     <string name="extras_summary">Lời bài hát, bản dịch, hiệu ứng và nguồn lời</string>
-    <string name="features_tweaks_title">Màn khoá và thanh trạng thái</string>
-    <string name="features_tweaks_summary">Đồng hồ, độ sâu, vân tay, AMap và pin</string>
+    <string name="features_tweaks_title">Tùy chỉnh khác</string>
+    <string name="features_tweaks_summary">Các tùy chỉnh hệ thống ngoài phần phát nhạc trên màn hình khóa</string>
     <string name="depth_open">Bỏ giới hạn hiệu ứng chiều sâu</string>
     <string name="depth_open_summary">Cho phép mọi hình nền màn hình khóa, kể cả hình nền bên thứ ba, dùng hiệu ứng chiều sâu. Hiệu ứng vẫn hoạt động khi đồng hồ che chủ thể.</string>
     <string name="depth_open_restart_hint">Khởi động lại SystemUI và trình chỉnh sửa màn hình khóa để áp dụng.</string>
@@ -901,4 +901,5 @@
     <string name="group_navigation">Dẫn đường</string>
     <string name="group_status_bar">Thanh trạng thái</string>
     <string name="group_music">Nhạc</string>
+    <string name="tab_others">Khác</string>
 </resources>
