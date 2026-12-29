@@ -30,8 +30,11 @@ final class CanvasHostBridge {
     /** The extension's last word, for a release decided between its frames. */
     private static boolean lastReady, lastTemporary;
     static void suspendForBackdrop() {
-        if (!CoverBackdrop.hidden() || !canvasReady && !frozenInAod
-                && !backdropHeld && !clockOwned) return;
+        if (CoverBackdrop.hidden()) release();
+    }
+    /** The video stops being a backdrop: everything taken for it goes back. */
+    private static void release() {
+        if (!canvasReady && !frozenInAod && !backdropHeld && !clockOwned) return;
         canvasReady = frozenInAod = backdropHeld = false;
         syncDepth();
         activeTrack = backdropTrack = "";
@@ -51,6 +54,9 @@ final class CanvasHostBridge {
     /** The extension already supplies its own live or frozen video backdrop. */
     /** Whether the Canvas has the wallpaper's cut-out subject hidden (syncDepth). */
     private static boolean depthHeld;
+    /** HyperCanvas shows its video as the full-screen cover: blurred only under lyrics. */
+    private static boolean sharpCover;
+    private static final Runnable VIDEO_GONE = () -> CardVideo.unload("no more frames");
 
     /**
      * A depth-effect wallpaper's cut-out subject is drawn in SystemUI's window, over the Canvas
@@ -165,6 +171,24 @@ final class CanvasHostBridge {
                 out.putBoolean("canvasVisible", false);
                 return out;
             }
+            // HyperCanvas's "big cover art" style: the video is the cover's, not a backdrop. On the
+            // square card it plays inside the square; on the full-screen cover it is the video
+            // itself, sharp, and only while that cover is up.
+            boolean asCover = intent.getBooleanExtra("asCover", false);
+            boolean card = Main.effectiveCoverStyle().mode == CoverCardStyle.CARD;
+            String video = intent.getStringExtra("video");
+            if (asCover && card && video != null && !video.isEmpty()) {
+                CardVideo.load(context, video);
+                Main.main().removeCallbacks(VIDEO_GONE);
+                // HyperCanvas polls 0.7s apart; silence means the video or the player went.
+                Main.main().postDelayed(VIDEO_GONE, 5000L);
+            } else CardVideo.unload("no cover video");
+            sharpCover = asCover && !card;
+            if (asCover && (card || !Main.coverModeOn())) {
+                release();
+                out.putBoolean("canvasVisible", false);
+                return out;
+            }
             // A hidden layer with no frame yet, asking whether to show: nothing here changes.
             if (intent.getBooleanExtra("visibilityOnly", false)) {
                 return answer(out);
@@ -245,7 +269,8 @@ final class CanvasHostBridge {
     private static Bundle answer(Bundle out) {
         out.putBoolean("canvasBouncer", Main.bouncerShown());
         out.putBoolean("canvasVisible", showInPill || !MiniPlayerRuntime.canvasPlayerInPill());
-        out.putBoolean("canvasLarge", Main.coverModeOn() && (!LockLyrics.wantsCompactArtwork() || LockLyrics.wantsWindow()));
+        out.putBoolean("canvasLarge", Main.coverModeOn() && (sharpCover ? LockLyrics.wantsCompactArtwork() || LockLyrics.wantsWindow()
+                : !LockLyrics.wantsCompactArtwork() || LockLyrics.wantsWindow()));
         return out;
     }
 }

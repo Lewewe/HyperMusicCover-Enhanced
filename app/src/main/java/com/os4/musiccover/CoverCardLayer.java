@@ -624,6 +624,8 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         removeCallbacks(skipWaitTimeout);
         stop();
         opacity = 0f;
+        videoAlpha = 0f;
+        CardVideo.want(false);
         exitWithCard = false;
         if (getVisibility() != GONE) setVisibility(GONE);
         wash.hideNow();
@@ -1227,6 +1229,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
             flipVelocity = 0f;
         }
         boolean turning = stepFlip(dt);
+        boolean videoFading = followVideo(visible, phase, inAod, dt);
         if (previous != null && (phase == ClockCollapse.Phase.AOD
                 || (flipSwap && !flipShowsPrevious())
                 || SystemClock.uptimeMillis() - changedAt > trackFadeMs)) {
@@ -1241,7 +1244,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
         int visibility = opacity > 0f || target > 0f ? VISIBLE : GONE;
         if (getVisibility() != visibility) setVisibility(visibility);
         if (visibility == VISIBLE) invalidate();
-        boolean settling = folding || checkingClock || blurring || treating || turning || Math.abs(target - opacity) > 0.001f
+        boolean settling = videoFading || folding || checkingClock || blurring || treating || turning || Math.abs(target - opacity) > 0.001f
                 || (phase != ClockCollapse.Phase.AOD && !scale.atRest(scaleTarget))
                 || previous != null || placing || (rise < 1f && opacity > 0f)
                 || (aodSince != 0L && nowNs - aodSince < AOD_SETTLE_NS)
@@ -1291,6 +1294,7 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
             drawWaitingArt(canvas, previous, 1f, skipTreatment, outgoingWaitNode);
             drawWaitingArt(canvas, current, fadeFraction(), skipTreatment, currentWaitNode);
         }
+        drawVideo(canvas);
         canvas.restoreToCount(save);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(density);
@@ -1685,6 +1689,70 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
             node.endRecording();
             canvas.drawRenderNode(node);
         }
+    }
+
+    // ---------------------------------------------------------------- HyperCanvas's video as the cover
+    // Adapted from zyl6932/HyperMusicCover's motion cover (AGPL-3.0). See CardVideo.
+
+    /** 0..1, how far the video is drawn over the still. */
+    private float videoAlpha;
+    /** What the video last drew, kept for its fade out. A wrapped HardwareBuffer: no copy. */
+    private Bitmap lastVideo;
+    private static final float VIDEO_FADE_S = 0.25f;
+
+    /** Cropped to the card's shape like the still; the caller has clipped to its corners. */
+    private void drawVideo(Canvas canvas) {
+        Bitmap frame = CardVideo.frame();
+        // The last frame stays for the fade out: an unloaded video has no frame of its own any
+        // more, and the still under it would otherwise cut in.
+        if (frame != null) lastVideo = frame;
+        else if (videoAlpha <= 0f) lastVideo = null;
+        if (videoAlpha <= 0f || lastVideo == null) return;
+        paint.setShader(null);
+        paint.setColor(0xFFFFFFFF);
+        paint.setAlpha(Math.round(255f * opacity * videoAlpha));
+        int w = lastVideo.getWidth(), h = lastVideo.getHeight();
+        float box = square.width() / Math.max(1f, square.height());
+        int cw = Math.min(w, Math.round(h * box));
+        int ch = Math.min(h, Math.round(w / box));
+        artSrc.set((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2);
+        canvas.drawBitmap(lastVideo, artSrc, square, paint);
+    }
+
+    /**
+     * The video only plays on the settled, lit square: the morph, the big clock's fall and wake,
+     * the doze and a track's crossfade all show the still. It fades in over the still once it has
+     * a frame and out the same way; the morph cuts it, because the morph flies the still.
+     *
+     * @return whether the fade is still moving
+     */
+    private boolean followVideo(boolean visible, ClockCollapse.Phase phase, boolean inAod, float dt) {
+        boolean suppressed = CoverMorphLayer.cardSuppressed();
+        boolean settled = CardVideo.loaded() && visible && phase == ClockCollapse.Phase.ON
+                && !afterBigClock && !inAod && !suppressed && opacity > 0f && current != null;
+        CardVideo.want(settled);
+        if (suppressed) videoAlpha = 0f;
+        float want = settled && previous == null && CardVideo.frame() != null ? 1f : 0f;
+        if (videoAlpha == want) return false;
+        float step = dt <= 0f ? 1f / 60f / VIDEO_FADE_S : dt / VIDEO_FADE_S;
+        videoAlpha = want > videoAlpha ? Math.min(want, videoAlpha + step)
+                : Math.max(want, videoAlpha - step);
+        return videoAlpha != want;
+    }
+
+    /** Main thread: CardVideo has a new frame. */
+    static void videoFrame() {
+        CoverCardLayer v = sView;
+        if (v == null || v.getVisibility() != VISIBLE) return;
+        v.invalidate();
+        // The first frame is what lets the fade start; nothing else would ask for its frames.
+        if (v.videoAlpha < 1f) v.start();
+    }
+
+    /** Main thread: a video came or went. */
+    static void videoChanged() {
+        CoverCardLayer v = sView;
+        if (v != null) v.start();
     }
 
     private void drawArt(Canvas canvas, Prepared p, float fraction) {
