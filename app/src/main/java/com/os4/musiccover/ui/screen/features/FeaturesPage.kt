@@ -437,7 +437,7 @@ internal fun TweaksPageView(
                             ValueSlider(
                                 title = stringResource(R.string.island_progress_width),
                                 value = module.islandProgressWidth.toFloat(),
-                                valueRange = 50f..300f,
+                                valueRange = 50f..100f,
                                 enabled = module.alive,
                                 detent = 100f,
                                 unit = " %",

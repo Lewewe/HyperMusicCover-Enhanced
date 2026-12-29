@@ -1,7 +1,10 @@
 package com.os4.musiccover
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.RectF
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.graphics.Paint
@@ -46,7 +49,7 @@ object IslandProgressRing {
     /** Thickness, as a percentage of 1.5dp. */
     @Volatile @JvmStatic var width = 100
         private set
-    private var artKey: String? = null
+    private var artKey = 0
     private var art: IntArray = intArrayOf()
     @Volatile private var installed = false
     /** Each island's background view, and the content view that says what the island holds. */
@@ -58,6 +61,7 @@ object IslandProgressRing {
     } }
     private val outline by lazy { Path() }
     private val part by lazy { Path() }
+    private val bounds by lazy { RectF() }
     private val measure by lazy { PathMeasure() }
     private var sessions: List<MediaController> = emptyList()
     private var sessionsAt = 0L
@@ -68,7 +72,7 @@ object IslandProgressRing {
         colorMode = color.coerceIn(WHITE, CUSTOM)
         custom = customColor
         direction = dir.coerceIn(CLOCKWISE, BOTH_FROM_BOTTOM)
-        width = widthPct.coerceIn(50, 300)
+        width = widthPct.coerceIn(50, 100)
         redraw()
     }
 
@@ -149,7 +153,7 @@ object IslandProgressRing {
             measure.getSegment(measure.length * from, measure.length * to, part, true)
         }
         paint.strokeWidth = line
-        colour(controller, l.toFloat(), r.toFloat())
+        colour(controller)
         canvas.drawPath(part, paint)
     }
 
@@ -164,7 +168,7 @@ object IslandProgressRing {
         else -> listOf(0f to f)
     }
 
-    private fun colour(controller: MediaController, left: Float, right: Float) {
+    private fun colour(controller: MediaController) {
         paint.shader = null
         paint.color = if (colorMode == CUSTOM) custom else -1
         if (colorMode != COVER && colorMode != GRADIENT) return
@@ -172,25 +176,39 @@ object IslandProgressRing {
         if (colors.isEmpty()) return
         paint.color = colors[0]
         if (colorMode == GRADIENT && colors.size > 1) {
-            paint.shader = LinearGradient(left, 0f, right, 0f, colors[0], colors[1], Shader.TileMode.CLAMP)
+            // Across what is drawn, so both colours show however far the song is.
+            part.computeBounds(bounds, true)
+            paint.shader = LinearGradient(bounds.left, 0f, bounds.right, 0f, colors[0], colors[1],
+                Shader.TileMode.CLAMP)
         }
     }
 
-    /** The artwork's two colours, picked to read on black; read once a song. */
+    /**
+     * The cover's own colours, the most vivid first and lifted enough to read on black. Kept by
+     * the picture itself: a player may name the new song while still handing out the old cover.
+     */
     private fun coverColors(controller: MediaController): IntArray {
         val data = controller.metadata ?: return intArrayOf()
-        val key = data.getString(MediaMetadata.METADATA_KEY_TITLE) + "|" +
-            data.getString(MediaMetadata.METADATA_KEY_ARTIST)
-        if (key == artKey && art.isNotEmpty()) return art
         val bitmap = data.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: data.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: return intArrayOf()
-        artKey = key
-        art = runCatching {
-            MediaCardColorExtractor.extractThemePalette(bitmap, 2).onBlackBackground.map { it or (0xFF shl 24) }.toIntArray()
-        }.getOrDefault(intArrayOf())
+        runCatching {
+            val readable = if (bitmap.config == Bitmap.Config.HARDWARE)
+                bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap
+            val pixels = IntArray(32 * 32)
+            Bitmap.createScaledBitmap(readable, 32, 32, true).getPixels(pixels, 0, 32, 0, 0, 32, 32)
+            val key = pixels.contentHashCode()
+            if (key != artKey) {
+                artKey = key
+                val hsv = FloatArray(3)
+                art = CoverBackdropPalette.colors(pixels)
+                    .sortedByDescending { Color.colorToHSV(it, hsv); hsv[1] * hsv[2] }
+                    .take(2)
+                    .map { Color.colorToHSV(it, hsv); hsv[2] = maxOf(hsv[2], .75f); Color.HSVToColor(hsv) }
+                    .toIntArray()
+            }
+        }.onFailure { Xp.w("Island progress cover colours failed: $it") }
         return art
     }
-
     private fun capsule(p: Path, l: Float, t: Float, r: Float, b: Float, share: Float) {
         val d = (b - t) * share
         val cx = (l + r) / 2f
