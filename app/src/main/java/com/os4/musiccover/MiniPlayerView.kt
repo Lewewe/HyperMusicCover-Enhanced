@@ -971,10 +971,19 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
         val light = edgeLight
-        // The rim is drawn for a capsule: through a morph's changing corner it is left out.
-        if (child === content && light != null && (!morphing || layoutOnly)) {
-            if (light.bounds.width() != width || light.bounds.height() != height) light.setBounds(0, 0, width, height)
-            light.draw(canvas)
+        // The rim is drawn for a capsule. In a morph it fades in as the frame comes down to the
+        // pill's height (from twice that), where its corner is a capsule's again, not on landing.
+        if (child === content && light != null) {
+            val near = if (!morphing || layoutOnly) 1f
+                else (2f - height / max(1, restHeight()).toFloat()).coerceIn(0f, 1f)
+            if (near > 0f) {
+                if (light.bounds.width() != width || light.bounds.height() != height) light.setBounds(0, 0, width, height)
+                if (near < 1f) {
+                    canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (near * 255).toInt())
+                    light.draw(canvas)
+                    canvas.restore()
+                } else light.draw(canvas)
+            }
         }
         return super.drawChild(canvas, child, drawingTime)
     }

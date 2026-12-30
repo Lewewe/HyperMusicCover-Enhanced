@@ -2617,7 +2617,9 @@ private class MiniPlayerController(
     private fun updateFootBlur() {
         val locked = colorOs() && player?.visibility == View.VISIBLE && !MiniPlayerScene.aodActive &&
             !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked()
-        val onLock = locked && !Main.coverSceneActive() &&
+        // Not coverSceneActive(): that stays on until the cover has finished leaving, and the
+        // blur came in only after the capsule had landed (report 62).
+        val onLock = locked && !Main.sCoverMode &&
             config.optBoolean(MiniPlayerConfig.COLOROS_FOOT_BLUR, true)
         if (!onLock && footBlur == null) return
         val view = footBlur ?: ColorOsFootBlur(context).also {
