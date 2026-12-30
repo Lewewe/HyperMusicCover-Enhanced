@@ -143,4 +143,13 @@ public class IslandGesturePolicyTest {
         assertNull(IslandGesturePolicy.musicRanks(true, false, 1, 2));
         assertNull(IslandGesturePolicy.musicRanks(false, false, 1, 1));
     }
+
+    @Test
+    public void absorbedDropSwellsThenEndsAtTheCamera() {
+        float[] mid = IslandGesturePolicy.absorbSize(400, 80f, 100f);
+        assertTrue(mid[0] > 150f && mid[1] > 120f);
+        float[] end = IslandGesturePolicy.absorbSize(IslandGesturePolicy.ABSORB_END_MS, 80f, 100f);
+        assertEquals(80f, end[0], 0.5f);
+        assertEquals(80f, end[1], 0.5f);
+    }
 }

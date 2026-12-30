@@ -128,8 +128,17 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     /** The saved switch: apps closing into the camera. Held off where the card at the camera is. */
     @JvmStatic fun landingWanted(): Boolean = landing
     @JvmStatic fun configureLanding(on: Boolean) { landing = on }
+    /** Which apps the switch covers: those on the island, and all the others. */
+    @Volatile private var landCapsule = true
+    @Volatile private var landOthers = false
+    @JvmStatic fun landCapsuleWanted(): Boolean = landCapsule
+    @JvmStatic fun configureLandCapsule(on: Boolean) { landCapsule = on }
+    @JvmStatic fun landOthersWanted(): Boolean = landOthers
+    @JvmStatic fun configureLandOthers(on: Boolean) { landOthers = on }
     private val tablet by lazy { Main.sysProp("ro.build.characteristics").contains("tablet") }
     @JvmStatic fun landingEnabled(): Boolean = landing && !tablet && !MediaCardRuntime.colorOs()
+    fun capsuleLanding(): Boolean = landingEnabled() && landCapsule
+    fun otherLanding(): Boolean = landingEnabled() && landOthers
     @Volatile private var wantTop = false
     /** The saved switch, which is what is stored and shown even while the ColorOS style holds it off. */
     @JvmStatic fun topWanted(): Boolean = wantTop
@@ -1873,7 +1882,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     internal fun compact(owner: Any): Boolean = IslandGesturePolicy.remap(active,
         call(owner, "getState")?.javaClass?.simpleName)
 
-    private fun landsHere(view: View): Boolean = IslandGesturePolicy.remap(landingEnabled(),
+    private fun landsHere(view: View): Boolean = IslandGesturePolicy.remap(capsuleLanding(),
         call(view, "getState")?.javaClass?.simpleName)
 
     private fun clickAllowed(owner: Any): Boolean {

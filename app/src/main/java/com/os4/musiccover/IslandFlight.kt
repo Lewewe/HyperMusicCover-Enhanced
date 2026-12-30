@@ -48,10 +48,35 @@ internal object IslandFlight {
     @Volatile private var liftedAt = 0L
     private var installed = false
 
+    private const val CONTROLLER = "com.android.systemui.statusbar.notification.DynamicIslandController"
+    private const val HOSTS = "com.android.systemui.statusbar.notification.utils.SurfaceViewHostUtils"
+    /** Apps without an island that were registered as if they had one, with their user; oldest first. */
+    private val others = java.util.Collections.synchronizedMap(LinkedHashMap<String, Int>())
+    /** How many stay registered: each holds a surface of its own. */
+    private const val KEPT = 2
+    /** The height of HyperOS's compact island. */
+    private const val ISLAND_DP = 33f
+    /** With no island to hurry to, the launcher is slower: the black waits for it, and takes it in later. */
+    private const val LATE_MS = 150L
+    private const val TAKEN_MS = 580L
+    /** The one the launcher was just sent to the camera with, and where that is on screen. */
+    @Volatile private var flying: Pair<String, Rect>? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
     fun install(loader: ClassLoader) {
         if (installed) return
         val util = runCatching { Xp.findClass(TRANSITIONS, loader) }.getOrNull() ?: return
         installed = true
+        runCatching {
+            // HyperOS's own watch on transitions: the only word that an app without an island is opening.
+            Xp.hookAll(Xp.findClass("$CONTROLLER\$2", loader), "onTransitionReady") { chain ->
+                val result = chain.proceed()
+                if (IslandIphoneGestures.otherLanding()) runCatching {
+                    watch(Xp.getObjectField(chain.thisObject, "this\$0")!!, chain.args[1]!!, loader)
+                }.onFailure { Xp.w("Island flight cannot watch apps: $it") }
+                result
+            }
+        }.onFailure { Xp.w("Island flight keeps to apps with an island: $it") }
         runCatching {
             Xp.hookAll(Xp.findClass(TOUCHES, loader), "onInputEvent") { chain ->
                 (chain.args[0] as? MotionEvent)?.let(::follow)
@@ -73,13 +98,159 @@ internal object IslandFlight {
             Xp.hookAll(Xp.findClass(END, loader), "updateSurfaceInfo") { chain ->
                 val result = chain.proceed()
                 island = null
-                if (IslandIphoneGestures.landingEnabled()) runCatching { aim(chain.args[1]!!) }
+                if (IslandIphoneGestures.capsuleLanding()) runCatching { aim(chain.args[1]!!) }
+                    .onFailure { Xp.w("Island flight has no target: $it") }
+                if (IslandIphoneGestures.otherLanding()) runCatching { aimOther(chain.args[0] as String, chain.args[1]!!) }
                     .onFailure { Xp.w("Island flight has no target: $it") }
                 result
             }
             Xp.log("Island flight installed")
         }.onFailure { Xp.w("Island flight unavailable: $it") }
     }
+
+    private fun watch(controller: Any, transition: Any, loader: ClassLoader) {
+        for (change in Xp.callMethod(transition, "getChanges") as List<*>) {
+            val mode = Xp.callMethod(change!!, "getMode") as Int
+            // Opened or brought to the front.
+            if (mode != 1 && mode != 3) continue
+            val task = Xp.callMethod(change, "getTaskInfo") as? android.app.TaskInfo ?: continue
+            val pkg = (task.topActivity ?: task.baseActivity)?.packageName ?: continue
+            if (pkg == "com.miui.home" || pkg == "com.android.systemui") continue
+            val user = Xp.getObjectField(task, "userId") as Int
+            main.post { runCatching { register(controller, pkg, user, loader) }
+                .onFailure { Xp.w("Island flight cannot take $pkg: $it") } }
+        }
+    }
+
+    private fun hosts(loader: ClassLoader): Any? =
+        Xp.findClass(HOSTS, loader).getDeclaredField("instance").apply { isAccessible = true }.get(null)
+
+    private fun announce(method: String, pkg: String, user: Int, surface: Any) {
+        val data = Class.forName("miui.dynamicisland.DynamicIslandData")
+        val manager = Class.forName("miui.dynamicisland.DynamicIslandManager")
+        manager.getMethod(method, data).invoke(manager.getMethod("getInstance").invoke(null),
+            data.constructors.first { it.parameterTypes.size == 3 }.newInstance(pkg, user, surface))
+    }
+
+    /** An app on the island is HyperOS's to announce and to take back. */
+    private fun onIsland(pkg: String, loader: ClassLoader): Boolean {
+        val keys = hosts(loader)?.let { Xp.getObjectField(it, "mIslandDataMap") as Map<*, *> }?.get(pkg)
+        return !(keys as? Collection<*>).isNullOrEmpty()
+    }
+
+    private fun register(controller: Any, pkg: String, user: Int, loader: ClassLoader) {
+        others.remove(pkg)
+        if (onIsland(pkg, loader)) return
+        val anim = Xp.callMethod(controller, "getOrCreateAnimController", user, pkg)!!
+        val model = Xp.callMethod(anim, "buildElementSurfaceThings", 0, pkg)!!
+        announce("notifyIslandInfoAdd", pkg, user, Xp.getObjectField(model, "mElementSurfaceTransition")!!)
+        others[pkg] = user
+        while (others.size > KEPT) {
+            val (old, oldUser) = others.entries.first().toPair()
+            others.remove(old)
+            if (onIsland(old, loader)) continue
+            val models = Xp.getObjectField(hosts(loader)!!, "mElementMap") as MutableMap<*, *>
+            val stale = models.remove(old) ?: continue
+            announce("notifyIslandInfoDel", old, oldUser, Xp.getObjectField(stale, "mElementSurfaceTransition")!!)
+            (Xp.getObjectField(stale, "mSurfaceControlViewHost") as? android.view.SurfaceControlViewHost)?.release()
+            (Xp.getObjectField(controller, "mAnimControllerMap") as MutableMap<*, *>).remove("$old-$oldUser")
+        }
+    }
+
+    /** HyperOS has no island for it, so it names no place: the camera is named instead. */
+    private fun aimOther(pkg: String, info: Any) {
+        flying = null
+        if (pkg !in others || (Xp.callMethod(info, "getRect") as Rect).width() > 1) return
+        val app = context() ?: return
+        // None at the top when the phone is turned.
+        val hole = app.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics
+            .windowInsets.displayCutout?.boundingRectTop?.takeIf { !it.isEmpty } ?: return
+        val size = hole.width()
+        val camera = Rect(hole.left, hole.bottom - size, hole.right, hole.bottom)
+        val width = IslandGesturePolicy.flightWidth(size.toFloat())
+        val to = Rect((camera.exactCenterX() - width / 2).toInt(), camera.top,
+            (camera.exactCenterX() + width / 2).toInt(), camera.bottom)
+        Xp.callMethod(info, "setRect", to)
+        Xp.callMethod(info, "setRoundCorner", width * 0.4f)
+        Xp.callMethod(info, "setUseElement", true)
+        flying = pkg to camera
+    }
+
+    /** What [IslandIphoneGestures] does for an island's app, without the island. */
+    private fun flyOther(pkg: String, camera: Rect) {
+        val app = context() ?: return
+        val flight = start(pkg, camera, app.resources.displayMetrics.widthPixels) ?: return
+        val drop = runCatching { Drop(app, camera) }.onFailure { Xp.w("Island flight has no bounce: $it") }.getOrNull()
+        val from = SystemClock.uptimeMillis()
+        var swallowed = false
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = IslandGesturePolicy.ABSORB_END_MS + LATE_MS
+            addUpdateListener {
+                val ms = SystemClock.uptimeMillis() - from
+                if (ms < TAKEN_MS) frame(flight, ms, false)
+                else if (!swallowed) {
+                    swallowed = true
+                    hide(flight)
+                }
+                drop?.show(ms - LATE_MS)
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    hide(flight)
+                    drop?.remove()
+                    main.postDelayed({ end(flight) },
+                        IslandGesturePolicy.LAND_END_MS - IslandGesturePolicy.ABSORB_END_MS - LATE_MS)
+                }
+            })
+            start()
+        }
+    }
+
+    /** The black that swells out of the camera and back, in a window of its own above the status bar. */
+    private class Drop(context: android.content.Context, private val camera: Rect) : android.view.View(context) {
+        private val windows = context.getSystemService(android.view.WindowManager::class.java)
+        private val island = ISLAND_DP * context.resources.displayMetrics.density
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            .apply { color = android.graphics.Color.BLACK }
+        private var ms = 0L
+
+        init {
+            val flags = android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+            // 2017 is TYPE_STATUS_BAR_SUB_PANEL, SystemUI's own, which is above the status bar.
+            val params = android.view.WindowManager.LayoutParams(-1, camera.bottom + island.toInt(), 2017,
+                flags, android.graphics.PixelFormat.TRANSLUCENT)
+            params.title = "HMC-E island drop"
+            params.gravity = android.view.Gravity.TOP
+            params.layoutInDisplayCutoutMode =
+                android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            params.fitInsetsTypes = 0
+            windows.addView(this, params)
+        }
+
+        fun show(at: Long) {
+            ms = at
+            invalidate()
+        }
+
+        fun remove() {
+            runCatching { windows.removeView(this) }
+        }
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            if (ms < IslandGesturePolicy.LAND_START_MS) return
+            val (w, h) = IslandGesturePolicy.absorbSize(ms, camera.width().toFloat(), island)
+            val x = camera.exactCenterX()
+            val y = camera.exactCenterY()
+            canvas.drawRoundRect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, h / 2, h / 2, paint)
+        }
+    }
+
+    private fun context() = Class.forName("android.app.ActivityThread").getMethod("currentApplication")
+        .invoke(null) as? android.content.Context
 
     private fun aim(info: Any) {
         val rect = Rect(Xp.callMethod(info, "getRect") as Rect)
@@ -103,6 +274,11 @@ internal object IslandFlight {
         val pkg = (task.topActivity ?: task.baseActivity)?.packageName ?: return
         val root = Xp.callMethod(Xp.callMethod(info, "getRoot", 0)!!, "getLeash") as SurfaceControl
         apps.put(pkg, App(Xp.callMethod(change, "getLeash") as SurfaceControl, leash as SurfaceControl, root))
+        val other = flying
+        if ((mode == 2 || mode == 4) && other?.first == pkg) {
+            flying = null
+            main.post { flyOther(pkg, other.second) }
+        }
     }
 
     private fun follow(event: MotionEvent) {

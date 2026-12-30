@@ -2284,6 +2284,8 @@ public class Main extends XposedModule {
                     + "\nlyricdepthblur=" + LockLyrics.sDepthBlur
                     + "\nislandiphonegestures=" + (IslandIphoneGestures.enabled() ? 1 : 0)
                     + "\nislandiphoneland=" + (IslandIphoneGestures.landingWanted() ? 1 : 0)
+                    + "\nislandiphonelandcapsule=" + (IslandIphoneGestures.landCapsuleWanted() ? 1 : 0)
+                    + "\nislandiphonelandothers=" + (IslandIphoneGestures.landOthersWanted() ? 1 : 0)
                     + "\nislandiphonetop=" + (IslandIphoneGestures.topWanted() ? 1 : 0)
                     + "\nislandiphoneradius=" + IslandIphoneGestures.radiusDp()
                     + "\nislandiphonefocusblack=" + (IslandIphoneGestures.focusBlack() ? 1 : 0)
@@ -2509,6 +2511,8 @@ public class Main extends XposedModule {
                         else if ("lyricdepthblur".equals(k)) LockLyrics.setDepthBlur(Integer.parseInt(v));
                         else if ("islandiphonegestures".equals(k)) IslandIphoneGestures.configure("1".equals(v));
                         else if ("islandiphoneland".equals(k)) IslandIphoneGestures.configureLanding("1".equals(v));
+                        else if ("islandiphonelandcapsule".equals(k)) IslandIphoneGestures.configureLandCapsule("1".equals(v));
+                        else if ("islandiphonelandothers".equals(k)) IslandIphoneGestures.configureLandOthers("1".equals(v));
                         else if ("islandiphonetop".equals(k)) IslandIphoneGestures.configureTop("1".equals(v));
                         else if ("islandiphoneradius".equals(k)) IslandIphoneGestures.configureRadius(Integer.parseInt(v));
                         else if ("islandiphonefocusblack".equals(k)) IslandIphoneGestures.configureFocusBlack("1".equals(v));
@@ -3010,6 +3014,12 @@ public class Main extends XposedModule {
                         saveStateSoon();
                     } else if ("islandiphoneland".equals(op)) {
                         IslandIphoneGestures.configureLanding(i.getBooleanExtra("on", false));
+                        saveStateSoon();
+                    } else if ("islandiphonelandcapsule".equals(op)) {
+                        IslandIphoneGestures.configureLandCapsule(i.getBooleanExtra("on", true));
+                        saveStateSoon();
+                    } else if ("islandiphonelandothers".equals(op)) {
+                        IslandIphoneGestures.configureLandOthers(i.getBooleanExtra("on", false));
                         saveStateSoon();
                     } else if ("islandiphonetop".equals(op)) {
                         IslandIphoneGestures.configureTop(i.getBooleanExtra("on", false));
@@ -3765,6 +3775,8 @@ public class Main extends XposedModule {
                         out.putInt("lyricdepthblur", LockLyrics.sDepthBlur);
                         out.putBoolean("islandiphonegestures", IslandIphoneGestures.enabled());
                         out.putBoolean("islandiphoneland", IslandIphoneGestures.landingWanted());
+                        out.putBoolean("islandiphonelandcapsule", IslandIphoneGestures.landCapsuleWanted());
+                        out.putBoolean("islandiphonelandothers", IslandIphoneGestures.landOthersWanted());
                         out.putBoolean("islandiphonetop", IslandIphoneGestures.topWanted());
                         out.putInt("islandiphoneradius", IslandIphoneGestures.radiusDp());
                         out.putBoolean("islandiphonefocusblack", IslandIphoneGestures.focusBlack());

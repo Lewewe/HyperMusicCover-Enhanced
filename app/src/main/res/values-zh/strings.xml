@@ -508,7 +508,9 @@
     <string name="island_iphone_gestures">iPhone 风格胶囊手势</string>
     <string name="island_iphone_gestures_summary">与 iPhone 一致：长按展开胶囊，轻点打开对应应用。关闭后恢复 HyperOS 原有操作。</string>
     <string name="island_iphone_landing">应用收进摄像头</string>
-    <string name="island_iphone_landing_summary">和 iPhone 一样，退出带胶囊的应用时，窗口会飞进摄像头，胶囊再从那里横向展开。\n关闭后使用 HyperOS 原本的动画。仅限竖屏手机。</string>
+    <string name="island_iphone_landing_summary">和 iPhone 一样，退出应用时窗口会飞进摄像头，带胶囊的应用，胶囊再从那里横向展开。\n关闭后使用 HyperOS 原本的动画。仅限竖屏手机。</string>
+    <string name="island_iphone_landing_capsule">带胶囊的应用</string>
+    <string name="island_iphone_landing_others">其他应用</string>
     <string name="island_iphone_top">展开的超级岛贴近摄像头</string>
     <string name="island_iphone_top_summary">像 iPhone 一样从摄像头处展开超级岛，同时隐藏状态栏，充分利用屏幕空间。\n仅限竖屏手机。</string>
     <string name="island_iphone_focus_black">其他展开超级岛使用黑色背景</string>

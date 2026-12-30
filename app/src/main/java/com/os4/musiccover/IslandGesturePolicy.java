@@ -125,6 +125,21 @@ public final class IslandGesturePolicy {
         return dot + (1f - dot) * spring((ms - LAND_OPEN_MS) / 1000.0);
     }
 
+    static final long ABSORB_END_MS = 760L;
+
+    /**
+     * Width and height of the black at the camera for an app with no island: it swells and bounces
+     * as an island's does, then draws back into the camera instead of opening sideways.
+     */
+    static float[] absorbSize(long ms, float camera, float island) {
+        long t = Math.min(ms, LAND_OPEN_MS);
+        float full = 4f * island;
+        float width = landWidth(t, camera / full, island / full) * full;
+        float height = island * landHeight(t, camera / island);
+        float back = ease((ms - LAND_OPEN_MS) / (float) (ABSORB_END_MS - LAND_OPEN_MS));
+        return new float[] {width + (camera - width) * back, height + (camera - height) * back};
+    }
+
     static float landHeight(long ms, float hole) {
         return keyed(ms, hole, LAND_HEIGHT);
     }

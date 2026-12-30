@@ -507,6 +507,28 @@ internal fun IslandPageView(
                                         ModuleBridge.setIslandIphoneLanding(context, it)
                                     },
                                 )
+                            AnimatedVisibility(visible = module.islandIphoneLanding) {
+                                Column {
+                                    CheckboxPreference(
+                                        title = stringResource(R.string.island_iphone_landing_capsule),
+                                        checked = module.islandIphoneLandCapsule,
+                                        enabled = module.alive && !colorOsPlayer,
+                                        onCheckedChange = {
+                                            module = module.copy(islandIphoneLandCapsule = it)
+                                            ModuleBridge.setIslandIphoneLandCapsule(context, it)
+                                        },
+                                    )
+                                    CheckboxPreference(
+                                        title = stringResource(R.string.island_iphone_landing_others),
+                                        checked = module.islandIphoneLandOthers,
+                                        enabled = module.alive && !colorOsPlayer,
+                                        onCheckedChange = {
+                                            module = module.copy(islandIphoneLandOthers = it)
+                                            ModuleBridge.setIslandIphoneLandOthers(context, it)
+                                        },
+                                    )
+                                }
+                            }
                             SwitchPreference(
                                 title = stringResource(R.string.island_iphone_top),
                                 summary = stringResource(R.string.island_iphone_top_summary),

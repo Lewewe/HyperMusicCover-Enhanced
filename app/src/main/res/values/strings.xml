@@ -500,7 +500,9 @@
     <string name="island_iphone_gestures">iPhone-style capsule gestures</string>
     <string name="island_iphone_gestures_summary">Just like iPhone, hold to expand the capsule and tap to open its app. Turn off to restore HyperOS gestures.</string>
     <string name="island_iphone_landing">Apps close into the camera</string>
-    <string name="island_iphone_landing_summary">Just like iPhone, an app with a capsule flies into the camera when you exit it, then the capsule opens sideways from there.\nTurn off for the HyperOS animation and for portrait phones only</string>
+    <string name="island_iphone_landing_summary">Just like iPhone, an app flies into the camera when you exit it, and one with a capsule opens sideways from there.\nTurn off for the HyperOS animation and for portrait phones only</string>
+    <string name="island_iphone_landing_capsule">Apps with a capsule</string>
+    <string name="island_iphone_landing_others">Other apps</string>
     <string name="island_iphone_top">Expanded Island at the camera</string>
     <string name="island_iphone_top_summary">Open the expanded island from the camera that also hides the status bar as on iPhone to make the most of the screen.\nPortrait phones only.</string>
     <string name="island_iphone_focus_black">Black background for other Expanded Islands</string>

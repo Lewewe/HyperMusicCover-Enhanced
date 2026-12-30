@@ -213,6 +213,8 @@ object ModuleBridge {
         val lyricsDepthBlur: Int = 100,
         val islandIphoneGestures: Boolean = false,
         val islandIphoneLanding: Boolean = false,
+        val islandIphoneLandCapsule: Boolean = true,
+        val islandIphoneLandOthers: Boolean = false,
         val islandIphoneTop: Boolean = false,
         val islandIphoneRadius: Int = IslandGesturePolicy.DEFAULT_RADIUS_DP,
         val islandIphoneFocusBlack: Boolean = true,
@@ -728,6 +730,12 @@ object ModuleBridge {
     fun setIslandIphoneLanding(context: Context, on: Boolean) =
         send(context, "islandiphoneland") { putExtra("on", on) }
 
+    fun setIslandIphoneLandCapsule(context: Context, on: Boolean) =
+        send(context, "islandiphonelandcapsule") { putExtra("on", on) }
+
+    fun setIslandIphoneLandOthers(context: Context, on: Boolean) =
+        send(context, "islandiphonelandothers") { putExtra("on", on) }
+
     fun setIslandIphoneTop(context: Context, on: Boolean) =
         send(context, "islandiphonetop") { putExtra("on", on) }
 
@@ -1183,6 +1191,8 @@ object ModuleBridge {
             lyricsDepthBlur = b.getInt("lyricdepthblur", 100).coerceIn(0, 200),
             islandIphoneGestures = b.getBoolean("islandiphonegestures", false),
             islandIphoneLanding = b.getBoolean("islandiphoneland", false),
+            islandIphoneLandCapsule = b.getBoolean("islandiphonelandcapsule", true),
+            islandIphoneLandOthers = b.getBoolean("islandiphonelandothers", false),
             islandIphoneTop = b.getBoolean("islandiphonetop", false),
             islandIphoneRadius = IslandGesturePolicy.radius(
                 b.getInt("islandiphoneradius", IslandGesturePolicy.DEFAULT_RADIUS_DP)),

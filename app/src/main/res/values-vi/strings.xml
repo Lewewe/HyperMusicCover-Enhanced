@@ -500,7 +500,9 @@
     <string name="island_iphone_gestures">Cử chỉ trên đảo động kiểu iPhone</string>
     <string name="island_iphone_gestures_summary">Như trên iPhone, chạm và giữ để mở rộng đảo động, chạm để mở ứng dụng. Tắt để dùng cử chỉ HyperOS.</string>
     <string name="island_iphone_landing">Hiệu ứng thu ứng dụng vào đảo động</string>
-    <string name="island_iphone_landing_summary">Khi thoát ứng dụng đang hiển thị trên đảo động, cửa sổ thu về camera rồi đảo mở rộng sang hai bên như iPhone.\nTắt để dùng hoạt ảnh HyperOS. Chỉ hỗ trợ màn hình dọc.</string>
+    <string name="island_iphone_landing_summary">Khi thoát ứng dụng, cửa sổ thu về camera như iPhone, ứng dụng đang hiển thị trên đảo thì đảo mở rộng sang hai bên.\nTắt để dùng hoạt ảnh HyperOS. Chỉ hỗ trợ màn hình dọc.</string>
+    <string name="island_iphone_landing_capsule">Ứng dụng đang có viên thuốc</string>
+    <string name="island_iphone_landing_others">Các ứng dụng khác</string>
     <string name="island_iphone_top">Mở rộng đảo động sát camera</string>
     <string name="island_iphone_top_summary">Mở đảo động từ sát camera và phủ lên thanh trạng thái như iPhone.\nChỉ hỗ trợ màn hình dọc.</string>
     <string name="island_iphone_focus_black">Nền đen cho các đảo động mở rộng khác</string>
