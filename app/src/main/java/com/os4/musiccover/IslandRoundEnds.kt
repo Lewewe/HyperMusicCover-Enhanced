@@ -161,6 +161,15 @@ object IslandRoundEnds {
             for (m in clazz.declaredMethods) if (!java.lang.reflect.Modifier.isAbstract(m.modifiers))
                 runCatching { Xp.api().deoptimize(m) }
         }
+        // Soft ends are drawn over HyperOS's own outline provider, hooked as a class: it installs a
+        // new instance when the island expands, which dropped a wrapper around the old one (#59).
+        Xp.hookAll(Xp.findClass(updater.name + "\$updateContainer\$1", loader), "getOutline") { chain ->
+            val result = chain.proceed()
+            val outline = chain.args.getOrNull(1) as? android.graphics.Outline
+            if (soft && outline != null && !MediaCardRuntime.colorOs()) runCatching { soften(outline) }
+                .onFailure { Xp.w("Soft island outline failed: $it") }
+            result
+        }
         val background = Xp.findClass("miui.systemui.dynamicisland.DynamicIslandBackgroundView", loader)
         val top = background.getDeclaredField("actualTop").apply { isAccessible = true }
         val bottom = background.getDeclaredField("actualHeight").apply { isAccessible = true }
@@ -206,6 +215,15 @@ object IslandRoundEnds {
         }
     }
 
+    /** Redraws a full capsule soft; the expanded card's corners are far short of half its height. */
+    private fun soften(outline: android.graphics.Outline) {
+        val rect = android.graphics.Rect()
+        if (!outline.getRect(rect) || outline.radius < rect.height() / 2f - 1.5f) return
+        val path = android.graphics.Path()
+        softCapsule(path, rect.left.toFloat(), rect.top.toFloat(), rect.right.toFloat(), rect.bottom.toFloat())
+        outline.setPath(path)
+    }
+
     /** A capsule with smoothed corners: at 100% the curve starts two radii in from each end. */
     private fun softCapsule(p: android.graphics.Path, l: Float, t: Float, r: Float, b: Float) {
         val w = r - l
@@ -219,28 +237,7 @@ object IslandRoundEnds {
         p.offset(l, t)
     }
 
-    /** HyperOS's own outline of the island, redrawn soft while it is a full capsule. */
-    private class SoftOutline(val delegate: android.view.ViewOutlineProvider) : android.view.ViewOutlineProvider() {
-        private val rect = android.graphics.Rect()
-        override fun getOutline(view: View, outline: android.graphics.Outline) {
-            delegate.getOutline(view, outline)
-            // The expanded card's corners are far short of half its height: left alone.
-            if (!outline.getRect(rect) || outline.radius < rect.height() / 2f - 1.5f) return
-            val path = android.graphics.Path()
-            softCapsule(path, rect.left.toFloat(), rect.top.toFloat(), rect.right.toFloat(), rect.bottom.toFloat())
-            outline.setPath(path)
-        }
-    }
-
-    private fun applySoft(root: View) {
-        val provider = root.outlineProvider ?: return
-        val on = soft && !MediaCardRuntime.colorOs()
-        if (on && provider !is SoftOutline) root.outlineProvider = SoftOutline(provider)
-        else if (!on && provider is SoftOutline) root.outlineProvider = provider.delegate
-    }
-
     private fun apply(root: View, compact: Boolean) {
-        applySoft(root)
         val f = state ?: return
         // The ColorOS 17 capsule is its own shape; leave it alone.
         val off = percent > 0 && !soft && compact && !MediaCardRuntime.colorOs()
