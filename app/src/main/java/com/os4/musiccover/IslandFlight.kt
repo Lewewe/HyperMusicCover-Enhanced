@@ -166,7 +166,10 @@ internal object IslandFlight {
         val hole = app.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics
             .windowInsets.displayCutout?.boundingRectTop?.takeIf { !it.isEmpty } ?: return
         val size = hole.width()
-        val camera = Rect(hole.left, hole.bottom - size, hole.right, hole.bottom)
+        // The cutout can be a strip down from the top edge, its foot well under the camera itself.
+        val y = IslandIphoneGestures.cameraCentreY() ?: (hole.bottom - size / 2f)
+        val top = (y - size / 2f).toInt()
+        val camera = Rect(hole.left, top, hole.right, top + size)
         val width = IslandGesturePolicy.flightWidth(size.toFloat())
         val to = Rect((camera.exactCenterX() - width / 2).toInt(), camera.top,
             (camera.exactCenterX() + width / 2).toInt(), camera.bottom)

@@ -211,6 +211,14 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         IslandProgressRing.install(loader)
         IslandLength.install(loader)
         val window = runCatching { Xp.findClass(WINDOW, loader) }.getOrNull() ?: return
+        // Made at boot, so the camera can be asked for before any island has been up.
+        runCatching {
+            Xp.hookAllConstructors(window) { chain ->
+                val result = chain.proceed()
+                (chain.thisObject as? View)?.let(islandWindows::add)
+                result
+            }
+        }.onFailure { Xp.w("Island window not seen: $it") }
         val touch = runCatching { Xp.findClass(TOUCH, loader) }.getOrNull() ?: return
         // Resolve the native entry points before installing anything on an unknown OEM build.
         // All required entry points or none: a partial set could swallow taps or leave a stale
@@ -1767,6 +1775,12 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             ?.takeIf { !it.isEmpty }?.let { Rect(it).apply { offset(-at[0], -at[1]) } }
             ?.takeIf { it.left < pill.right && it.right > pill.left }
     }
+
+    /** The camera's centre down the screen, where HyperOS centres the island on it. */
+    internal fun cameraCentreY(): Float? = runCatching {
+        val window = islandWindows.strongCopy().first { it.isAttachedToWindow }
+        (call(call(window, "getWindowViewController")!!, "getCutoutY") as Float).takeIf { it > 0f }
+    }.getOrNull()
 
     /** The camera's centre across the screen, while iPhone's motions are on. */
     internal fun cameraOnScreen(): Float? = if (!iphoneMotion()) null else runCatching {
