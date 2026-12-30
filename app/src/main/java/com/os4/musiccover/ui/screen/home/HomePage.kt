@@ -545,6 +545,24 @@ private fun NightlyCard() {
     }
 }
 
+/** A yes-or-no state in the Home status card's colours, for an extension's settings page. */
+@Composable
+internal fun StateCard(title: String, summary: String, ok: Boolean, onClick: () -> Unit) {
+    val dark = isInDarkTheme()
+    val color = when {
+        MiuixTheme.isDynamicColor -> if (ok) MiuixTheme.colorScheme.secondaryContainer else MiuixTheme.colorScheme.errorContainer
+        dark -> if (ok) Color(0xFF1A3825) else Color(0xFF310808)
+        else -> if (ok) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
+    }
+    val tint = if (MiuixTheme.isDynamicColor) {
+        (if (ok) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error).copy(alpha = 0.8f)
+    } else if (ok) Color(0xFF36D167) else Color(0xFFDC3545)
+    HomeActionCard(title, color, tint, if (ok) Icons.Rounded.CheckCircleOutline else Icons.Rounded.ErrorOutline,
+        0f, onClick = onClick) {
+        MiuixText(summary, fontSize = 15.sp, modifier = Modifier.padding(end = 68.dp))
+    }
+}
+
 private const val UPDATE_WINDOW_MS = 90_000L
 
 /** In LSPosed's own pink, with its icon, while the scopes restart with the version just installed. */
