@@ -2,6 +2,11 @@
 // Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.extensions
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.ui.layout.LookaheadScope
+import com.os4.musiccover.ui.component.travels
+import com.os4.musiccover.ui.component.CardFace
 import com.os4.musiccover.ui.component.cardGlass
 import com.os4.musiccover.ui.component.GlassPanel
 import com.os4.musiccover.ui.util.iconColor
@@ -293,10 +298,11 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
     /** Status lines of the extension's own under the summary, each with its colour. */
     lines: List<Pair<String, Color>> = emptyList(),
     /** False on a phone the extension cannot run on: no download is offered. */
-    offerDownload: Boolean = true) {
+    offerDownload: Boolean = true,
+    modifier: Modifier = Modifier, grid: Boolean = false, switched: Boolean = false, scope: LookaheadScope) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
+    val coroutines = rememberCoroutineScope()
     val installed = release.installedVersion
     val icon = remember(installed) {
         runCatching { context.packageManager.getApplicationIcon(info.release.PACKAGE) }
@@ -315,112 +321,184 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
         com.os4.musiccover.ui.screen.about.ChangelogDialog(notes, it.version,
             if (update) it.notesSince(installed) else it.latestNotes(),
             onDismiss = { notes = false },
-            onConfirm = if (!update) null else ({ notes = false; scope.launch { release.download(context, resources) } }))
+            onConfirm = if (!update) null else ({ notes = false; coroutines.launch { release.download(context, resources) } }))
     }
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), glow) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AndroidView(modifier = Modifier.size(52.dp),
-                    factory = { android.widget.ImageView(it).apply {
-                        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                        importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    } },
-                    update = { it.setImageDrawable(icon) })
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // The name and the bare version read as one: the same size and weight.
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(info.name, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        installed?.let {
-                            // With an update on offer: where it is and where it goes.
-                            val next = release.latest?.version?.takeIf { release.canDownload || release.fetching }
-                            val dim = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            Text(it.substringBefore('-'), fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                                maxLines = 1, color = dim)
-                            next?.let { v ->
-                                Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null, tint = dim, modifier = Modifier.size(16.dp))
-                                Text(v.substringBefore('-'), fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                                    maxLines = 1, color = MiuixTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                    // The stage and, once installed, whether it is ready.
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StageBadge(info.stageOf(installed))
-                        if (installed != null) when (setup.ready) {
-                            true -> Chip(stringResource(R.string.extension_status_ready), Color(0xFF388E3C))
-                            false -> Chip(stringResource(R.string.extension_status_setup), Color(0xFFE0A100))
-                            null -> InstalledChip()
-                        }
-                    }
-                }
-                // What the update brings: the home screen update card's pill, at the top right.
-                if (latest != null) Box(Modifier.align(Alignment.Top).height(22.dp).cardGlass(RoundedCornerShape(50)).clip(RoundedCornerShape(50))
-                    .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = .16f))
-                    .clickable(role = Role.Button) { notes = true }
-                    .padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.update_notes_title), fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                }
-            }
-            // What it does on the left, the next thing to do at the bottom right.
-            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(summary, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                    lines.forEach { (text, color) -> Text(text, fontSize = 12.sp, color = color, modifier = Modifier.padding(top = 4.dp)) }
-                    setup.hint?.let { Text(stringResource(it), fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 4.dp)) }
-                    if (setup.message.isNotEmpty()) Text(setup.message, fontSize = 12.sp, color = Color(0xFFD64545),
-                        modifier = Modifier.padding(top = 4.dp))
-                }
-                val colors = MiuixTheme.colorScheme
-                val quiet = colors.onSurfaceVariantSummary.copy(alpha = .16f)
-                val action = when {
-                    downloading -> if (!offerDownload) null
-                        else downloadAction(release, releasesPage) { scope.launch { release.download(context, resources) } }
-                    setup.ready == false -> {
-                        val run = setup.run?.takeUnless { setup.busy }
-                        CardAction(
-                            CardButtonContent(if (setup.busy) "…" else stringResource(setup.label),
-                                color = if (run == null) colors.onSurface else Color.White),
-                            if (run == null) quiet else colors.primary, run)
-                    }
-                    ready -> CardAction(CardButtonContent(stringResource(R.string.extension_settings),
-                        MiuixIcons.Symbol.Settings.toImageVector(), colors.onSurface), quiet, onOpen)
-                    else -> null
-                }
-                CardButton(action, animateButton)
+    val colors = MiuixTheme.colorScheme
+    val quiet = colors.onSurfaceVariantSummary.copy(alpha = .16f)
+    val action = when {
+        downloading -> if (!offerDownload) null
+            else downloadAction(release, releasesPage) { coroutines.launch { release.download(context, resources) } }
+        setup.ready == false -> {
+            val run = setup.run?.takeUnless { setup.busy }
+            CardAction(
+                CardButtonContent(if (setup.busy) "…" else stringResource(setup.label),
+                    color = if (run == null) colors.onSurface else Color.White),
+                if (run == null) quiet else colors.primary, run)
+        }
+        ready -> CardAction(CardButtonContent(stringResource(R.string.extension_settings),
+            MiuixIcons.Symbol.Settings.toImageVector(), colors.onSurface), quiet, onOpen)
+        else -> null
+    }
+    // One icon and one button for both faces, so that they travel rather than being drawn anew.
+    val currentIcon by rememberUpdatedState(icon)
+    val currentAction by rememberUpdatedState(action)
+    val currentAnimate by rememberUpdatedState(animateButton)
+    val wide by rememberUpdatedState(grid)
+    val picture = remember {
+        movableContentOf {
+            AndroidView(modifier = Modifier.travels(scope).size(52.dp),
+                factory = { android.widget.ImageView(it).apply {
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                } },
+                update = { it.setImageDrawable(currentIcon) })
+        }
+    }
+    val button = remember {
+        movableContentOf {
+            Box(Modifier.travels(scope).then(if (wide) Modifier.fillMaxWidth() else Modifier)) {
+                CardButton(currentAction, currentAnimate, wide)
             }
         }
-        if (release.status.isNotEmpty() && !release.fetching &&
-            (release.rateLimited || installed == null || (release.githubOnly && release.canDownload)))
-            Text(release.status, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+    }
+    val version: @Composable () -> Unit = {
+        installed?.let {
+            // With an update on offer: where it is and where it goes.
+            val next = release.latest?.version?.takeIf { release.canDownload || release.fetching }
+            val dim = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(it.substringBefore('-'), fontSize = 17.sp, fontWeight = FontWeight.Medium,
+                    maxLines = 1, color = dim)
+                next?.let { v ->
+                    Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null, tint = dim, modifier = Modifier.size(16.dp))
+                    Text(v.substringBefore('-'), fontSize = 17.sp, fontWeight = FontWeight.Medium,
+                        maxLines = 1, color = MiuixTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+    // The stage and, once installed, whether it is ready.
+    val state: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            StageBadge(info.stageOf(installed))
+            if (installed != null) when (setup.ready) {
+                true -> Chip(stringResource(R.string.extension_status_ready), Color(0xFF388E3C))
+                false -> Chip(stringResource(R.string.extension_status_setup), Color(0xFFE0A100))
+                null -> InstalledChip()
+            }
+        }
+    }
+    // What the update brings: the home screen update card's pill, at the top right.
+    val newsPill: @Composable (Modifier) -> Unit = { place ->
+        if (latest != null) Box(place.height(22.dp).cardGlass(RoundedCornerShape(50)).clip(RoundedCornerShape(50))
+            .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = .16f))
+            .clickable(role = Role.Button) { notes = true }
+            .padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.update_notes_title), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+    // Warnings and failures, which a tile keeps where it drops the descriptions.
+    val warnings: @Composable () -> Unit = {
+        lines.forEach { (text, color) -> Text(text, fontSize = 12.sp, color = color, modifier = Modifier.padding(top = 4.dp)) }
+        if (setup.message.isNotEmpty()) Text(setup.message, fontSize = 12.sp, color = Color(0xFFD64545),
+            modifier = Modifier.padding(top = 4.dp))
+    }
+    val failure = release.status.takeIf { it.isNotEmpty() && !release.fetching &&
+        (release.rateLimited || installed == null || (release.githubOnly && release.canDownload)) }
+    GlassPanel(modifier, glow) {
+        CardFace(grid, switched) { alpha ->
+            val faded = Modifier.graphicsLayer { this.alpha = alpha }
+            if (grid) Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    picture()
+                    Spacer(Modifier.weight(1f))
+                    Column(faded, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        newsPill(Modifier)
+                        version()
+                    }
+                }
+                Column(faded.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(info.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                    state()
+                    if (lines.isNotEmpty() || setup.message.isNotEmpty()) Column { warnings() }
+                    failure?.let { Text(it, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary) }
+                }
+                Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { button() }
+            } else Column {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        picture()
+                        Column(faded.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // The name and the bare version read as one: the same size and weight.
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(info.name, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                version()
+                            }
+                            state()
+                        }
+                        newsPill(faded.align(Alignment.Top))
+                    }
+                    // What it does on the left, the next thing to do at the bottom right.
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(faded.weight(1f)) {
+                            Text(summary, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            setup.hint?.let { Text(stringResource(it), fontSize = 12.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 4.dp)) }
+                            warnings()
+                        }
+                        button()
+                    }
+                }
+                failure?.let { Text(it, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = faded.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) }
+            }
+        }
     }
 }
 
 /** An extension not out yet: the hero card's look, with a grey "Coming soon" in place of the action. */
 @Composable
-internal fun ComingSoonCard(name: String, icon: Int, summary: String) {
+internal fun ComingSoonCard(name: String, icon: Int, summary: String,
+    modifier: Modifier = Modifier, grid: Boolean = false, switched: Boolean = false, scope: LookaheadScope) {
     val resources = LocalResources.current
     val drawable = remember(icon) { resources.getDrawable(icon, null) }
     val glow = remember(drawable) { iconColor(drawable) }
     val colors = MiuixTheme.colorScheme
-    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), glow) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon),
-                    contentDescription = null, modifier = Modifier.size(52.dp))
-                Text(name, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            }
-            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(summary, fontSize = 13.sp, color = colors.onSurfaceVariantSummary, modifier = Modifier.weight(1f))
-                CardButton(CardAction(CardButtonContent(stringResource(R.string.extension_coming_soon),
-                    color = colors.onSurfaceVariantSummary), colors.onSurfaceVariantSummary.copy(alpha = .16f), null),
-                    animate = false)
+    val picture = remember {
+        movableContentOf {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon),
+                contentDescription = null, modifier = Modifier.travels(scope).size(52.dp))
+        }
+    }
+    val soon = CardAction(CardButtonContent(stringResource(R.string.extension_coming_soon),
+        color = colors.onSurfaceVariantSummary), colors.onSurfaceVariantSummary.copy(alpha = .16f), null)
+    GlassPanel(modifier, glow) {
+        CardFace(grid, switched) { alpha ->
+            val faded = Modifier.graphicsLayer { this.alpha = alpha }
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                val title: @Composable (Modifier) -> Unit = {
+                    Text(name, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = it)
+                }
+                if (grid) {
+                    picture()
+                    title(faded.padding(top = 12.dp))
+                    Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { CardButton(soon, animate = false, wide = true) }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        picture()
+                        title(faded.weight(1f))
+                    }
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(summary, fontSize = 13.sp, color = colors.onSurfaceVariantSummary, modifier = faded.weight(1f))
+                        CardButton(soon, animate = false)
+                    }
+                }
             }
         }
     }
@@ -450,34 +528,36 @@ private fun Modifier.pressSink(onClick: () -> Unit): Modifier = composed {
 private data class CardButtonContent(val label: String, val icon: ImageVector? = null, val color: Color)
 private class CardAction(val content: CardButtonContent, val background: Color, val run: (() -> Unit)?)
 
-/** Keep one button at the card's trailing edge while its contents change size. */
+/** Keep one button at the card's trailing edge while its contents change size; [wide] fills a tile. */
 @Composable
-private fun CardButton(action: CardAction?, animate: Boolean) {
+private fun CardButton(action: CardAction?, animate: Boolean, wide: Boolean = false) {
     val targetColor = action?.background ?: Color.Transparent
     val background = if (animate) animateColorAsState(targetColor,
         animationSpec = tween(220), label = "Extension button color").value else targetColor
     val press = action?.run?.let { Modifier.pressSink(it) } ?: Modifier
     // An empty button slot stays empty: no glass without a button.
     val glass = if (action == null) Modifier else Modifier.cardGlass(RoundedCornerShape(50))
-    Box(press.then(glass).clip(RoundedCornerShape(50)).background(background)) {
+    val width = if (wide) Modifier.fillMaxWidth() else Modifier
+    Box(width.then(press).then(glass).clip(RoundedCornerShape(50)).background(background)) {
         if (animate) {
             AnimatedContent(targetState = action?.content, contentAlignment = Alignment.CenterEnd,
                 transitionSpec = {
                     (fadeIn(tween(150, delayMillis = 45)) togetherWith fadeOut(tween(95)))
                         .using(SizeTransform { _, _ -> tween(220) })
                 }, label = "Extension button morph") { content ->
-                if (content != null) CardButtonLabel(content)
+                if (content != null) CardButtonLabel(content, width)
             }
         } else if (action != null) {
-            CardButtonLabel(action.content)
+            CardButtonLabel(action.content, width)
         }
     }
 }
 
 @Composable
-private fun CardButtonLabel(content: CardButtonContent) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.height(36.dp).padding(horizontal = 16.dp)) {
+private fun CardButtonLabel(content: CardButtonContent, modifier: Modifier = Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        modifier = modifier.height(36.dp).padding(horizontal = 16.dp)) {
         content.icon?.let {
             Icon(it, contentDescription = null, tint = content.color, modifier = Modifier.size(14.dp))
         }
