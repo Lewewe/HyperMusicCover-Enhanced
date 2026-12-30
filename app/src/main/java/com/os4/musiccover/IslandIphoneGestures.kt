@@ -1099,6 +1099,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
 
     /** Extra height each non-music card at the camera takes, and how far its content moved down. */
     private val grown = WeakHashMap<View, Int>()
+    /** Per content view, measured before its card grew: the shift needed and the highest text's top. */
+    private val natural = WeakHashMap<View, Pair<Float, Float>>()
     private val lowered = WeakHashMap<View, Lowered>()
 
     /**
@@ -1111,6 +1113,7 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
         // A replaced content view still lays out once; it must not shrink the card of the new one.
         if (!content.isAttachedToWindow) return
         var down = 0f
+        var shift = 0f
         if (layout != null) {
             val lensLeft = layout.lens.left - (owner.width - content.width) / 2f
             val lensRight = lensLeft + layout.lens.width()
@@ -1120,17 +1123,29 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
             // The font's ascent already leaves air above the glyphs: no extra gap, the title sits
             // right under the lens.
             // Empty text (the call card lays a blank TextView over the whole card) draws nothing.
-            down = texts.filter { text ->
+            val top = texts.filter { text ->
                 val left = viewLeft(text, content)
                 !text.text.isNullOrEmpty() && left < lensRight && left + text.width > lensLeft
-            }.maxOfOrNull { IslandGesturePolicy.cameraPadding(lensBottom, textBox(it, content).top, 0f) } ?: 0f
+            }.minOfOrNull { textBox(it, content).top }
+            // A centred template moves its own text down as the card grows. Measuring the grown card
+            // would find no need for the room, shrink it and grow it again, so the need is kept from
+            // before, and the content only moves by what the growth has not already done.
+            val before = natural[content]?.takeIf { grown[owner] != null }
+            if (before != null) {
+                down = before.first
+                shift = (down - ((top ?: before.second) - before.second)).coerceAtLeast(0f)
+            } else if (top != null) {
+                down = IslandGesturePolicy.cameraPadding(lensBottom, top, 0f)
+                shift = down
+                natural[content] = down to top
+            }
         }
         val extra = Math.round(2 * down)
         // Content moves only once the card has the room: a card HyperOS did not resize would cut it.
         val asked = askedHeight[owner]
         val height = call(owner, "getExpandedViewHeight") as? Int
         val room = asked != null && height != null && height - asked >= extra
-        lower(content, if (room) down else 0f)
+        lower(content, if (room) shift else 0f)
         if ((grown[owner] ?: 0) == extra) return
         if (extra == 0) grown.remove(owner) else grown[owner] = extra
         // Not from inside this layout pass: re-run HyperOS's sizing with what the island asked,
