@@ -338,7 +338,7 @@ internal fun IslandPageView(
                                 ValueSlider(
                                     title = stringResource(R.string.island_smoothing),
                                     value = module.islandSmoothing.toFloat(),
-                                    valueRange = 0f..100f,
+                                    valueRange = 0f..200f,
                                     enabled = module.alive && !colorOsPlayer,
                                     detent = 80f,
                                     unit = " %",

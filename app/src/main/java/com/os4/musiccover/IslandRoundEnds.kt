@@ -62,9 +62,9 @@ object IslandRoundEnds {
         refresh()
     }
 
-    /** How far they ease: 0 is a plain half circle, 100 the softest. */
+    /** How far they ease: 0 is a plain half circle; past 100 the ends are also drawn out longer (#59). */
     @JvmStatic fun configureSmoothing(value: Int) {
-        val v = value.coerceIn(0, 100)
+        val v = value.coerceIn(0, 200)
         if (smoothing == v) return
         smoothing = v
         refresh()
@@ -224,17 +224,20 @@ object IslandRoundEnds {
         outline.setPath(path)
     }
 
-    /** A capsule with smoothed corners: at 100% the curve starts two radii in from each end. */
+    /** A capsule with smoothed corners: at 100% the curve starts two radii in from each end, and past
+     *  that it is stretched along the pill, at most 1.5x. A round island has no length to give. */
     private fun softCapsule(p: android.graphics.Path, l: Float, t: Float, r: Float, b: Float) {
         val w = r - l
         val h = b - t
+        val stretch = (1f + (smoothing - 100).coerceAtLeast(0) / 200f).coerceAtMost((w / (2f * h)).coerceAtLeast(1f))
+        val narrow = w / stretch
         p.set(RoundedPolygon(
-            vertices = floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h),
-            rounding = CornerRounding(minOf(w, h) / 2f, smoothing / 100f),
-            centerX = w / 2f,
+            vertices = floatArrayOf(0f, 0f, narrow, 0f, narrow, h, 0f, h),
+            rounding = CornerRounding(minOf(narrow, h) / 2f, minOf(smoothing, 100) / 100f),
+            centerX = narrow / 2f,
             centerY = h / 2f,
         ).toPath())
-        p.offset(l, t)
+        p.transform(android.graphics.Matrix().apply { setScale(stretch, 1f); postTranslate(l, t) })
     }
 
     private fun apply(root: View, compact: Boolean) {
