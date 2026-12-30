@@ -93,14 +93,31 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.os4.musiccover.ui.component.GlassDialog
 
+/** Alpha, Beta or Stable, from what the extension declares, else its version's suffix, else [fallback]. */
+internal fun stageLabel(declared: String?, version: String?, fallback: String): String {
+    fun named(word: String?) = when (word?.trim()?.lowercase()) {
+        "alpha" -> "Alpha"
+        "beta" -> "Beta"
+        "stable" -> "Stable"
+        else -> null
+    }
+    return named(declared) ?: named(version?.substringAfter('-', "")?.takeWhile { it.isLetter() }) ?: fallback
+}
+
 /** What every extension's page and card share: its name, its stage and where its releases are. */
 internal class ExtensionInfo(val name: String, val stage: String, val release: ExtensionRelease,
     val fallbackIcon: Int, val downloading: Int) {
-    /** The installed version's own suffix (0.4.0-beta); [stage] when it has none or nothing is installed. */
-    fun stageOf(version: String?) = when (version?.substringAfter('-', "")?.takeWhile { it.isLetter() }?.lowercase()) {
-        "alpha" -> "Alpha"
-        "beta" -> "Beta"
-        else -> stage
+    /**
+     * The extension's own word for it: `<meta-data android:name="hmce_stage" android:value="beta"/>`
+     * in its application, so that it changes without an HMC-E update. Without one, the installed
+     * version's suffix (0.4.0-beta), and [stage] when that says nothing or nothing is installed.
+     */
+    fun stageOf(context: android.content.Context, version: String?): String {
+        val declared = if (version == null) null else runCatching {
+            context.packageManager.getApplicationInfo(release.PACKAGE,
+                android.content.pm.PackageManager.GET_META_DATA).metaData?.getString("hmce_stage")
+        }.getOrNull()
+        return stageLabel(declared, version, stage)
     }
 }
 
@@ -381,7 +398,7 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
     // The stage and, once installed, whether it is ready.
     val state: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            StageBadge(info.stageOf(installed))
+            StageBadge(info.stageOf(context, installed))
             if (installed != null) when (setup.ready) {
                 true -> Chip(stringResource(R.string.extension_status_ready), Color(0xFF388E3C))
                 false -> Chip(stringResource(R.string.extension_status_setup), Color(0xFFE0A100))
@@ -643,7 +660,7 @@ internal fun ExtensionHeader(info: ExtensionInfo, version: String?, status: Exte
         }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            StageBadge(info.stageOf(version))
+            StageBadge(info.stageOf(LocalContext.current, version))
             StatusChip(status)
         }
     }
