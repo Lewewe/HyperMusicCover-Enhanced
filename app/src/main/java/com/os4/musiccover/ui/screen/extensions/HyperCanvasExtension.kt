@@ -305,7 +305,7 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
     val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     // A view it drew is a picture of one moment: asked for again when what it shows changes.
     val dark = isInDarkTheme()
-    LaunchedEffect(model.release.installedVersion, locale, dark, state.getBoolean("spotifyScoped"), state.getInt("count")) {
+    LaunchedEffect(model.release.installedVersion, locale, dark, state.getString("viewState")) {
         model.loadSchema(locale, dark)
     }
     PageScaffold(title = HyperCanvasInfo.name, isBlurEnabled = isBlurEnabled,
