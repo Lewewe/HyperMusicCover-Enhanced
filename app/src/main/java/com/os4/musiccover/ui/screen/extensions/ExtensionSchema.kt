@@ -8,6 +8,7 @@ import android.os.Bundle
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import com.os4.musiccover.ui.util.PageTabRow
 import com.os4.musiccover.ui.util.TabContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -22,8 +23,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.FrameLayout
+import android.widget.RemoteViews
 import com.os4.musiccover.ui.screen.features.ValueSlider
-import com.os4.musiccover.ui.screen.home.StateCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -50,8 +53,8 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
  * - `slider`: an Int, `min`..`max`, snapping at `detent`, with `unit` after it.
  * - `multi`: a String list of selected `values`; `choices` are their labels, `all` is shown
  *   when nothing is selected, `done` closes the picker and `empty` is shown with no choices.
- * - `action`: a row that calls the provider's `method`. Alone in its group with a Boolean `ok`,
- *   it is drawn as a green or red card like the Home page's status.
+ * - `action`: a row that calls the provider's `method`.
+ * - `view`: `views`, a RemoteViews the extension lays out itself; a tap calls its `method`.
  * - `text`: `text`, with the key's value in place of its format argument when there is a key;
  *   hidden while its `requires` does not hold.
  * [available] false greys every item, for what only HMC-E knows (say, the extension is blocked).
@@ -63,15 +66,7 @@ internal fun LazyListScope.extensionSchemaItems(schema: Bundle, state: Bundle, a
     @Composable
     fun Group(group: Bundle) = Column {
         group.getString("title")?.let { SmallTitle(text = it) }
-        // A lone action saying "ok" is a state to see at a glance: a card of its own, not a row.
-        val state1 = group.getParcelableArrayList<Bundle>("items")?.singleOrNull()?.takeIf { it.containsKey("ok") }
-        if (state1 != null) Box(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-            // Its "text" is a second line, with the key's value in it as in a `text` item.
-            val count = state1.getString("key")?.let { state.get(it) }
-            val more = state1.getString("text")?.takeIf { count != null }?.let { "\n" + String.format(it, count) }.orEmpty()
-            StateCard(state1.getString("title").orEmpty(), state1.getString("summary").orEmpty() + more, state1.getBoolean("ok"),
-                onClick = { if (available) state1.getString("method")?.let(onAction) })
-        } else GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             group.getParcelableArrayList<Bundle>("items")?.forEach { SchemaItem(it, state, available, fullCover, onAction, onSet) }
         }
     }
@@ -173,6 +168,16 @@ private fun SchemaItem(item: Bundle, state: Bundle, available: Boolean, fullCove
                     text = item.getString("done").orEmpty(),
                     onClick = { dismiss?.invoke() ?: run { open = false; mounted = false } },
                 )
+            }
+        }
+        // The extension's own drawing, from its own resources; only the tap is ours.
+        "view" -> (item.getParcelable("views") as? RemoteViews)?.let { views ->
+            Box(Modifier.fillMaxWidth().clickable(enabled = enabled) { item.getString("method")?.let(onAction) }) {
+                AndroidView(factory = { FrameLayout(it) }, modifier = Modifier.fillMaxWidth(), update = { frame ->
+                    frame.removeAllViews()
+                    runCatching { views.apply(frame.context, frame) }.onSuccess(frame::addView)
+                        .onFailure { android.util.Log.w("ExtensionSchema", "Extension view not shown", it) }
+                })
             }
         }
         "action" -> ArrowPreference(title = title, summary = summary, enabled = enabled,

@@ -33,6 +33,7 @@ import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.screen.features.ValueSlider
 import com.os4.musiccover.ui.util.PageScaffold
+import com.os4.musiccover.ui.util.isInDarkTheme
 import com.os4.musiccover.updater.HyperCanvasRelease
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -143,7 +144,7 @@ internal class HyperCanvasModel(private val context: Context, private val resour
     var schema by mutableStateOf<Bundle?>(null)
         private set
 
-    suspend fun loadSchema(locale: String) { schema = HyperCanvasBridge.schema(context, locale) }
+    suspend fun loadSchema(locale: String, dark: Boolean) { schema = HyperCanvasBridge.schema(context, locale, dark) }
 
     /** A row on its page was tapped. */
     fun action(method: String) {
@@ -302,8 +303,11 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
             (!model.canOpen && model.stage != HyperCanvasSetup.Stage.CHECKING)) onBack()
     }
     val locale = LocalConfiguration.current.locales[0].toLanguageTag()
-    // Its Spotify row reads differently once LSPosed has said yes.
-    LaunchedEffect(model.release.installedVersion, locale, state.getBoolean("spotifyScoped")) { model.loadSchema(locale) }
+    // A view it drew is a picture of one moment: asked for again when what it shows changes.
+    val dark = isInDarkTheme()
+    LaunchedEffect(model.release.installedVersion, locale, dark, state.getBoolean("spotifyScoped"), state.getInt("count")) {
+        model.loadSchema(locale, dark)
+    }
     PageScaffold(title = HyperCanvasInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperCanvasInfo, model.release.installedVersion)) {

@@ -66,8 +66,11 @@ internal object HyperCanvasBridge {
         result
     }
     /** Its settings page as data (ExtensionSchema.kt), in [locale]; empty from a HyperCanvas older than this. */
-    suspend fun schema(context: Context, locale: String): Bundle = withContext(Dispatchers.IO) {
-        runCatching { context.contentResolver.call(uri, "schema", null, Bundle().apply { putString("locale", locale) }) }
+    suspend fun schema(context: Context, locale: String, dark: Boolean): Bundle = withContext(Dispatchers.IO) {
+        runCatching { context.contentResolver.call(uri, "schema", null, Bundle().apply {
+            putString("locale", locale)
+            putBoolean("dark", dark)
+        }) }
             .getOrNull() ?: Bundle()
     }
     /** A settings page row's own provider method. */
