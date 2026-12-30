@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -254,7 +253,7 @@ internal class HyperImmersiveModel(private val context: Context, private val sco
     var schema by mutableStateOf<Bundle?>(null)
         private set
 
-    suspend fun loadSchema(locale: String) { schema = HyperImmersiveBridge.schema(context, locale) }
+    suspend fun loadSchema(locale: String, dark: Boolean = false) { schema = HyperImmersiveBridge.schema(context, locale, dark) }
 
     /** A setting changed on its page. */
     fun set(key: String, value: Any, @Suppress("UNUSED_PARAMETER") restartHost: Boolean) {
@@ -331,9 +330,8 @@ internal fun HyperImmersivePage(model: HyperImmersiveModel, isBlurEnabled: Boole
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state = model.state
-    val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(model.release.installedVersion) { if (model.release.installedVersion == null) onBack() }
-    LaunchedEffect(model.release.installedVersion, locale) { model.loadSchema(locale) }
+    ExtensionSchemaLoad(model.release.installedVersion, state, model::loadSchema)
     PageScaffold(title = HyperImmersiveInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperImmersiveInfo, model.release.installedVersion)) {

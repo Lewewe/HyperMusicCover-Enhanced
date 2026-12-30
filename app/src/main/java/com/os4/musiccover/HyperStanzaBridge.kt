@@ -20,8 +20,13 @@ internal object HyperStanzaBridge {
         }
 
     suspend fun query(context: Context) = call(context, "query")
-    suspend fun schema(context: Context, locale: String) =
-        call(context, "schema", Bundle().apply { putString("locale", locale) })
+    /** A row or view on its page was tapped. */
+    suspend fun action(context: Context, method: String) = call(context, method)
+    suspend fun schema(context: Context, locale: String, dark: Boolean = false) =
+        call(context, "schema", Bundle().apply {
+            putString("locale", locale)
+            putBoolean("dark", dark)
+        })
     suspend fun configure(context: Context, values: Bundle) = call(context, "configure", values)
     fun wakeWithoutRoot(context: Context) = wakeExtension(context, PACKAGE, "com.os4.alive.Wake")
     fun openAppInfo(context: Context) = openExtensionAppInfo(context, PACKAGE)

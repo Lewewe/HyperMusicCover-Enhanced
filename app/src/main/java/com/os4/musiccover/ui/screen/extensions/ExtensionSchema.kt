@@ -5,6 +5,9 @@ package com.os4.musiccover.ui.screen.extensions
 import com.os4.musiccover.ui.component.GlassPanel
 import com.os4.musiccover.ui.component.GlassTextButton
 import android.os.Bundle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalConfiguration
+import com.os4.musiccover.ui.util.isInDarkTheme
 import com.os4.musiccover.ui.util.LocalPopupBackdrop
 import com.os4.musiccover.ui.util.PageTabRow
 import com.os4.musiccover.ui.util.TabContent
@@ -34,6 +37,18 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.theme.LocalDismissState
+
+/**
+ * Asks an extension for its settings page: on opening it, in another language or theme, and
+ * whenever the `viewState` String in its `query` changes. A `view` is a picture of one moment,
+ * so the extension puts whatever its views show in there.
+ */
+@Composable
+internal fun ExtensionSchemaLoad(installedVersion: String?, state: Bundle, load: suspend (locale: String, dark: Boolean) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0].toLanguageTag()
+    val dark = isInDarkTheme()
+    LaunchedEffect(installedVersion, locale, dark, state.getString("viewState")) { load(locale, dark) }
+}
 
 /**
  * An extension's settings drawn from the `schema` its provider returns, so a new or changed

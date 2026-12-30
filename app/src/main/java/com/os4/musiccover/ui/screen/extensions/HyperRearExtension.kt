@@ -10,7 +10,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -251,7 +250,9 @@ internal class HyperRearModel(private val context: Context, private val scope: C
     var schema by mutableStateOf<Bundle?>(null)
         private set
 
-    suspend fun loadSchema(locale: String) { schema = HyperRearBridge.schema(context, locale) }
+    fun action(method: String) { scope.launch { HyperRearBridge.action(context, method) } }
+
+    suspend fun loadSchema(locale: String, dark: Boolean = false) { schema = HyperRearBridge.schema(context, locale, dark) }
 
     /** A setting changed on its page; [restartHost] once HyperRear has it, when the schema asks. */
     fun set(key: String, value: Any, restartHost: Boolean = false) {
@@ -292,16 +293,15 @@ internal fun HyperRearUpdates(model: HyperRearModel, isCurrent: Boolean) {
 internal fun HyperRearPage(model: HyperRearModel, isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
     val context = LocalContext.current
     val state = model.state
-    val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(model.release.installedVersion) { if (model.release.installedVersion == null) onBack() }
-    LaunchedEffect(model.release.installedVersion, locale) { model.loadSchema(locale) }
+    ExtensionSchemaLoad(model.release.installedVersion, state, model::loadSchema)
     PageScaffold(title = HyperRearInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperRearInfo, model.release.installedVersion)) {
         item { ExtensionHeader(HyperRearInfo, state.getString("version") ?: model.release.installedVersion, model.status) }
         // An older build sends no schema: its page as it was.
         val schema = model.schema?.let { if (it.isEmpty) LegacySchemas.hyperRear(context) else it }
-        if (schema != null) extensionSchemaItems(schema, state, onSet = model::set)
+        if (schema != null) extensionSchemaItems(schema, state, onAction = model::action, onSet = model::set)
         item {
             ExtensionManageGroup(HyperRearInfo, model.release, R.string.hyperrear_uninstall_summary,
                 R.string.hyperrear_removed, R.string.hyperrear_removed_restart_failed,

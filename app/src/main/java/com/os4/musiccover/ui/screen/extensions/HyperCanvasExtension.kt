@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -33,7 +32,6 @@ import com.os4.musiccover.ModuleBridge
 import com.os4.musiccover.R
 import com.os4.musiccover.ui.screen.features.ValueSlider
 import com.os4.musiccover.ui.util.PageScaffold
-import com.os4.musiccover.ui.util.isInDarkTheme
 import com.os4.musiccover.updater.HyperCanvasRelease
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -302,12 +300,7 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
         if (model.release.installedVersion == null ||
             (!model.canOpen && model.stage != HyperCanvasSetup.Stage.CHECKING)) onBack()
     }
-    val locale = LocalConfiguration.current.locales[0].toLanguageTag()
-    // A view it drew is a picture of one moment: asked for again when what it shows changes.
-    val dark = isInDarkTheme()
-    LaunchedEffect(model.release.installedVersion, locale, dark, state.getString("viewState")) {
-        model.loadSchema(locale, dark)
-    }
+    ExtensionSchemaLoad(model.release.installedVersion, state, model::loadSchema)
     PageScaffold(title = HyperCanvasInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperCanvasInfo, model.release.installedVersion)) {

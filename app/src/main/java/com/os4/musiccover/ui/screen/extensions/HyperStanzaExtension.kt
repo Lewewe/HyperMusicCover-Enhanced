@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -151,7 +150,9 @@ internal class HyperStanzaModel(private val context: Context, private val scope:
         }
     }
 
-    suspend fun loadSchema(locale: String) { schema = HyperStanzaBridge.schema(context, locale) }
+    fun action(method: String) { scope.launch { HyperStanzaBridge.action(context, method) } }
+
+    suspend fun loadSchema(locale: String, dark: Boolean = false) { schema = HyperStanzaBridge.schema(context, locale, dark) }
 
     fun set(key: String, value: Any, @Suppress("UNUSED_PARAMETER") restartHost: Boolean) {
         val values = Bundle().apply {
@@ -194,9 +195,8 @@ internal fun HyperStanzaUpdates(model: HyperStanzaModel, isCurrent: Boolean) {
 internal fun HyperStanzaPage(model: HyperStanzaModel, isBlurEnabled: Boolean, extraBottomPadding: Dp, onBack: () -> Unit) {
     val context = LocalContext.current
     val state = model.state
-    val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(model.release.installedVersion) { if (model.release.installedVersion == null) onBack() }
-    LaunchedEffect(model.release.installedVersion, locale) { model.loadSchema(locale) }
+    ExtensionSchemaLoad(model.release.installedVersion, state, model::loadSchema)
     PageScaffold(title = HyperStanzaInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperStanzaInfo, model.release.installedVersion)) {
@@ -206,7 +206,7 @@ internal fun HyperStanzaPage(model: HyperStanzaModel, isBlurEnabled: Boolean, ex
             AlivePreviewCard(state.getInt("mode", 0),
                 state.getString("version") ?: model.release.installedVersion, model.schema)
         }
-        model.schema?.let { extensionSchemaItems(it, state, onSet = model::set) }
+        model.schema?.let { extensionSchemaItems(it, state, onAction = model::action, onSet = model::set) }
         item {
             ExtensionManageGroup(HyperStanzaInfo, model.release, R.string.hyperstanza_uninstall_summary,
                 R.string.hyperstanza_removed, R.string.hyperstanza_removed,
