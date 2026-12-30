@@ -900,4 +900,5 @@
     <string name="group_status_bar">Status bar</string>
     <string name="group_music">Music</string>
     <string name="tab_others">Others</string>
+    <string name="module_description">Smoother lock screen cover art and lyrics for HyperOS 4, based on HyperMusicCover by zyl6932.\nApple Music is in the scope only to show Apple Music\'s own lyrics, Settings only to add the module\'s entry there.</string>
 </resources>

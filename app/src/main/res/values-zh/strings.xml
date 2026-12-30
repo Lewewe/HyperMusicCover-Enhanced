@@ -907,4 +907,5 @@
     <string name="group_status_bar">状态栏</string>
     <string name="group_music">音乐</string>
     <string name="tab_others">其他</string>
+    <string name="module_description">让 HyperOS 4 的锁屏专辑封面和歌词更流畅，基于 zyl6932 的 HyperMusicCover。\n作用域里的 Apple Music 只用于显示它自带的歌词，“设置”只用于在系统设置里添加入口。</string>
 </resources>

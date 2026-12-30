@@ -60,6 +60,7 @@
     </queries>
 
     <application
+        android:description="@string/module_description"
         android:usesCleartextTraffic="${localUpdates}"
         android:name=".HyperMusicCoverApp"
         android:label="${appLabel}"
@@ -252,7 +253,7 @@
         <meta-data android:name="hypercanvas.spotifyCard" android:value="true" />
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"
-            android:value="HyperMusicCover-Enhanced by Lewewe - smoother lock screen music artwork and lyrics for HyperOS 4. Based on HyperMusicCover by zyl6932." />
+            android:value="@string/module_description" />
         <meta-data android:name="xposedminversion" android:value="102" />
         <meta-data android:name="xposedscope" android:resource="@array/xposedscope" />
 

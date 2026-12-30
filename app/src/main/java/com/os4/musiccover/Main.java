@@ -1144,6 +1144,10 @@ public class Main extends XposedModule {
             AppleLyrics.handle(param.getDefaultClassLoader());
             return;
         }
+        if (SettingsEntry.PKG.equals(pkg)) {
+            SettingsEntry.install(param.getDefaultClassLoader());
+            return;
+        }
         if (!"com.android.systemui".equals(pkg)) return;
         installModuleUpdateReceiver();
 
