@@ -6,6 +6,22 @@
 package com.os4.musiccover.ui.screen.features
 
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.animateBounds
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
@@ -151,6 +167,7 @@ private fun FeatureList(
     }
     val prefs = remember { context.getSharedPreferences(AppSettings.PREFS_NAME, android.content.Context.MODE_PRIVATE) }
     var grid by remember { mutableStateOf(prefs.getBoolean("features_grid", false)) }
+    var switched by remember { mutableStateOf(false) }
     val features = listOf(
         Feature(R.string.features_cover_title, R.drawable.ic_features_cover, stringResource(R.string.features_cover_summary), CoverActivity::class.java, true),
         Feature(R.string.features_mini_title, R.drawable.ic_features_capsule, stringResource(R.string.features_mini_summary), MiniPlayerActivity::class.java, true),
@@ -167,6 +184,7 @@ private fun FeatureList(
         actions = {
             GlassIconButton(onClick = {
                 grid = !grid
+                switched = true
                 prefs.edit().putBoolean("features_grid", grid).apply()
             }) {
                 Icon(
@@ -187,21 +205,7 @@ private fun FeatureList(
             if (query.isNotBlank()) Column(Modifier.padding(top = 12.dp)) {
                 SearchResults(query, flip, tablet, onResult)
             } else {
-                if (grid) FeatureGrid(features, onOpen) else Column {
-                    features.forEachIndexed { i, f ->
-                        // The first card carries the gap under the search bar.
-                        GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = if (i == 0) 12.dp else 0.dp, bottom = 12.dp),
-                            glow = if (f.enabled) glowOf(f.icon) else null) {
-                            ArrowPreference(
-                                title = stringResource(f.title),
-                                startAction = { FeatureIcon(f.icon, enabled = f.enabled) },
-                                summary = f.summary,
-                                enabled = f.enabled,
-                                onClick = { onOpen(f.target) },
-                            )
-                        }
-                    }
-                }
+                FeatureCards(features, grid, switched, onOpen)
             }
         }
     }
@@ -209,46 +213,149 @@ private fun FeatureList(
 
 private class Feature(val title: Int, val icon: Int, val summary: String, val target: Class<*>, val enabled: Boolean)
 
-/** The same pages as tiles, two to a row, each lit in its icon's colour. An odd last one is wide. */
+/**
+ * The pages as a list, or as tiles two to a row with an odd last one wide. They are the same cards
+ * either way, so a switch carries each from its place in one to its place in the other.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun FeatureGrid(features: List<Feature>, onOpen: (Class<*>) -> Unit) {
-    Column(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        features.chunked(2).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { f ->
-                    GlassPanel(Modifier.weight(1f).fillMaxHeight(), glow = if (f.enabled) glowOf(f.icon) else null) {
-                        Column(Modifier.fillMaxWidth().clickable(enabled = f.enabled) { onOpen(f.target) }.padding(16.dp)) {
-                            androidx.compose.foundation.Image(
-                                painter = androidx.compose.ui.res.painterResource(f.icon),
-                                contentDescription = null,
-                                modifier = Modifier.size(40.dp),
-                                alpha = if (f.enabled) 1f else 0.4f,
-                            )
-                            MiuixText(
-                                text = stringResource(f.title),
-                                fontSize = 16.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (f.enabled) MiuixTheme.colorScheme.onSurface
-                                        else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(top = 16.dp),
-                            )
-                            MiuixText(
-                                text = f.summary,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
+private fun FeatureCards(features: List<Feature>, grid: Boolean, switched: Boolean, onOpen: (Class<*>) -> Unit) {
+    val move = remember {
+        BoundsTransform { _, _ ->
+            spring(dampingRatio = 0.86f, stiffness = 320f, visibilityThreshold = Rect.VisibilityThreshold)
+        }
+    }
+    // The box is what the cards' places are measured from; without it that is the whole list.
+    Box {
+    LookaheadScope {
+        Layout(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(vertical = 12.dp),
+            content = {
+                features.forEach { f ->
+                    key(f.title) {
+                        // One icon for both faces, so that it travels rather than being drawn anew.
+                        val icon = remember(f.icon, f.enabled) {
+                            movableContentOf {
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(f.icon),
+                                    contentDescription = null,
+                                    modifier = Modifier.animateBounds(this@LookaheadScope, boundsTransform = move)
+                                        .size(40.dp),
+                                    alpha = if (f.enabled) 1f else 0.4f,
+                                )
+                            }
+                        }
+                        GlassPanel(
+                            Modifier.animateBounds(this@LookaheadScope, boundsTransform = move),
+                            glow = if (f.enabled) glowOf(f.icon) else null,
+                        ) {
+                            key(grid) {
+                                // Starts shown: only a switch fades the new words in.
+                                var shown by remember { mutableStateOf(!switched) }
+                                LaunchedEffect(Unit) { shown = true }
+                                val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(220))
+                                Box(Modifier.laidOutAtTarget()) {
+                                    if (grid) FeatureTile(f, alpha, icon, onOpen) else FeatureRow(f, alpha, icon, onOpen)
+                                }
+                            }
                         }
                     }
+                }
+            },
+        ) { measurables, constraints ->
+            val gap = 12.dp.roundToPx()
+            val width = constraints.maxWidth
+            val rows = measurables.chunked(if (grid) 2 else 1)
+            val placed = rows.map { row ->
+                val cell = if (row.size == 2) (width - gap) / 2 else width
+                // Tiles of a row are as tall as the taller one.
+                val height = if (grid) row.maxOf { it.maxIntrinsicHeight(cell) } else null
+                row.map {
+                    it.measure(if (height == null) Constraints.fixedWidth(cell) else Constraints.fixed(cell, height))
+                }
+            }
+            val total = placed.sumOf { row -> row.maxOf { it.height } } + gap * (placed.size - 1)
+            layout(width, total) {
+                var y = 0
+                placed.forEach { row ->
+                    var x = 0
+                    row.forEach { it.placeRelative(x, y); x += it.width + gap }
+                    y += row.maxOf { it.height } + gap
                 }
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
+    }
+}
+
+/**
+ * Lays its content out at the size the card is heading for from the first frame, and lets the card
+ * uncover it: measured at every size on the way, a line that only just fits wraps and unwraps.
+ */
+@Composable
+private fun Modifier.laidOutAtTarget(): Modifier {
+    val target = remember { arrayOfNulls<Constraints>(1) }
+    return layout { measurable, constraints ->
+        if (isLookingAhead) {
+            val placed = measurable.measure(constraints)
+            target[0] = Constraints.fixed(placed.width, placed.height)
+            layout(placed.width, placed.height) { placed.place(0, 0) }
+        } else {
+            // An unbounded height is the grid asking how tall the card would be.
+            val final = target[0]?.takeIf { constraints.hasBoundedHeight }
+            val placed = measurable.measure(final ?: constraints)
+            val width = if (final == null) placed.width else constraints.maxWidth
+            val height = if (final == null) placed.height else constraints.maxHeight
+            layout(width, height) {
+                // Compose centres a child larger than the size reported; this puts it back to the top left.
+                placed.place(maxOf(0, placed.width - width) / 2, maxOf(0, placed.height - height) / 2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureRow(f: Feature, alpha: Float, icon: @Composable () -> Unit, onOpen: (Class<*>) -> Unit) {
+    fun Color.faded() = copy(alpha = this.alpha * alpha)
+    val scheme = MiuixTheme.colorScheme
+    ArrowPreference(
+        title = stringResource(f.title),
+        titleColor = BasicComponentDefaults.titleColor(
+            color = scheme.onSurface.faded(), disabledColor = scheme.disabledOnSecondaryVariant.faded()),
+        startAction = { Box(Modifier.padding(end = 14.dp)) { icon() } },
+        summary = f.summary,
+        summaryColor = BasicComponentDefaults.summaryColor(
+            color = scheme.onSurfaceVariantSummary.faded(), disabledColor = scheme.disabledOnSecondaryVariant.faded()),
+        enabled = f.enabled,
+        onClick = { onOpen(f.target) },
+    )
+}
+
+@Composable
+private fun FeatureTile(f: Feature, alpha: Float, icon: @Composable () -> Unit, onOpen: (Class<*>) -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(enabled = f.enabled) { onOpen(f.target) }.padding(16.dp)) {
+        icon()
+        Column(Modifier.graphicsLayer { this.alpha = alpha }) {
+            MiuixText(
+                text = stringResource(f.title),
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (f.enabled) MiuixTheme.colorScheme.onSurface
+                        else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+            MiuixText(
+                text = f.summary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
 }
 
 /** The fill of each ic_features_* squircle. */
