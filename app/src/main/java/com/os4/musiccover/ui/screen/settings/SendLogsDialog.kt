@@ -75,7 +75,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.os4.musiccover.ui.component.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import com.os4.musiccover.ui.component.GlassTextButton
 import com.os4.musiccover.ui.util.LocalPopupBackdrop

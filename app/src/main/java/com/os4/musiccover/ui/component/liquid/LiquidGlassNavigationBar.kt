@@ -115,7 +115,7 @@ import top.yukonga.miuix.kmp.basic.Text as LazyText
 private val LocalIosTabScale = staticCompositionLocalOf { { 1f } }
 
 // The old BloomStroke highlight, carried over to miuix-material's EdgeStroke one field for one.
-private val iosIndicatorSpecular: EdgeStroke = EdgeStroke(
+internal val iosIndicatorSpecular: EdgeStroke = EdgeStroke(
     width = 1.dp,
     bevel = 2.0.dp,
     color = Color.White.copy(alpha = 0.12f),

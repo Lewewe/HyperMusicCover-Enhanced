@@ -490,6 +490,7 @@ private fun MainScreen(
     CompositionLocalProvider(
         LocalHasPopupHost provides true,
         LocalPopupBackdrop provides if (isBlurEnabled) backdrop else null,
+        com.os4.musiccover.ui.component.LocalLiquidPopup provides glass.takeIf { isBlurEnabled && navBarMode == 2 },
     ) {
     Row(Modifier.fillMaxSize()) {
     Scaffold(
@@ -516,7 +517,9 @@ private fun MainScreen(
                 // reading this one - the bar had already switched to its opaque colour.
                 .then(when {
                     !isBlurEnabled -> Modifier
-                    navBarMode == 2 -> Modifier.glassBackdrop(glass)
+                    // Both under the liquid bar: menus and sheets blur miuix's recording, which
+                    // was left empty and showed the page through them (report 63).
+                    navBarMode == 2 -> Modifier.glassBackdrop(glass).layerBackdrop(backdrop)
                     else -> Modifier.layerBackdrop(backdrop)
                 })
                 .background(surfaceColor)

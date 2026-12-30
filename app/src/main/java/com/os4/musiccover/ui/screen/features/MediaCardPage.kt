@@ -18,7 +18,7 @@ import top.yukonga.miuix.kmp.basic.HsvColorPicker
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
-import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.os4.musiccover.ui.component.GlassDialog
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row

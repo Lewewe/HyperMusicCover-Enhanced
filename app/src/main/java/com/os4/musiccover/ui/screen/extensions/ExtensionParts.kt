@@ -86,7 +86,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.os4.musiccover.ui.component.GlassDialog
 
 /** What every extension's page and card share: its name, its stage and where its releases are. */
 internal class ExtensionInfo(val name: String, val stage: String, val release: ExtensionRelease,
