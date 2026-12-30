@@ -146,7 +146,14 @@ object IslandProgressRing {
         val out = stroke - line / 2f
         val pct = IslandRoundEnds.wanted()
         val share = if (pct in 1..99) pct / 100f else 1f
-        capsule(outline, l - out, t - out, r + out, b + out, share)
+        var box = RectF(l.toFloat(), t.toFloat(), r.toFloat(), b.toFloat())
+        // The background already has its full size while the island opens out of the camera:
+        // follow what shows of the island instead, frame by frame.
+        if (IslandIphoneGestures.landing(island)) {
+            view.postInvalidateOnAnimation()
+            box = shown(island, view) ?: return
+        }
+        capsule(outline, box.left - out, box.top - out, box.right + out, box.bottom + out, share)
         measure.setPath(outline, false)
         part.rewind()
         for ((from, to) in segments(direction, fraction(position, duration))) {
@@ -155,6 +162,19 @@ object IslandProgressRing {
         paint.strokeWidth = line
         colour(controller)
         canvas.drawPath(part, paint)
+    }
+
+    /** The island's clip as it is drawn now, scale and all, in the background's coordinates. */
+    private fun shown(island: View, background: View): RectF? {
+        if (!island.isShown) return null
+        val clip = android.graphics.Outline()
+        island.outlineProvider?.getOutline(island, clip) ?: return null
+        val rect = android.graphics.Rect()
+        if (!clip.getRect(rect)) return null
+        val matrix = android.graphics.Matrix()
+        island.transformMatrixToGlobal(matrix)
+        background.transformMatrixToLocal(matrix)
+        return RectF(rect).also(matrix::mapRect)
     }
 
     internal fun fraction(position: Long, duration: Long): Float =

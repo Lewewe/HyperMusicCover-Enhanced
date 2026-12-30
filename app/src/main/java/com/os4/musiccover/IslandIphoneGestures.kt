@@ -377,6 +377,8 @@ private const val BASE ="miui.systemui.dynamicisland.window.content.DynamicIslan
     }
 
     private val holds = WeakHashMap<View, Hold>()
+    /** Whether this island is still coming out of the camera: see [land], whose hold has no duration. */
+    fun landing(island: View): Boolean = holds[island]?.duration == 0L
     /** When the island of the app flying in starts to open; 0 with none on its way. */
     private var opensAt = 0L
     private var landingTouch = false
