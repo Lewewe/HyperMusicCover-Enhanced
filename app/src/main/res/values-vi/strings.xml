@@ -461,10 +461,10 @@
     <string name="media_wave_bt_adjustment">Bù độ trễ Bluetooth</string>
     <string name="media_wave_bt_adjustment_summary">Giá trị âm làm sóng nhạc chạy sớm hơn, giá trị dương làm sóng nhạc chạy trễ hơn. Điều chỉnh nếu hình ảnh chưa khớp âm thanh tai nghe.</string>
     <string name="tab_extensions">Tiện ích mở rộng</string>
-    <string name="hypercanvas_missing">Chỉ hoạt động với Spotify. Hãy cài Spotify rồi cài APK riêng của HyperCanvas. Trong LSPosed, cần chọn cả Spotify và SystemUI trong phạm vi.</string>
+    <string name="hypercanvas_missing">Chưa cài APK của tiện ích HyperCanvas.</string>
     <string name="hypercanvas_enable_module">Trước tiên, bật HyperCanvas trong LSPosed. Tiện ích sẽ yêu cầu duyệt các ứng dụng còn thiếu trong phạm vi.</string>
-    <string name="hypercanvas_approval">Đang chờ duyệt trong LSPosed. Hãy kiểm tra thông báo về Spotify và SystemUI.</string>
-    <string name="hypercanvas_restart">Sau khi duyệt phạm vi, khởi động lại Spotify và SystemUI để nạp HyperCanvas.</string>
+    <string name="hypercanvas_approval">Đang chờ duyệt trong LSPosed. Hãy kiểm tra thông báo về SystemUI.</string>
+    <string name="hypercanvas_restart">Sau khi duyệt phạm vi, khởi động lại SystemUI để nạp HyperCanvas.</string>
     <string name="hypercanvas_scope_failed">Yêu cầu thêm ứng dụng vào phạm vi chưa được duyệt. Hãy tắt rồi bật lại để gửi lại yêu cầu.</string>
     <string name="cover_hide_player_background">Dùng hình nền màn hình khóa</string>
     <string name="cover_hide_player_background_summary">Ẩn nền mờ từ ảnh bìa để lộ hình nền màn hình khóa.\nHyperCanvas sẽ bị tắt và khóa để tránh xung đột; nếu đang bật, SystemUI sẽ tự khởi động lại.</string>
@@ -487,7 +487,7 @@
     <string name="hypercanvas_removed">Đã gỡ HyperCanvas và khởi động lại các ứng dụng trong phạm vi.</string>
     <string name="hypercanvas_remove_failed">Không gỡ được HyperCanvas. Hãy kiểm tra quyền root.</string>
     <string name="hypercanvas_removed_restart_failed">Đã gỡ HyperCanvas. Hãy khởi động lại Spotify và SystemUI.</string>
-    <string name="hypercanvas_list_summary">Spotify Canvas trên màn hình khóa</string>
+    <string name="hypercanvas_list_summary">Spotify Canvas và bìa động Apple Music trên màn hình khóa</string>
     <string name="extension_installed">Đã cài đặt</string>
     <string name="extension_downloaded">Đã tải xuống</string>
     <string name="extension_download">Tải xuống</string>
@@ -560,7 +560,7 @@
     <string name="hyperimmersive_setup_request_scope">Yêu cầu thêm SystemUI vào phạm vi LSPosed.</string>
     <string name="hyperimmersive_setup_scope_pending">Duyệt SystemUI trong thông báo của LSPosed.</string>
     <string name="hyperimmersive_setup_hook_missing">SystemUI chưa nạp HyperImmersive. Hãy kiểm tra phạm vi của SystemUI trong LSPosed.</string>
-    <string name="hypercanvas_setup_request_scope">Yêu cầu thêm Spotify và SystemUI vào phạm vi LSPosed.</string>
+    <string name="hypercanvas_setup_request_scope">Yêu cầu thêm SystemUI vào phạm vi LSPosed.</string>
     <string name="hyperimmersive_uninstall_summary">Gỡ tiện ích bằng quyền root, sau đó khởi động lại SystemUI.</string>
     <string name="hyperimmersive_removed">Đã gỡ HyperImmersive.</string>
     <string name="hyperimmersive_removed_restart_failed">Đã gỡ HyperImmersive nhưng không khởi động lại được SystemUI.</string>
@@ -615,9 +615,6 @@
     <string name="extension_uninstall">Gỡ cài đặt %1$s</string>
     <string name="extension_uninstall_confirm_title">Gỡ cài đặt %1$s?</string>
     <string name="extension_uninstall_confirm">Gỡ cài đặt</string>
-    <string name="extension_needs_ok">✓ Đã cài đặt %1$s</string>
-    <string name="extension_needs_missing">Cần cài đặt %1$s</string>
-    <string name="extension_needs_scope">Đã cài %1$s nhưng chưa thêm vào phạm vi LSPosed.</string>
     <string name="extension_status_ready">Sẵn sàng</string>
     <string name="extension_set_up">Thiết lập</string>
     <string name="extension_report">Báo cáo</string>

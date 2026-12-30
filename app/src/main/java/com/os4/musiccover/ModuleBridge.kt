@@ -1308,6 +1308,8 @@ object ModuleBridge {
     fun restartWallpaper(): Boolean = kill("com.miui.miwallpaper")
 
     /** Only the extension's two shipped scopes, after its blocking policy has been persisted. */
+    fun restartSpotify(): Boolean = killTree("com.spotify.music")
+
     fun restartCanvasScopes(): Boolean {
         val spotify = killTree("com.spotify.music")
         val systemUi = restartSystemUi()

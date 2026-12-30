@@ -46,7 +46,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 
 internal val HyperCanvasInfo = ExtensionInfo("HyperCanvas", "Beta", HyperCanvasRelease,
-    R.drawable.ic_extension_hypercanvas, R.string.hypercanvas_downloading, needs = "com.spotify.music" to "Spotify")
+    R.drawable.ic_extension_hypercanvas, R.string.hypercanvas_downloading)
 
 /** Coming back, the extension's process may be new, and LSPosed takes a moment to reach it. */
 private const val CANVAS_SETTLE_MS = 4_000L
@@ -122,13 +122,6 @@ internal class HyperCanvasModel(private val context: Context, private val resour
             })
     }
 
-    /**
-     * Whether its scopes (Spotify and System UI) are granted; null while that is not known.
-     * shortcut: one answer for both scopes, as the extension reports them; split if it ever reports each.
-     */
-    val scoped: Boolean? get() = if (release.installedVersion == null || !state.containsKey("installed")) null
-        else canvasScopesGranted(state)
-
     val status get() = when {
         release.installedVersion == null || stage != HyperCanvasSetup.Stage.READY || blocked -> ExtensionStatus.SETUP
         enabled -> ExtensionStatus.RUNNING
@@ -151,6 +144,14 @@ internal class HyperCanvasModel(private val context: Context, private val resour
         private set
 
     suspend fun loadSchema(locale: String) { schema = HyperCanvasBridge.schema(context, locale) }
+
+    /** A row on its page was tapped. */
+    fun action(method: String) {
+        scope.launch {
+            if (method != "restartSpotify") HyperCanvasBridge.call(context, method)
+            else if (extensionRestartHasRoot(context)) withContext(Dispatchers.IO) { ModuleBridge.restartSpotify() }
+        }
+    }
 
     /** A setting changed on its page. */
     fun set(key: String, value: Any, @Suppress("UNUSED_PARAMETER") restartHost: Boolean) {
@@ -301,7 +302,8 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
             (!model.canOpen && model.stage != HyperCanvasSetup.Stage.CHECKING)) onBack()
     }
     val locale = LocalConfiguration.current.locales[0].toLanguageTag()
-    LaunchedEffect(model.release.installedVersion, locale) { model.loadSchema(locale) }
+    // Its Spotify row reads differently once LSPosed has said yes.
+    LaunchedEffect(model.release.installedVersion, locale, state.getBoolean("spotifyScoped")) { model.loadSchema(locale) }
     PageScaffold(title = HyperCanvasInfo.name, isBlurEnabled = isBlurEnabled,
         extraBottomPadding = extraBottomPadding, onBack = onBack,
         topGlow = rememberExtensionGlow(HyperCanvasInfo, model.release.installedVersion)) {
@@ -323,7 +325,10 @@ internal fun HyperCanvasPage(model: HyperCanvasModel, isBlurEnabled: Boolean, ex
                 })
             }
         if (schema != null) extensionSchemaItems(schema, state, available = model.installed && !model.blocked,
-            fullCover = model.fullCover, onAction = { if (it == OPEN_WALLPAPER_BACKGROUND) context.startActivity(Intent(context, CoverActivity::class.java)) },
+            fullCover = model.fullCover, onAction = {
+                if (it == OPEN_WALLPAPER_BACKGROUND) context.startActivity(Intent(context, CoverActivity::class.java))
+                else model.action(it)
+            },
             onSet = model::set)
         item {
             ExtensionManageGroup(HyperCanvasInfo, model.release, R.string.hypercanvas_uninstall_summary,

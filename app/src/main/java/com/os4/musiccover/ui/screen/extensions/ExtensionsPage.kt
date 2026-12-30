@@ -115,7 +115,7 @@ internal fun ExtensionsPageView(canvas: HyperCanvasModel, standby: HyperImmersiv
                 if (canvasShown) item(key = "canvas") {
                     ExtensionHeroCard(HyperCanvasInfo, canvas.release, stringResource(R.string.hypercanvas_list_summary),
                         canvas.cardSetup, onOpen = { if (canvas.canOpen) selected = HyperCanvasInfo.name },
-                        needsScoped = canvas.scoped, animateButton = isCurrent)
+                        animateButton = isCurrent)
                 }
                 if (standbyShown) item(key = "standby") {
                     ExtensionHeroCard(HyperImmersiveInfo, standby.release, stringResource(R.string.hyperimmersive_list_summary),

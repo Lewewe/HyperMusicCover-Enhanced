@@ -461,10 +461,10 @@
     <string name="media_wave_bt_adjustment">Bluetooth sync adjustment</string>
     <string name="media_wave_bt_adjustment_summary">Below zero the bars move earlier, above zero later. Change it if your headphones still feel out of sync.</string>
     <string name="tab_extensions">Extensions</string>
-    <string name="hypercanvas_missing">Works with Spotify only: install Spotify, then the separate HyperCanvas extension APK. In LSPosed, Spotify and System UI must both be in its scope.</string>
+    <string name="hypercanvas_missing">The HyperCanvas extension APK is not installed.</string>
     <string name="hypercanvas_enable_module">Enable HyperCanvas in LSPosed first. The extension will request approval for any missing scopes.</string>
-    <string name="hypercanvas_approval">Waiting for LSPosed approval. Check its notification for Spotify and System UI.</string>
-    <string name="hypercanvas_restart">After approving the scopes, restart Spotify and System UI to load HyperCanvas.</string>
+    <string name="hypercanvas_approval">Waiting for LSPosed approval. Check its notification for System UI.</string>
+    <string name="hypercanvas_restart">After approving the scope, restart System UI to load HyperCanvas.</string>
     <string name="hypercanvas_scope_failed">The scopes were not approved. Turn this off and on again to ask once more.</string>
     <string name="cover_hide_player_background">Use wallpaper background</string>
     <string name="cover_hide_player_background_summary">The background blur will disappear, revealing the original wallpaper.\nHyperCanvas will be locked and disabled to prevent conflicts, the System UI will restart automatically if HyperCanvas was previously enabled.</string>
@@ -487,7 +487,7 @@
     <string name="hypercanvas_removed">HyperCanvas removed. Scoped apps restarted.</string>
     <string name="hypercanvas_remove_failed">Could not remove HyperCanvas. Check root access.</string>
     <string name="hypercanvas_removed_restart_failed">HyperCanvas was removed. Restart Spotify and System UI yourself.</string>
-    <string name="hypercanvas_list_summary">Spotify Canvas on your lock screen</string>
+    <string name="hypercanvas_list_summary">Spotify Canvas and Apple Music animated cover art on your lock screen</string>
     <string name="extension_installed">Installed</string>
     <string name="extension_downloaded">Downloaded</string>
     <string name="extension_download">Download</string>
@@ -561,7 +561,7 @@
     <string name="hyperimmersive_setup_request_scope">Request the System UI scope from LSPosed.</string>
     <string name="hyperimmersive_setup_scope_pending">Approve the System UI scope in the LSPosed notification.</string>
     <string name="hyperimmersive_setup_hook_missing">System UI has not loaded HyperImmersive. Check the System UI scope in LSPosed.</string>
-    <string name="hypercanvas_setup_request_scope">Request the Spotify and System UI scopes from LSPosed.</string>
+    <string name="hypercanvas_setup_request_scope">Request the System UI scope from LSPosed.</string>
     <string name="hyperimmersive_uninstall_summary">Remove the extension using root, then restart System UI.</string>
     <string name="hyperimmersive_removed">HyperImmersive was removed.</string>
     <string name="hyperimmersive_removed_restart_failed">HyperImmersive was removed, but System UI could not be restarted.</string>
@@ -616,9 +616,6 @@
     <string name="extension_uninstall">Uninstall %1$s</string>
     <string name="extension_uninstall_confirm_title">Uninstall %1$s?</string>
     <string name="extension_uninstall_confirm">Uninstall</string>
-    <string name="extension_needs_ok">✓ %1$s is installed</string>
-    <string name="extension_needs_missing">Needs %1$s, which is not installed</string>
-    <string name="extension_needs_scope">%1$s is installed but not in the LSPosed scope yet</string>
     <string name="extension_status_ready">Ready</string>
     <string name="extension_set_up">Set up</string>
     <string name="extension_report">Report</string>

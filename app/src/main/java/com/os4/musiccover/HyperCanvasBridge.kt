@@ -70,6 +70,10 @@ internal object HyperCanvasBridge {
         runCatching { context.contentResolver.call(uri, "schema", null, Bundle().apply { putString("locale", locale) }) }
             .getOrNull() ?: Bundle()
     }
+    /** A settings page row's own provider method. */
+    suspend fun call(context: Context, method: String) = withContext(Dispatchers.IO) {
+        runCatching { context.contentResolver.call(uri, method, null, null) }
+    }
     suspend fun configure(context: Context, data: Bundle): Bundle = withContext(Dispatchers.IO) {
         runCatching { context.contentResolver.call(uri, "configure", null, data) }.getOrNull() ?: Bundle()
     }

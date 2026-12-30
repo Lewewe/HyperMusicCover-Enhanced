@@ -90,7 +90,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 
 /** What every extension's page and card share: its name, its stage and where its releases are. */
 internal class ExtensionInfo(val name: String, val stage: String, val release: ExtensionRelease,
-    val fallbackIcon: Int, val downloading: Int, val needs: Pair<String, String>? = null) {
+    val fallbackIcon: Int, val downloading: Int) {
     /** The installed version's own suffix (0.4.0-beta); [stage] when it has none or nothing is installed. */
     fun stageOf(version: String?) = when (version?.substringAfter('-', "")?.takeWhile { it.isLetter() }?.lowercase()) {
         "alpha" -> "Alpha"
@@ -289,7 +289,7 @@ internal suspend fun hasRoot(seconds: Long = 8): Boolean = withContext(Dispatche
  */
 @Composable
 internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summary: String, setup: CardSetup,
-    onOpen: () -> Unit, needsScoped: Boolean? = null, animateButton: Boolean,
+    onOpen: () -> Unit, animateButton: Boolean,
     /** Status lines of the extension's own under the summary, each with its colour. */
     lines: List<Pair<String, Color>> = emptyList(),
     /** False on a phone the extension cannot run on: no download is offered. */
@@ -368,7 +368,6 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(summary, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                    info.needs?.let { (pkg, appName) -> NeedsLine(pkg, appName, needsScoped) }
                     lines.forEach { (text, color) -> Text(text, fontSize = 12.sp, color = color, modifier = Modifier.padding(top = 4.dp)) }
                     setup.hint?.let { Text(stringResource(it), fontSize = 12.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 4.dp)) }
@@ -485,24 +484,6 @@ private fun CardButtonLabel(content: CardButtonContent) {
         Text(content.label, color = content.color, fontSize = 13.sp,
             fontWeight = FontWeight.Medium, maxLines = 1)
     }
-}
-
-/**
- * Whether the app an extension works with is installed (looked at again every few seconds) and,
- * when [scoped] is known, in its LSPosed scope: green, red when missing, amber when not scoped.
- */
-@Composable
-private fun NeedsLine(pkg: String, appName: String, scoped: Boolean?) {
-    val context = LocalContext.current
-    fun present() = runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
-    var has by remember { mutableStateOf(present()) }
-    LaunchedEffect(pkg) { while (true) { delay(3000L); has = present() } }
-    val (text, color) = when {
-        !has -> R.string.extension_needs_missing to Color(0xFFD64545)
-        scoped == false -> R.string.extension_needs_scope to Color(0xFFE0A100)
-        else -> R.string.extension_needs_ok to Color(0xFF388E3C)
-    }
-    Text(stringResource(text, appName), fontSize = 12.sp, color = color, modifier = Modifier.padding(top = 4.dp))
 }
 
 @Composable
