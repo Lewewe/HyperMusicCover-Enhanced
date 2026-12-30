@@ -45,6 +45,28 @@ object LauncherIcon {
 }
 
 /**
+ * Whether the module has its row in the system Settings app, off unless switched on. Like the icon,
+ * a component's enabled state is the only record: [SettingsEntry], inside Settings, can read it.
+ */
+object SettingsEntryToggle {
+    private fun component(context: Context) =
+        ComponentName(context.packageName, "com.os4.musiccover.SystemSettingsEntry")
+
+    fun isShown(context: Context): Boolean =
+        context.packageManager.getComponentEnabledSetting(component(context)) ==
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+
+    fun setShown(context: Context, shown: Boolean) {
+        context.packageManager.setComponentEnabledSetting(
+            component(context),
+            if (shown) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+    }
+}
+
+/**
  * Opens the app when [LauncherIcon.SECRET_CODE] is dialled, where the dialler delivers to us.
  *
  * On this phone it never does, and the module in SystemUI answers the same broadcast instead -

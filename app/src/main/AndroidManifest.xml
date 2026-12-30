@@ -93,6 +93,13 @@
             The desktop icon lives on an alias rather than on MainActivity, so hiding it disables
             only this entry point and never the activity itself.
         -->
+        <!-- Never started: enabled or not is the "Show in system Settings" switch (SettingsEntryToggle). -->
+        <activity-alias
+            android:name=".SystemSettingsEntry"
+            android:enabled="false"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
+
         <activity-alias
             android:name=".LauncherAlias"
             android:exported="true"

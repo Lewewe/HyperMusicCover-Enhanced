@@ -890,4 +890,6 @@
     <string name="group_music">Music</string>
     <string name="tab_others">Others</string>
     <string name="module_description">Smoother lock screen cover art and lyrics for HyperOS 4, based on HyperMusicCover by zyl6932.\nApple Music is in the scope only to show Apple Music\'s own lyrics, Settings only to add the module\'s entry there.</string>
+    <string name="settings_entry">Show in system Settings</string>
+    <string name="settings_entry_summary">Adds an entry to the Settings app to open the module.\nTurn on Settings in the LSPosed scope first.</string>
 </resources>

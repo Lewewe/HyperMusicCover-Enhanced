@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package com.os4.musiccover;
 
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -23,6 +24,9 @@ final class SettingsEntry {
     /** Told apart from the OEM's rows, whose ids are resource ids (0x7f......). */
     private static final long ID = 0x484D4345L;
 
+    /** The switch as the list on screen was last built with. */
+    private static boolean built;
+
     static void install(ClassLoader cl) {
         try {
             Class<?> settings = Xp.findClass("com.android.settings.MiuiSettings", cl);
@@ -34,6 +38,17 @@ final class SettingsEntry {
                     add((Context) chain.getThisObject(), header, chain.getArgs().get(0));
                 } catch (Throwable t) {
                     Xp.w("[MCSettings] row not added: " + t);
+                }
+                return result;
+            });
+            // Settings keeps its list while it lives, so a switch flipped since is picked up here.
+            Xp.hookAll(settings, "onResume", chain -> {
+                Object result = chain.proceed();
+                Activity activity = (Activity) chain.getThisObject();
+                boolean now = shown(activity);
+                if (now != built) {
+                    built = now; // first, so a build that keeps the old list cannot loop
+                    activity.recreate();
                 }
                 return result;
             });
@@ -64,18 +79,30 @@ final class SettingsEntry {
         }
     }
 
+    /** The switch in the app, off by default: see SettingsEntryToggle. */
+    private static boolean shown(Context context) {
+        return context.getPackageManager().getComponentEnabledSetting(
+                new ComponentName(APP, "com.os4.musiccover.SystemSettingsEntry"))
+                == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
     @SuppressWarnings("unchecked")
     private static void add(Context context, Class<?> header, Object list)
             throws ReflectiveOperationException, PackageManager.NameNotFoundException {
         List<Object> rows = (List<Object>) list;
+        built = shown(context);
         // In the top card, under "My device"; at the end on a build without that row.
         int after = context.getResources().getIdentifier("my_device", "id", PKG);
         int at = rows.size();
         for (int i = 0; i < rows.size(); i++) {
             long id = (Long) Xp.getObjectField(rows.get(i), "id");
-            if (id == ID) return;
+            if (id == ID) {
+                if (!shown(context)) rows.remove(i);
+                return;
+            }
             if (id == after) at = i + 1;
         }
+        if (!shown(context)) return;
         PackageManager pm = context.getPackageManager();
         Object row = header.getDeclaredConstructor().newInstance();
         Xp.setObjectField(row, "id", ID);

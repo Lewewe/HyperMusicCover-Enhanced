@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.os4.musiccover.LauncherIcon
+import com.os4.musiccover.SettingsEntryToggle
 import com.os4.musiccover.LocaleHelper
 import com.os4.musiccover.LogExport
 import com.os4.musiccover.LogLevel
@@ -238,6 +239,16 @@ fun SettingsPageView(
                                 iconHidden = it
                             }
                         )
+                        var inSettings by remember { mutableStateOf(SettingsEntryToggle.isShown(context)) }
+                        SwitchPreference(
+                            title = stringResource(R.string.settings_entry),
+                            summary = stringResource(R.string.settings_entry_summary),
+                            checked = inSettings,
+                            onCheckedChange = {
+                                SettingsEntryToggle.setShown(context, it)
+                                inSettings = it
+                            }
+                        )
                     }
                     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     val picture = appBackground()
@@ -410,6 +421,7 @@ private suspend fun resetSettings(context: android.content.Context) {
         Toast.makeText(context, error, Toast.LENGTH_LONG).show()
         return
     }
+    SettingsEntryToggle.setShown(context, false)
     ModuleBridge.send(context, "reset")
     delay(1500)
     withContext(Dispatchers.IO) { ModuleBridge.restartScope(context) }
