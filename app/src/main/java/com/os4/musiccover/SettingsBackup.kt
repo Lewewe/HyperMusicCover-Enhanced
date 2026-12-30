@@ -129,6 +129,7 @@ object SettingsBackup {
             json.put("hidePlayerBackground", module.hidePlayerBackground)
             json.put("coverOnTap", module.coverOnTap)
             json.put("lockCover", module.lockCover)
+            json.put("autoOpenCover", module.autoOpenCover)
             json.put("islandLength", module.islandLength)
             json.put("islandSmall", module.islandSmall)
             json.put("wallpaperDim", module.wallpaperDim)
@@ -208,6 +209,7 @@ object SettingsBackup {
             // module did not answer, or from before it was included) used to reset it to FULL.
             if (obj.has("wallpaperDim")) ModuleBridge.setWallpaperDim(context, obj.getInt("wallpaperDim"))
             if (obj.has("lockCover")) ModuleBridge.setLockCover(context, obj.getBoolean("lockCover"))
+            if (obj.has("autoOpenCover")) ModuleBridge.setAutoOpenCover(context, obj.getBoolean("autoOpenCover"))
             if (obj.has("islandLength")) ModuleBridge.setIslandLength(context, obj.getInt("islandLength"))
             if (obj.has("islandSmall")) ModuleBridge.setIslandSmall(context, obj.getInt("islandSmall"))
             if (obj.has("coverOnTap")) {

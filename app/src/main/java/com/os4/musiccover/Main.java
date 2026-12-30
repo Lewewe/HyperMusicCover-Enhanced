@@ -467,6 +467,20 @@ public class Main extends XposedModule {
     static volatile boolean sCoverOnTap;
     /** Off, the lock screen never goes into the cover: the player or the capsule over the wallpaper. */
     static volatile boolean sLockCover = true;
+    /**
+     * Auto-open the music cover on a fresh lock while music is playing. Default on. When off the
+     * lock screen stays normal unless the user taps the card (an explicit entry bypasses this).
+     * A manual tap-dismiss is only held for the current lit session: the next screen-on/lock
+     * clears {@link #sTapSuppressed} and re-enters when this is on. The navigation map page is
+     * never driven by this switch (see maybeAutoOpenOnLock).
+     */
+    static volatile boolean sAutoOpenCover = true;
+    /**
+     * One-shot: a fresh lock armed auto-open and the card had not bound yet. The next media
+     * update treats itself as an explicit entry so a collapsed-by-default card cannot drop it.
+     * Cleared on entry, unlock, screen-off, manual dismiss and switch-off.
+     */
+    static volatile boolean sAutoOpenPending;
     /** Set by a tap into the cover, read once by the next enterCoverMode. */
     private static boolean sKeepPageOnEntry;
 
@@ -2229,6 +2243,7 @@ public class Main extends XposedModule {
                     + "\nwallpaperdim=" + sWallpaperDim
                     + "\nhideplayerbackground=" + (sHidePlayerBackground ? 1 : 0)
                     + "\nlockcover=" + (sLockCover ? 1 : 0)
+                    + "\nautoopen=" + (sAutoOpenCover ? 1 : 0)
                     + "\ncoverontap=" + (sCoverOnTap ? 1 : 0)
                     + "\nsplitlyrics=" + (SplitLyrics.sEnabled ? 1 : 0)
                     + "\ntabletislandleft=" + (TabletIslandLeft.sEnabled ? 1 : 0)
@@ -2466,6 +2481,7 @@ public class Main extends XposedModule {
                         else if ("wallpaperdim".equals(k)) sWallpaperDim = Math.max(0, Math.min(80, Integer.parseInt(v)));
                         else if ("hideplayerbackground".equals(k)) sHidePlayerBackground = "1".equals(v);
                         else if ("lockcover".equals(k)) sLockCover = "1".equals(v);
+                        else if ("autoopen".equals(k)) sAutoOpenCover = "1".equals(v);
                         else if ("coverontap".equals(k)) sCoverOnTap = "1".equals(v);
                         else if ("splitlyrics".equals(k)) SplitLyrics.sEnabled = "1".equals(v);
                         else if ("tabletislandleft".equals(k)) TabletIslandLeft.sEnabled = "1".equals(v);
@@ -2589,8 +2605,9 @@ public class Main extends XposedModule {
         } finally {
             sLoading = false;
         }
-        Xp.log(TAG + "state restored: cover=" + cover + " bias=" + sBias);
-        if (cover && sLockCover) {
+        Xp.log(TAG + "state restored: cover=" + cover + " bias=" + sBias
+                + " autoOpen=" + sAutoOpenCover);
+        if (cover && sLockCover && sAutoOpenCover) {
             enterCoverMode(false);
             // The composed cover the shade reveals does not survive a restart, and the wallpaper
             // process has no reason to ask for art again - it kept its own texture on disk and
@@ -3356,6 +3373,18 @@ public class Main extends XposedModule {
                             MiniPlayerRuntime.forgetRestoreScene();
                             if (sCoverMode) setCoverEnabled(false, true);
                         }
+                    } else if ("autoopen".equals(op)) {
+                        sAutoOpenCover = i.getBooleanExtra("on", true);
+                        saveState();
+                        if (sAutoOpenCover) {
+                            // Turning auto-open back on is a fresh decision: forget a tap-dismiss
+                            // from the current session and enter now if the lock is up with music.
+                            sTapSuppressed = false;
+                            sTrackKey = "";
+                            maybeAutoOpenOnLock();
+                        } else {
+                            sAutoOpenPending = false;
+                        }
                     } else if ("coverontap".equals(op)) {
                         boolean resting = coverOnTapResting();
                         sCoverOnTap = i.getBooleanExtra("on", false);
@@ -3671,6 +3700,7 @@ public class Main extends XposedModule {
                         out.putInt("coverstyle", sCoverCardStyle.mode);
                         out.putBoolean("hideplayerbackground", sHidePlayerBackground);
                         out.putBoolean("lockcover", sLockCover);
+                        out.putBoolean("autoopen", sAutoOpenCover);
                         out.putBoolean("lyricsused", lyricsUsed());
                         out.putBoolean("coverontap", sCoverOnTap);
                         out.putBoolean("splitlyrics", SplitLyrics.sEnabled);
@@ -3933,6 +3963,7 @@ public class Main extends XposedModule {
                                 + " container=" + (sContainer != null) + " verbose=" + sVerbose
                                 + " notifPresence[" + NotifPresence.describe() + "]");
                         Xp.log(TAG + "cover: on=" + sCoverMode + " auto=" + sAuto
+                                + " autoOpen=" + sAutoOpenCover + " lockCover=" + sLockCover
                                 + " bias=" + sBias + " screen=" + sScreenW + "x" + sScreenH
                                 + " card=" + (sCardKnown ? (sCardShowing ? sCardKey : "gone") : "unknown")
                                 + " following=" + (sWatched == null ? "none" : sWatched.getPackageName())
@@ -4023,6 +4054,16 @@ public class Main extends XposedModule {
                     applyGlassBrightness();
                 } else if (Intent.ACTION_SCREEN_OFF.equals(a)) {
                     sScreenOn = false;
+                    sAutoOpenPending = false;
+                    // A manual dismiss only lasts the current lit session. Screen off ends it,
+                    // so the next lock is a fresh decision even if the card rebinds before the
+                    // SCREEN_ON retry runs (the retry's view checks can be unavailable early,
+                    // e.g. the clock container not laid out yet on a tablet).
+                    if (sTapSuppressed) {
+                        sTapSuppressed = false;
+                        sTrackKey = "";
+                        Xp.log(TAG + "auto-open: screen off clears tap-dismiss latch");
+                    }
                     SystemLiquidGlass.aod(true);
                     main().post(CornerCamera::reset);
                     sAodGrey = Float.NaN;
@@ -4038,6 +4079,7 @@ public class Main extends XposedModule {
                     UnlockIsland.leave();
                     CoverMorphLayer.cancel();
                     CoverCardLayer.hideNow();
+                    sAutoOpenPending = false;
                 }
                 else CoverCardLayer.refresh();
                 if (Intent.ACTION_SCREEN_OFF.equals(a)) CoverMorphLayer.cancel();
@@ -4047,6 +4089,9 @@ public class Main extends XposedModule {
                     if (clockHeld() && ClockCollapse.leavingOrOff() && keyguardShowing()) {
                         ClockCollapse.enter(true, true, "screenOn");
                     }
+                    // Auto-open the music lock screen on a fresh lock when the switch is on;
+                    // no-op for the normal lock, navigation session, or an already-open cover.
+                    maybeAutoOpenOnLock();
                     // Waking re-runs the OEM's depth pipeline, and if the keyguard was rebuilt
                     // while the screen was off the guard went away with the old view.
                     if (sDepthHidden) setDepthHidden(true);
@@ -10706,6 +10751,7 @@ public class Main extends XposedModule {
             CoverMorphLayer.cancel();
         }
         sTapSuppressed = true;
+        sAutoOpenPending = false;
         sKeepPageOnEntry = false;
         Xp.log(TAG + why + ": leaving cover mode");
         MotionTrace.start("toggle-out");
@@ -11572,6 +11618,73 @@ public class Main extends XposedModule {
     }
 
     /**
+     * A fresh lock (screen on onto the keyguard) re-evaluates auto-open. A manual tap-dismiss is
+     * only held for the current lit session: once the display wakes onto the lock again and the
+     * switch is on, the session suppression is forgotten and the cover comes back. The whole
+     * navigation session owns the lock screen while active, so it is left untouched (the map page
+     * and its music page keep their existing switching).
+     */
+    static void maybeAutoOpenOnLock() {
+        sAutoOpenPending = false;
+        if (!sAutoOpenCover || !sLockCover) return;
+        // SCREEN_ON can arrive before the keyguard/card are laid out, so schedule a short retry
+        // chain; the runnable confirms the locked keyguard before touching the dismissal latch.
+        main().removeCallbacks(AUTO_OPEN_RETRY);
+        main().postDelayed(AUTO_OPEN_RETRY, 300L);
+        main().postDelayed(AUTO_OPEN_RETRY, 900L);
+        main().postDelayed(AUTO_OPEN_RETRY, 1600L);
+    }
+
+    private static final Runnable AUTO_OPEN_RETRY = new Runnable() {
+        @Override public void run() {
+            // Every bail-out is logged: the in-memory `op tail` probe is the only way to see
+            // which condition blocked the entry on a device without logd.
+            String why = null;
+            if (!sAutoOpenCover) why = "switch-off";
+            else if (!sLockCover) why = "lock-cover-master-off";
+            else if (!sScreenOn) why = "screen-off";
+            else if (!keyguardShowing()) why = "keyguard-not-locked";
+            else if (bouncerShown()) why = "bouncer-up";
+            // The whole navigation session owns the lock screen; leave its map/music switching alone.
+            else if (AmapNav.navigationActive()) why = "nav-active";
+            else if (AmapNav.mapOverlayActive()) why = "map-overlay";
+            if (why != null) {
+                Xp.log(TAG + "auto-open skip: " + why
+                        + " cover=" + sCoverMode
+                        + " card=" + (sCardKnown ? (sCardShowing ? sCardKey : "gone") : "unknown"));
+                return;
+            }
+
+            // Already in cover mode (the compact player page is a normal "cover on tap" resting
+            // state, not a failed open): nothing to arm or re-assert on this wake.
+            if (sCoverMode) {
+                Xp.log(TAG + "auto-open skip: already-cover card=" + sCardShowing);
+                return;
+            }
+
+            boolean wasSuppressed = sTapSuppressed;
+            // The latch is normally already cleared at SCREEN_OFF; this covers a wake that did
+            // not go through off (AOD re-wake) and any late dismissal.
+            sTapSuppressed = false;
+            sTrackKey = "";
+            // Arm the one-shot for a card that binds after this retry window; onMediaUpdate
+            // consumes it as an explicit entry and clears it once the cover is entered.
+            sAutoOpenPending = true;
+            Xp.log(TAG + "auto-open arm: suppressed=" + wasSuppressed
+                    + " card=" + (sCardKnown ? (sCardShowing ? sCardKey : "gone") : "unknown")
+                    + " collapsed=" + MiniPlayerRuntime.mediaCollapsedByDefault(sAppCtx)
+                    + " keyguard=" + keyguardShowing());
+            if (sCardShowing) {
+                try {
+                    onMediaUpdate(true);
+                } catch (Throwable t) {
+                    Xp.w(TAG + "auto-open onMediaUpdate threw: " + t);
+                }
+            }
+        }
+    };
+
+    /**
      * One place decides what the card means, because the same decision is reached from three
      * directions: the card hook, a metadata change on the session, and the session list changing
      * underneath us. Playback state is deliberately not consulted - a paused track is still a
@@ -11665,8 +11778,17 @@ public class Main extends XposedModule {
             return;
         }
         if (sCoverMode) CoverPush.pushArtAsync(true, true);
-        else if (sLockCover && (explicitEntry || !MiniPlayerRuntime.mediaCollapsedByDefault(sAppCtx)))
+        // Automatic entry (track/state change) requires the auto-open switch; an explicit user
+        // tap (explicitEntry) always works even when it is off. The collapsed-by-default card
+        // still blocks the automatic path unless the lock-screen wake route marks it explicit,
+        // or the one-shot fresh-lock pending flag armed by maybeAutoOpenOnLock.
+        else if (sLockCover && (explicitEntry || sAutoOpenPending
+                || (sAutoOpenCover && !MiniPlayerRuntime.mediaCollapsedByDefault(sAppCtx)))) {
+            String via = explicitEntry ? "explicit" : (sAutoOpenPending ? "pending" : "auto");
+            sAutoOpenPending = false;
+            Xp.log(TAG + "auto-open ENTER via=" + via + " key=" + key);
             setCoverEnabled(true, true);
+        }
     }
 
     /**
@@ -12060,6 +12182,7 @@ public class Main extends XposedModule {
             // Hide the page without starting the scene-to-pill transition.
             MiniPlayerRuntime.forgetRestoreScene();
             sTapSuppressed = true;
+            sAutoOpenPending = false;
             CoverMorphLayer.cancel();
             LockLyrics.setCanvasLyricsVisible(false, key, sWatched);
             setCoverEnabled(false, true, false);
