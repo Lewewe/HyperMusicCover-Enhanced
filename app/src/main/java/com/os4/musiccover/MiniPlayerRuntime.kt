@@ -1358,7 +1358,8 @@ object MiniPlayerRuntime {
                 return true
             }
         }
-        val nx = pillNudgeX(dx, d)
+        // HarmonyOS's capsule goes up and down only.
+        val nx = if (live().any { it.harmonyStyle() }) 0f else pillNudgeX(dx, d)
         when (action) {
             MotionEvent.ACTION_MOVE -> {
                 if (!routedMorph && !routedIsland && !routedNote && -dy > pullUpDp() * d) {
@@ -1421,7 +1422,11 @@ object MiniPlayerRuntime {
                     val fling = 1200f * d
                     // Not on the ColorOS capsule: its sideways swipe is the row's alone, and with
                     // the music alone it skipped the track with a spin (the user, 2026-11-19).
-                    if (!cancelled && sideways && !colorOsStyle()
+                    val owner = live().firstOrNull { it.pill() === target }
+                    if (!cancelled && !sideways && owner?.harmonyStyle() == true
+                        && (dy > 48f * d || vy > fling)) {
+                        owner.pullDownSwitch()
+                    } else if (!cancelled && sideways && !colorOsStyle()
                         && (kotlin.math.abs(dx) >= swipe || kotlin.math.abs(vx) > fling)) {
                         target.performSkip(next = dx < 0f)
                     } else if (!cancelled && !sideways && restoreScene
@@ -2851,6 +2856,20 @@ private class MiniPlayerController(
         return if (next) at < keys.size - 1 else at > 0 || !firstAlone(keys, selectedIsland)
     }
 
+    /** HarmonyOS: a pull down on the capsule gives the pill to the next island, as an arrival does. */
+    fun pullDownSwitch() {
+        val keys = islandKeys
+        if (keys.size < 2 || spread != null || morph != null || pillMorph() != null) return
+        // The finger's choice stays: nothing is taken back after it.
+        handler.removeCallbacks(giveBack)
+        preferredSmall = null
+        aloneFirst = null
+        selectedIsland = keys[(keys.indexOf(selectedIsland) + 1) % keys.size]
+        val pulled = player?.nudgeY ?: 0f
+        refresh()
+        startArrive(behind = true, pulled = pulled)
+    }
+
     /** The next island (a swipe to the left) or the one before it takes the pill. */
     fun switchIsland(next: Boolean, flingPx: Float = 0f) {
         // One island out as its card or not, a swipe switches the row's own islands: the card
@@ -4275,14 +4294,17 @@ private class MiniPlayerController(
      * then up over it into the place, the old one sinking to the peek. [behind] false with nothing
      * there to come out from: it only rises.
      */
-    private fun startArrive(behind: Boolean) {
+    /** [pulled]: the finger took the old one this far down, and it goes on down and back under. */
+    private fun startArrive(behind: Boolean, pulled: Float? = null) {
         val view = player ?: return
         val rest = view.restBoxOnScreen() ?: return
         arrival?.cancel()
         val h = rest.h
         val deep = 1.05f * h
         // Never past the screen's foot: what the newcomer cannot go down, the old one goes up.
-        val down = min(deep, view.rootView.height - rest.y - h - dp(2f)).coerceAtLeast(0f)
+        // A pull down is the finger's own way: only the one in the hand moves, all of it.
+        val down = if (pulled != null) deep
+            else min(deep, view.rootView.height - rest.y - h - dp(2f)).coerceAtLeast(0f)
         val up = if (behind) deep - down else 0f
         val out = if (behind) ARRIVAL_OUT_MS else 0L
         arrival = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
@@ -4291,7 +4313,23 @@ private class MiniPlayerController(
             addUpdateListener {
                 val ms = it.animatedFraction * duration
                 arrivalBehind = ms < out
-                if (arrivalBehind) {
+                if (pulled != null) {
+                    // The arrival turned over: the old one goes down on top, then back up under.
+                    stackEdge?.translationZ = if (arrivalBehind) view.z - view.translationZ + 1f else 0f
+                    if (arrivalBehind) {
+                        val q = 1f - ms / out
+                        val gone = 1f - q * q
+                        val d = pulled + (down - pulled) * gone
+                        arrivalLift = -d
+                        view.setNudge(0f, -up * gone)
+                        view.setCoveredBy(-(d + up * gone))
+                    } else {
+                        val x = springIn((ms - out) / 1000f)
+                        arrivalLift = -down * (1f - x)
+                        view.setCoveredBy(null)
+                        view.setNudge(0f, -up * (1f - min(1f, x)))
+                    }
+                } else if (arrivalBehind) {
                     val p = 1f - ms / out
                     val gone = 1f - p * p
                     arrivalLift = up * gone
