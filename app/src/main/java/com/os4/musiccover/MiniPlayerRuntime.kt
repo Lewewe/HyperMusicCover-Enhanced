@@ -4224,8 +4224,13 @@ private class MiniPlayerController(
     /** Going back into nothing: set to GONE once it is there (endAppear). */
     private fun leaving(): Boolean = appearing && appear.target == 0f
 
+    /** HarmonyOS brings the next island up from under the pill, so nothing pops in over it. */
+    private fun popsIn() = colorOs() && !harmony()
+
     private fun startAppear() {
         val view = player ?: return
+        // HarmonyOS's waiting capsule already stands where the pill comes back.
+        if (harmony() && stackEdge?.visibility == View.VISIBLE) return
         if (appearing) {
             // Turned round on its way out: back up from where it is, at the speed it had.
             appear.target = 1f
@@ -8281,7 +8286,7 @@ private class MiniPlayerController(
         player?.clearNudge()
         refresh()
         startSwap(oldBig, oldSmall, intoSmall = big == seats.big,
-            holdPill = big == seats.big, popIn = big == MUSIC_ISLAND, popOut = big == seats.big)
+            holdPill = big == seats.big, popIn = big == MUSIC_ISLAND && !harmony(), popOut = big == seats.big)
     }
 
     private fun applySpread(s: Spread, p: Float) {
@@ -10021,7 +10026,7 @@ private class MiniPlayerController(
             if (selectedIsland == key) {
                 selectedIsland = oldSmall ?: islandKeys.firstOrNull { it != key }
                 refresh()
-                startSwap(key, oldSmall, popIn = colorOs())
+                startSwap(key, oldSmall, popIn = popsIn())
             } else refresh()
         } else if (selectedIsland != key) {
             val oldBig = selectedIsland
@@ -10242,7 +10247,7 @@ private class MiniPlayerController(
                 // leaves the pill as it is.
                 if (!flew) selectedIsland = null
                 refresh()
-                if (!flew) startSwap(null, oldSmall, popIn = colorOs())
+                if (!flew) startSwap(null, oldSmall, popIn = popsIn())
                 // Held where it landed until the stack has it there too.
                 nativeFor(key)?.let { pinCard(it, emptyList()) }
             } else {
@@ -12192,7 +12197,7 @@ private class MiniPlayerController(
             // a switch here took the next island's coming-up from its first frame (`op mini`: up done
             // frames=1), and it grows in as a new row instead.
             val oldSmall = smallKey
-            handler.post { if (swap == null && morph == null) startSwap(null, oldSmall, popIn = colorOs()) }
+            handler.post { if (swap == null && morph == null) startSwap(null, oldSmall, popIn = popsIn()) }
         }
         val view = player ?: MiniPlayerView(context).also {
             player = it
