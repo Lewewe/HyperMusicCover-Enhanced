@@ -2625,6 +2625,8 @@ private class MiniPlayerController(
             if (s != null) s.lead?.takeIf { s.phase == SPREAD_CLOSING && it.active }?.pillView
             else (pillMorph() ?: morph)?.takeIf { !it.toNative }?.pillView
         }, {
+            if (spread != null) null else (pillMorph() ?: morph)?.takeIf { it.toNative }?.pillView
+        }, {
             val coming = (pillMorph() ?: morph)?.takeIf { !it.toNative }
             if (coming != null && spread == null) noteMorphKey ?: MUSIC_ISLAND else selectedIsland
         }, { islandKeys }, { spread != null }, { key ->

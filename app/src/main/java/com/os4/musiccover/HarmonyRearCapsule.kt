@@ -20,6 +20,7 @@ internal class HarmonyRearCapsule(
     context: Context,
     private val pill: () -> MiniPlayerView?,
     private val arriving: () -> MiniPlayerView?,
+    private val leaving: () -> MiniPlayerView?,
     /** The island the pill holds, or is receiving; and the row's islands. */
     private val front: () -> String?,
     private val row: () -> List<String>,
@@ -59,38 +60,62 @@ internal class HarmonyRearCapsule(
     }
 
     private val follow = ViewTreeObserver.OnPreDrawListener {
-        choose()
+        // Held as it is while the front one goes up: it rises into the place being left.
+        if (leaving() == null) choose()
         place()
         true
     }
 
+    /** The pill, put out of sight while this one stands in for it. */
+    private var hidden: MiniPlayerView? = null
+
+    private fun hide(p: MiniPlayerView?) {
+        if (hidden !== p) hidden?.transitionAlpha = 1f
+        p?.transitionAlpha = 0f
+        hidden = p
+    }
+
     private fun place() {
-        val v = view ?: return
         val p = pill()
-        val inc = arriving()
+        val v = view
+        val coming = arriving()
+        val inc = coming ?: leaving()
         val rest = p?.restBoxOnScreen()
-        val host = parent as? ViewGroup
+        // The pill showing what waits here: two of one island would be on screen.
+        val same = v != null && p != null && p.visibility == VISIBLE && p.face == v.face
+        hide(p.takeIf { same && coming != null })
         // Away while the pill itself goes off to its card or list.
-        val away = rest == null || host == null || v.width <= 0 ||
-            inc == null && (spreading() || p.morphing || p.visibility != VISIBLE)
+        val away = v == null || rest == null || parent !is ViewGroup || v.width <= 0 ||
+            coming == null && same && p!!.alpha >= 0.99f ||
+            inc == null && (spreading() || p!!.morphing || p.visibility != VISIBLE)
         visibility = if (away) INVISIBLE else VISIBLE
         if (away) return
-        alpha = if (inc != null) 1f else p!!.alpha * p.transitionAlpha
-        val top = inc ?: p!!
-        coverBox.set(0f, 0f, top.width.toFloat(), top.height.toFloat())
-        top.matrix.mapRect(coverBox)
-        coverBox.offset((top.left - left).toFloat(), (top.top - this.top).toFloat())
-        // In its place while the arrival is tall above; tucked over its last two capsule heights.
-        val t = if (inc == null) 1f else ((3f * rest!!.h - coverBox.height()) / (2f * rest.h)).coerceIn(0f, 1f)
-        val tuck = t * t * (3f - 2f * t)
+        alpha = if (inc != null) 1f else p!!.alpha
         getLocationOnScreen(here)
+        if (inc != null) {
+            coverBox.set(0f, 0f, inc.width.toFloat(), inc.height.toFloat())
+            inc.matrix.mapRect(coverBox)
+            coverBox.offset((inc.left - left).toFloat(), (inc.top - top).toFloat())
+        } else {
+            // The pill's resting place, not where a finger has nudged it: only the foot shows.
+            coverBox.set(rest!!.x - here[0], rest.y - here[1],
+                rest.x - here[0] + rest.w, rest.y - here[1] + rest.h)
+        }
+        // In its place while the front one is tall above; tucked over its last two capsule heights.
+        val t = when {
+            inc != null -> ((3f * rest!!.h - coverBox.height()) / (2f * rest.h)).coerceIn(0f, 1f)
+            same -> 0f
+            else -> 1f
+        }
+        val tuck = t * t * (3f - 2f * t)
         val scale = (rest!!.w - 18f * density * tuck) / rest.w
-        v.pivotX = v.width / 2f
+        v!!.pivotX = v.width / 2f
         v.pivotY = v.height.toFloat()
         v.scaleX = scale
         v.scaleY = scale
         v.translationX = rest.x - here[0] + (rest.w - v.width) / 2f - v.left
         v.translationY = rest.y - here[1] + rest.h - v.height - v.top + 5f * density * tuck
+        if (inc == null && same) coverBox.setEmpty()
         box.set(coverBox)
         invalidate()
     }
@@ -113,6 +138,7 @@ internal class HarmonyRearCapsule(
 
     override fun onDetachedFromWindow() {
         viewTreeObserver.removeOnPreDrawListener(follow)
+        hide(null)
         super.onDetachedFromWindow()
     }
 }
