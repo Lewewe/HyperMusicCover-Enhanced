@@ -3447,6 +3447,14 @@ private class MiniPlayerController(
             if (keepGhost) endGhosts()
             return
         }
+        // HarmonyOS's capsules do not switch across the row: the next one comes up from under the
+        // pill, so the pill just shows it - no grow from a circle, no pop, no stand-ins.
+        if (harmony() && !holdPill && !holdSmall) {
+            if (swap != null) endSwap()
+            position()
+            endRow()
+            return
+        }
         // Where the old big island was, before position() lays the pill out for the new row.
         val oldRest = view.restBoxOnScreen()
         val oldSmallBox = smallBoxOnScreen()
@@ -4223,9 +4231,6 @@ private class MiniPlayerController(
 
     /** Going back into nothing: set to GONE once it is there (endAppear). */
     private fun leaving(): Boolean = appearing && appear.target == 0f
-
-    /** HarmonyOS brings the next island up from under the pill, so nothing pops in over it. */
-    private fun popsIn() = colorOs() && !harmony()
 
     private fun startAppear() {
         val view = player ?: return
@@ -8286,7 +8291,7 @@ private class MiniPlayerController(
         player?.clearNudge()
         refresh()
         startSwap(oldBig, oldSmall, intoSmall = big == seats.big,
-            holdPill = big == seats.big, popIn = big == MUSIC_ISLAND && !harmony(), popOut = big == seats.big)
+            holdPill = big == seats.big, popIn = big == MUSIC_ISLAND, popOut = big == seats.big)
     }
 
     private fun applySpread(s: Spread, p: Float) {
@@ -10026,7 +10031,7 @@ private class MiniPlayerController(
             if (selectedIsland == key) {
                 selectedIsland = oldSmall ?: islandKeys.firstOrNull { it != key }
                 refresh()
-                startSwap(key, oldSmall, popIn = popsIn())
+                startSwap(key, oldSmall, popIn = colorOs())
             } else refresh()
         } else if (selectedIsland != key) {
             val oldBig = selectedIsland
@@ -10247,7 +10252,7 @@ private class MiniPlayerController(
                 // leaves the pill as it is.
                 if (!flew) selectedIsland = null
                 refresh()
-                if (!flew) startSwap(null, oldSmall, popIn = popsIn())
+                if (!flew) startSwap(null, oldSmall, popIn = colorOs())
                 // Held where it landed until the stack has it there too.
                 nativeFor(key)?.let { pinCard(it, emptyList()) }
             } else {
@@ -12197,7 +12202,7 @@ private class MiniPlayerController(
             // a switch here took the next island's coming-up from its first frame (`op mini`: up done
             // frames=1), and it grows in as a new row instead.
             val oldSmall = smallKey
-            handler.post { if (swap == null && morph == null) startSwap(null, oldSmall, popIn = popsIn()) }
+            handler.post { if (swap == null && morph == null) startSwap(null, oldSmall, popIn = colorOs()) }
         }
         val view = player ?: MiniPlayerView(context).also {
             player = it

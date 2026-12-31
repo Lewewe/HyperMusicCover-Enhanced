@@ -87,7 +87,8 @@ internal class HarmonyRearCapsule(
         hide(p.takeIf { same && coming != null })
         // Away while the pill itself goes off to its card or list.
         val away = v == null || rest == null || parent !is ViewGroup || v.width <= 0 ||
-            coming == null && same && p!!.alpha >= 0.99f ||
+            // One island is drawn once: the pill's own, unless this one is standing in for it.
+            coming == null && same ||
             inc == null && (spreading() || p!!.morphing || p.visibility != VISIBLE)
         visibility = if (away) INVISIBLE else VISIBLE
         if (away) return
@@ -100,11 +101,7 @@ internal class HarmonyRearCapsule(
         coverBox.offset((top.left - left).toFloat(), (top.top - this.top).toFloat())
         corner = top.corner
         // In its place while the front one is tall above; tucked over its last two capsule heights.
-        val t = when {
-            inc != null -> ((3f * rest!!.h - coverBox.height()) / (2f * rest.h)).coerceIn(0f, 1f)
-            same -> 0f
-            else -> 1f
-        }
+        val t = if (inc == null) 1f else ((3f * rest!!.h - coverBox.height()) / (2f * rest.h)).coerceIn(0f, 1f)
         val tuck = t * t * (3f - 2f * t)
         val scale = (rest!!.w - 18f * density * tuck) / rest.w
         v!!.pivotX = v.width / 2f
@@ -113,7 +110,6 @@ internal class HarmonyRearCapsule(
         v.scaleY = scale
         v.translationX = rest.x - here[0] + (rest.w - v.width) / 2f - v.left
         v.translationY = rest.y - here[1] + rest.h - v.height - v.top + 5f * density * tuck
-        if (inc == null && same) coverBox.setEmpty()
         box.set(coverBox)
         invalidate()
     }
