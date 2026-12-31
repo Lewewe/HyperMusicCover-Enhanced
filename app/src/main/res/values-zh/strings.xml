@@ -18,6 +18,8 @@
     <string name="cover_flip_summary">无论手动切歌还是自动播放下一首，大封面都会像媒体卡片一样翻转到新封面</string>
     <string name="cover_glow_drift">背景颜色渐变流动</string>
     <string name="cover_glow_drift_summary">从封面提取的颜色在内容背后随机流动，更有活力。\n关闭后恢复静止。</string>
+    <string name="cover_glow_beat">随节拍律动</string>
+    <string name="cover_glow_beat_summary">流动背景会跟着音乐节拍律动。\n关闭后更省电。</string>
     <string name="cover_glow_style">颜色样式</string>
     <string name="cover_glow_style_gradient">渐变</string>
     <string name="cover_glow_style_mesh">网格渐变</string>

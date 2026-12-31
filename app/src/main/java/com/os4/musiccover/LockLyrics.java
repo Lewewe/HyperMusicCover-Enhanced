@@ -724,11 +724,12 @@ final class LockLyrics {
         Cached hit = CACHE.get(sKey);
         return hit != null && !hit.lines.isEmpty();
     }
-    // The beat accessors stay quiet when the capture is only there for an extension's style.
-    static long bpmLowBounceAt() { return companionInterludes() ? BpmEstimator.lowBounceAt() : 0L; }
-    static float bpmLowBounceStrength() { return companionInterludes() ? BpmEstimator.lowBounceStrength() : 0f; }
-    static long bpmBeatAt() { return companionInterludes() ? BpmEstimator.beatAt() : 0L; }
-    static long bpmBeatCount() { return companionInterludes() ? BpmEstimator.beatCount() : 0L; }
+    // The estimator answers zero while not capturing, so the cover backdrop can read live beats
+    // without the companion or an extension having to be installed.
+    static long bpmLowBounceAt() { return BpmEstimator.lowBounceAt(); }
+    static float bpmLowBounceStrength() { return BpmEstimator.lowBounceStrength(); }
+    static long bpmBeatAt() { return BpmEstimator.beatAt(); }
+    static long bpmBeatCount() { return BpmEstimator.beatCount(); }
     static int bpmStableBpm() { return BpmEstimator.bpm(); }
     static int bpmPresentationSeed() {
         return sKey == null ? 0 : sKey.hashCode() & Integer.MAX_VALUE;
@@ -754,25 +755,22 @@ final class LockLyrics {
     static void syncBpmCapture() {
         boolean metaphor = AliveLyricsEffects.metaphor(sAliveFx);
         boolean interlude = !metaphor && companionInterludes() && sView != null && sView.dotsLive();
+        // The cover's moving backdrop is its own feature: it reacts to beats with no extension.
+        boolean background = CoverGlow.movingBackgroundActive()
+                && sKey != null && !sKey.isEmpty()
+                && !lockScreenGone() && playing() && !still();
         // Only beat-reactive pages need the tighter spectrum cadence.
-        BpmEstimator.setHighRate(lyricsShowing() || companionPage() || interlude);
-        // Lyrics and the animated cover backdrop react to the same beats as the kaomoji, and only
-        // where the beat companion is on: listening to the output all the time costs battery.
-        // Metaphor's ink is now transparent over the cover backdrop, so the flow/beats are live
-        // for it too; it still never uses the kaomoji face (interlude stays false).
+        BpmEstimator.setHighRate(lyricsShowing() || companionPage() || interlude || background);
         // An extension's own styles (above Metaphor) pick their look from the music.
         boolean styled = sAliveFx > AliveLyricsEffects.METAPHOR && BpmCompanionPolicy.capture(
                 lyricsShowing(), wantsShown(), sView != null && sView.isAttachedToWindow(),
                 Main.screenOnCached(), !lockScreenGone(), playing(), still());
-        boolean capture = styled || companionInterludes() && (BpmCompanionPolicy.capture(
+        // The companion and the lyric page's interlude faces still take their beats from here.
+        boolean companion = companionInterludes() && BpmCompanionPolicy.capture(
                 hasBpmCompanion() && !bpmSearchingLyrics() || interlude || lyricsShowing(),
                 wantsShown(), sView != null && sView.isAttachedToWindow(),
-                Main.screenOnCached(), !lockScreenGone(), playing(), still())
-                || Main.coverModeOn() && !CoverBackdrop.hidden()
-                    && sKey != null && !sKey.isEmpty()
-                    && Main.screenOnCached() && Main.keyguardLocked()
-                    && ClockCollapse.phase() != ClockCollapse.Phase.AOD
-                    && !lockScreenGone() && playing() && !still());
+                Main.screenOnCached(), !lockScreenGone(), playing(), still());
+        boolean capture = styled || companion || background;
         if (!capture) {
             BpmEstimator.stop();
             return;

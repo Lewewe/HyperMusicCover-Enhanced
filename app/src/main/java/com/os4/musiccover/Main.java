@@ -681,6 +681,8 @@ public class Main extends XposedModule {
     /** The colour regions over the big cover's backdrop drift (CoverGlow); off, they stand still. */
     static volatile boolean sHyperGradient;
     static volatile boolean sGlowDrift = true;
+    /** Whether the moving backdrop bounces with the beat; off, nothing listens for it. */
+    static volatile boolean sGlowBeat = true;
     /** The colours move as a true mesh gradient rather than the regions, with sGlowDrift (CoverGlow). */
     static volatile boolean sMeshBackdrop;
     /** The OEM's MiuiGxzwManager, caught on its first updateGxzwState. */
@@ -2251,6 +2253,7 @@ public class Main extends XposedModule {
                     + "\nmaskstyle=" + sMaskStyle
                     + "\nmaskcfg=" + sMaskCfg
                     + "\nglowdrift=" + (sGlowDrift ? 1 : 0)
+                    + "\nglowbeat=" + (sGlowBeat ? 1 : 0)
                     + "\nmeshbackdrop=" + (sMeshBackdrop ? 1 : 0)
                     // aodsmall and lyrics are not written: both are fixed on, and loadState does
                     // not read them. lyrichidden still is - the two-finger tap is the one way the
@@ -2491,6 +2494,7 @@ public class Main extends XposedModule {
                         else if ("maskstyle".equals(k)) sMaskStyle = v.matches("\\d{1,2}") ? Integer.parseInt(v) : 0;
                         else if ("maskcfg".equals(k)) sMaskCfg = v;
                         else if ("glowdrift".equals(k)) sGlowDrift = "1".equals(v);
+                        else if ("glowbeat".equals(k)) sGlowBeat = "1".equals(v);
                         else if ("meshbackdrop".equals(k)) sMeshBackdrop = "1".equals(v);
                         else if ("colon".equals(k)) HyperTweaks.sForceColon = "1".equals(v);
                         else if ("seekglow".equals(k)) HyperTweaks.sBarGlow = "1".equals(v);
@@ -3439,6 +3443,11 @@ public class Main extends XposedModule {
                         saveState();
                         Xp.log(TAG + "glow drift " + (sGlowDrift ? "on" : "off"));
                         CoverCardLayer.refresh();
+                    } else if ("glowbeat".equals(op)) {
+                        sGlowBeat = i.getBooleanExtra("on", !sGlowBeat);
+                        saveState();
+                        Xp.log(TAG + "glow beat " + (sGlowBeat ? "on" : "off"));
+                        CoverCardLayer.refresh();
                     } else if ("meshbackdrop".equals(op)) {
                         sMeshBackdrop = i.getBooleanExtra("on", !sMeshBackdrop);
                         saveState();
@@ -3751,6 +3760,7 @@ public class Main extends XposedModule {
                         out.putInt("maskstyle", sMaskStyle);
                         out.putString("maskcfg", sMaskCfg);
                         out.putBoolean("glowdrift", sGlowDrift);
+                        out.putBoolean("glowbeat", sGlowBeat);
                         out.putBoolean("meshbackdrop", sMeshBackdrop);
                         out.putBoolean("aodsmall", sAodSmall);
                         out.putBoolean("colon", HyperTweaks.sForceColon);
