@@ -25,6 +25,8 @@ internal class HarmonyRearCapsule(
     private val front: () -> String?,
     private val row: () -> List<String>,
     private val spreading: () -> Boolean,
+    /** A newcomer is still coming out from behind the pill's place: this one is in it, whole. */
+    private val covering: () -> Boolean,
     private val make: (String) -> MiniPlayerView?,
 ) : FrameLayout(context) {
     private val density = resources.displayMetrics.density
@@ -127,7 +129,7 @@ internal class HarmonyRearCapsule(
         val now = android.os.SystemClock.uptimeMillis()
         val dt = if (drawnAt == 0L) 0L else now - drawnAt
         drawnAt = now
-        sunk += (target - sunk) * (1f - kotlin.math.exp(-dt / 90f))
+        if (covering()) sunk = 0f else sunk += (target - sunk) * (1f - kotlin.math.exp(-dt / 90f))
         if (kotlin.math.abs(target - sunk) < 0.005f) sunk = target else postInvalidateOnAnimation()
         val tuck = sunk * sunk * (3f - 2f * sunk)
         val scale = (rest!!.w - 18f * density * tuck) / rest.w
@@ -137,7 +139,7 @@ internal class HarmonyRearCapsule(
         v.scaleY = scale
         v.translationX = rest.x - here[0] + (rest.w - v.width) / 2f - v.left
         v.translationY = rest.y - here[1] + rest.h - v.height - v.top + 5f * density * tuck
-        box.set(coverBox)
+        if (covering()) box.setEmpty() else box.set(coverBox)
         invalidate()
     }
 

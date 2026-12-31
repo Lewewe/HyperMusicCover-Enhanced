@@ -2637,7 +2637,7 @@ private class MiniPlayerController(
         }, {
             val coming = (pillMorph() ?: morph)?.takeIf { !it.toNative }
             if (coming != null && spread == null) noteMorphKey ?: MUSIC_ISLAND else selectedIsland
-        }, { islandKeys }, { spread != null }, { key ->
+        }, { islandKeys }, { spread != null }, { arrivalBehind }, { key ->
             prepareSmallView(key)?.also { fitToPill(it, small = false) }
         }).also {
             host.addView(it, maxOf(0, host.indexOfChild(pill)), ViewGroup.LayoutParams(-1, -1))
@@ -4236,6 +4236,68 @@ private class MiniPlayerController(
     /** Going back into nothing: set to GONE once it is there (endAppear). */
     private fun leaving(): Boolean = appearing && appear.target == 0f
 
+    private var arrival: android.animation.ValueAnimator? = null
+    /** True while the newcomer is still going out from behind the one in the pill. */
+    private var arrivalBehind = false
+    private var arrivedKey: String? = null
+    private var stackSeen: List<String> = emptyList()
+    private var mainKey: String? = null
+
+    /** HarmonyOS lends a newcomer the pill for a while, then the one it had comes back over it. */
+    private val giveBack = Runnable {
+        val main = mainKey
+        val came = arrivedKey
+        mainKey = null
+        arrivedKey = null
+        if (!harmony() || main == null || selectedIsland != came || main !in islandKeys ||
+            spread != null || morph != null || swap != null || player?.visibility != View.VISIBLE) return@Runnable
+        selectedIsland = main
+        refresh()
+        startArrive(behind = true)
+    }
+
+    /**
+     * HarmonyOS's arrival (recording of 2026-01-01): out from behind the capsule to just below it,
+     * then up over it into the place, the old one sinking to the peek. [behind] false with nothing
+     * there to come out from: it only rises.
+     */
+    private fun startArrive(behind: Boolean) {
+        val view = player ?: return
+        val rest = view.restBoxOnScreen() ?: return
+        arrival?.cancel()
+        val h = rest.h
+        val deep = 1.05f * h
+        val turn = if (behind) 0.58f else 0f
+        arrival = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = if (behind) 480L else 280L
+            interpolator = android.view.animation.LinearInterpolator()
+            addUpdateListener {
+                val f = it.animatedFraction
+                arrivalBehind = f < turn
+                if (arrivalBehind) {
+                    val p = 1f - f / turn
+                    val d = deep * (1f - p * p)
+                    view.setNudge(0f, d)
+                    // Behind the one above: only what shows past its foot.
+                    view.clipBounds = android.graphics.Rect(0, (h - d).toInt().coerceAtLeast(0),
+                        view.width, view.height)
+                } else {
+                    val p = 1f - (f - turn) / (1f - turn)
+                    view.clipBounds = null
+                    view.setNudge(0f, deep * p * p * p)
+                }
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    arrivalBehind = false
+                    view.clipBounds = null
+                    view.clearNudge()
+                }
+            })
+            start()
+        }
+    }
+
     private fun startAppear() {
         val view = player ?: return
         // HarmonyOS's waiting capsule already stands where the pill comes back.
@@ -4253,6 +4315,10 @@ private class MiniPlayerController(
         backMinW = Float.NaN
         backStartedAt = android.os.SystemClock.uptimeMillis()
         growHeldSince = backStartedAt
+        if (harmony()) {
+            startArrive(behind = false)
+            return
+        }
         view.beginMorph(layoutOnly = true)
         appearing = true
         appearLast = 0L
@@ -12190,12 +12256,21 @@ private class MiniPlayerController(
         // and the capsule plays its update where it stands (startUpdate).
         val colorOsUpdate = colorOs() && seen != null && keysBefore.isNotEmpty() && !gooActive &&
             (!frameTaken() || updating())
-        val arrived = if (colorOsUpdate) islandKeys.firstOrNull { it !in keysBefore && it !in orderBefore } else null
+        // Every notification shares the stack island, so for HarmonyOS a newer one in it arrives too.
+        val members = LockIslands.stackMembers
+        val newPost = harmony() && stackSeen.isNotEmpty() &&
+            members.firstOrNull()?.let { it !in stackSeen } == true
+        stackSeen = members
+        val arrived = when {
+            !colorOsUpdate -> null
+            newPost && STACK_ISLAND in islandKeys -> STACK_ISLAND
+            else -> islandKeys.firstOrNull { it !in keysBefore && it !in orderBefore }
+        }
         val previous = selectedIsland
         val selected = arrived ?: selectedIsland?.takeIf { it in islandKeys } ?: islandKeys.first()
         selectedIsland = selected
         // From where a running update has the capsule, else its rest.
-        val updateFrom = if (colorOsUpdate && (lost || arrived != null) && selected != previous)
+        val updateFrom = if (colorOsUpdate && !harmony() && (lost || arrived != null) && selected != previous)
             swap?.takeIf { it.kind == SWAP_UPDATE }?.drawn ?: shown?.restBoxOnScreen() else null
         // Recorded before the new island is bound over it.
         val updateContent = updateFrom?.let { shown?.recordContent() }
@@ -12239,6 +12314,15 @@ private class MiniPlayerController(
         schedulePosition()
         // Started now, before a frame shows the new island at its rest width.
         if (updateFrom != null) startUpdate(updateContent, updateFrom)
+        if (harmony() && arrived != null) {
+            // A second arrival before the first has gone back still returns to the same one.
+            if (selected != previous && (arrivedKey == null || previous != arrivedKey)) mainKey = previous
+            arrivedKey = selected
+            // The pill's own island again (a newer notification): nothing to come out from behind.
+            startArrive(behind = selected != previous)
+            handler.removeCallbacks(giveBack)
+            handler.postDelayed(giveBack, HARMONY_ARRIVAL_MS)
+        }
         prewarmSpares()
     } finally { android.os.Trace.endSection() } }
 
@@ -13779,6 +13863,8 @@ private const val SWAP_NEXT = 1
 private const val SWAP_PREV = 2
 /** ColorOS's capsule taking another island where it stands (startUpdate). */
 private const val SWAP_UPDATE = 3
+/** How long HarmonyOS leaves a newcomer in the pill before the one it had comes back. */
+private const val HARMONY_ARRIVAL_MS = 5000L
 
 // The ColorOS spread (colorOsSpread), from its ExtStateAnimParams: the cards' blur folded (70 px
 // at ColorOS's 560 dpi) and their size behind the capsule.
