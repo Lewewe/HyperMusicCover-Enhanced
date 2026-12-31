@@ -189,6 +189,8 @@
     <string name="lyrics_keep_on">播放歌词时屏幕常亮</string>
     <string name="lock_island">锁屏灵动岛</string>
     <string name="lock_island_summary">灵感来自 iOS 灵动岛：前置摄像头周围的黑色胶囊显示一把锁，并带解锁动画。\n它会代替人脸解锁图标；在 MIX Flip 外屏上只用这把锁代替原图标。</string>
+    <string name="lock_island_stay">上滑后再消失</string>
+    <string name="lock_island_stay_summary">解锁成功后，打开的锁会一直显示，上滑进入桌面后才消失。</string>
     <string name="battery_fill">电池填充不显示数字</string>
     <string name="battery_fill_summary">参考 iOS 27，电池图标保留电量填充但隐藏百分比，充电时闪电显示在电池内部。\n仅适用于「电量数字在电池内」样式。</string>
     <string name="charge_island">锁屏充电岛</string>

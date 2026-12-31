@@ -887,6 +887,16 @@ internal fun LockIslandCard(module: ModuleBridge.State, onChange: (ModuleBridge.
                 ModuleBridge.setLockIsland(context, it)
             },
         )
+        if (module.lockIsland) SwitchPreference(
+            title = stringResource(R.string.lock_island_stay),
+            summary = stringResource(R.string.lock_island_stay_summary),
+            checked = module.lockIslandStay,
+            enabled = module.alive,
+            onCheckedChange = {
+                onChange(module.copy(lockIslandStay = it))
+                ModuleBridge.setLockIslandStay(context, it)
+            },
+        )
         SwitchPreference(
             title = stringResource(R.string.charge_island),
             summary = stringResource(R.string.charge_island_summary),

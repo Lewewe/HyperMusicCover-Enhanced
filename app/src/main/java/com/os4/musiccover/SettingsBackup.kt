@@ -34,6 +34,7 @@ object SettingsBackup {
     private const val KEY_CARD_FOLD_IDLE = "cardFoldIdle"
     private const val KEY_HIDE_FINGERPRINT = "hideFingerprint"
     private const val KEY_LOCK_ISLAND = "lockIsland"
+    private const val KEY_LOCK_ISLAND_STAY = "lockIslandStay"
     private const val KEY_BATTERY_FILL = "batteryFill"
     private const val KEY_CHARGE_ISLAND = "chargeIsland"
     private const val KEY_FOD_AFTER_FACE = "fingerprintAfterFace"
@@ -141,6 +142,7 @@ object SettingsBackup {
         json.put(KEY_CARD_FOLD_IDLE, module.mcFoldIdle)
             json.put(KEY_HIDE_FINGERPRINT, module.hideFingerprint)
             json.put(KEY_LOCK_ISLAND, module.lockIsland)
+        json.put(KEY_LOCK_ISLAND_STAY, module.lockIslandStay)
             json.put(KEY_BATTERY_FILL, module.batteryFill)
             json.put(KEY_CHARGE_ISLAND, module.chargeIsland)
             json.put(KEY_FOD_AFTER_FACE, module.fodAfterFace)
@@ -243,6 +245,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_LOCK_ISLAND)) {
                 ModuleBridge.setLockIsland(context, obj.getBoolean(KEY_LOCK_ISLAND))
+            }
+            if (obj.has(KEY_LOCK_ISLAND_STAY)) {
+                ModuleBridge.setLockIslandStay(context, obj.getBoolean(KEY_LOCK_ISLAND_STAY))
             }
             if (obj.has(KEY_BATTERY_FILL)) {
                 ModuleBridge.setBatteryFill(context, obj.getBoolean(KEY_BATTERY_FILL))

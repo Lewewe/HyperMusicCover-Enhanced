@@ -213,6 +213,8 @@
     <string name="lyrics_close_without_lyrics_summary">Nếu bài hát không có lời, chạm vào ảnh bìa để thu về viên thuốc màn hình khóa (khi tính năng này được bật).</string>
     <string name="lock_island">Ổ khóa trên đảo động</string>
     <string name="lock_island_summary">Hiện một vùng đen quanh camera chứa ổ khóa với hoạt ảnh mở khóa, thay cho biểu tượng nhận diện khuôn mặt. Trên màn hình ngoài MIX Flip chỉ thay biểu tượng ổ khóa.</string>
+    <string name="lock_island_stay">Giữ đến khi vuốt lên</string>
+    <string name="lock_island_stay_summary">Sau khi mở khóa, ổ khóa đang mở ở lại cho đến khi bạn vuốt lên vào màn hình chính.</string>
     <string name="battery_fill">Ẩn số phần trăm trong biểu tượng pin</string>
     <string name="battery_fill_summary">Theo kiểu iOS 27, biểu tượng pin vẫn thể hiện mức pin nhưng ẩn số phần trăm và hiện tia sét bên trong khi sạc. Áp dụng cho kiểu hiện số bên trong biểu tượng pin.</string>
     <string name="charge_island">Hiện sạc pin trên đảo động ở màn hình khóa</string>

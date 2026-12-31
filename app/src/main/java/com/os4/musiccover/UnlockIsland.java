@@ -87,6 +87,10 @@ final class UnlockIsland {
     private static boolean sPosted;
     /** The padlock has been opened in this cycle. */
     private static boolean sOpened;
+    /** Open and waiting for the lock screen to leave (Main.sLockIslandStay). */
+    private static boolean sHeld;
+    /** The lock screen is on its way out: nothing is held any more. */
+    private static boolean sLeaving;
     /** A face or print unlocked this wake, maybe before the island was even up. */
     private static boolean sAuthed;
     private static long sAuthedAt;
@@ -322,6 +326,7 @@ final class UnlockIsland {
         // desktop, so no island at all - shown now it lands unlocked and never leaves.
         boolean printFromAod = sAuthed && android.os.SystemClock.uptimeMillis() - sAuthedAt < 1000L;
         sAuthed = false;
+        sLeaving = false;
         int gen = ++sGeneration;
         if (printFromAod) {
             Xp.log(Main.TAG + "lock island: unlocked from the AOD, not shown");
@@ -345,12 +350,25 @@ final class UnlockIsland {
         for (Padlock p : sOuter.values()) p.animateOpen();
         sAuthed = true;
         sAuthedAt = android.os.SystemClock.uptimeMillis();
-        if (sPosted && !sOpened) leave();
+        if (sPosted && !sOpened) unlocked();
+    }
+
+    /** Open, and stay or go as the setting says; a print from the AOD is leaving already. */
+    private static void unlocked() {
+        Main.main().post(UnlockIsland::openWhenShown);
     }
 
     /** The lock screen is leaving: open if not yet, hold a beat, then let the island go. */
     static void leave() {
-        Main.main().post(UnlockIsland::openWhenShown);
+        Main.main().post(() -> {
+            sLeaving = true;
+            if (sHeld) {
+                sHeld = false;
+                fadeOut();
+            } else {
+                openWhenShown();
+            }
+        });
     }
 
     /** Opens as soon as the island's views are up; the blur-out waits for the island to have been seen. */
@@ -373,6 +391,14 @@ final class UnlockIsland {
         long openedAt = android.os.SystemClock.uptimeMillis();
         // Should the island still be rebuilt, its new views take the open padlock too.
         for (long at : new long[]{150L, 350L, 600L}) Main.main().postDelayed(UnlockIsland::adopt, at);
+        if (Main.sLockIslandStay && !sLeaving && Main.keyguardLocked()) {
+            sHeld = true;
+            // The picture posted is still the shut one: should the island be rebuilt, it stays open.
+            Main.main().postDelayed(() -> {
+                if (sHeld) post(1f, 0f);
+            }, OPEN_MS);
+            return;
+        }
         fadeWhenSeen(gen, openedAt);
     }
 
@@ -396,10 +422,12 @@ final class UnlockIsland {
         }
         ++sGeneration;
         sOpened = false;
+        sHeld = false;
+        sLeaving = false;
         sLive.clear();
         post(0f, 0f);
         sShownAt = android.os.SystemClock.uptimeMillis();
-        if (sAuthed) leave();
+        if (sAuthed) unlocked();
         // Then find the padlock the island drew, to animate it in place from here on.
         for (long at : new long[]{120L, 300L, 700L, 1500L}) {
             Main.main().postDelayed(UnlockIsland::adopt, at);
@@ -548,6 +576,7 @@ final class UnlockIsland {
         // restarted (the wallpaper switch does) would otherwise stay on top for good.
         sPosted = false;
         sOpened = false;
+        sHeld = false;
         Context ctx = Main.sAppCtx;
         if (ctx == null) return;
         try {

@@ -658,6 +658,8 @@ public class Main extends XposedModule {
     private static volatile boolean sHideFp;
     /** The lock island: a pill round the front camera with a padlock that opens on unlock. */
     static volatile boolean sLockIsland;
+    /** Its open padlock stays after an unlock until the lock screen leaves. */
+    static volatile boolean sLockIslandStay;
     /** The battery icon's level fill without its number; the bolt inside while charging. */
     static volatile boolean sBatteryFill;
     /** Plugging in on the lock screen shows the charging island, not the full-screen animation. */
@@ -2240,6 +2242,7 @@ public class Main extends XposedModule {
                     + "\nhidefp=" + (sHideFp ? 1 : 0)
                     + SystemLiquidGlass.INSTANCE.state()
                     + "\nlockisland=" + (sLockIsland ? 1 : 0)
+                    + "\nlockislandstay=" + (sLockIslandStay ? 1 : 0)
                     + "\nbatteryfill=" + (sBatteryFill ? 1 : 0)
                     + "\nchargeisland=" + (sChargeIsland ? 1 : 0)
                     + "\nfodface=" + (sFodFace ? 1 : 0)
@@ -2479,6 +2482,7 @@ public class Main extends XposedModule {
                         else if ("hidefp".equals(k)) sHideFp = "1".equals(v);
                         else if (k.startsWith("glass_")) SystemLiquidGlass.INSTANCE.restore(k.substring(6), v);
                         else if ("lockisland".equals(k)) sLockIsland = "1".equals(v);
+                        else if ("lockislandstay".equals(k)) sLockIslandStay = "1".equals(v);
                         else if ("batteryfill".equals(k)) sBatteryFill = "1".equals(v);
                         else if ("chargeisland".equals(k)) sChargeIsland = "1".equals(v);
                         else if ("fodface".equals(k)) sFodFace = "1".equals(v);
@@ -3398,6 +3402,10 @@ public class Main extends XposedModule {
                         saveState();
                         Xp.log(TAG + "lock island " + (sLockIsland ? "on" : "off"));
                         UnlockIsland.apply();
+                    } else if ("lockislandstay".equals(op)) {
+                        sLockIslandStay = i.getBooleanExtra("on", !sLockIslandStay);
+                        saveState();
+                        UnlockIsland.apply();
                     } else if ("batteryfill".equals(op)) {
                         sBatteryFill = i.getBooleanExtra("on", !sBatteryFill);
                         saveState();
@@ -3734,6 +3742,7 @@ public class Main extends XposedModule {
                         out.putBoolean("vcfade", sVideoFade);
                         out.putBoolean("hidefp", sHideFp);
                         out.putBoolean("lockisland", sLockIsland);
+                        out.putBoolean("lockislandstay", sLockIslandStay);
                         out.putBoolean("batteryfill", sBatteryFill);
                         out.putBoolean("chargeisland", sChargeIsland);
                         out.putBoolean("fodface", sFodFace);

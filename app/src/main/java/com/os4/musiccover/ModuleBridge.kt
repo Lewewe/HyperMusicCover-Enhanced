@@ -129,6 +129,8 @@ object ModuleBridge {
         val hideFingerprint: Boolean = false,
         /** Padlock island round the front camera. See Main.sLockIsland. */
         val lockIsland: Boolean = false,
+        /** The open padlock stays until swiped up. See Main.sLockIslandStay. */
+        val lockIslandStay: Boolean = false,
         /** Battery level fill without the number. See Main.sBatteryFill. */
         val batteryFill: Boolean = false,
         /** Charging island instead of the full-screen charging animation. See Main.sChargeIsland. */
@@ -599,6 +601,9 @@ object ModuleBridge {
 
     fun setLockIsland(context: Context, on: Boolean) =
         send(context, "lockisland") { putExtra("on", on) }
+
+    fun setLockIslandStay(context: Context, on: Boolean) =
+        send(context, "lockislandstay") { putExtra("on", on) }
 
     fun setBatteryFill(context: Context, on: Boolean) =
         send(context, "batteryfill") { putExtra("on", on) }
@@ -1139,6 +1144,7 @@ object ModuleBridge {
             mcFoldIdle = b.getBoolean("mcfoldidle", false),
             hideFingerprint = b.getBoolean("hidefp", false),
             lockIsland = b.getBoolean("lockisland", false),
+            lockIslandStay = b.getBoolean("lockislandstay", false),
             batteryFill = b.getBoolean("batteryfill", false),
             chargeIsland = b.getBoolean("chargeisland", false),
             fodAfterFace = b.getBoolean("fodface", false),
