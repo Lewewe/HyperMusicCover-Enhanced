@@ -128,6 +128,8 @@ private fun previewData(context: Context, devices: Map<String, LockWidgetPower>)
     condition = when (context.resources.configuration.locales[0].language) {
         "zh" -> "晴"
         "vi" -> "Trời nắng"
+        "ru" -> "Солнечно"
+        "ja" -> "晴れ"
         else -> "Sunny"
     }
     high = 28

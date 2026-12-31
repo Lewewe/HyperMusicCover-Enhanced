@@ -187,6 +187,42 @@ fun SettingsPageView(
                         )
                     }
                     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                        val languageNames = listOf(
+                            stringResource(R.string.language_default),
+                            stringResource(R.string.language_en),
+                            stringResource(R.string.language_zh_cn),
+                            stringResource(R.string.language_zh_tw),
+                            stringResource(R.string.language_ja),
+                            stringResource(R.string.language_ru),
+                            stringResource(R.string.language_vi)
+                        )
+                        val languageValues = listOf(
+                            LocaleHelper.Language.SYSTEM,
+                            LocaleHelper.Language.EN,
+                            LocaleHelper.Language.ZH_CN,
+                            LocaleHelper.Language.ZH_TW,
+                            LocaleHelper.Language.JA,
+                            LocaleHelper.Language.RU,
+                            LocaleHelper.Language.VI
+                        )
+                        val savedLanguage = LocaleHelper.getSavedLanguage(context)
+                        val langCurrentIndex =
+                            languageValues.indexOf(savedLanguage).takeIf { it >= 0 } ?: 0
+                        var langExpanded by remember { mutableStateOf(false) }
+
+                        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
+                            title = stringResource(R.string.settings_language),
+                            summary = languageNames[langCurrentIndex],
+                            items = languageNames,
+                            selectedIndex = langCurrentIndex,
+                            onSelectedIndexChange = {
+                                LocaleHelper.setLanguage(context, languageValues[it])
+                                activity?.recreate()
+                            },
+                            onExpandedChange = { langExpanded = it }
+                        )
+                    }
+                    GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         Column {
                             ArrowPreference(
                                 title = stringResource(R.string.export_settings),
@@ -310,36 +346,6 @@ fun SettingsPageView(
                     }
                 }
 
-                GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                        val languageNames = listOf(
-                            stringResource(R.string.language_default),
-                            stringResource(R.string.language_zh_cn),
-                            stringResource(R.string.language_en),
-                            stringResource(R.string.language_vi)
-                        )
-                        val languageValues = listOf(
-                            LocaleHelper.Language.SYSTEM,
-                            LocaleHelper.Language.ZH_CN,
-                            LocaleHelper.Language.EN,
-                            LocaleHelper.Language.VI
-                        )
-                        val savedLanguage = LocaleHelper.getSavedLanguage(context)
-                        val langCurrentIndex =
-                            languageValues.indexOf(savedLanguage).takeIf { it >= 0 } ?: 0
-                        var langExpanded by remember { mutableStateOf(false) }
-
-                        GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
-                            title = stringResource(R.string.settings_language),
-                            summary = languageNames[langCurrentIndex],
-                            items = languageNames,
-                            selectedIndex = langCurrentIndex,
-                            onSelectedIndexChange = {
-                                LocaleHelper.setLanguage(context, languageValues[it])
-                                activity?.recreate()
-                            },
-                            onExpandedChange = { langExpanded = it }
-                        )
-                    }
                 } else {
                     GlassPanel(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         var showLogs by remember { mutableStateOf(false) }

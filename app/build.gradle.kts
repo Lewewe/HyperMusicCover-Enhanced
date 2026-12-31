@@ -107,7 +107,7 @@ android {
     // Keep only the locales supported by the app. Library translations for other locales
     // would increase the size of the uncompressed resources.arsc file.
     androidResources {
-        localeFilters += listOf("zh", "en", "vi")
+        localeFilters += listOf("zh", "en", "vi", "ru", "ja", "zh-rTW")
     }
 
     // Library licence texts, version markers and Kotlin's reflection metadata: nothing at runtime
