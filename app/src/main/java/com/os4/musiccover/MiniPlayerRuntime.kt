@@ -3493,7 +3493,8 @@ private class MiniPlayerController(
         }
         // HarmonyOS's capsules do not switch across the row: the next one comes up from under the
         // pill, so the pill just shows it - no grow from a circle, no pop, no stand-ins.
-        if (harmony() && !holdPill && !holdSmall) {
+        // Nor over a list: the old one fading where it was lay on the rear capsule, a flash.
+        if (harmony() && (spread != null || !holdPill && !holdSmall)) {
             if (swap != null) endSwap()
             position()
             endRow()
