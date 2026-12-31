@@ -63,9 +63,36 @@ object LauncherIcon {
         prefs(context).edit().putString("icon", icon.name).apply()
         if (!hidden) show(context, icon.alias)
         // Now, not at the next launch: the system only uses this from the launch after the call.
+        nextSplash(context)
+    }
+
+    /** New Year's splashes: the same picture, its small things scattered differently. */
+    private val newYear = listOf(
+        R.style.Theme_HyperMusicCover_NewYear to R.drawable.splash_newyear_end,
+        R.style.Theme_HyperMusicCover_NewYear1 to R.drawable.splash_newyear1_end,
+        R.style.Theme_HyperMusicCover_NewYear2 to R.drawable.splash_newyear2_end,
+        R.style.Theme_HyperMusicCover_NewYear3 to R.drawable.splash_newyear3_end,
+        R.style.Theme_HyperMusicCover_NewYear4 to R.drawable.splash_newyear4_end,
+        R.style.Theme_HyperMusicCover_NewYear5 to R.drawable.splash_newyear5_end,
+    )
+
+    private fun variant(context: Context) = prefs(context).getInt("splash", 0).coerceIn(newYear.indices)
+
+    /** The last frame of the splash this launch is showing. Read before [nextSplash]. */
+    fun splashEnd(context: Context): Int = current(context).let {
+        if (it == AppIcon.NEW_YEAR) newYear[variant(context)].second else it.splashEnd
+    }
+
+    /** Sets the splash of the next launch; New Year gets another scatter each time. */
+    fun nextSplash(context: Context) {
         var activity = context
         while (activity !is Activity && activity is ContextWrapper) activity = activity.baseContext
-        (activity as? Activity)?.splashScreen?.setSplashScreenTheme(icon.style)
+        val screen = (activity as? Activity)?.splashScreen ?: return
+        val icon = current(context)
+        if (icon != AppIcon.NEW_YEAR) return screen.setSplashScreenTheme(icon.style)
+        val next = (variant(context) + (1 until newYear.size).random()) % newYear.size
+        prefs(context).edit().putInt("splash", next).apply()
+        screen.setSplashScreenTheme(newYear[next].first)
     }
 
     private fun show(context: Context, alias: String?) {

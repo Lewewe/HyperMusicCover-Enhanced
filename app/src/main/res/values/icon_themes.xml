@@ -10,4 +10,20 @@
     <style name="Theme.HyperMusicCover.Nightly">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_nightly</item>
     </style>
+    <!-- variants -->
+    <style name="Theme.HyperMusicCover.NewYear1" parent="Theme.HyperMusicCover">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_newyear1</item>
+    </style>
+    <style name="Theme.HyperMusicCover.NewYear2" parent="Theme.HyperMusicCover">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_newyear2</item>
+    </style>
+    <style name="Theme.HyperMusicCover.NewYear3" parent="Theme.HyperMusicCover">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_newyear3</item>
+    </style>
+    <style name="Theme.HyperMusicCover.NewYear4" parent="Theme.HyperMusicCover">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_newyear4</item>
+    </style>
+    <style name="Theme.HyperMusicCover.NewYear5" parent="Theme.HyperMusicCover">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_newyear5</item>
+    </style>
 </resources>

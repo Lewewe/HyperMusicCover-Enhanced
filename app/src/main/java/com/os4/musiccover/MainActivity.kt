@@ -193,7 +193,8 @@ class MainActivity : ComponentActivity() {
         AppNightMode.apply(this, savedSettings.themeMode)
         holdSplashUntilContentIsReady()
         // For the next launch: the splash plays the icon the desktop shows.
-        splashScreen.setSplashScreenTheme(LauncherIcon.current(this).style)
+        val splashEnd = LauncherIcon.splashEnd(this)
+        LauncherIcon.nextSplash(this)
         // A quick start would take the splash away mid-animation: the UI is drawn underneath and
         // the splash stays on top of it for what is left of the icon's.
         splashScreen.setOnExitAnimationListener { splash ->
@@ -207,7 +208,7 @@ class MainActivity : ComponentActivity() {
             // frame takes its place for the way out.
             splash.postDelayed({
                 splash.iconView?.let { icon ->
-                    val still = android.widget.ImageView(this).apply { setImageResource(LauncherIcon.current(this@MainActivity).splashEnd) }
+                    val still = android.widget.ImageView(this).apply { setImageResource(splashEnd) }
                     val at = IntArray(2).also { icon.getLocationInWindow(it) }
                     splash.addView(still, android.widget.FrameLayout.LayoutParams(icon.width, icon.height))
                     // HyperOS draws a splash icon half as large again as the view that holds it.
