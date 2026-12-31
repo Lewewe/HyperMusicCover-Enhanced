@@ -2638,7 +2638,7 @@ private class MiniPlayerController(
             val coming = (pillMorph() ?: morph)?.takeIf { !it.toNative }
             if (coming != null && spread == null) noteMorphKey ?: MUSIC_ISLAND else selectedIsland
         }, { islandKeys }, { spread != null }, { arrivalBehind },
-            { arrivalLift }, { arrival?.isRunning == true }, { key ->
+            { arrivalLift }, { key ->
             prepareSmallView(key)?.also { fitToPill(it, small = false) }
         }).also {
             host.addView(it, maxOf(0, host.indexOfChild(pill)), ViewGroup.LayoutParams(-1, -1))

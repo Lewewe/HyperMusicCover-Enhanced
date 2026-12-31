@@ -29,8 +29,6 @@ internal class HarmonyRearCapsule(
     private val covering: () -> Boolean,
     /** How far up a newcomer short of room below pushes this one. */
     private val lift: () -> Float,
-    /** While a newcomer arrives both are drawn whole, this one not cut out around it. */
-    private val whole: () -> Boolean,
     private val make: (String) -> MiniPlayerView?,
 ) : FrameLayout(context) {
     private val density = resources.displayMetrics.density
@@ -143,7 +141,9 @@ internal class HarmonyRearCapsule(
         v.scaleY = scale
         v.translationX = rest.x - here[0] + (rest.w - v.width) / 2f - v.left
         v.translationY = rest.y - here[1] + rest.h - v.height - v.top + 5f * density * tuck - lift()
-        if (whole()) box.setEmpty() else box.set(coverBox)
+        // On top while the newcomer comes out; under it again, only what peeks is drawn,
+        // or two layers of glass would stack into a milkier one.
+        if (covering()) box.setEmpty() else box.set(coverBox)
         invalidate()
     }
 
