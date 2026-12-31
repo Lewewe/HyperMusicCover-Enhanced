@@ -1361,7 +1361,7 @@ object MiniPlayerRuntime {
         val nx = pillNudgeX(dx, d)
         when (action) {
             MotionEvent.ACTION_MOVE -> {
-                if (!routedMorph && !routedIsland && !routedNote && -dy > DRAG_THRESHOLD_DP * d) {
+                if (!routedMorph && !routedIsland && !routedNote && -dy > pullUpDp() * d) {
                     // Pulled far enough up to mean it: the music - the pill, or the small island -
                     // starts turning into the card under the finger, the nudge handed over as it is.
                     val owner = live().firstOrNull { it.canDrag(fromNative = false, small = routedSmall) }
@@ -1537,7 +1537,7 @@ object MiniPlayerRuntime {
         dragFromNative = fromNative
         dragStartY = startY
         dragSpan = span
-        dragThreshold = DRAG_THRESHOLD_DP * density
+        dragThreshold = (if (fromNative) DRAG_THRESHOLD_DP else pullUpDp()) * density
         dragNudgeLimit = DRAG_NUDGE_DP * density
         dragTracker?.recycle()
         dragTracker = VelocityTracker.obtain().also { it.addMovement(ev) }
@@ -1709,7 +1709,11 @@ object MiniPlayerRuntime {
     }
 
     /** What a pull's threshold and nudge are, in pixels, for this density. */
-    internal fun dragThresholdPx(density: Float) = DRAG_THRESHOLD_DP * density
+    internal fun dragThresholdPx(density: Float, fromNative: Boolean = true) =
+        (if (fromNative) DRAG_THRESHOLD_DP else pullUpDp()) * density
+
+    /** HarmonyOS's pill starts morphing as it is pulled, with no nudge first. */
+    private fun pullUpDp() = if (live().any { it.harmonyStyle() }) 8f else DRAG_THRESHOLD_DP
     internal fun dragNudgePx(density: Float) = DRAG_NUDGE_DP * density
 
     @JvmStatic fun onNativeCardSwipeDown() {
@@ -5442,6 +5446,8 @@ private class MiniPlayerController(
     fun colorOs(): Boolean = MiniPlayerConfig.capsule(config)
 
     private fun harmony(): Boolean = MiniPlayerConfig.harmony(config)
+
+    fun harmonyStyle(): Boolean = harmony()
 
     /** The pill-to-card choreography of the row's style; the morph's engine is shared. */
     private fun pillMorphStyle(): PillMorphStyle = PillMorphStyle.of(config.optInt(MiniPlayerConfig.PILL_STYLE, MiniPlayerConfig.STYLE_COLOROS))
@@ -10422,7 +10428,7 @@ private class MiniPlayerController(
         flightHome = if (fromSmall) HOME_SMALL else HOME_PILL
         flightOut = false
         noteDrag = NoteDrag(key, startY, opening = true,
-            MiniPlayerRuntime.dragThresholdPx(density()), MiniPlayerRuntime.dragNudgePx(density()))
+            MiniPlayerRuntime.dragThresholdPx(density(), fromNative = false), MiniPlayerRuntime.dragNudgePx(density()))
         letOut(key)
         rowWaitKey = key
         rowWaitSince = android.os.SystemClock.uptimeMillis()

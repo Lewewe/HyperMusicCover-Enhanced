@@ -728,6 +728,8 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
     private var backdropBlurSuppressed = false
     private var materialFadeOverlap: Pair<Boolean, Boolean>? = null
 
+    val corner: Float get() = if (morphing) morphRadius else height / 2f
+
     fun setMorphBackdropAmount(amount: Float) {
         MiniPlayerRuntime.fadePillBackdrop(materialLayer, amount)
     }

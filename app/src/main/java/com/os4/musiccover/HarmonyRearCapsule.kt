@@ -35,6 +35,7 @@ internal class HarmonyRearCapsule(
     private var rearKey: String? = null
     private val box = RectF()
     private val cover = Path()
+    private var corner = 0f
     private val coverBox = RectF()
     private val here = IntArray(2)
 
@@ -92,15 +93,12 @@ internal class HarmonyRearCapsule(
         if (away) return
         alpha = if (inc != null) 1f else p!!.alpha
         getLocationOnScreen(here)
-        if (inc != null) {
-            coverBox.set(0f, 0f, inc.width.toFloat(), inc.height.toFloat())
-            inc.matrix.mapRect(coverBox)
-            coverBox.offset((inc.left - left).toFloat(), (inc.top - top).toFloat())
-        } else {
-            // The pill's resting place, not where a finger has nudged it: only the foot shows.
-            coverBox.set(rest!!.x - here[0], rest.y - here[1],
-                rest.x - here[0] + rest.w, rest.y - here[1] + rest.h)
-        }
+        // Cut to the front one as it is drawn this frame, nudged or growing into its card.
+        val top = inc ?: p!!
+        coverBox.set(0f, 0f, top.width.toFloat(), top.height.toFloat())
+        top.matrix.mapRect(coverBox)
+        coverBox.offset((top.left - left).toFloat(), (top.top - this.top).toFloat())
+        corner = top.corner
         // In its place while the front one is tall above; tucked over its last two capsule heights.
         val t = when {
             inc != null -> ((3f * rest!!.h - coverBox.height()) / (2f * rest.h)).coerceIn(0f, 1f)
@@ -123,7 +121,6 @@ internal class HarmonyRearCapsule(
     /** Only what shows past the front one: its glass is see-through. */
     override fun dispatchDraw(canvas: Canvas) {
         cover.rewind()
-        val corner = box.height().coerceAtMost(view?.height?.toFloat() ?: box.height()) / 2f
         cover.addRoundRect(box, corner, corner, Path.Direction.CW)
         val save = canvas.save()
         canvas.clipOutPath(cover)
