@@ -2619,7 +2619,12 @@ private class MiniPlayerController(
         }
         val pill = player ?: return
         if (stackEdge != null) return
-        stackEdge = HarmonyStackEdge(context, { player }, { islandKeys.size >= 2 && spread == null }).also {
+        stackEdge = HarmonyStackEdge(context, { player }, { islandKeys.size >= 2 }, {
+            // Coming down into the capsule: a card's fold, or the list's.
+            val s = spread
+            if (s != null) s.lead?.takeIf { s.phase == SPREAD_CLOSING && it.active }?.pillView
+            else (pillMorph() ?: morph)?.takeIf { !it.toNative }?.pillView
+        }, { spread != null }).also {
             host.addView(it, maxOf(0, host.indexOfChild(pill)), ViewGroup.LayoutParams(-1, -1))
         }
     }

@@ -989,6 +989,9 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
         return super.drawChild(canvas, child, drawingTime)
     }
 
+    /** What the capsule says, to tell one island's face from another's. */
+    val face: String get() = "${title.text}|${artist.text}"
+
     fun setContentAlpha(alpha: Float) {
         val a = alpha.coerceIn(0f, 1f)
         contentAlpha = a

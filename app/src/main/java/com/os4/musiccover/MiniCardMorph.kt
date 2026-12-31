@@ -208,6 +208,9 @@ internal class MiniCardMorph(
     }
 
     val toNative: Boolean get() = motion.target == 1f
+
+    /** The capsule end of this morph. */
+    val pillView: MiniPlayerView get() = mini
     val progress: Float get() = motion.value
 
     /** A finger is on it: its progress is the finger's, not its spring's. */
