@@ -375,6 +375,8 @@
     <string name="lyrics_search_extended">Mở rộng</string>
     <string name="lyrics_search_original_summary">Dùng thứ tự ưu tiên nguồn và cách đọc định dạng lời như bản gốc.</string>
     <string name="lyrics_search_extended_summary">Tìm thêm nguồn và cải thiện cách đọc định dạng lời. Bạn có thể chọn nguồn bên dưới.</string>
+    <string name="lyrics_search_hybrid">Tổng hợp</string>
+    <string name="lyrics_search_hybrid_summary">Kết hợp khớp bản gốc và mở rộng từ nhiều nguồn lời bài hát, tự động chuyển chữ phồn thể sang giản thể và dùng lời dòng làm dự phòng.</string>
     <string name="lyrics_display_section">Hiển thị</string>
     <string name="lyrics_behavior_section">Cách hoạt động</string>
     <string name="lyrics_tab_sources">Nguồn</string>
