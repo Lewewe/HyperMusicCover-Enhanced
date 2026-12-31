@@ -2638,7 +2638,7 @@ private class MiniPlayerController(
             val coming = (pillMorph() ?: morph)?.takeIf { !it.toNative }
             if (coming != null && spread == null) noteMorphKey ?: MUSIC_ISLAND else selectedIsland
         }, { islandKeys }, { spread != null }, { arrivalBehind },
-            { arrivalLift }, { key ->
+            { arrivalLift }, { arrival?.isRunning == true }, { key ->
             prepareSmallView(key)?.also { fitToPill(it, small = false) }
         }).also {
             host.addView(it, maxOf(0, host.indexOfChild(pill)), ViewGroup.LayoutParams(-1, -1))
@@ -4285,13 +4285,12 @@ private class MiniPlayerController(
                     val gone = 1f - p * p
                     arrivalLift = up * gone
                     view.setNudge(0f, down * gone)
-                    // Behind the one above: only what shows past its foot.
-                    view.clipBounds = android.graphics.Rect(0,
-                        (h - (down + up) * gone).toInt().coerceAtLeast(0), view.width, view.height)
+                    // Behind the old one, both whole: their own glass and content, never cut.
+                    stackEdge?.translationZ = view.z - view.translationZ + 1f
                 } else {
                     val x = springIn((ms - out) / 1000f)
                     arrivalLift = up * (1f - min(1f, x))
-                    view.clipBounds = null
+                    stackEdge?.translationZ = 0f
                     view.setNudge(0f, down * (1f - x))
                 }
             }
@@ -4299,7 +4298,7 @@ private class MiniPlayerController(
                 override fun onAnimationEnd(animation: android.animation.Animator) {
                     arrivalBehind = false
                     arrivalLift = 0f
-                    view.clipBounds = null
+                    stackEdge?.translationZ = 0f
                     view.clearNudge()
                 }
             })
