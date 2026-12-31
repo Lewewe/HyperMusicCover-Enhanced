@@ -2439,6 +2439,7 @@ private class MiniPlayerController(
         // A spread without an island left in the pill owns its frame.
         if (spread != null && spread?.rowSeats == null) {
             view.setAnimationMatrix(null)
+            followStackEdge(null, 1f)
             lastFollow.fill(0f)
             return
         }
@@ -2446,6 +2447,7 @@ private class MiniPlayerController(
         // it) still ride with the buttons while the flight is out.
         if (pillMorph() != null) {
             view.setAnimationMatrix(null)
+            followStackEdge(null, 1f)
             lastFollow.fill(0f)
             // The small island still in its place under the media card's morph: waiting for its
             // row, or coming and going there with no row.
@@ -2552,6 +2554,8 @@ private class MiniPlayerController(
         fade = unheldInDoze(fade)
         followFade = fade
         placeSmallIsland(matrix, fade)
+        // The capsule under the pill fills the host, so it takes the matrix as it is here.
+        followStackEdge(matrix, fade)
         // Into the pill's own frame: conjugated by its slot in the host.
         matrix.preTranslate(view.left.toFloat(), view.top.toFloat())
         matrix.postTranslate(-view.left.toFloat(), -view.top.toFloat())
@@ -2617,6 +2621,13 @@ private class MiniPlayerController(
 
     private var footBlur: ColorOsFootBlur? = null
     private var stackEdge: HarmonyRearCapsule? = null
+
+    private fun followStackEdge(matrix: android.graphics.Matrix?, fade: Float) {
+        val edge = stackEdge ?: return
+        val m = matrix?.takeIf { !it.isIdentity }
+        if (edge.animationMatrix != m) edge.setAnimationMatrix(m)
+        if (kotlin.math.abs(edge.transitionAlpha - fade) > 0.002f) edge.transitionAlpha = fade
+    }
 
     /** HarmonyOS: the capsule waiting under the pill; it follows the pill on its own. */
     private fun updateStackEdge() {

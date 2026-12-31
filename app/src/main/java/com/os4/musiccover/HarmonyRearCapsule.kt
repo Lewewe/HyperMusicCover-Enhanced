@@ -113,7 +113,10 @@ internal class HarmonyRearCapsule(
         if (visibility != VISIBLE) sunk = if (inc != null && coming == null) 1f else 0f
         visibility = VISIBLE
         alpha = if (inc != null) 1f else p!!.alpha
-        getLocationOnScreen(here)
+        // Where it is laid out, without the shortcuts' follow matrix it shares with the pill.
+        (parent as ViewGroup).getLocationOnScreen(here)
+        here[0] += left
+        here[1] += top
         // Cut to the front one as it is drawn this frame, nudged or growing into its card.
         val top = inc ?: p!!
         coverBox.set(0f, 0f, top.width.toFloat(), top.height.toFloat())
