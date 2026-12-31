@@ -70,6 +70,10 @@ internal interface PillMorphStyle {
 
     companion object {
         /** The style the row is drawn in now. */
-        fun of(colorOs: Boolean): PillMorphStyle = if (colorOs) ColorOsPillMorph else HyperOsPillMorph
+        fun of(style: Int): PillMorphStyle = when (style) {
+            MiniPlayerConfig.STYLE_HYPEROS -> HyperOsPillMorph
+            MiniPlayerConfig.STYLE_HARMONY -> HarmonyPillMorph
+            else -> ColorOsPillMorph
+        }
     }
 }

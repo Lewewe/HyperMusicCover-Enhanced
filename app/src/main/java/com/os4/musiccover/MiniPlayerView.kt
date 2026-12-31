@@ -83,7 +83,8 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
     /** Where position() puts the view at rest; a morph moves it without losing this. */
     private var baseX = 0f
     private var baseY = 0f
-    private var morphing = false
+    var morphing = false
+        private set
     private var morphW = 0
     private var morphH = 0
     private var morphRadius = 0f

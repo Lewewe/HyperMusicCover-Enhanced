@@ -257,6 +257,7 @@
     <string name="mini_coloros_foot_blur_summary">就像 ColorOS 一样，壁纸向屏幕底部逐渐模糊</string>
     <string name="mini_style_coloros">ColorOS 17</string>
     <string name="mini_style_hyperos">HyperOS</string>
+    <string name="mini_style_harmony">HarmonyOS</string>
     <string name="mini_widen">无快捷方式时胶囊加长</string>
     <string name="mini_widen_summary">没有快捷方式时，胶囊延伸占用两个快捷方式的位置。</string>
     <string name="lyrics_roma">显示罗马音</string>

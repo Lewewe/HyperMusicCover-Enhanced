@@ -272,13 +272,14 @@
     <string name="mini_note_text_scroll">Cuộn nội dung thông báo</string>
     <string name="mini_note_text_scroll_summary">Tiêu đề và nội dung dài sẽ cuộn bên trong viên thuốc. Khi tắt, phần bị cắt sẽ được thay bằng dấu ba chấm.</string>
     <string name="mini_style">Kiểu viên thuốc</string>
-    <string name="mini_style_summary">Chọn kiểu hiển thị viên thuốc: ColorOS 17 vuốt để chuyển nội dung; HyperOS hiển thị viên lớn và viên nhỏ cạnh nhau.</string>
+    <string name="mini_style_summary">Chọn kiểu hiển thị viên thuốc: ColorOS 17 vuốt để chuyển nội dung; HyperOS hiển thị viên lớn và viên nhỏ cạnh nhau. HarmonyOS xếp chồng các viên, vuốt lên để mở ra.</string>
     <string name="mini_coloros_full_size">Dùng viên thuốc ở kích thước gốc</string>
     <string name="mini_coloros_full_size_summary" formatted="false">Đưa viên thuốc về kích thước ban đầu (100%) và tăng kích thước các phím tắt theo.</string>
     <string name="mini_coloros_foot_blur">Làm mờ dưới viên thuốc</string>
     <string name="mini_coloros_foot_blur_summary">Giống ColorOS, hình nền mờ dần về phía đáy màn hình</string>
     <string name="mini_style_coloros">ColorOS 17</string>
     <string name="mini_style_hyperos">HyperOS</string>
+    <string name="mini_style_harmony">HarmonyOS</string>
     <string name="mini_widen">Kéo dài viên thuốc khi không có phím tắt</string>
     <string name="mini_widen_summary">Khi không có phím tắt, kéo dài viên thuốc sang hai bên để lấp khoảng trống.</string>
     <string name="mini_status_at_date">Hiện trạng thái cạnh ngày tháng</string>

@@ -13,8 +13,9 @@ class PillMorphStyleTest {
     private val styles = listOf(ColorOsPillMorph, HyperOsPillMorph)
 
     @Test fun eachRowStyleHasItsOwnChoreography() {
-        assertSame(ColorOsPillMorph, PillMorphStyle.of(colorOs = true))
-        assertSame(HyperOsPillMorph, PillMorphStyle.of(colorOs = false))
+        assertSame(ColorOsPillMorph, PillMorphStyle.of(MiniPlayerConfig.STYLE_COLOROS))
+        assertSame(HyperOsPillMorph, PillMorphStyle.of(MiniPlayerConfig.STYLE_HYPEROS))
+        assertSame(HarmonyPillMorph, PillMorphStyle.of(MiniPlayerConfig.STYLE_HARMONY))
     }
 
     @Test fun everyStyleIsExactlyEachEndAtRest() = styles.forEach { s ->

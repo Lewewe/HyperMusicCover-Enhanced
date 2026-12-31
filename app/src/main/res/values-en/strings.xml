@@ -297,6 +297,7 @@
     <string name="mini_coloros_foot_blur_summary">Just like ColorOS, the wallpaper blurs towards the bottom of the screen</string>
     <string name="mini_style_coloros">ColorOS 17</string>
     <string name="mini_style_hyperos">HyperOS</string>
+    <string name="mini_style_harmony">HarmonyOS</string>
     <string name="mini_widen">Capsule extends when no shortcut</string>
     <string name="mini_widen_summary">Extend the capsule to two shortcuts when there are no shortcuts</string>
     <string name="mini_status_at_date">Status next to the date</string>

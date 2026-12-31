@@ -43,14 +43,22 @@ object MiniPlayerConfig {
     /**
      * The row's look: [STYLE_COLOROS], ColorOS 16/17's capsule - one island at a time, swiped
      * between with a liquid switch (ColorOsPill) - or [STYLE_HYPEROS], the super island's big
-     * island with the next one as a small circle beside it.
+     * island with the next one as a small circle beside it - or [STYLE_HARMONY], HarmonyOS's
+     * capsule: ColorOS's one-island row with its own face, stack edge and morph.
      */
     const val PILL_STYLE = "pillStyle"
     const val STYLE_COLOROS = 0
     const val STYLE_HYPEROS = 1
+    const val STYLE_HARMONY = 2
 
     @JvmStatic fun colorOs(config: JSONObject): Boolean =
         config.optInt(PILL_STYLE, STYLE_COLOROS) == STYLE_COLOROS
+
+    @JvmStatic fun harmony(config: JSONObject): Boolean =
+        config.optInt(PILL_STYLE, STYLE_COLOROS) == STYLE_HARMONY
+
+    /** The row shows one island at a time: ColorOS's and HarmonyOS's capsules. */
+    @JvmStatic fun capsule(config: JSONObject): Boolean = colorOs(config) || harmony(config)
 
     /** A notification island pulled up opens the list without the media player in it. */
     const val LIST_WITHOUT_PLAYER = "listWithoutPlayer"
@@ -175,7 +183,7 @@ object MiniPlayerConfig {
             } else if (fallback is Boolean) {
                 runCatching { input.getBoolean(key) }.getOrDefault(fallback)
             } else if (key == PILL_STYLE) {
-                input.optInt(key, STYLE_COLOROS).coerceIn(STYLE_COLOROS, STYLE_HYPEROS)
+                input.optInt(key, STYLE_COLOROS).coerceIn(STYLE_COLOROS, STYLE_HARMONY)
             } else if (key == NOTIFICATION_STYLE) {
                 when (style) {
                     NOTIFICATIONS_LIST -> style

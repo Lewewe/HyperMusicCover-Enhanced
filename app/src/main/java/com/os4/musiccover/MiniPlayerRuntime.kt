@@ -2608,6 +2608,21 @@ private class MiniPlayerController(
     private var followFade = 1f
 
     private var footBlur: ColorOsFootBlur? = null
+    private var stackEdge: HarmonyStackEdge? = null
+
+    /** HarmonyOS: the next capsules' edge under the pill; it follows the pill on its own. */
+    private fun updateStackEdge() {
+        if (!harmony()) {
+            stackEdge?.let { host.removeView(it) }
+            stackEdge = null
+            return
+        }
+        val pill = player ?: return
+        if (stackEdge != null) return
+        stackEdge = HarmonyStackEdge(context, { player }, { islandKeys.size >= 2 && spread == null }).also {
+            host.addView(it, maxOf(0, host.indexOfChild(pill)), ViewGroup.LayoutParams(-1, -1))
+        }
+    }
 
     /**
      * ColorOS 17 blurs the wallpaper toward the screen's foot while the capsule rests there, and
@@ -2615,11 +2630,12 @@ private class MiniPlayerController(
      * wallpaper is under it.
      */
     private fun updateFootBlur() {
+        updateStackEdge()
         val locked = colorOs() && player?.visibility == View.VISIBLE && !MiniPlayerScene.aodActive &&
             !MiniPlayerScene.keyguardGoingAway && Main.keyguardLocked()
         // Not coverSceneActive(): that stays on until the cover has finished leaving, and the
         // blur came in only after the capsule had landed (report 62).
-        val onLock = locked && !Main.sCoverMode &&
+        val onLock = locked && !harmony() && !Main.sCoverMode &&
             config.optBoolean(MiniPlayerConfig.COLOROS_FOOT_BLUR, true)
         if (!onLock && footBlur == null) return
         val view = footBlur ?: ColorOsFootBlur(context).also {
@@ -5405,11 +5421,16 @@ private class MiniPlayerController(
 
     // ------------------------------------------------------------ ColorOS: one island at a time
 
-    /** MiniPlayerConfig.PILL_STYLE: ColorOS's capsule, or HyperOS's big and small islands. */
-    fun colorOs(): Boolean = MiniPlayerConfig.colorOs(config)
+    /**
+     * MiniPlayerConfig.PILL_STYLE: a one-island capsule (ColorOS's, and HarmonyOS's on the same
+     * engine), or HyperOS's big and small islands. ColorOS's own looks also check [harmony].
+     */
+    fun colorOs(): Boolean = MiniPlayerConfig.capsule(config)
+
+    private fun harmony(): Boolean = MiniPlayerConfig.harmony(config)
 
     /** The pill-to-card choreography of the row's style; the morph's engine is shared. */
-    private fun pillMorphStyle(): PillMorphStyle = PillMorphStyle.of(colorOs())
+    private fun pillMorphStyle(): PillMorphStyle = PillMorphStyle.of(config.optInt(MiniPlayerConfig.PILL_STYLE, MiniPlayerConfig.STYLE_COLOROS))
 
     fun colorOsStyle(): Boolean = colorOs()
 
@@ -5421,7 +5442,7 @@ private class MiniPlayerController(
      */
     private fun stylePillFace(view: MiniPlayerView) {
         view.setCompactScale(compactScale() * rowStyleScale() * pillSizeScale())
-        view.setFitArtwork(colorOs())
+        view.setFitArtwork(colorOs() && !harmony())
     }
 
     /**
@@ -5430,7 +5451,7 @@ private class MiniPlayerController(
      * At full size they take that room back from the capsule's width (see pillRest).
      */
     private fun rowStyleScale(): Float =
-        if (colorOs() && !MiniPlayerConfig.fullSizeButtons(config)) COLOROS_SHORTCUT else 1f
+        if (MiniPlayerConfig.colorOs(config) && !MiniPlayerConfig.fullSizeButtons(config)) COLOROS_SHORTCUT else 1f
 
     private fun pillSizeScale(): Float = MiniPlayerConfig.rowSizeScale(config, MiniPlayerConfig.PILL_SIZE)
 
@@ -11376,6 +11397,8 @@ private class MiniPlayerController(
         spareViews.clear()
         footBlur?.let { runCatching { host.removeView(it) } }
         footBlur = null
+        stackEdge?.let { runCatching { host.removeView(it) } }
+        stackEdge = null
         oldContent?.let { runCatching { host.removeView(it) } }
         oldContent = null
         player?.let { runCatching { host.removeView(it) } }
@@ -12250,7 +12273,7 @@ private class MiniPlayerController(
             },
             { openCover() },
         )
-        view.setEdgeLight(colorOs(), shown)
+        view.setEdgeLight(colorOs() && !harmony(), shown)
     }
 
     /**
@@ -12303,7 +12326,7 @@ private class MiniPlayerController(
             {},
             { expandNote(note.key) },
         )
-        view.setEdgeLight(colorOs(), null)
+        view.setEdgeLight(colorOs() && !harmony(), null)
         showTimer(view, note.timer)
         showFocusAnim(view, note.anim, note.live)
     }

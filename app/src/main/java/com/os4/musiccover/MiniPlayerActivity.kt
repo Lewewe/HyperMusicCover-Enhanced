@@ -95,7 +95,7 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
         item {
             // What the row does, drawn with the module's own island geometry, before the switches.
             GlassPanel(Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
-                IslandDemo(MiniPlayerConfig.colorOs(config), config.optBoolean(MiniPlayerConfig.ALLOW_BOTTOM_STACK))
+                IslandDemo(MiniPlayerConfig.capsule(config), config.optBoolean(MiniPlayerConfig.ALLOW_BOTTOM_STACK))
             }
         }
         item {
@@ -119,9 +119,10 @@ private fun MiniPlayerPage(blur: Boolean, refreshKey: Int, onBack: () -> Unit) {
                         GlassDropdownPreference(backdrop = LocalPopupBackdrop.current, title = stringResource(R.string.mini_style),
                             summary = stringResource(R.string.mini_style_summary),
                             items = listOf(stringResource(R.string.mini_style_coloros),
-                                stringResource(R.string.mini_style_hyperos)),
+                                stringResource(R.string.mini_style_hyperos),
+                                stringResource(R.string.mini_style_harmony)),
                             selectedIndex = config.optInt(MiniPlayerConfig.PILL_STYLE,
-                                MiniPlayerConfig.STYLE_COLOROS).coerceIn(0, 1),
+                                MiniPlayerConfig.STYLE_COLOROS).coerceIn(0, 2),
                             enabled = alive && config.optBoolean(MiniPlayerConfig.ENABLED),
                             onSelectedIndexChange = { push(MiniPlayerConfig.PILL_STYLE, it) })
                     }
