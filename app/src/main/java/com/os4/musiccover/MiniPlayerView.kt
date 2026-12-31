@@ -935,6 +935,24 @@ internal class MiniPlayerView(context: Context) : FrameLayout(context) {
         if (wasHidden != (alpha <= 0f)) invalidate()
     }
 
+    private val coveredBy = android.graphics.Path()
+
+    /**
+     * The capsule this one is coming out from behind, [rise] px above it (null: none). What it
+     * hides is not drawn: two layers of glass would stack into a milkier one.
+     */
+    fun setCoveredBy(rise: Float?) {
+        coveredBy.rewind()
+        if (rise != null) coveredBy.addRoundRect(0f, -rise, width.toFloat(), height - rise,
+            height / 2f, height / 2f, android.graphics.Path.Direction.CW)
+        invalidate()
+    }
+
+    override fun draw(canvas: Canvas) {
+        if (!coveredBy.isEmpty) canvas.clipOutPath(coveredBy)
+        super.draw(canvas)
+    }
+
     override fun dispatchDraw(canvas: Canvas) {
         if (transitionAlpha <= 0f) return
         super.dispatchDraw(canvas)

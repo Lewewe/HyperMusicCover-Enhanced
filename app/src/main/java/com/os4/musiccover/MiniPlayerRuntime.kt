@@ -4285,12 +4285,14 @@ private class MiniPlayerController(
                     val gone = 1f - p * p
                     arrivalLift = up * gone
                     view.setNudge(0f, down * gone)
-                    // Behind the old one, both whole: their own glass and content, never cut.
+                    // Behind the old one: only what shows past its round shape.
+                    view.setCoveredBy((down + up) * gone)
                     stackEdge?.translationZ = view.z - view.translationZ + 1f
                 } else {
                     val x = springIn((ms - out) / 1000f)
                     arrivalLift = up * (1f - min(1f, x))
                     stackEdge?.translationZ = 0f
+                    view.setCoveredBy(null)
                     view.setNudge(0f, down * (1f - x))
                 }
             }
@@ -4299,6 +4301,7 @@ private class MiniPlayerController(
                     arrivalBehind = false
                     arrivalLift = 0f
                     stackEdge?.translationZ = 0f
+                    view.setCoveredBy(null)
                     view.clearNudge()
                 }
             })
