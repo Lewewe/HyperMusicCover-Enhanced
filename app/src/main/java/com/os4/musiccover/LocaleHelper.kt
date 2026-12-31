@@ -20,7 +20,10 @@ object LocaleHelper {
         SYSTEM(""),
         ZH_CN("zh-CN"),
         EN("en"),
-        VI("vi")
+        VI("vi"),
+        ZH_TW("zh-TW"),
+        JA("ja"),
+        RU("ru")
     }
 
     fun getSavedLanguage(context: Context): Language {

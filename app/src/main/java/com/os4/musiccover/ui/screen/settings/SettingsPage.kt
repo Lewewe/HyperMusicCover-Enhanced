@@ -315,13 +315,19 @@ fun SettingsPageView(
                             stringResource(R.string.language_default),
                             stringResource(R.string.language_zh_cn),
                             stringResource(R.string.language_en),
-                            stringResource(R.string.language_vi)
+                            stringResource(R.string.language_vi),
+                            stringResource(R.string.language_zh_tw),
+                            stringResource(R.string.language_ja),
+                            stringResource(R.string.language_ru)
                         )
                         val languageValues = listOf(
                             LocaleHelper.Language.SYSTEM,
                             LocaleHelper.Language.ZH_CN,
                             LocaleHelper.Language.EN,
-                            LocaleHelper.Language.VI
+                            LocaleHelper.Language.VI,
+                            LocaleHelper.Language.ZH_TW,
+                            LocaleHelper.Language.JA,
+                            LocaleHelper.Language.RU
                         )
                         val savedLanguage = LocaleHelper.getSavedLanguage(context)
                         val langCurrentIndex =
