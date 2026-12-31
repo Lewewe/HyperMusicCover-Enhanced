@@ -2608,9 +2608,9 @@ private class MiniPlayerController(
     private var followFade = 1f
 
     private var footBlur: ColorOsFootBlur? = null
-    private var stackEdge: HarmonyStackEdge? = null
+    private var stackEdge: HarmonyRearCapsule? = null
 
-    /** HarmonyOS: the next capsules' edge under the pill; it follows the pill on its own. */
+    /** HarmonyOS: the capsule waiting under the pill; it follows the pill on its own. */
     private fun updateStackEdge() {
         if (!harmony()) {
             stackEdge?.let { host.removeView(it) }
@@ -2619,12 +2619,17 @@ private class MiniPlayerController(
         }
         val pill = player ?: return
         if (stackEdge != null) return
-        stackEdge = HarmonyStackEdge(context, { player }, { islandKeys.size >= 2 }, {
+        stackEdge = HarmonyRearCapsule(context, { player }, {
             // Coming down into the capsule: a card's fold, or the list's.
             val s = spread
             if (s != null) s.lead?.takeIf { s.phase == SPREAD_CLOSING && it.active }?.pillView
             else (pillMorph() ?: morph)?.takeIf { !it.toNative }?.pillView
-        }, { spread != null }).also {
+        }, {
+            val coming = (pillMorph() ?: morph)?.takeIf { !it.toNative }
+            if (coming != null && spread == null) noteMorphKey ?: MUSIC_ISLAND else selectedIsland
+        }, { islandKeys }, { spread != null }, { key ->
+            prepareSmallView(key)?.also { fitToPill(it, small = false) }
+        }).also {
             host.addView(it, maxOf(0, host.indexOfChild(pill)), ViewGroup.LayoutParams(-1, -1))
         }
     }
@@ -2816,7 +2821,8 @@ private class MiniPlayerController(
     private fun canSwitchIsland(next: Boolean): Boolean {
         val keys = islandKeys
         // Out as the list, the stack leaves only the pill's island to show (2026-11-16).
-        if (keys.size < 2 || !rowPages()) return false
+        // HarmonyOS's row has no sideways swipe: the others are reached by the list.
+        if (harmony() || keys.size < 2 || !rowPages()) return false
         // ColorOS goes round: the brackets either side are there whichever island is in.
         if (colorOs()) return true
         val at = keys.indexOf(selectedIsland).coerceAtLeast(0)
@@ -3704,7 +3710,7 @@ private class MiniPlayerController(
             if (s.oldAlpha.value >= 0.99f) hideOldContent()
         }
         // The brackets keep to the capsule's ends as it narrows and widens.
-        if (islandKeys.size >= 2 && rowPages()) {
+        if (!harmony() && islandKeys.size >= 2 && rowPages()) {
             gooShape.reset()
             ColorOsPill.neighbourPath(box, right = false, grow = 1f, out = gooOut(), stroke = gooStroke(), into = gooShape)
             ColorOsPill.neighbourPath(box, right = true, grow = 1f, out = gooOut(), stroke = gooStroke(), into = gooShape)
@@ -5341,6 +5347,7 @@ private class MiniPlayerController(
 
     private fun islandDragStep(dx: Float) {
         val view = player ?: return
+        if (harmony()) return
         // A switch still settling is finished where it was headed: the finger has the row now.
         if (swap != null) endSwap()
         if (colorOs() && islandKeys.size >= 2 && rowPages()) {
