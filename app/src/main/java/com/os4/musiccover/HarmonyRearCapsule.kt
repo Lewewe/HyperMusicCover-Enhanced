@@ -7,7 +7,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Path
 import android.graphics.RectF
-import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
@@ -72,21 +71,13 @@ internal class HarmonyRearCapsule(
     }
 
     /** The pill, put out of sight while this one stands in for it. */
-    private var hidden: MiniPlayerView? = null
+    var hidden: MiniPlayerView? = null
+        private set
 
     private fun hide(p: MiniPlayerView?) {
         if (hidden !== p) hidden?.transitionAlpha = 1f
         p?.transitionAlpha = 0f
         hidden = p
-    }
-
-    /** Where a view's drawn foot is on screen. */
-    private fun footOf(v: MiniPlayerView): Float {
-        val r = RectF(0f, 0f, v.width.toFloat(), v.height.toFloat())
-        v.matrix.mapRect(r)
-        val at = IntArray(2)
-        (v.parent as? View)?.getLocationOnScreen(at)
-        return at[1] + v.top + r.bottom
     }
 
     private fun place() {
@@ -99,10 +90,9 @@ internal class HarmonyRearCapsule(
         val same = v != null && p != null && p.visibility == VISIBLE && p.face == v.face
         // Rising back into the place, it stands in for the pill until it has arrived.
         val standing = same && (coming != null || leaving() != null && visibility == VISIBLE && sunk > 0.02f)
-        // Or the pill is already bound to what is still flying home to it: it showed that for a frame.
-        // Only while that is still clear of the place: landed, the pill is what shows it.
-        val early = coming != null && coming !== p && p?.face == coming.face &&
-            rest != null && footOf(coming) < rest.y
+        // Or something is flying home to the pill, which may already be bound to it: it stays out
+        // of sight until the flight has handed over (faded out, on landing).
+        val early = v != null && coming != null && coming !== p && coming.alpha > 0.01f
         hide(p.takeIf { standing || early })
         // Away while the pill itself goes off to its card or list.
         val away = v == null || rest == null || parent !is ViewGroup || v.width <= 0 ||

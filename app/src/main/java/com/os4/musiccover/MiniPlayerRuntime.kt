@@ -2558,9 +2558,11 @@ private class MiniPlayerController(
         // The squeeze, inside that: about the pill's own centre in its slot, its nudge included.
         // In pixels, not shares: with a small island the row the squeeze measured is wider
         // than the pill, and its shares of the row are not the pill's.
-        val sx = squeeze.pillScaleX(view.width.toFloat())
-        val sy = squeeze.pillScaleY()
-        val shift = squeeze.pillShiftPx()
+        // HarmonyOS's pill does not give to what comes at it: its rear capsule is the answer, and a
+        // squeezed pill handing over to a whole one read as shrink-then-grow.
+        val sx = if (harmony()) 1f else squeeze.pillScaleX(view.width.toFloat())
+        val sy = if (harmony()) 1f else squeeze.pillScaleY()
+        val shift = if (harmony()) 0f else squeeze.pillShiftPx()
         if (kotlin.math.abs(sx - 1f) > 0.0005f || kotlin.math.abs(sy - 1f) > 0.0005f
             || kotlin.math.abs(shift) > 0.25f) {
             pillSqueeze.setScale(sx, sy, view.translationX + view.width / 2f,
@@ -2577,7 +2579,9 @@ private class MiniPlayerController(
         // A notification flying out of the pill, or home into it, is the flight: the pill under
         // it stays out of sight until the flight lands on it.
         // Nor is it shown with another island's picture still in it, waiting to be bound.
-        val pillFade = if (pillHeld() || exchangeHoldsPill() || pillUnbound) 0f else fade
+        // Also while the rear capsule stands in for it: written back here, it showed for a frame.
+        val stoodIn = stackEdge?.hidden === view
+        val pillFade = if (pillHeld() || exchangeHoldsPill() || pillUnbound || stoodIn) 0f else fade
         followPillFade = pillFade
         if (kotlin.math.abs(view.transitionAlpha - pillFade) > 0.002f) view.transitionAlpha = pillFade
     }
