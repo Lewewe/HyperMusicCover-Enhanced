@@ -906,4 +906,7 @@
     <string name="module_description">Ảnh bìa và lời bài hát trên màn hình khoá mượt hơn cho HyperOS 4, dựa trên HyperMusicCover của zyl6932.\nApple Music có trong scope chỉ để hiện lời riêng của Apple Music, Cài đặt chỉ để thêm mục của module.</string>
     <string name="settings_entry">Hiện trong Cài đặt hệ thống</string>
     <string name="settings_entry_summary">Thêm một mục trong Cài đặt để mở module.\nCần bật Cài đặt trong scope của LSPosed trước.</string>
+    <string name="app_icon">Biểu tượng ứng dụng</string>
+    <string name="app_icon_newyear">Năm mới</string>
+    <string name="app_icon_classic">Gốc</string>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon this build wears when none is picked. -->
+<resources>
+    <item name="splash_icon" type="drawable">@drawable/splash_newyear</item>
+    <item name="splash_icon_end" type="drawable">@drawable/splash_newyear_end</item>
+</resources>

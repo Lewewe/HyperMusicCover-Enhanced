@@ -3,6 +3,25 @@
 // Modifications Copyright (C) 2026 Lewewe (HyperMusicCover-Enhanced, https://github.com/Lewewe/HyperMusicCover-Enhanced)
 package com.os4.musiccover.ui.screen.settings
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
+import com.os4.musiccover.AppIcon
 import android.app.Activity
 import com.os4.musiccover.SentActivity
 import kotlin.math.roundToInt
@@ -229,6 +248,7 @@ fun SettingsPageView(
                             }
                         )
 
+                        AppIconPicker()
                         var iconHidden by remember { mutableStateOf(LauncherIcon.isHidden(context)) }
                         SwitchPreference(
                             title = stringResource(R.string.hide_launcher_icon),
@@ -425,4 +445,36 @@ private suspend fun resetSettings(context: android.content.Context) {
     ModuleBridge.send(context, "reset")
     delay(1500)
     withContext(Dispatchers.IO) { ModuleBridge.restartScope(context) }
+}
+
+/** The desktop icons side by side; the one on show is ringed. */
+@Composable
+private fun AppIconPicker() {
+    val context = LocalContext.current
+    var current by remember { mutableStateOf(LauncherIcon.current(context)) }
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Text(stringResource(R.string.app_icon), fontSize = 17.sp, fontWeight = FontWeight.Medium)
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            AppIcon.entries.forEach { icon ->
+                val on = icon == current
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable(role = Role.RadioButton) {
+                        if (!on) {
+                            LauncherIcon.pick(context, icon)
+                            current = icon
+                        }
+                    }) {
+                    val ring = if (on) MiuixTheme.colorScheme.primary else Color.Transparent
+                    Box(Modifier.size(68.dp).border(2.dp, ring, RoundedCornerShape(20.dp)).padding(4.dp)
+                        .clip(RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                        // The launcher icon's layers: 108 wide, of which the middle 72 show.
+                        Image(painterResource(icon.background), null, Modifier.requiredSize(90.dp))
+                        Image(painterResource(icon.foreground), null, Modifier.requiredSize(90.dp))
+                    }
+                    Text(stringResource(icon.label), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
+                        color = if (on) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                }
+            }
+        }
+    }
 }

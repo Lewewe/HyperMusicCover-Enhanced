@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One per icon that can be picked: the splash plays the icon the desktop shows. -->
+<resources>
+    <style name="Theme.HyperMusicCover.NewYear">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_newyear</item>
+    </style>
+    <style name="Theme.HyperMusicCover.Classic">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_classic</item>
+    </style>
+    <style name="Theme.HyperMusicCover.Nightly">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_nightly</item>
+    </style>
+</resources>

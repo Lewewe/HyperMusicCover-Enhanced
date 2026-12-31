@@ -487,16 +487,15 @@ private fun AboutContent(
                     ),
             ) {
                 // The launcher icon's layers: 108 dp wide, of which the middle 72 show.
-                // Nightly's own, told apart by the version name as the launcher icon is at build time.
-                val nightly = BuildConfig.VERSION_NAME.contains("-nightly")
+                val icon = com.os4.musiccover.LauncherIcon.current(LocalContext.current)
                 Image(
                     modifier = Modifier.requiredSize(150.dp),
-                    painter = painterResource(if (nightly) R.drawable.ic_launcher_nightly_background else R.drawable.ic_launcher_background),
+                    painter = painterResource(icon.background),
                     contentDescription = null,
                 )
                 Image(
                     modifier = Modifier.requiredSize(150.dp),
-                    painter = painterResource(if (nightly) R.drawable.ic_launcher_nightly_foreground else R.drawable.ic_launcher_foreground),
+                    painter = painterResource(icon.foreground),
                     contentDescription = null,
                 )
             }

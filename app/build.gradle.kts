@@ -55,9 +55,9 @@ android {
         manifestPlaceholders["localUpdates"] = localUpdates.toString()
         // Nightly builds wear their own launcher icon, so they are told apart from a release.
         val nightly = (findProperty("mcVersionSuffix") as String?)?.startsWith("-nightly") == true
-        manifestPlaceholders["appIcon"] = if (nightly) "@mipmap/ic_launcher_nightly" else "@mipmap/ic_launcher"
+        manifestPlaceholders["appIcon"] = if (nightly) "@mipmap/ic_launcher_nightly" else "@mipmap/ic_launcher_newyear"
         manifestPlaceholders["appRoundIcon"] =
-            if (nightly) "@mipmap/ic_launcher_nightly" else "@mipmap/ic_launcher_round"
+            if (nightly) "@mipmap/ic_launcher_nightly" else "@mipmap/ic_launcher_newyear"
         minSdk = 35
         targetSdk = 37
         // Build properties can override the release version for local test builds.
@@ -67,7 +67,7 @@ android {
     }
 
     sourceSets.getByName("main").res.srcDir(if (legacyPackage) "src/legacy/res" else "src/current/res")
-    // The animated splash icon is the launcher icon's, so Nightly has its own.
+    // Which animated splash icon is this build's default: Nightly has its own.
     val nightlyBuild = (findProperty("mcVersionSuffix") as String?)?.startsWith("-nightly") == true
     sourceSets.getByName("main").res.srcDir(if (nightlyBuild) "src/splash-nightly/res" else "src/splash-stable/res")
 
