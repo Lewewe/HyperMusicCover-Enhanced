@@ -2637,7 +2637,8 @@ private class MiniPlayerController(
         }, {
             val coming = (pillMorph() ?: morph)?.takeIf { !it.toNative }
             if (coming != null && spread == null) noteMorphKey ?: MUSIC_ISLAND else selectedIsland
-        }, { islandKeys }, { spread != null }, { arrivalBehind }, { key ->
+        }, { islandKeys }, { spread != null }, { arrivalBehind },
+            { arrivalLift }, { key ->
             prepareSmallView(key)?.also { fitToPill(it, small = false) }
         }).also {
             host.addView(it, maxOf(0, host.indexOfChild(pill)), ViewGroup.LayoutParams(-1, -1))
@@ -4239,6 +4240,8 @@ private class MiniPlayerController(
     private var arrival: android.animation.ValueAnimator? = null
     /** True while the newcomer is still going out from behind the one in the pill. */
     private var arrivalBehind = false
+    /** How far the old one is pushed up to make room. */
+    private var arrivalLift = 0f
     private var arrivedKey: String? = null
     private var stackSeen: List<String> = emptyList()
     private var mainKey: String? = null
@@ -4267,36 +4270,48 @@ private class MiniPlayerController(
         arrival?.cancel()
         val h = rest.h
         val deep = 1.05f * h
-        val turn = if (behind) 0.54f else 0f
+        // Never past the screen's foot: what the newcomer cannot go down, the old one goes up.
+        val down = min(deep, view.rootView.height - rest.y - h - dp(2f)).coerceAtLeast(0f)
+        val up = if (behind) deep - down else 0f
+        val out = if (behind) ARRIVAL_OUT_MS else 0L
         arrival = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = if (behind) 500L else 280L
+            duration = out + ARRIVAL_SPRING_MS
             interpolator = android.view.animation.LinearInterpolator()
             addUpdateListener {
-                val f = it.animatedFraction
-                arrivalBehind = f < turn
+                val ms = it.animatedFraction * duration
+                arrivalBehind = ms < out
                 if (arrivalBehind) {
-                    val p = 1f - f / turn
-                    val d = deep * (1f - p * p)
-                    view.setNudge(0f, d)
+                    val p = 1f - ms / out
+                    val gone = 1f - p * p
+                    arrivalLift = up * gone
+                    view.setNudge(0f, down * gone)
                     // Behind the one above: only what shows past its foot.
-                    view.clipBounds = android.graphics.Rect(0, (h - d).toInt().coerceAtLeast(0),
-                        view.width, view.height)
+                    view.clipBounds = android.graphics.Rect(0,
+                        (h - (down + up) * gone).toInt().coerceAtLeast(0), view.width, view.height)
                 } else {
-                    // Eased both ends, as measured: from rest below, into rest above.
-                    val q = (f - turn) / (1f - turn)
+                    val x = springIn((ms - out) / 1000f)
+                    arrivalLift = up * (1f - min(1f, x))
                     view.clipBounds = null
-                    view.setNudge(0f, deep * (1f - q * q * (3f - 2f * q)))
+                    view.setNudge(0f, down * (1f - x))
                 }
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
                     arrivalBehind = false
+                    arrivalLift = 0f
                     view.clipBounds = null
                     view.clearNudge()
                 }
             })
             start()
         }
+    }
+
+    /** A slightly under-damped spring from 0 at rest to 1, [t] seconds in: about 6% past, once. */
+    private fun springIn(t: Float): Float {
+        val damped = ARRIVAL_OMEGA * kotlin.math.sqrt(1f - ARRIVAL_DAMPING * ARRIVAL_DAMPING)
+        return 1f - kotlin.math.exp(-ARRIVAL_DAMPING * ARRIVAL_OMEGA * t) * (kotlin.math.cos(damped * t) +
+            ARRIVAL_DAMPING * ARRIVAL_OMEGA / damped * kotlin.math.sin(damped * t))
     }
 
     private fun startAppear() {
@@ -13866,6 +13881,11 @@ private const val SWAP_PREV = 2
 private const val SWAP_UPDATE = 3
 /** How long HarmonyOS leaves a newcomer in the pill before the one it had comes back. */
 private const val HARMONY_ARRIVAL_MS = 5000L
+/** Its arrival: out from behind, then the spring back into the place. */
+private const val ARRIVAL_OUT_MS = 270L
+private const val ARRIVAL_SPRING_MS = 420L
+private const val ARRIVAL_DAMPING = 0.65f
+private const val ARRIVAL_OMEGA = 18f
 
 // The ColorOS spread (colorOsSpread), from its ExtStateAnimParams: the cards' blur folded (70 px
 // at ColorOS's 560 dpi) and their size behind the capsule.

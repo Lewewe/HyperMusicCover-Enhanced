@@ -27,6 +27,8 @@ internal class HarmonyRearCapsule(
     private val spreading: () -> Boolean,
     /** A newcomer is still coming out from behind the pill's place: this one is in it, whole. */
     private val covering: () -> Boolean,
+    /** How far up a newcomer short of room below pushes this one. */
+    private val lift: () -> Float,
     private val make: (String) -> MiniPlayerView?,
 ) : FrameLayout(context) {
     private val density = resources.displayMetrics.density
@@ -138,7 +140,7 @@ internal class HarmonyRearCapsule(
         v.scaleX = scale
         v.scaleY = scale
         v.translationX = rest.x - here[0] + (rest.w - v.width) / 2f - v.left
-        v.translationY = rest.y - here[1] + rest.h - v.height - v.top + 5f * density * tuck
+        v.translationY = rest.y - here[1] + rest.h - v.height - v.top + 5f * density * tuck - lift()
         if (covering()) box.setEmpty() else box.set(coverBox)
         invalidate()
     }
