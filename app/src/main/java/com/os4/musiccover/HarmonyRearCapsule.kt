@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Path
 import android.graphics.RectF
+import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
@@ -38,6 +39,9 @@ internal class HarmonyRearCapsule(
     private var corner = 0f
     private val coverBox = RectF()
     private val here = IntArray(2)
+    /** How far tucked it is drawn, 0 in the pill's place to 1 peeking; it eases to where it belongs. */
+    private var sunk = 0f
+    private var drawnAt = 0L
 
     private fun choose() {
         val keys = row()
@@ -76,6 +80,15 @@ internal class HarmonyRearCapsule(
         hidden = p
     }
 
+    /** Where a view's drawn foot is on screen. */
+    private fun footOf(v: MiniPlayerView): Float {
+        val r = RectF(0f, 0f, v.width.toFloat(), v.height.toFloat())
+        v.matrix.mapRect(r)
+        val at = IntArray(2)
+        (v.parent as? View)?.getLocationOnScreen(at)
+        return at[1] + v.top + r.bottom
+    }
+
     private fun place() {
         val p = pill()
         val v = view
@@ -84,14 +97,27 @@ internal class HarmonyRearCapsule(
         val rest = p?.restBoxOnScreen()
         // The pill showing what waits here: two of one island would be on screen.
         val same = v != null && p != null && p.visibility == VISIBLE && p.face == v.face
-        hide(p.takeIf { same && coming != null })
+        // Rising back into the place, it stands in for the pill until it has arrived.
+        val standing = same && (coming != null || leaving() != null && visibility == VISIBLE && sunk > 0.02f)
+        // Or the pill is already bound to what is still flying home to it: it showed that for a frame.
+        // Only while that is still clear of the place: landed, the pill is what shows it.
+        val early = coming != null && coming !== p && p?.face == coming.face &&
+            rest != null && footOf(coming) < rest.y
+        hide(p.takeIf { standing || early })
         // Away while the pill itself goes off to its card or list.
         val away = v == null || rest == null || parent !is ViewGroup || v.width <= 0 ||
             // One island is drawn once: the pill's own, unless this one is standing in for it.
-            coming == null && same ||
+            coming == null && same && !standing ||
             inc == null && (spreading() || p!!.morphing || p.visibility != VISIBLE)
-        visibility = if (away) INVISIBLE else VISIBLE
-        if (away) return
+        if (away) {
+            visibility = INVISIBLE
+            drawnAt = 0L
+            return
+        }
+        // Coming into sight it starts where the eye has it: tucked under one going up, else in
+        // the pill's place.
+        if (visibility != VISIBLE) sunk = if (inc != null && coming == null) 1f else 0f
+        visibility = VISIBLE
         alpha = if (inc != null) 1f else p!!.alpha
         getLocationOnScreen(here)
         // Cut to the front one as it is drawn this frame, nudged or growing into its card.
@@ -100,9 +126,20 @@ internal class HarmonyRearCapsule(
         top.matrix.mapRect(coverBox)
         coverBox.offset((top.left - left).toFloat(), (top.top - this.top).toFloat())
         corner = top.corner
-        // In its place while the front one is tall above; tucked over its last two capsule heights.
-        val t = if (inc == null) 1f else ((3f * rest!!.h - coverBox.height()) / (2f * rest.h)).coerceIn(0f, 1f)
-        val tuck = t * t * (3f - 2f * t)
+        // Tucks as the foot of what comes down crosses the last two capsule heights; rises back
+        // under one going up.
+        val target = when {
+            coming != null -> (1f - (rest!!.y - here[1] + rest.h - coverBox.bottom) / (2f * rest.h))
+                .coerceIn(0f, 1f)
+            inc != null -> 0f
+            else -> 1f
+        }
+        val now = android.os.SystemClock.uptimeMillis()
+        val dt = if (drawnAt == 0L) 0L else now - drawnAt
+        drawnAt = now
+        sunk += (target - sunk) * (1f - kotlin.math.exp(-dt / 90f))
+        if (kotlin.math.abs(target - sunk) < 0.005f) sunk = target else postInvalidateOnAnimation()
+        val tuck = sunk * sunk * (3f - 2f * sunk)
         val scale = (rest!!.w - 18f * density * tuck) / rest.w
         v!!.pivotX = v.width / 2f
         v.pivotY = v.height.toFloat()
