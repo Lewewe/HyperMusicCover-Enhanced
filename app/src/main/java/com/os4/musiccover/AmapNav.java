@@ -259,7 +259,8 @@ final class AmapNav {
             }
         }
         LockHold.give(LockHold.Owner.MAP, Main.screenOnCached());
-        view.clearChildSurfacePackage();
+        // Android 16; on 15, taking the view out below releases the surface.
+        if (android.os.Build.VERSION.SDK_INT >= 36) view.clearChildSurfacePackage();
         ViewGroup scrimParent = (ViewGroup) sScrim.getParent();
         if (scrimParent != null) scrimParent.removeView(sScrim);
         sScrim = null;
