@@ -1233,6 +1233,18 @@ private fun CoverGroup(
                     ModuleBridge.setGlowDrift(context, it)
                 },
             )
+            if (module.glowDrift) {
+                SwitchPreference(
+                    title = stringResource(R.string.cover_glow_beat),
+                    summary = stringResource(R.string.cover_glow_beat_summary),
+                    checked = module.glowBeat,
+                    enabled = enabled && !module.hidePlayerBackground,
+                    onCheckedChange = {
+                        onChange(module.copy(glowBeat = it))
+                        ModuleBridge.setGlowBeat(context, it)
+                    },
+                )
+            }
             if (module.glowDrift && module.coverStyle == 1) {
                 GlassDropdownPreference(backdrop = LocalPopupBackdrop.current,
                     title = stringResource(R.string.cover_glow_style),

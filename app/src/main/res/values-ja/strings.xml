@@ -13,6 +13,8 @@
     <string name="cover_flip_summary">メディアプレーヤーと同じように、スキップでも曲の終わりでも、曲が変わるたびに大きなジャケットが裏返って新しい画像になります</string>
     <string name="cover_glow_drift">動く背景色のグラデーション</string>
     <string name="cover_glow_drift_summary">ジャケットから取り出した色がオブジェクトの後ろでゆっくり動き、画面に活気を与えます。\nオフにすると静止します。</string>
+    <string name="cover_glow_beat">ビートに合わせて弾む</string>
+    <string name="cover_glow_beat_summary">動く背景が音楽のビートに反応します。\nオフにするとバッテリーを節約できます。</string>
     <string name="cover_glow_style">色のスタイル</string>
     <string name="cover_glow_style_gradient">グラデーション</string>
     <string name="cover_glow_style_mesh">メッシュグラデーション</string>

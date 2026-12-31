@@ -49,7 +49,7 @@ final class CoverGlow {
      * can react to beats. This is the cover's own feature, independent of any extension.
      */
     static boolean movingBackgroundActive() {
-        if (!Main.sGlowDrift || !Main.coverModeOn() || CoverBackdrop.hidden()) return false;
+        if (!Main.sGlowDrift || !Main.sGlowBeat || !Main.coverModeOn() || CoverBackdrop.hidden()) return false;
         if (!Main.screenOnCached() || !Main.keyguardLocked()
                 || ClockCollapse.phase() == ClockCollapse.Phase.AOD) return false;
         boolean glow = Main.effectiveCoverStyle().mode == CoverCardStyle.CARD;
@@ -91,7 +91,7 @@ final class CoverGlow {
         long bounceAt = LockLyrics.bpmLowBounceAt();
         float bounceStrength = LockLyrics.bpmLowBounceStrength();
         boolean beatEvent = bounceAt != 0L && bounceStrength > 0f && bounceAt != sSentBeatAt;
-        boolean beat = beatEvent && (on || flowOn);
+        boolean beat = Main.sGlowBeat && beatEvent && (on || flowOn);
         boolean changed = on != sSentOn || drift != sSentDrift || sSpec != sSentSpec;
         boolean glowBeat = beat && on;
         if (changed || glowBeat) {

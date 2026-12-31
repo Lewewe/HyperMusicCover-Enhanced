@@ -18,6 +18,8 @@
     <string name="cover_flip_summary">Giống trên thẻ phát nhạc, ảnh bìa lớn sẽ lật sang ảnh mới khi bạn chuyển bài hoặc khi bài hát kết thúc.</string>
     <string name="cover_glow_drift">Nền màu chuyển động</string>
     <string name="cover_glow_drift_summary">Các màu lấy từ ảnh bìa chuyển động phía sau nội dung màn hình khóa. Tắt để nền đứng yên.</string>
+    <string name="cover_glow_beat">Nhún theo nhịp</string>
+    <string name="cover_glow_beat_summary">Nền chuyển động phản ứng theo nhịp nhạc.\nTắt đi để đỡ tốn pin.</string>
     <string name="cover_glow_style">Kiểu chuyển màu nền</string>
     <string name="cover_glow_style_gradient">Gradient</string>
     <string name="cover_glow_style_mesh">Gradient dạng lưới</string>

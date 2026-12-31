@@ -71,7 +71,7 @@ private val PAGES = listOf(
     SearchPage(CoverActivity::class.java, 0, listOf(R.string.features_cover_title, R.string.cover_section),
         listOf(R.string.lock_cover, R.string.cover_style, R.string.cover_full_blur, R.string.cover_bias,
             R.string.cover_hide_player_background, R.string.cover_on_tap, R.string.cover_wallpaper_dim,
-            R.string.cover_flip, R.string.cover_glow_drift, R.string.cover_glow_style)),
+            R.string.cover_flip, R.string.cover_glow_drift, R.string.cover_glow_beat, R.string.cover_glow_style)),
     SearchPage(CoverActivity::class.java, 1, listOf(R.string.features_cover_title, R.string.clock_section),
         listOf(R.string.clock_size, R.string.clock_beside_date)),
     SearchPage(CoverActivity::class.java, 2, listOf(R.string.features_cover_title, R.string.card_tab),

@@ -18,6 +18,8 @@
     <string name="cover_flip_summary">Just like the media card, the big cover art flips over to the new artwork whenever the track changes, whether you skip or it ends</string>
     <string name="cover_glow_drift">Moving background colors gradient</string>
     <string name="cover_glow_drift_summary">The colors extracted from the cover art will move randomly behind the objects, adding a sense of vitality.\nTurning it off will make it static again.</string>
+    <string name="cover_glow_beat">Bounce with the beat</string>
+    <string name="cover_glow_beat_summary">The moving background reacts to the beat of the music.\nTurning it off saves some battery.</string>
     <string name="cover_glow_style">Color style</string>
     <string name="cover_glow_style_gradient">Gradient</string>
     <string name="cover_glow_style_mesh">Mesh gradient</string>

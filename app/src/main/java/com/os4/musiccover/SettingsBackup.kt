@@ -40,6 +40,7 @@ object SettingsBackup {
     private const val KEY_FOD_AFTER_FACE = "fingerprintAfterFace"
     private const val KEY_COVER_FLIP = "coverFlip"
     private const val KEY_GLOW_DRIFT = "glowDrift"
+    private const val KEY_GLOW_BEAT = "glowBeat"
     private const val KEY_MESH_BACKDROP = "meshBackdrop"
     private const val KEY_DEPTH_OPEN = "depthLimitRemoved"
     private const val KEY_CLOCK_BESIDE_DATE = "clockBesideDate"
@@ -148,6 +149,7 @@ object SettingsBackup {
             json.put(KEY_FOD_AFTER_FACE, module.fodAfterFace)
             json.put(KEY_COVER_FLIP, module.coverFlip)
             json.put(KEY_GLOW_DRIFT, module.glowDrift)
+            json.put(KEY_GLOW_BEAT, module.glowBeat)
             json.put(KEY_MESH_BACKDROP, module.meshBackdrop)
             json.put(KEY_CLOCK_BESIDE_DATE, module.clockBesideDate)
             json.put(KEY_FORCE_COLON, module.forceColon)
@@ -260,6 +262,9 @@ object SettingsBackup {
             }
             if (obj.has(KEY_COVER_FLIP)) {
                 ModuleBridge.setCoverFlip(context, obj.getBoolean(KEY_COVER_FLIP))
+            }
+            if (obj.has(KEY_GLOW_BEAT)) {
+                ModuleBridge.setGlowBeat(context, obj.getBoolean(KEY_GLOW_BEAT))
             }
             if (obj.has(KEY_GLOW_DRIFT)) {
                 ModuleBridge.setGlowDrift(context, obj.getBoolean(KEY_GLOW_DRIFT))

@@ -13,6 +13,8 @@
     <string name="cover_flip_summary">Как и в медиаплеере, большая обложка переворачивается на новую при каждой смене трека, переключили вы его или он закончился сам</string>
     <string name="cover_glow_drift">Движущийся цветной градиент фона</string>
     <string name="cover_glow_drift_summary">Цвета, взятые из обложки, плавно движутся позади объектов и оживляют экран.\nЕсли выключить, фон снова станет неподвижным.</string>
+    <string name="cover_glow_beat">Пульсация в такт</string>
+    <string name="cover_glow_beat_summary">Движущийся фон откликается на ритм музыки.\nЕсли выключить, расход заряда меньше.</string>
     <string name="cover_glow_style">Стиль цвета</string>
     <string name="cover_glow_style_gradient">Градиент</string>
     <string name="cover_glow_style_mesh">Сетчатый градиент</string>

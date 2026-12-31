@@ -144,6 +144,7 @@ object ModuleBridge {
         val maskCfg: String = "{}",
         /** The colour regions over the big cover's backdrop drift. See Main.sGlowDrift. */
         val glowDrift: Boolean = true,
+        val glowBeat: Boolean = true,
         /** The moving colours are a mesh gradient. See Main.sMeshBackdrop. */
         val meshBackdrop: Boolean = false,
         /**
@@ -628,6 +629,9 @@ object ModuleBridge {
 
     fun setGlowDrift(context: Context, on: Boolean) =
         send(context, "glowdrift") { putExtra("on", on) }
+
+    fun setGlowBeat(context: Context, on: Boolean) =
+        send(context, "glowbeat") { putExtra("on", on) }
 
     fun setMeshBackdrop(context: Context, on: Boolean) =
         send(context, "meshbackdrop") { putExtra("on", on) }
@@ -1153,6 +1157,7 @@ object ModuleBridge {
             maskStyle = b.getInt("maskstyle", 0),
             maskCfg = b.getString("maskcfg") ?: "{}",
             glowDrift = b.getBoolean("glowdrift", true),
+            glowBeat = b.getBoolean("glowbeat", true),
             meshBackdrop = b.getBoolean("meshbackdrop", false),
             aodSmall = b.getBoolean("aodsmall", true),
             clockBesideDate = b.getBoolean("clockbesidedate", false),
