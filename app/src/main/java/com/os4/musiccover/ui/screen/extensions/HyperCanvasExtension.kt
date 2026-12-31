@@ -148,7 +148,12 @@ internal class HyperCanvasModel(private val context: Context, private val resour
     fun action(method: String) {
         scope.launch {
             if (method != "restartSpotify") HyperCanvasBridge.call(context, method)
-            else if (extensionRestartHasRoot(context)) withContext(Dispatchers.IO) { ModuleBridge.restartSpotify() }
+            else if (extensionRestartHasRoot(context)) {
+                withContext(Dispatchers.IO) { ModuleBridge.restartSpotify() }
+                // Opened again: the hook only loads in a running Spotify, and a silent kill looked like nothing.
+                context.packageManager.getLaunchIntentForPackage("com.spotify.music")
+                    ?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
         }
     }
 

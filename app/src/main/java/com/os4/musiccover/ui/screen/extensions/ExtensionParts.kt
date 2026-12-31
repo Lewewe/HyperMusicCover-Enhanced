@@ -373,7 +373,9 @@ internal fun ExtensionHeroCard(info: ExtensionInfo, release: ReleaseState, summa
     }
     val button = remember {
         movableContentOf {
-            Box(Modifier.travels(scope).then(if (wide) Modifier.fillMaxWidth() else Modifier)) {
+            // An emptied slot has no size, and the spring on its way there overshoots below zero and throws.
+            val travel = if (currentAction != null) Modifier.travels(scope) else Modifier
+            Box(travel.then(if (wide) Modifier.fillMaxWidth() else Modifier)) {
                 CardButton(currentAction, currentAnimate, wide)
             }
         }
