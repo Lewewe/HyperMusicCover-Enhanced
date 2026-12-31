@@ -4302,9 +4302,7 @@ private class MiniPlayerController(
         val h = rest.h
         val deep = 1.05f * h
         // Never past the screen's foot: what the newcomer cannot go down, the old one goes up.
-        // A pull down is the finger's own way: only the one in the hand moves, all of it.
-        val down = if (pulled != null) deep
-            else min(deep, view.rootView.height - rest.y - h - dp(2f)).coerceAtLeast(0f)
+        val down = min(deep, view.rootView.height - rest.y - h - dp(2f)).coerceAtLeast(0f)
         val up = if (behind) deep - down else 0f
         val out = if (behind) ARRIVAL_OUT_MS else 0L
         arrival = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
