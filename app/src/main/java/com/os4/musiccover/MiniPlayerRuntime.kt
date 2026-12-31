@@ -5979,7 +5979,7 @@ private class MiniPlayerController(
         // An update draws them about the capsule as it narrows and widens (applyUpdate).
         if (gooActive || swap?.kind == SWAP_UPDATE) return
         val view = player
-        val rest = view?.takeIf { colorOs() && islandKeys.size >= 2 && rowPages() && it.visibility == View.VISIBLE }
+        val rest = view?.takeIf { colorOs() && !harmony() && islandKeys.size >= 2 && rowPages() && it.visibility == View.VISIBLE }
             ?.restBoxOnScreen()
         if (rest == null) {
             hideGoo()
