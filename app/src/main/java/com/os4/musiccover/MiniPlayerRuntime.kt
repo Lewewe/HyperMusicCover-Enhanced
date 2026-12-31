@@ -1252,6 +1252,7 @@ object MiniPlayerRuntime {
             routedX = ev.rawX
             routedY = ev.rawY
             routedDrag = false
+            routedHeld = false
             routedSwiped = false
             routedMorph = false
             routedPullRefused = false
@@ -1328,7 +1329,9 @@ object MiniPlayerRuntime {
                 if (!routedSmall) dispatchTo(target, ev, MotionEvent.ACTION_CANCEL)
                 // Sideways on a row of islands, the pull is the islands'; alone, it is a skip.
                 routedOwner = live().firstOrNull { it.pill() === target }
-                routedIsland = routedOwner?.islandCount()?.let { it >= 2 } == true &&
+                // Not HarmonyOS: a quick pull down that set off sideways was lost as a swipe.
+                routedIsland = routedOwner?.harmonyStyle() != true &&
+                    routedOwner?.islandCount()?.let { it >= 2 } == true &&
                     routedOwner?.exchangeRunning() != true &&
                     kotlin.math.abs(dx) > kotlin.math.abs(dy)
                 // Up on the music: the rows its card takes along are asked for now, so they are
@@ -1360,6 +1363,9 @@ object MiniPlayerRuntime {
         }
         // HarmonyOS's capsule goes up and down only.
         val nx = if (live().any { it.harmonyStyle() }) 0f else pillNudgeX(dx, d)
+        // A pill in its arrival is the animation's: both writing its place, it shook, and then
+        // jumped to the finger. So for the rest of the gesture.
+        if (live().any { it.arriving() }) routedHeld = true
         when (action) {
             MotionEvent.ACTION_MOVE -> {
                 if (!routedMorph && !routedIsland && !routedNote && -dy > pullUpDp() * d) {
@@ -1390,7 +1396,7 @@ object MiniPlayerRuntime {
                 else if (routedIsland) routedOwner?.islandDrag(dx)
                 // The small island follows the finger as the pill does, and presses as it does.
                 else if (routedSmall) routedOwner?.setSmallNudge(routedBaseX + nx, routedBaseY + pillNudgeY(dy, d))
-                else target.setNudge(routedBaseX + nx, routedBaseY + pillNudgeY(dy, d))
+                else if (!routedHeld) target.setNudge(routedBaseX + nx, routedBaseY + pillNudgeY(dy, d))
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val tracker = routedTracker
@@ -1433,7 +1439,7 @@ object MiniPlayerRuntime {
                         && (-dy > DRAG_THRESHOLD_DP * d || -vy > fling)) {
                         if (takeRestoreScene()) Main.miniPlayerEnterCover()
                     }
-                    target.springNudgeBack(vx, vy)
+                    if (!routedHeld) target.springNudgeBack(vx, vy)
                 }
                 endRoute()
             }
@@ -1441,6 +1447,7 @@ object MiniPlayerRuntime {
         return true
     } finally { android.os.Trace.endSection() } }
 
+    private var routedHeld = false
     private var routedX = 0f
     private var routedY = 0f
     private var routedBaseX = 0f
@@ -2869,6 +2876,11 @@ private class MiniPlayerController(
     fun pullDownSwitch() {
         val keys = islandKeys
         if (keys.size < 2 || spread != null || morph != null || pillMorph() != null) return
+        // Quicker than the arrival: cutting it off jumped, so the next waits till this one is in.
+        if (arrival?.let { it.isRunning && it.currentPlayTime < ARRIVAL_OUT_MS + ARRIVAL_IN_MS } == true) {
+            arrivalQueued = true
+            return
+        }
         // The finger's choice stays: nothing is taken back after it.
         handler.removeCallbacks(giveBack)
         preferredSmall = null
@@ -4283,6 +4295,9 @@ private class MiniPlayerController(
     /** How far the old one is pushed up to make room. */
     private var arrivalLift = 0f
     private var arrivedKey: String? = null
+    private var arrivalQueued = false
+
+    fun arriving(): Boolean = arrival?.isRunning == true
     private var stackSeen: List<String> = emptyList()
     private var mainKey: String? = null
 
@@ -4309,6 +4324,8 @@ private class MiniPlayerController(
         val view = player ?: return
         val rest = view.restBoxOnScreen() ?: return
         arrival?.cancel()
+        // A switch waiting on one that something else cut off is forgotten.
+        arrivalQueued = false
         val h = rest.h
         val deep = 1.05f * h
         // Never past the screen's foot: what the newcomer cannot go down, the old one goes up.
@@ -4321,6 +4338,10 @@ private class MiniPlayerController(
             addUpdateListener {
                 val ms = it.animatedFraction * duration
                 arrivalBehind = ms < out
+                if (arrivalQueued && ms >= out + ARRIVAL_IN_MS) {
+                    arrivalQueued = false
+                    handler.post { pullDownSwitch() }
+                }
                 if (pulled != null) {
                     // The arrival turned over: the old one goes down on top, then back up under.
                     stackEdge?.translationZ = if (arrivalBehind) view.z - view.translationZ + 1f else 0f
@@ -13943,6 +13964,8 @@ private const val HARMONY_ARRIVAL_MS = 5000L
 /** Its arrival: out from behind, then the spring back into the place. */
 private const val ARRIVAL_OUT_MS = 270L
 private const val ARRIVAL_SPRING_MS = 420L
+/** By here into the spring the newcomer is in its place. */
+private const val ARRIVAL_IN_MS = 200L
 private const val ARRIVAL_DAMPING = 0.65f
 private const val ARRIVAL_OMEGA = 18f
 
