@@ -2649,10 +2649,19 @@ private class MiniPlayerController(
             if (s != null) s.lead?.takeIf { s.phase == SPREAD_CLOSING && it.active }?.pillView
             else (pillMorph() ?: morph)?.takeIf { !it.toNative }?.pillView
         }, {
-            if (spread != null) null else (pillMorph() ?: morph)?.takeIf { it.toNative }?.pillView
+            // The list's lead capsule too: the pill's notifications going up into the list.
+            val s = spread
+            if (s != null) s.lead?.takeIf { s.phase != SPREAD_CLOSING && it.active }?.pillView
+            else (pillMorph() ?: morph)?.takeIf { it.toNative }?.pillView
         }, {
             val coming = (pillMorph() ?: morph)?.takeIf { !it.toNative }
-            if (coming != null && spread == null) noteMorphKey ?: MUSIC_ISLAND else selectedIsland
+            val s = spread
+            when {
+                // While the list is out, or coming or going, its notifications stay the front.
+                s != null -> STACK_ISLAND
+                coming != null && s == null -> noteMorphKey ?: MUSIC_ISLAND
+                else -> selectedIsland
+            }
         }, { islandKeys }, { spread != null }, { arrivalBehind },
             { arrivalLift }, { key ->
             prepareSmallView(key)?.also { fitToPill(it, small = false) }
