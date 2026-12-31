@@ -4267,9 +4267,9 @@ private class MiniPlayerController(
         arrival?.cancel()
         val h = rest.h
         val deep = 1.05f * h
-        val turn = if (behind) 0.58f else 0f
+        val turn = if (behind) 0.54f else 0f
         arrival = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = if (behind) 480L else 280L
+            duration = if (behind) 500L else 280L
             interpolator = android.view.animation.LinearInterpolator()
             addUpdateListener {
                 val f = it.animatedFraction
@@ -4282,9 +4282,10 @@ private class MiniPlayerController(
                     view.clipBounds = android.graphics.Rect(0, (h - d).toInt().coerceAtLeast(0),
                         view.width, view.height)
                 } else {
-                    val p = 1f - (f - turn) / (1f - turn)
+                    // Eased both ends, as measured: from rest below, into rest above.
+                    val q = (f - turn) / (1f - turn)
                     view.clipBounds = null
-                    view.setNudge(0f, deep * p * p * p)
+                    view.setNudge(0f, deep * (1f - q * q * (3f - 2f * q)))
                 }
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
