@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.os.SystemClock;
 import android.view.Choreographer;
 
 /**
@@ -37,9 +38,25 @@ final class CoverGlow {
     private static boolean sSentOn, sSentDrift, sSentFlowOn, sSentFlowAnimate;
     private static float[] sSentSpec;
     private static long sSentBeatAt;
+    private static boolean sCaptureWanted;
+    private static long sCaptureSyncedAt;
 
     /** BpmEstimator found a beat: send it right away instead of waiting for a poll. */
     static void onBeat() { kick(); }
+
+    /**
+     * Whether a moving backdrop (the drifting cover glow or the artwork flow) is on screen and
+     * can react to beats. This is the cover's own feature, independent of any extension.
+     */
+    static boolean movingBackgroundActive() {
+        if (!Main.sGlowDrift || !Main.coverModeOn() || CoverBackdrop.hidden()) return false;
+        if (!Main.screenOnCached() || !Main.keyguardLocked()
+                || ClockCollapse.phase() == ClockCollapse.Phase.AOD) return false;
+        boolean glow = Main.effectiveCoverStyle().mode == CoverCardStyle.CARD;
+        boolean flow = (LockLyrics.lyricsShowing() || LockLyrics.companionPage())
+                && !LockLyrics.underList() && !Main.coverFlowOccluded();
+        return glow || flow;
+    }
 
     /** Something it goes by may have changed. Main thread. */
     static void kick() {
@@ -109,6 +126,16 @@ final class CoverGlow {
                 sPolling = false;
                 kick();
             }, POLL_MS);
+        }
+        // Keep the beat capture reconciled for the moving backdrop, even when there is no lyric
+        // view tick running (a lyricless cover with the companion off).
+        long nowMs = SystemClock.uptimeMillis();
+        boolean captureWanted = drift && (on || flowOn);
+        if (captureWanted != sCaptureWanted
+                || (captureWanted && nowMs - sCaptureSyncedAt >= POLL_MS)) {
+            sCaptureWanted = captureWanted;
+            sCaptureSyncedAt = nowMs;
+            LockLyrics.syncBpmCapture();
         }
     }
 
