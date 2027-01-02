@@ -16,7 +16,7 @@
   </p>
 </div>
 
-Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover).
+Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover). Screenshots, a recording from a real Xiaomi 17 Pro and the wiki are on [hmce.yzc26623.top](https://hmce.yzc26623.top).
 
 <p align="center"><img src="docs/images/previews/poster-en.webp" width="100%" alt="HyperMusicCover-Enhanced on the main screen, the MIX Flip outer screen and a tablet" /></p>
 
@@ -35,10 +35,11 @@ Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover)
 | 🧩 **Lock screen widgets** *(A/B)* | Inspired by iOS 27, battery, alarm and weather widgets sit right on the lock screen and step aside for the full-screen cover art |
 | 🎛️ **Player styling** | Cover art shape, backgrounds, materials, colors, scrolling and centered titles, plus a ColorOS 17 style for the lock screen media player and the Expanded Island |
 | 🧊 **Liquid Glass** *(experiment)* | Inspired by iOS 26, the media player, notifications, lock screen capsule, clock and Control Center turn into liquid glass |
-| 🔔 **Notifications & AOD** | Plays well with the notification stack, HyperOS and ColorOS-style capsules, and the always-on display |
+| 🔔 **Notifications & AOD** | Big cover art and lyrics stay out of the way of your notifications, and carry over to the always-on display |
+| 💊 **Lock screen capsule** | The media player folds into a capsule in the HyperOS, ColorOS or HarmonyOS style, to leave more room for your notifications |
 | 📲 **Foldables** | Supports the Xiaomi MIX Flip series, featuring an improved outer display for an enhanced experience |
 | 📟 **Tablets** | Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen |
-| 🫧 **Make the app yours** | Monet themes, your own background picture, a floating navigation bar, Liquid Glass and searchable settings, with a side rail and pages that open beside each other on landscape tablets |
+| 🫧 **Make the app yours** | Monet themes, your own background picture, a floating navigation bar, Liquid Glass and searchable settings, and an entry in the system Settings app if you want one, with a side rail and pages that open beside each other on landscape tablets |
 | ⬆️ **One-tap updates** | An update card lets you update directly — with root access it restarts the scopes for you, and the Nightly channel brings the newest fixes first |
 
 Every change is in the [release notes](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases). This page tracks `main`, so a feature listed here may only land in the next release.
@@ -51,11 +52,11 @@ They offer you experiences that the original module would struggle to provide—
 
 | | |
 | --- | --- |
-| <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** *(beta)* | Spotify Canvas on your lock screen |
-| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(beta)* | A Stand By-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media player |
-| <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(beta)* | Xiaomi 17 Pro and 18 Pro series rear screen: A major redesign of the rear-screen music player, delivering the best features developers could hope for, with lyrics and a visualizer powered by HMC-E |
+| <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** *(beta)* | Spotify Canvas and Apple Music animated cover art on your lock screen |
+| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(beta)* | Inspired by iOS StandBy: a clock, widgets and your music while the phone charges on its side. On a tablet, open it from the lock screen's media player |
+| <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(beta)* | A redesigned rear-screen music player for the Xiaomi 17 Pro and 18 Pro series that works with every music app, with lyrics and a visualizer powered by HMC-E |
 | <img src="https://raw.githubusercontent.com/puhboo/HyperStanza/HEAD/docs/images/app-icon.png" alt="" width="24" height="24" align="center" /> **[HyperStanza](https://github.com/puhboo/HyperStanza)** *(alpha)* | Made by puhboo, it brings the lyrics on your lock screen to life, from a subtle word-by-word glow to the full-screen Metaphor style inspired by Folia |
-| <img src="docs/images/extensions/hypermask.png" alt="" width="24" height="24" align="center" /> **[HyperMask](https://github.com/Lewewe/HyperMask)** *(alpha)* | A new track change for the big cover art: the old cover lifts away and the new one rises from behind the media player |
+| <img src="docs/images/extensions/hypermask.png" alt="" width="24" height="24" align="center" /> **[HyperMask](https://github.com/Lewewe/HyperMask)** *(alpha)* | A new track change for the big cover art, with five animations to pick from |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(coming soon)* | An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way |
 
 ## Install
@@ -71,7 +72,7 @@ They offer you experiences that the original module would struggle to provide—
 
 To add an extension, open the **Extensions** tab, select the extension you want, tap **Download**, and follow the steps it shows.
 
-The app is available in English, 简体中文 and Tiếng Việt.
+The app is available in English, 简体中文, 繁體中文, 日本語, Русский and Tiếng Việt.
 
 ## Feedback
 
