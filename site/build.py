@@ -24,11 +24,12 @@ LANGS = {
     "vi": ("vi/", "vi", "Tiếng Việt", "Tải về", "Một module, mọi màn hình",
            ["Màn hình chính: ảnh bìa, lời và điều khiển ở một chỗ", "Màn hình ngoài MIX Flip: đủ thẻ phát nhạc trong khung nhỏ", "Máy tính bảng nằm ngang: ảnh bìa lớn cạnh lời đang cuộn"], "HMC-E quay trên máy thật"),
 }
-# feature index -> the recording that line shows, and the seconds of it to loop. A line without one keeps the last.
-# A new recording is a new file in public/video and a row here. FLIP is the track-change line, which has its own text.
+# feature index -> the recording that card plays, the seconds of it to loop and its still. A card without one shows
+# its title. A new recording is a new file in public/video and a row here. FLIP is the track-change card.
 FLIP = "flip"
-MOMENTS = {0: ("lockscreen", 17.0, 20.5), FLIP: ("lockscreen", 20.3, 24.2), 1: ("lockscreen", 15.6, 18.4), 2: ("lockscreen", 17.0, 20.5),
-           3: ("lockscreen", 2.0, 10.0), 4: ("lockscreen", 2.0, 10.0), 11: ("outer", 0, 99), 12: ("tablet", 0, 99)}
+MOMENTS = {0: ("lockscreen", 17.0, 20.5, "at-cover"), FLIP: ("lockscreen", 20.3, 24.2, "at-flip"), 1: ("lockscreen", 15.6, 18.4, "at-clock"),
+           2: ("lockscreen", 19.0, 21.0, "at-background"), 3: ("lockscreen", 2.0, 7.0, "at-lyrics"), 4: ("lockscreen", 7.0, 10.0, "at-immersive"),
+           11: ("outer", 0, 99, "outer"), 12: ("tablet", 0, 99, "tablet")}
 ORDER = [0, FLIP, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 SIZES = {"lockscreen": (600, 1308), "outer": (600, 692), "tablet": (1100, 776)}
 
@@ -76,16 +77,20 @@ def home(lang):
     flip = ["🔄 " + t["flip"][0].rstrip(":："), t["flip"][1][:1].upper() + t["flip"][1][1:]]
     assert sorted(i for i in ORDER if i != FLIP) == list(range(len(t["features"]))), "ORDER must list every feature"
 
-    lines = ""
-    for i in ORDER:
+    cards, captions = "", ""
+    for n, i in enumerate(ORDER):
         title, text = plain(flip if i == FLIP else t["features"][i])
         m = MOMENTS.get(i)
-        data = f' data-screen="{m[0]}" data-from="{m[1]}" data-to="{m[2]}"' if m else ""
-        lines += f'\n      <li class="line"{data} tabindex="0"><h2>{title}</h2><p>{text}</p></li>'
-    screens = "".join(
-        f'\n      <video data-screen="{n}" data-clip="/video/{n}.mp4" poster="/video/{n}.jpg" width="{w}" height="{h}" muted loop playsinline preload="none" aria-label="{html.escape(video)}"></video>'
-        for n, (w, h) in SIZES.items())
-    name = "<wbr>".join(f'<span style="--i:{n}">{w}</span>' for n, w in enumerate(["Hyper", "Music", "Cover-", "Enhanced"]))
+        if m:
+            w, h = SIZES[m[0]]
+            data = f' data-screen="{m[0]}" data-from="{m[1]}" data-to="{m[2]}"'
+            face = f'<img src="/video/{m[3]}.jpg" alt="" loading="lazy">'
+        else:
+            w, h = SIZES["lockscreen"]
+            data, face = "", f'<b aria-hidden="true"><span>{title}</span></b>'
+        cards += f'\n        <button class="card" style="--r:{w}/{h};--h:{(n * 47 + 250) % 360}"{data} aria-label="{html.escape(title)}" aria-describedby="f{n}">{face}</button>'
+        captions += f'\n        <article class="cap" id="f{n}"><h2>{title}</h2><p>{text}</p></article>'
+    name = "<wbr>".join(["Hyper", "Music", "Cover-", "Enhanced"])
 
     exts = ""
     for slug, label, text in t["extensions"]:
@@ -100,26 +105,31 @@ def home(lang):
         ("https://www.coolapk.com/u/44820168", t["coolapk"])])
     body = f"""{top(lang, "", LANGS)}
 <main>
-  <div class="song">
-    <header class="line intro">
-      <h1 class="sing" aria-label="HyperMusicCover-Enhanced">{name}</h1>
-      <p class="lead">{t["tagline"]}</p>
-      <div class="actions">
-        <a class="btn primary" href="{RELEASE}">{t["download"]}</a>
-        <a class="btn" href="{GH}">{t["star"]}</a>
+  <section class="wave" id="features" style="--n:{len(ORDER)}" aria-label="{html.escape(t["h_features"])}">
+    <div class="stage">
+      <div class="cards">{cards}
       </div>
-      <p class="links">{community}</p>
-      <p class="note">{t["note"]}</p>
-    </header>
-    <div class="stage">{screens}
+      <header class="cap intro">
+        <h1 aria-label="HyperMusicCover-Enhanced">{name}</h1>
+        <p class="lead">{t["tagline"]}</p>
+        <div class="actions">
+          <a class="btn primary" href="{RELEASE}">{t["download"]}</a>
+          <a class="btn" href="{GH}">{t["star"]}</a>
+        </div>
+        <p class="links">{community}</p>
+        <p class="note">{t["note"]}</p>
+      </header>
+      <div class="captions">{captions}
+        <p class="more"><a href="{wiki}hmce/">{t["more_wiki"]}</a></p>
+      </div>
+      <div class="player">
+        <button class="prev">‹</button>
+        <input type="range" min="-1" max="{len(ORDER) - 1}" step="0.01" value="-1" aria-label="{html.escape(t["h_features"])}">
+        <button class="next">›</button>
+      </div>
+      <video muted loop playsinline preload="none" aria-label="{html.escape(video)}"></video>
     </div>
-    <section id="features">
-      <h2 class="unseen">{t["h_features"]}</h2>
-      <ol class="lyrics">{lines}
-      </ol>
-      <p class="more"><a href="{wiki}hmce/">{t["more_wiki"]}</a></p>
-    </section>
-  </div>
+  </section>
 
   <section id="extensions">
     <h2>{t["h_extensions"]}</h2>

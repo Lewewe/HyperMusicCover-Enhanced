@@ -25,45 +25,63 @@
 </div>
 <nav class="lang-menu" id="lang" popover><a href="/" lang="en">English</a><a href="/zh/" lang="zh-CN" aria-current="page">简体中文</a><a href="/zh-tw/" lang="zh-TW">繁體中文</a><a href="/ja/" lang="ja">日本語</a><a href="/ru/" lang="ru">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
 <main>
-  <div class="song">
-    <header class="line intro">
-      <h1 class="sing" aria-label="HyperMusicCover-Enhanced"><span style="--i:0">Hyper</span><wbr><span style="--i:1">Music</span><wbr><span style="--i:2">Cover-</span><wbr><span style="--i:3">Enhanced</span></h1>
-      <p class="lead">全面增强 HyperOS 4 锁屏体验的 LSPosed 模块</p>
-      <div class="actions">
-        <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">下载最新版本</a>
-        <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ 在 GitHub 上 Star</a>
-      </div>
-      <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed 模块仓库</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram 频道</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram 群组</a> <a href="https://www.coolapk.com/u/44820168">酷安主页</a></p>
-      <p class="note">基于 <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> 的分支开发。以 AGPL-3.0 许可证免费开源。</p>
-    </header>
+  <section class="wave" id="features" style="--n:16" aria-label="功能">
     <div class="stage">
-      <video data-screen="lockscreen" data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E 实机录屏"></video>
-      <video data-screen="outer" data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E 实机录屏"></video>
-      <video data-screen="tablet" data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E 实机录屏"></video>
+      <div class="cards">
+        <button class="card" style="--r:600/1308;--h:250" data-screen="lockscreen" data-from="17.0" data-to="20.5" aria-label="大封面" aria-describedby="f0"><img src="/video/at-cover.jpg" alt="" loading="lazy"></button>
+        <button class="card" style="--r:600/1308;--h:297" data-screen="lockscreen" data-from="20.3" data-to="24.2" aria-label="像媒体播放器一样翻转" aria-describedby="f1"><img src="/video/at-flip.jpg" alt="" loading="lazy"></button>
+        <button class="card" style="--r:600/1308;--h:344" data-screen="lockscreen" data-from="15.6" data-to="18.4" aria-label="时钟显示在日期左侧" aria-describedby="f2"><img src="/video/at-clock.jpg" alt="" loading="lazy"></button>
+        <button class="card" style="--r:600/1308;--h:31" data-screen="lockscreen" data-from="19.0" data-to="21.0" aria-label="渐变背景" aria-describedby="f3"><img src="/video/at-background.jpg" alt="" loading="lazy"></button>
+        <button class="card" style="--r:600/1308;--h:78" data-screen="lockscreen" data-from="2.0" data-to="7.0" aria-label="歌词" aria-describedby="f4"><img src="/video/at-lyrics.jpg" alt="" loading="lazy"></button>
+        <button class="card" style="--r:600/1308;--h:125" data-screen="lockscreen" data-from="7.0" data-to="10.0" aria-label="小米沉浸歌词" aria-describedby="f5"><img src="/video/at-immersive.jpg" alt="" loading="lazy"></button>
+        <button class="card" style="--r:600/1308;--h:172" aria-label="颜文字伙伴" aria-describedby="f6"><b aria-hidden="true"><span>颜文字伙伴</span></b></button>
+        <button class="card" style="--r:600/1308;--h:219" aria-label="音频可视化 &lt;span class=&quot;tag&quot;&gt;(Beta)&lt;/span&gt;" aria-describedby="f7"><b aria-hidden="true"><span>音频可视化 <span class="tag">(Beta)</span></span></b></button>
+        <button class="card" style="--r:600/1308;--h:266" aria-label="iPhone-ify &lt;span class=&quot;tag&quot;&gt;(A/B)&lt;/span&gt;" aria-describedby="f8"><b aria-hidden="true"><span>iPhone-ify <span class="tag">(A/B)</span></span></b></button>
+        <button class="card" style="--r:600/1308;--h:313" aria-label="锁屏小组件 &lt;span class=&quot;tag&quot;&gt;(A/B)&lt;/span&gt;" aria-describedby="f9"><b aria-hidden="true"><span>锁屏小组件 <span class="tag">(A/B)</span></span></b></button>
+        <button class="card" style="--r:600/1308;--h:0" aria-label="播放器外观" aria-describedby="f10"><b aria-hidden="true"><span>播放器外观</span></b></button>
+        <button class="card" style="--r:600/1308;--h:47" aria-label="通知与 AOD" aria-describedby="f11"><b aria-hidden="true"><span>通知与 AOD</span></b></button>
+        <button class="card" style="--r:600/692;--h:94" data-screen="outer" data-from="0" data-to="99" aria-label="折叠屏" aria-describedby="f12"><img src="/video/outer.jpg" alt="" loading="lazy"></button>
+        <button class="card" style="--r:1100/776;--h:141" data-screen="tablet" data-from="0" data-to="99" aria-label="平板支持" aria-describedby="f13"><img src="/video/tablet.jpg" alt="" loading="lazy"></button>
+        <button class="card" style="--r:600/1308;--h:188" aria-label="个性化界面" aria-describedby="f14"><b aria-hidden="true"><span>个性化界面</span></b></button>
+        <button class="card" style="--r:600/1308;--h:235" aria-label="一键更新" aria-describedby="f15"><b aria-hidden="true"><span>一键更新</span></b></button>
+      </div>
+      <header class="cap intro">
+        <h1 aria-label="HyperMusicCover-Enhanced">Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
+        <p class="lead">全面增强 HyperOS 4 锁屏体验的 LSPosed 模块</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">下载最新版本</a>
+          <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ 在 GitHub 上 Star</a>
+        </div>
+        <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed 模块仓库</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram 频道</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram 群组</a> <a href="https://www.coolapk.com/u/44820168">酷安主页</a></p>
+        <p class="note">基于 <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> 的分支开发。以 AGPL-3.0 许可证免费开源。</p>
+      </header>
+      <div class="captions">
+        <article class="cap" id="f0"><h2>大封面</h2><p>大尺寸封面设计，打造美观又现代的音乐播放界面</p></article>
+        <article class="cap" id="f1"><h2>像媒体播放器一样翻转</h2><p>无论手动切歌还是自动播放下一首，大封面都会翻转到新封面。</p></article>
+        <article class="cap" id="f2"><h2>时钟显示在日期左侧</h2><p>参考 iOS 27，时钟移到日期左侧，把显示空间留到最大</p></article>
+        <article class="cap" id="f3"><h2>渐变背景</h2><p>在背景模糊层之上叠加网格渐变或普通渐变，进一步提升视觉体验</p></article>
+        <article class="cap" id="f4"><h2>歌词</h2><p>同步歌词或逐字歌词，不错过歌曲想表达的每一句，还有增强效果</p></article>
+        <article class="cap" id="f5"><h2>小米沉浸歌词</h2><p>灵感来自小米背屏的歌词模式：MiSans 歌词映出身后的色彩，沿用小米自己的动画曲线</p></article>
+        <article class="cap" id="f6"><h2>颜文字伙伴</h2><p>听纯音乐时的好伙伴：它会跟着节拍跳动，一直陪着你，开着大封面也在</p></article>
+        <article class="cap" id="f7"><h2>音频可视化 <span class="tag">(Beta)</span></h2><p>灵感来自 iOS 灵动岛，让你看到音乐真正的节拍，显示位置和颜色都能自定义</p></article>
+        <article class="cap" id="f8"><h2>iPhone-ify <span class="tag">(A/B)</span></h2><p>让小米超级岛尽量接近 iOS 灵动岛：围绕摄像头显示，带上它的动画和双岛并存</p></article>
+        <article class="cap" id="f9"><h2>锁屏小组件 <span class="tag">(A/B)</span></h2><p>参考 iOS 27，电量、闹钟和天气小组件直接放在锁屏上，全屏专辑封面出现时自动让开</p></article>
+        <article class="cap" id="f10"><h2>播放器外观</h2><p>专辑封面形状、背景、材质、配色和歌名滚动，锁屏媒体播放器和展开超级岛还有 ColorOS 17 样式可选</p></article>
+        <article class="cap" id="f11"><h2>通知与 AOD</h2><p>和通知堆叠、HyperOS 与 ColorOS 风格胶囊、息屏显示都能配合</p></article>
+        <article class="cap" id="f12"><h2>折叠屏</h2><p>支持小米 MIX Flip 系列，外屏体验也一并改进</p></article>
+        <article class="cap" id="f13"><h2>平板支持</h2><p>横屏时歌词与大封面并排，锁屏胶囊适配横竖屏，让大屏空间得到充分利用</p></article>
+        <article class="cap" id="f14"><h2>个性化界面</h2><p>Monet 主题、悬浮导航栏与液态玻璃；平板横屏时提供侧边栏，子页面可以在主页面旁边打开</p></article>
+        <article class="cap" id="f15"><h2>一键更新</h2><p>通过更新卡片直接更新；有 Root 的话还会自动重启作用域。Nightly 通道能第一时间用上最新修复</p></article>
+        <p class="more"><a href="/zh/wiki/hmce/">在 Wiki 中查看 HMC-E 的全部功能 →</a></p>
+      </div>
+      <div class="player">
+        <button class="prev">‹</button>
+        <input type="range" min="-1" max="15" step="0.01" value="-1" aria-label="功能">
+        <button class="next">›</button>
+      </div>
+      <video muted loop playsinline preload="none" aria-label="HMC-E 实机录屏"></video>
     </div>
-    <section id="features">
-      <h2 class="unseen">功能</h2>
-      <ol class="lyrics">
-      <li class="line" data-screen="lockscreen" data-from="17.0" data-to="20.5" tabindex="0"><h2>大封面</h2><p>大尺寸封面设计，打造美观又现代的音乐播放界面</p></li>
-      <li class="line" data-screen="lockscreen" data-from="20.3" data-to="24.2" tabindex="0"><h2>像媒体播放器一样翻转</h2><p>无论手动切歌还是自动播放下一首，大封面都会翻转到新封面。</p></li>
-      <li class="line" data-screen="lockscreen" data-from="15.6" data-to="18.4" tabindex="0"><h2>时钟显示在日期左侧</h2><p>参考 iOS 27，时钟移到日期左侧，把显示空间留到最大</p></li>
-      <li class="line" data-screen="lockscreen" data-from="17.0" data-to="20.5" tabindex="0"><h2>渐变背景</h2><p>在背景模糊层之上叠加网格渐变或普通渐变，进一步提升视觉体验</p></li>
-      <li class="line" data-screen="lockscreen" data-from="2.0" data-to="10.0" tabindex="0"><h2>歌词</h2><p>同步歌词或逐字歌词，不错过歌曲想表达的每一句，还有增强效果</p></li>
-      <li class="line" data-screen="lockscreen" data-from="2.0" data-to="10.0" tabindex="0"><h2>小米沉浸歌词</h2><p>灵感来自小米背屏的歌词模式：MiSans 歌词映出身后的色彩，沿用小米自己的动画曲线</p></li>
-      <li class="line" tabindex="0"><h2>颜文字伙伴</h2><p>听纯音乐时的好伙伴：它会跟着节拍跳动，一直陪着你，开着大封面也在</p></li>
-      <li class="line" tabindex="0"><h2>音频可视化 <span class="tag">(Beta)</span></h2><p>灵感来自 iOS 灵动岛，让你看到音乐真正的节拍，显示位置和颜色都能自定义</p></li>
-      <li class="line" tabindex="0"><h2>iPhone-ify <span class="tag">(A/B)</span></h2><p>让小米超级岛尽量接近 iOS 灵动岛：围绕摄像头显示，带上它的动画和双岛并存</p></li>
-      <li class="line" tabindex="0"><h2>锁屏小组件 <span class="tag">(A/B)</span></h2><p>参考 iOS 27，电量、闹钟和天气小组件直接放在锁屏上，全屏专辑封面出现时自动让开</p></li>
-      <li class="line" tabindex="0"><h2>播放器外观</h2><p>专辑封面形状、背景、材质、配色和歌名滚动，锁屏媒体播放器和展开超级岛还有 ColorOS 17 样式可选</p></li>
-      <li class="line" tabindex="0"><h2>通知与 AOD</h2><p>和通知堆叠、HyperOS 与 ColorOS 风格胶囊、息屏显示都能配合</p></li>
-      <li class="line" data-screen="outer" data-from="0" data-to="99" tabindex="0"><h2>折叠屏</h2><p>支持小米 MIX Flip 系列，外屏体验也一并改进</p></li>
-      <li class="line" data-screen="tablet" data-from="0" data-to="99" tabindex="0"><h2>平板支持</h2><p>横屏时歌词与大封面并排，锁屏胶囊适配横竖屏，让大屏空间得到充分利用</p></li>
-      <li class="line" tabindex="0"><h2>个性化界面</h2><p>Monet 主题、悬浮导航栏与液态玻璃；平板横屏时提供侧边栏，子页面可以在主页面旁边打开</p></li>
-      <li class="line" tabindex="0"><h2>一键更新</h2><p>通过更新卡片直接更新；有 Root 的话还会自动重启作用域。Nightly 通道能第一时间用上最新修复</p></li>
-      </ol>
-      <p class="more"><a href="/zh/wiki/hmce/">在 Wiki 中查看 HMC-E 的全部功能 →</a></p>
-    </section>
-  </div>
+  </section>
 
   <section id="extensions">
     <h2>扩展</h2>
