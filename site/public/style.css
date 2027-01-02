@@ -243,8 +243,8 @@ footer { padding-top: 40px; padding-bottom: 24px; font-size: 14px; color: var(--
   @media (hover: hover) {
     a.card:hover, .pager a:hover { translate: 0 -3px; }
     .btn:hover, .top-btn:hover { filter: brightness(1.1); }
-    .card > img { transition: rotate .6s var(--spring), scale .6s var(--spring); }
-    .card:hover > img { rotate: -8deg; scale: 1.1; }
+    .card > img { transition: scale .6s var(--spring); }
+    .card:hover > img { scale: 1.1; }
   }
 
   /* The drawer slides in from the edge; no overshoot, so no gap ever opens beside it */
