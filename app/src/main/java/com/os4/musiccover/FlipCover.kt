@@ -24,6 +24,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import com.os4.musiccover.maskapi.MaskEngine
 import android.widget.ImageView
 
 /**
@@ -82,6 +83,13 @@ internal class FlipCover(
     private var flipFrom = 0f
     private val camera = Camera()
     private val flipMatrix = Matrix()
+    /** HyperMask's change of track, in place of the turn; null between changes. */
+    private var mask: MaskEngine? = null
+    private var maskAt = 0L
+    private var maskBack = false
+    private val maskFrame = FloatArray(13)
+    private val oldNode = RenderNode("flipCoverMaskOld")
+    private val newNode = RenderNode("flipCoverMaskNew")
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val clip = Path()
@@ -260,7 +268,8 @@ internal class FlipCover(
         val skipped = state == PlaybackState.STATE_SKIPPING_TO_NEXT || state == PlaybackState.STATE_SKIPPING_TO_PREVIOUS
             || (track != null && key != null && key != track)
         if (key != null) track = key
-        if (skipped && motion.value > 0f && !skipping) {
+        // HyperMask moves the cards itself; the wait's shrink, blur and dim would sit over that.
+        if (skipped && motion.value > 0f && !skipping && maskEngine() == null) {
             skipping = true; skipWaiting = true; skipContracted = false; skipAt = SystemClock.uptimeMillis(); kick()
         }
         if (now != playing) { playing = now; if (motion.value > 0f) kick() }
@@ -272,13 +281,21 @@ internal class FlipCover(
         if (bmp === current) return
         skipWaiting = false
         if (motion.value <= 0f) { current = bmp; return }
-        // HyperOS's turn: half a turn forwards, the new art taking the face as it goes edge-on.
         previous = current
         current = bmp
-        flipTarget = (Math.round(flipTarget / 180f) + 1) * 180f
+        mask = maskEngine()
+        if (mask != null) {
+            maskAt = SystemClock.uptimeMillis()
+            maskBack = CoverPush.recentSkipDir() < 0
+            kick()
+            return
+        }
+        // HyperOS's turn: half a turn forwards, the new art taking the face as it goes edge-on.        flipTarget = (Math.round(flipTarget / 180f) + 1) * 180f
         flipFrom = flipAngle
         kick()
     }
+
+    private fun maskEngine(): MaskEngine? = if (Main.sMaskSwap) MaskExtension.engine(context) else null
 
     private fun kick() {
         if (ticking) return
@@ -299,6 +316,8 @@ internal class FlipCover(
         motion.step(dt, CoverMorphMotion.responseFor(true, 0f))
         spring.step(target(), dt, Main.sClockResponse.takeIf { it > 0f } ?: CardSpring.DEFAULT_RESPONSE)
         val turning = stepFlip(dt)
+        // Off screen onDraw never gets to end the change, so it expires here too.
+        if (mask != null && SystemClock.uptimeMillis() - maskAt >= MASK_MAX_MS) { mask = null; previous = null }
         if (skipping) {
             if (spring.value < CardSpring.PLAYING - 0.001f) skipContracted = true
             // Done at the first return to full size, or given up on after the inner square's 4s.
@@ -310,14 +329,14 @@ internal class FlipCover(
         val goal = if (skipping) CardSpring.shrinkFraction(spring.value) else 0f
         treatment += (goal - treatment) * (1f - kotlin.math.exp(-dt / TREATMENT_TAU))
         if (!skipping && treatment < 0.01f) treatment = 0f
-        if (previous != null && kotlin.math.abs(flipAngle - flipFrom) >= 90f) previous = null
+        if (mask == null && previous != null && kotlin.math.abs(flipAngle - flipFrom) >= 90f) previous = null
         apply()
         invalidate()
         if (closing && motion.atRest()) {
             if (revealAt == 0L) revealAt = SystemClock.uptimeMillis()
             else if (thumbAlpha() >= 1f) { closing = false; revealAt = 0L; apply(); lyrics?.kick() }
         }
-        if (!motion.atRest() || !spring.atRest(target()) || turning || skipping || treatment > 0f || closing) Choreographer.getInstance().postFrameCallback(this)
+        if (!motion.atRest() || !spring.atRest(target()) || turning || skipping || treatment > 0f || closing || mask != null) Choreographer.getInstance().postFrameCallback(this)
         else ticking = false
     }
 
@@ -453,15 +472,22 @@ internal class FlipCover(
 
         val turned = canvas.save()
         applyFlip(canvas, square.centerX(), square.centerY())
-        CoverCardLayer.drawShadow(canvas, square, (bigRadius / (side / 2f)).coerceIn(0f, 1f), deco * alpha, paint)
+        val share = (bigRadius / (side / 2f)).coerceIn(0f, 1f)
+        if (!drawMask(canvas, cardY, radius, share, deco, alpha)) drawCard(
+            canvas, previous?.takeIf { !it.isRecycled && kotlin.math.abs(flipAngle - flipFrom) < 90f } ?: bmp,
+            radius, share, deco, alpha)
+        canvas.restoreToCount(turned)
+        drawNotes(canvas, p.coerceIn(0f, 1f) * notesLevel * alpha)
+    }
+
+    private fun drawCard(canvas: Canvas, shown: Bitmap, radius: Float, share: Float, deco: Float, alpha: Float) {
+        CoverCardLayer.drawShadow(canvas, square, share, deco * alpha, paint)
         val clipped = canvas.save()
         clip.reset()
         clip.addRoundRect(square, radius, radius, Path.Direction.CW)
         canvas.clipPath(clip)
-        val shown = previous?.takeIf { !it.isRecycled && kotlin.math.abs(flipAngle - flipFrom) < 90f } ?: bmp
-        val w = shown.width; val h = shown.height
-        val c = minOf(w, h)
-        src.set((w - c) / 2, (h - c) / 2, (w + c) / 2, (h + c) / 2)
+        val c = minOf(shown.width, shown.height)
+        src.set((shown.width - c) / 2, (shown.height - c) / 2, (shown.width + c) / 2, (shown.height + c) / 2)
         drawArt(canvas, shown, alpha)
         canvas.restoreToCount(clipped)
         paint.style = Paint.Style.STROKE
@@ -470,8 +496,62 @@ internal class FlipCover(
         paint.alpha = (64 * deco * alpha).toInt()
         canvas.drawRoundRect(square, radius, radius, paint)
         paint.style = Paint.Style.FILL
-        canvas.restoreToCount(turned)
-        drawNotes(canvas, p.coerceIn(0f, 1f) * notesLevel * alpha)
+    }
+
+    /** Both cards as HyperMask places them; false when there is no change to draw. */
+    private fun drawMask(canvas: Canvas, floor: Float, radius: Float, share: Float, deco: Float, alpha: Float): Boolean {
+        val engine = mask ?: return false
+        val old = previous?.takeIf { !it.isRecycled }
+        val new = current ?: return false
+        val since = SystemClock.uptimeMillis() - maskAt
+        val moving = old != null && since < MASK_MAX_MS && runCatching {
+            engine.frame(Main.sMaskStyle, since / 1000f, maskBack, maskFrame)
+        }.onFailure { Xp.log("MCFlipCover: HyperMask frame failed: $it") }.getOrDefault(false)
+        if (!moving) {
+            mask = null
+            previous = null
+            return false
+        }
+        val rest = RectF(square)
+        fun card(bmp: Bitmap, i: Int, node: RenderNode) {
+            val s = maskFrame[i]
+            val a = minOf(1f, maskFrame[i + 2]) * alpha
+            if (a <= 0f || s <= 0f) return
+            val w = rest.width() * s
+            val h = rest.height() * s
+            val cx = rest.centerX() + maskFrame[i + 4] * rest.width()
+            val cy = rest.centerY() + maskFrame[i + 1] * rest.height()
+            square.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+            val tilted = canvas.save()
+            canvas.rotate(maskFrame[i + 5], cx, square.bottom)
+            val blur = maskFrame[i + 3] * dens
+            if (blur >= 1f && canvas.isHardwareAccelerated) {
+                // The whole card blurred, its shadow with it, with room round it for the spread.
+                val m = (blur * 3f).toInt()
+                val l = square.left.toInt() - m
+                val t = square.top.toInt() - m
+                node.setPosition(l, t, square.right.toInt() + m, square.bottom.toInt() + m)
+                node.setRenderEffect(RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.DECAL))
+                val target = node.beginRecording()
+                target.translate(-l.toFloat(), -t.toFloat())
+                drawCard(target, bmp, radius * s, share, deco, a)
+                node.endRecording()
+                canvas.drawRenderNode(node)
+            } else {
+                drawCard(canvas, bmp, radius * s, share, deco, a)
+            }
+            canvas.restoreToCount(tilted)
+        }
+        // This view is over the media card: cut at its top edge, the cards go behind it as on the lock screen.
+        val behind = canvas.save()
+        canvas.clipRect(-width.toFloat(), -height.toFloat(), 2f * width, floor)
+        val oldOnTop = maskFrame[12] > 0.5f
+        if (!oldOnTop) card(old!!, 0, oldNode)
+        card(new, 6, newNode)
+        if (oldOnTop) card(old!!, 0, oldNode)
+        canvas.restoreToCount(behind)
+        square.set(rest)
+        return true
     }
 
     /** Grows in beside the title as the cover goes out, and away as it comes back, blurred and faded as LyricsButton. */
@@ -555,6 +635,7 @@ internal class FlipCover(
         const val FLIP_DAMPING = 0.72f
         const val FLIP_RESPONSE = 0.5f
         const val TREATMENT_TAU = 0.12f
+        private const val MASK_MAX_MS = 900L
         const val THUMB_FADE_MS = 120L
         const val REOPEN_MS = 2000L
         /** LyricsButton's size, gap and grow-in scale. */
