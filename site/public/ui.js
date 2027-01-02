@@ -52,7 +52,7 @@
 
   // Top bar: contents button, the page title once the large one has scrolled away, languages
   const button = el("button", "top-btn");
-  button.innerHTML = svg("M10 6h10M10 12h10M10 18h7M4.5 6h.01M4.5 12h.01M4.5 18h.01");
+  button.innerHTML = svg("M4 6h16M4 12h16M4 18h16");
   button.title = T.contents;
   button.setAttribute("aria-label", T.contents);
   button.setAttribute("popovertarget", "toc");
