@@ -16,7 +16,7 @@
   </p>
 </div>
 
-Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover). Screenshots, a recording from a real Xiaomi 17 Pro and the wiki are on [hmce.yzc26623.top](https://hmce.yzc26623.top).
+Based on a fork of [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover).
 
 <p align="center"><img src="docs/images/previews/poster-en.webp" width="100%" alt="HyperMusicCover-Enhanced on the main screen, the MIX Flip outer screen and a tablet" /></p>
 

@@ -16,7 +16,7 @@
   </p>
 </div>
 
-基于 [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover) 的分支开发。截图、小米 17 Pro 实机录屏和使用说明都在 [hmce.yzc26623.top](https://hmce.yzc26623.top)。
+基于 [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover) 的分支开发。
 
 <p align="center"><img src="docs/images/previews/poster-zh.webp" width="100%" alt="HyperMusicCover-Enhanced 在主屏、MIX Flip 外屏和平板上的效果" /></p>
 
