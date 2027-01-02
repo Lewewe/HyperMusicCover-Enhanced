@@ -32,6 +32,21 @@
     fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => { v.src = URL.createObjectURL(b); }).catch(() => { v.src = src; })
       .finally(() => { v.muted = true; if (motion && v.dataset.seen) v.play().catch(() => {}); });
   };
+  // Text that arrives the way word-by-word lyrics do. Screen readers still get the plain sentence.
+  function sing(p) {
+    if (!motion || !p || !Intl.Segmenter) return;
+    const text = p.textContent;
+    const words = [];
+    for (const { segment, isWordLike } of new Intl.Segmenter(lang, { granularity: "word" }).segment(text)) {
+      // punctuation and spaces stay with the word before, so no line starts with a comma
+      if (isWordLike || !words.length) words.push(segment); else words[words.length - 1] += segment;
+    }
+    p.setAttribute("aria-label", text);
+    p.classList.add("sing");
+    p.replaceChildren(...words.map((w, i) => { const e = el("span", "", w); e.style.setProperty("--i", i); e.ariaHidden = "true"; return e; }));
+  }
+  sing(document.querySelector("main > .hero .lead"));
+
   if (document.querySelector(".stack")) stack();
   if (document.body.classList.contains("wiki-page")) wikiShell();
 
@@ -39,6 +54,25 @@
   function stack() {
     const cards = [...document.querySelectorAll(".card")];
     const videos = cards.map((c) => c.querySelector("video"));
+    // Behind each card, its own screen blown up into moving colour
+    const auras = cards.map((c, i) => {
+      const a = el("canvas", "aura");
+      a.width = 12; a.height = 16; a.ariaHidden = "true";
+      c.prepend(a);
+      const ctx = a.getContext("2d");
+      const still = new Image();
+      still.onload = () => ctx.drawImage(still, 0, 0, 12, 16);
+      still.src = videos[i].poster;
+      sing(c.querySelector("p"));
+      return ctx;
+    });
+    let top = 0;
+    const glow = () => {
+      const v = videos[top];
+      if (!v.paused && v.readyState >= 2) auras[top].drawImage(v, 0, 0, 12, 16);
+      setTimeout(glow, 80);
+    };
+    if (motion) glow();
     videos.forEach((v) => {
       const from = +v.dataset.from, to = +v.dataset.to;
       v.addEventListener("loadedmetadata", () => { v.currentTime = from; });
@@ -49,7 +83,11 @@
       const tops = cards.map((c) => c.getBoundingClientRect().top);
       const on = tops.reduce((last, top, i) => (top < innerHeight * .55 ? i : last), -1);
       const shown = tops[0] < innerHeight && cards.at(-1).getBoundingClientRect().bottom > 0;
-      cards.forEach((c, i) => c.style.setProperty("--under", Math.max(0, on - i)));
+      top = Math.max(0, on);
+      cards.forEach((c, i) => {
+        c.style.setProperty("--under", Math.max(0, on - i));
+        c.classList.toggle("on", i <= on);
+      });
       videos.forEach((v, i) => {
         const live = shown && i === Math.max(0, on);
         v.dataset.seen = live ? "1" : "";

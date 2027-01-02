@@ -55,8 +55,12 @@ main > .hero { min-height: 78svh; display: flex; flex-direction: column; justify
 .stack { max-width: 1160px; margin: 0 auto; padding: 0 12px; }
 .card { --under: 0; position: sticky; top: calc(62px + var(--n) * 10px); height: calc(100svh - 128px); min-height: 420px; margin-bottom: 18svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 32px; padding: 40px 56px; border-radius: 32px; overflow: hidden; color: #fff; background: var(--c); box-shadow: 0 -12px 40px rgb(0 0 0 / .22); transform-origin: top center; scale: calc(1 - var(--under) * .012); filter: brightness(calc(1 - var(--under) * .07)); }
 .card:last-child { margin-bottom: 0; }
+.card > :not(.aura) { position: relative; }
+.card { isolation: isolate; }
+.aura { position: absolute; z-index: -1; inset: -25%; width: 150%; height: 150%; opacity: .6; filter: blur(60px) saturate(2.2); pointer-events: none; }
+.card:nth-child(even) video { order: -1; }
 .words { align-self: center; }
-.card h2 { font-size: clamp(32px, 5vw, 64px); margin-bottom: 18px; }
+.card h2 { font-size: clamp(36px, 6.2vw, 84px); line-height: 1.04; letter-spacing: -.04em; margin-bottom: 20px; text-shadow: 0 2px 24px rgb(0 0 0 / .25); }
 .card p { font-size: clamp(16px, 1.7vw, 21px); max-width: 24em; color: rgb(255 255 255 / .86); }
 .card video { place-self: center; max-width: 100%; max-height: 100%; min-height: 0; width: auto; height: auto; background: #101012; border: 7px solid #101012; border-radius: 36px; box-shadow: 0 30px 60px rgb(0 0 0 / .35); }
 .card.lockscreen video { height: 100%; aspect-ratio: 600 / 1308; }
@@ -114,6 +118,20 @@ footer { margin-top: 140px; padding-top: 28px; padding-bottom: 40px; border-top:
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   @view-transition { navigation: auto; }
+  .sing span { opacity: .28; transition: opacity .35s; }
+  .hero .sing span { animation: sung .5s calc(.4s + var(--i) * 90ms) forwards; }
+  @keyframes sung { to { opacity: 1; } }
+  .card.on .sing span { opacity: 1; transition-delay: calc(.25s + var(--i) * 70ms); }
+  /* The phone waits at a tilt and springs upright when its card arrives */
+  .card video { rotate: 9deg; translate: 0 48px; transition: rotate .9s var(--spring), translate .9s var(--spring); }
+  .card:nth-child(even) video { rotate: -9deg; }
+  .card.on video, .card.on:nth-child(even) video { rotate: 0deg; translate: 0 0; }
+  .card.tablet video { rotate: 4deg; }
+  .card.on.tablet video { rotate: 0deg; }
+  /* The name, lit like a line being sung */
+  .hero h1 { color: transparent; background: linear-gradient(100deg, var(--text) 40%, #ff5d8f 48%, #8a6bff 53%, var(--accent) 58%, var(--text) 66%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; }
+  .hero > h1 { animation: pop .8s var(--spring) backwards, sweep 6s ease-in-out infinite; }
+  @keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
   /* Miuix press: the thing sinks under the finger and springs back */
   .btn, .get, .feats > div, .ext, .pager a, .side a, .lang-menu a { -webkit-tap-highlight-color: transparent; transition: scale .45s var(--spring), background-color .2s; }
   :is(.btn, .get, .feats > div, .ext, .pager a):active { scale: .95; }
@@ -144,6 +162,7 @@ footer { margin-top: 140px; padding-top: 28px; padding-bottom: 40px; border-top:
   .card video { border-width: 5px; border-radius: 24px; }
   .card.tablet video { border-radius: 14px; }
   .words { align-self: start; }
+  .card:nth-child(even) video { order: 0; }
   .card p { margin: 0; }
   .ext { grid-template-columns: 44px minmax(0, 1fr); row-gap: 6px; }
   .ext p { grid-column: 2; }
