@@ -15,6 +15,7 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
+<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 <div class="top">
   <a class="brand" href="/vi/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
   <a class="link" href="/vi/wiki/hmce/">Wiki</a>
@@ -24,72 +25,57 @@
 </div>
 <nav class="lang-menu" id="lang" popover><a href="/" lang="en">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW">繁體中文</a><a href="/ja/" lang="ja">日本語</a><a href="/ru/" lang="ru">Русский</a><a href="/vi/" lang="vi" aria-current="page">Tiếng Việt</a></nav>
 <main>
-  <header class="hero">
-    <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
-    <p class="lead">Module LSPosed nâng cấp toàn diện trải nghiệm màn hình khóa cho HyperOS 4</p>
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Tải bản mới nhất</a>
-      <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ Tặng sao trên GitHub</a>
+  <div class="song">
+    <header class="line intro">
+      <h1 class="sing" aria-label="HyperMusicCover-Enhanced"><span style="--i:0">Hyper</span><wbr><span style="--i:1">Music</span><wbr><span style="--i:2">Cover-</span><wbr><span style="--i:3">Enhanced</span></h1>
+      <p class="lead">Module LSPosed nâng cấp toàn diện trải nghiệm màn hình khóa cho HyperOS 4</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Tải bản mới nhất</a>
+        <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ Tặng sao trên GitHub</a>
+      </div>
+      <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed Modules Repo</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Kênh Telegram</a> <a href="https://t.me/HyperMusicCoverEnhanced">Nhóm Telegram</a> <a href="https://www.coolapk.com/u/44820168">Trang CoolApk</a></p>
+      <p class="note">Dựa trên bản fork của <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a>. Miễn phí, mã nguồn mở theo AGPL-3.0.</p>
+    </header>
+    <div class="stage">
+      <video data-screen="lockscreen" data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
+      <video data-screen="outer" data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
+      <video data-screen="tablet" data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
     </div>
-    <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed Modules Repo</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Kênh Telegram</a> <a href="https://t.me/HyperMusicCoverEnhanced">Nhóm Telegram</a> <a href="https://www.coolapk.com/u/44820168">Trang CoolApk</a></p>
-    <p class="note">Dựa trên bản fork của <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a>. Miễn phí, mã nguồn mở theo AGPL-3.0.</p>
-  </header>
-
-  <div class="stack">
-    <article class="card lockscreen" style="--c:#2440c8;--n:0">
-      <div class="words"><h2>Ảnh bìa lớn</h2><p>Thiết kế ảnh bìa lớn, tạo nên giao diện nghe nhạc đẹp và hiện đại</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="17.0" data-to="20.5" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#b3245a;--n:1">
-      <div class="words"><h2>Lời bài hát</h2><p>Lời đồng bộ hoặc lời theo từng từ, để bạn không bỏ lỡ điều bài hát muốn nói, kèm hiệu ứng làm lời thêm sinh động</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="2.0" data-to="10.0" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#5b2fae;--n:2">
-      <div class="words"><h2>Đồng hồ cạnh ngày</h2><p>Dựa trên iOS 27, đồng hồ nằm bên trái ngày tháng để tận dụng tối đa diện tích hiển thị</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="15.6" data-to="18.4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#0d6b5c;--n:3">
-      <div class="words"><h2>Lật như thẻ phát nhạc</h2><p>Dù bạn chuyển bài hay bài tự hết, ảnh bìa lớn đều lật sang ảnh mới.</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="20.3" data-to="24.2" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
-    </article>
-    <article class="card outer" style="--c:#9a4a0c;--n:4">
-      <div class="words"><h2>Máy gập</h2><p>Hỗ trợ dòng Xiaomi MIX Flip, màn hình ngoài được cải tiến cho trải nghiệm tốt hơn</p></div>
-      <video data-clip="/video/outer.mp4" data-from="0" data-to="99" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
-    </article>
-    <article class="card tablet" style="--c:#1c1b29;--n:5">
-      <div class="words"><h2>Máy tính bảng</h2><p>Lời bên cạnh ảnh bìa lớn khi xoay ngang, viên nang trên màn hình khóa ở cả hai chiều, và bố cục dành cho màn hình lớn</p></div>
-      <video data-clip="/video/tablet.mp4" data-from="0" data-to="99" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E quay trên máy thật"></video>
-    </article>
+    <section id="features">
+      <h2 class="unseen">Tính năng</h2>
+      <ol class="lyrics">
+      <li class="line" data-screen="lockscreen" data-from="17.0" data-to="20.5" tabindex="0"><h2>Ảnh bìa lớn</h2><p>Thiết kế ảnh bìa lớn, tạo nên giao diện nghe nhạc đẹp và hiện đại</p></li>
+      <li class="line" data-screen="lockscreen" data-from="20.3" data-to="24.2" tabindex="0"><h2>Lật như thẻ phát nhạc</h2><p>Dù bạn chuyển bài hay bài tự hết, ảnh bìa lớn đều lật sang ảnh mới.</p></li>
+      <li class="line" data-screen="lockscreen" data-from="15.6" data-to="18.4" tabindex="0"><h2>Đồng hồ cạnh ngày</h2><p>Dựa trên iOS 27, đồng hồ nằm bên trái ngày tháng để tận dụng tối đa diện tích hiển thị</p></li>
+      <li class="line" data-screen="lockscreen" data-from="17.0" data-to="20.5" tabindex="0"><h2>Nền chuyển màu</h2><p>Mesh Gradient hoặc Gradient phủ trên lớp nền làm mờ, giúp trải nghiệm thị giác thêm đã mắt</p></li>
+      <li class="line" data-screen="lockscreen" data-from="2.0" data-to="10.0" tabindex="0"><h2>Lời bài hát</h2><p>Lời đồng bộ hoặc lời theo từng từ, để bạn không bỏ lỡ điều bài hát muốn nói, kèm hiệu ứng làm lời thêm sinh động</p></li>
+      <li class="line" data-screen="lockscreen" data-from="2.0" data-to="10.0" tabindex="0"><h2>Lời Immersive của Xiaomi</h2><p>Lấy cảm hứng từ chế độ lời trên màn hình sau của Xiaomi — lời phông MiSans hòa theo màu phía sau, chuyển động bằng chính spring của Xiaomi</p></li>
+      <li class="line" tabindex="0"><h2>Kaomoji đồng hành</h2><p>Nếu bạn cần bạn đồng hành cho nhạc không lời thì đây là lựa chọn tuyệt vời, nó nhún theo nhịp và đi theo bạn, kể cả khi ảnh bìa lớn đang mở.</p></li>
+      <li class="line" tabindex="0"><h2>Sóng nhạc theo âm thanh <span class="tag">(beta)</span></h2><p>Lấy cảm hứng từ Dynamic Island trên iOS, sóng nhạc cho bạn thấy đúng nhịp của bài hát, tùy chỉnh được vị trí và màu sắc</p></li>
+      <li class="line" tabindex="0"><h2>iPhone-ify <span class="tag">(A/B)</span></h2><p>Làm cho Super Island của Xiaomi giống Dynamic Island trên iOS nhất có thể — quanh camera, đủ hoạt ảnh và hai đảo cùng lúc</p></li>
+      <li class="line" tabindex="0"><h2>Widget màn hình khóa <span class="tag">(A/B)</span></h2><p>Lấy cảm hứng từ iOS 27, widget pin, báo thức và thời tiết nằm ngay trên màn hình khóa và nhường chỗ khi ảnh bìa toàn màn hình mở</p></li>
+      <li class="line" tabindex="0"><h2>Kiểu trình phát</h2><p>Hình dạng ảnh bìa, nền, chất liệu, màu sắc và tiêu đề chạy chữ, thêm kiểu ColorOS 17 cho thẻ phát nhạc trên màn hình khóa và đảo mở rộng</p></li>
+      <li class="line" tabindex="0"><h2>Thông báo &amp; AOD</h2><p>Hợp với chồng thông báo, viên nang kiểu HyperOS và ColorOS, và màn hình luôn bật</p></li>
+      <li class="line" data-screen="outer" data-from="0" data-to="99" tabindex="0"><h2>Máy gập</h2><p>Hỗ trợ dòng Xiaomi MIX Flip, màn hình ngoài được cải tiến cho trải nghiệm tốt hơn</p></li>
+      <li class="line" data-screen="tablet" data-from="0" data-to="99" tabindex="0"><h2>Máy tính bảng</h2><p>Lời bên cạnh ảnh bìa lớn khi xoay ngang, viên nang trên màn hình khóa ở cả hai chiều, và bố cục dành cho màn hình lớn</p></li>
+      <li class="line" tabindex="0"><h2>Ứng dụng theo ý bạn</h2><p>Chủ đề Monet, thanh điều hướng nổi và Liquid Glass, có thanh bên và các trang mở cạnh nhau trên máy tính bảng xoay ngang</p></li>
+      <li class="line" tabindex="0"><h2>Cập nhật một chạm</h2><p>Thẻ cập nhật cho bạn cập nhật ngay — có root thì tự khởi động lại scope, và kênh Nightly mang bản sửa lỗi mới nhất đến sớm</p></li>
+      </ol>
+      <p class="more"><a href="/vi/wiki/hmce/">Xem tất cả những gì HMC-E làm được trong wiki →</a></p>
+    </section>
   </div>
-
-  <section id="features">
-    <h2>Tính năng</h2>
-    <div class="feats">
-      <div><h3>Nền chuyển màu</h3><p>Mesh Gradient hoặc Gradient phủ trên lớp nền làm mờ, giúp trải nghiệm thị giác thêm đã mắt</p></div>
-      <div><h3>Lời Immersive của Xiaomi</h3><p>Lấy cảm hứng từ chế độ lời trên màn hình sau của Xiaomi — lời phông MiSans hòa theo màu phía sau, chuyển động bằng chính spring của Xiaomi</p></div>
-      <div><h3>Kaomoji đồng hành</h3><p>Nếu bạn cần bạn đồng hành cho nhạc không lời thì đây là lựa chọn tuyệt vời, nó nhún theo nhịp và đi theo bạn, kể cả khi ảnh bìa lớn đang mở.</p></div>
-      <div><h3>Sóng nhạc theo âm thanh <span class="tag">(beta)</span></h3><p>Lấy cảm hứng từ Dynamic Island trên iOS, sóng nhạc cho bạn thấy đúng nhịp của bài hát, tùy chỉnh được vị trí và màu sắc</p></div>
-      <div><h3>iPhone-ify <span class="tag">(A/B)</span></h3><p>Làm cho Super Island của Xiaomi giống Dynamic Island trên iOS nhất có thể — quanh camera, đủ hoạt ảnh và hai đảo cùng lúc</p></div>
-      <div><h3>Widget màn hình khóa <span class="tag">(A/B)</span></h3><p>Lấy cảm hứng từ iOS 27, widget pin, báo thức và thời tiết nằm ngay trên màn hình khóa và nhường chỗ khi ảnh bìa toàn màn hình mở</p></div>
-      <div><h3>Kiểu trình phát</h3><p>Hình dạng ảnh bìa, nền, chất liệu, màu sắc và tiêu đề chạy chữ, thêm kiểu ColorOS 17 cho thẻ phát nhạc trên màn hình khóa và đảo mở rộng</p></div>
-      <div><h3>Thông báo &amp; AOD</h3><p>Hợp với chồng thông báo, viên nang kiểu HyperOS và ColorOS, và màn hình luôn bật</p></div>
-      <div><h3>Ứng dụng theo ý bạn</h3><p>Chủ đề Monet, thanh điều hướng nổi và Liquid Glass, có thanh bên và các trang mở cạnh nhau trên máy tính bảng xoay ngang</p></div>
-      <div><h3>Cập nhật một chạm</h3><p>Thẻ cập nhật cho bạn cập nhật ngay — có root thì tự khởi động lại scope, và kênh Nightly mang bản sửa lỗi mới nhất đến sớm</p></div>
-    </div>
-    <p class="more"><a href="/vi/wiki/hmce/">Xem tất cả những gì HMC-E làm được trong wiki →</a></p>
-  </section>
 
   <section id="extensions">
     <h2>Tiện ích mở rộng</h2>
     <p class="lead">Tiện ích mở rộng là một trong những điểm thú vị nhất chỉ có ở HyperMusicCover-Enhanced. Chúng mang đến những trải nghiệm mà module gốc khó làm được — mượt và dễ dùng.</p>
-    <div class="shelf">
-      <a class="ext" href="/vi/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="44" height="44"><h3>HyperCanvas</h3><p>Spotify Canvas trên màn hình khóa của bạn</p></a>
-      <a class="ext" href="/vi/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="44" height="44"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>Màn hình kiểu StandBy cho bạn xem bài đang phát và widget khi vừa sạc vừa đặt máy nằm ngang. Trên máy tính bảng thì mở từ thẻ phát nhạc ở màn hình khóa</p></a>
-      <a class="ext" href="/vi/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="44" height="44"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Màn hình sau dòng Xiaomi 17 Pro và 18 Pro: trình phát nhạc được thiết kế lại hoàn toàn, có lời và sóng nhạc do HMC-E cung cấp</p></a>
-      <a class="ext" href="/vi/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="44" height="44"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Hiệu ứng lời Alive cho màn hình khóa: Subtle, Dramatic, Eye-candy và phim mực Metaphor, của puhboo</p></a>
-      <a class="ext" href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="44" height="44"><h3>HyperMask <span class="tag">(alpha)</span></h3><p>Hiệu ứng chuyển bài mới cho ảnh bìa lớn: ảnh cũ nhấc lên rồi biến mất, ảnh mới trồi lên từ phía sau thẻ phát nhạc</p></a>
-      <div class="ext"><img src="/images/extensions/hyperocean.png" alt="" width="44" height="44"><h3>HyperOcean <span class="tag">(sắp ra mắt)</span></h3><p>Màn hình khóa kiểu OriginOS cho bạn trải nghiệm OriginOS ngay trên HyperOS một cách mượt mà và đồng nhất</p></div>
-    </div>
+    <ul class="queue">
+      <li><a href="/vi/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><div><h3>HyperCanvas</h3><p>Spotify Canvas trên màn hình khóa của bạn</p></div></a></li>
+      <li><a href="/vi/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><div><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>Màn hình kiểu StandBy cho bạn xem bài đang phát và widget khi vừa sạc vừa đặt máy nằm ngang. Trên máy tính bảng thì mở từ thẻ phát nhạc ở màn hình khóa</p></div></a></li>
+      <li><a href="/vi/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><div><h3>HyperRear <span class="tag">(beta)</span></h3><p>Màn hình sau dòng Xiaomi 17 Pro và 18 Pro: trình phát nhạc được thiết kế lại hoàn toàn, có lời và sóng nhạc do HMC-E cung cấp</p></div></a></li>
+      <li><a href="/vi/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><div><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Hiệu ứng lời Alive cho màn hình khóa: Subtle, Dramatic, Eye-candy và phim mực Metaphor, của puhboo</p></div></a></li>
+      <li><a href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><div><h3>HyperMask <span class="tag">(alpha)</span></h3><p>Hiệu ứng chuyển bài mới cho ảnh bìa lớn: ảnh cũ nhấc lên rồi biến mất, ảnh mới trồi lên từ phía sau thẻ phát nhạc</p></div></a></li>
+      <li><div><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><div><h3>HyperOcean <span class="tag">(sắp ra mắt)</span></h3><p>Màn hình khóa kiểu OriginOS cho bạn trải nghiệm OriginOS ngay trên HyperOS một cách mượt mà và đồng nhất</p></div></div></li>
+    </ul>
     <p>Để thêm tiện ích, mở thẻ <strong>Tiện ích mở rộng</strong> trong HMC-E, chọn tiện ích bạn muốn, nhấn <strong>Tải xuống</strong> rồi làm theo các bước hiện ra.</p>
   </section>
 
@@ -124,10 +110,7 @@
   <section id="star-history">
     <h2>Lịch sử sao</h2>
     <a href="https://star-history.com/#Lewewe/HyperMusicCover-Enhanced&amp;Lewewe/HyperCanvas&amp;Lewewe/HyperImmersive&amp;Lewewe/HyperRear&amp;Date">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date&amp;theme=dark">
-        <img class="chart" alt="Lịch sử sao" loading="lazy" src="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date">
-      </picture>
+      <img class="chart" alt="Lịch sử sao" loading="lazy" src="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date&amp;theme=dark">
     </a>
   </section>
 </main>

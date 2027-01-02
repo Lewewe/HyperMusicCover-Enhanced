@@ -24,10 +24,12 @@ LANGS = {
     "vi": ("vi/", "vi", "Tiếng Việt", "Tải về", "Một module, mọi màn hình",
            ["Màn hình chính: ảnh bìa, lời và điều khiển ở một chỗ", "Màn hình ngoài MIX Flip: đủ thẻ phát nhạc trong khung nhỏ", "Máy tính bảng nằm ngang: ảnh bìa lớn cạnh lời đang cuộn"], "HMC-E quay trên máy thật"),
 }
-# One card each: (recording, seconds to loop, colour, feature index or None for the flip text, caption line or None).
-# A new recording is a new file in public/video and a new row here.
-CARDS = [("lockscreen", 17.0, 20.5, "#2440c8", 0), ("lockscreen", 2.0, 10.0, "#b3245a", 3), ("lockscreen", 15.6, 18.4, "#5b2fae", 1),
-         ("lockscreen", 20.3, 24.2, "#0d6b5c", None), ("outer", 0, 99, "#9a4a0c", 11), ("tablet", 0, 99, "#1c1b29", 12)]
+# feature index -> the recording that line shows, and the seconds of it to loop. A line without one keeps the last.
+# A new recording is a new file in public/video and a row here. FLIP is the track-change line, which has its own text.
+FLIP = "flip"
+MOMENTS = {0: ("lockscreen", 17.0, 20.5), FLIP: ("lockscreen", 20.3, 24.2), 1: ("lockscreen", 15.6, 18.4), 2: ("lockscreen", 17.0, 20.5),
+           3: ("lockscreen", 2.0, 10.0), 4: ("lockscreen", 2.0, 10.0), 11: ("outer", 0, 99), 12: ("tablet", 0, 99)}
+ORDER = [0, FLIP, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 SIZES = {"lockscreen": (600, 1308), "outer": (600, 692), "tablet": (1100, 776)}
 
 
@@ -45,6 +47,7 @@ def page(lang, title, desc, path, alts, body_class, body):
 <script src="/ui.js" defer></script>
 </head>
 <body class="{body_class}">
+<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 {body}
 </body>
 </html>
@@ -69,53 +72,60 @@ def home(lang):
     folder, key, _, _, _, _, video = LANGS[lang]
     t = json.loads((ROOT / "content" / f"{key}.json").read_text(encoding="utf-8"))
     wiki = f"/{folder if lang in WIKI_LANGS else ''}wiki/"
-    flip = ["🔄 " + t["flip"][0].rstrip(":："), t["flip"][1][:1].upper() + t["flip"][1][1:]]
     plain = lambda f: (f[0].split(" ", 1)[1], f[1])  # the app's emoji stay in the app
-    cards = ""
-    for n, (name, a, b, colour, i) in enumerate(CARDS):
-        title, text = plain(flip if i is None else t["features"][i])
-        w, h = SIZES[name]
-        cards += f'''
-    <article class="card {name}" style="--c:{colour};--n:{n}">
-      <div class="words"><h2>{title}</h2><p>{text}</p></div>
-      <video data-clip="/video/{name}.mp4" data-from="{a}" data-to="{b}" poster="/video/{name}.jpg" width="{w}" height="{h}" muted loop playsinline preload="none" aria-label="{html.escape(video)}"></video>
-    </article>'''
-    used = {c[4] for c in CARDS}
-    feats = "".join(f'\n      <div><h3>{a}</h3><p>{b}</p></div>' for i, f in enumerate(t["features"]) if i not in used for a, b in [plain(f)])
+    flip = ["🔄 " + t["flip"][0].rstrip(":："), t["flip"][1][:1].upper() + t["flip"][1][1:]]
+    assert sorted(i for i in ORDER if i != FLIP) == list(range(len(t["features"]))), "ORDER must list every feature"
+
+    lines = ""
+    for i in ORDER:
+        title, text = plain(flip if i == FLIP else t["features"][i])
+        m = MOMENTS.get(i)
+        data = f' data-screen="{m[0]}" data-from="{m[1]}" data-to="{m[2]}"' if m else ""
+        lines += f'\n      <li class="line"{data} tabindex="0"><h2>{title}</h2><p>{text}</p></li>'
+    screens = "".join(
+        f'\n      <video data-screen="{n}" data-clip="/video/{n}.mp4" poster="/video/{n}.jpg" width="{w}" height="{h}" muted loop playsinline preload="none" aria-label="{html.escape(video)}"></video>'
+        for n, (w, h) in SIZES.items())
+    name = "<wbr>".join(f'<span style="--i:{n}">{w}</span>' for n, w in enumerate(["Hyper", "Music", "Cover-", "Enhanced"]))
+
     exts = ""
-    for slug, name, text in t["extensions"]:
+    for slug, label, text in t["extensions"]:
         href = f"{wiki}{slug}/" if slug in WIKIS else "https://github.com/Lewewe/HyperMask" if slug == "hypermask" else None
-        inner = f'<img src="/images/extensions/{slug}.png" alt="" width="44" height="44"><h3>{name}</h3><p>{text}</p>'
-        exts += f'\n      <a class="ext" href="{href}">{inner}</a>' if href else f'\n      <div class="ext">{inner}</div>'
+        inner = f'<img src="/images/extensions/{slug}.png" alt="" width="56" height="56"><div><h3>{label}</h3><p>{text}</p></div>'
+        exts += f'\n      <li><a href="{href}">{inner}</a></li>' if href else f'\n      <li><div>{inner}</div></li>'
     stars = "repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date"
+    community = " ".join(f'<a href="{href}">{label}</a>' for href, label in [
+        ("https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/", plain([t["repo"]] * 2)[0]),
+        ("https://t.me/HyperMusicCoverEnhancedChannel", plain([t["channel"]] * 2)[0]),
+        ("https://t.me/HyperMusicCoverEnhanced", plain([t["group"]] * 2)[0]),
+        ("https://www.coolapk.com/u/44820168", t["coolapk"])])
     body = f"""{top(lang, "", LANGS)}
 <main>
-  <header class="hero">
-    <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
-    <p class="lead">{t["tagline"]}</p>
-    <div class="actions">
-      <a class="btn primary" href="{RELEASE}">{t["download"]}</a>
-      <a class="btn" href="{GH}">{t["star"]}</a>
+  <div class="song">
+    <header class="line intro">
+      <h1 class="sing" aria-label="HyperMusicCover-Enhanced">{name}</h1>
+      <p class="lead">{t["tagline"]}</p>
+      <div class="actions">
+        <a class="btn primary" href="{RELEASE}">{t["download"]}</a>
+        <a class="btn" href="{GH}">{t["star"]}</a>
+      </div>
+      <p class="links">{community}</p>
+      <p class="note">{t["note"]}</p>
+    </header>
+    <div class="stage">{screens}
     </div>
-    <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">{plain([t["repo"]] * 2)[0]}</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">{plain([t["channel"]] * 2)[0]}</a> <a href="https://t.me/HyperMusicCoverEnhanced">{plain([t["group"]] * 2)[0]}</a> <a href="https://www.coolapk.com/u/44820168">{t["coolapk"]}</a></p>
-    <p class="note">{t["note"]}</p>
-  </header>
-
-  <div class="stack">{cards}
+    <section id="features">
+      <h2 class="unseen">{t["h_features"]}</h2>
+      <ol class="lyrics">{lines}
+      </ol>
+      <p class="more"><a href="{wiki}hmce/">{t["more_wiki"]}</a></p>
+    </section>
   </div>
-
-  <section id="features">
-    <h2>{t["h_features"]}</h2>
-    <div class="feats">{feats}
-    </div>
-    <p class="more"><a href="{wiki}hmce/">{t["more_wiki"]}</a></p>
-  </section>
 
   <section id="extensions">
     <h2>{t["h_extensions"]}</h2>
     <p class="lead">{t["ext_intro"]}</p>
-    <div class="shelf">{exts}
-    </div>
+    <ul class="queue">{exts}
+    </ul>
     <p>{t["ext_how"]}</p>
   </section>
 
@@ -135,10 +145,7 @@ def home(lang):
   <section id="star-history">
     <h2>{t["h_stars"]}</h2>
     <a href="https://star-history.com/#Lewewe/HyperMusicCover-Enhanced&amp;Lewewe/HyperCanvas&amp;Lewewe/HyperImmersive&amp;Lewewe/HyperRear&amp;Date">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?{stars}&amp;theme=dark">
-        <img class="chart" alt="{t["h_stars"]}" loading="lazy" src="https://api.star-history.com/svg?{stars}">
-      </picture>
+      <img class="chart" alt="{t["h_stars"]}" loading="lazy" src="https://api.star-history.com/svg?{stars}&amp;theme=dark">
     </a>
   </section>
 </main>

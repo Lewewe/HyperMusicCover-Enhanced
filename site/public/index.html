@@ -15,6 +15,7 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
+<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 <div class="top">
   <a class="brand" href="/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
   <a class="link" href="/wiki/hmce/">Wiki</a>
@@ -24,72 +25,57 @@
 </div>
 <nav class="lang-menu" id="lang" popover><a href="/" lang="en" aria-current="page">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW">繁體中文</a><a href="/ja/" lang="ja">日本語</a><a href="/ru/" lang="ru">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
 <main>
-  <header class="hero">
-    <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
-    <p class="lead">An LSPosed module that comprehensively enhances the lock screen experience for HyperOS 4</p>
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Download the latest release</a>
-      <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ Star on GitHub</a>
+  <div class="song">
+    <header class="line intro">
+      <h1 class="sing" aria-label="HyperMusicCover-Enhanced"><span style="--i:0">Hyper</span><wbr><span style="--i:1">Music</span><wbr><span style="--i:2">Cover-</span><wbr><span style="--i:3">Enhanced</span></h1>
+      <p class="lead">An LSPosed module that comprehensively enhances the lock screen experience for HyperOS 4</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Download the latest release</a>
+        <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ Star on GitHub</a>
+      </div>
+      <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed Modules Repo</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram channel</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram group</a> <a href="https://www.coolapk.com/u/44820168">CoolApk profile</a></p>
+      <p class="note">Based on a fork of <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a>. Free and open source under AGPL-3.0.</p>
+    </header>
+    <div class="stage">
+      <video data-screen="lockscreen" data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
+      <video data-screen="outer" data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
+      <video data-screen="tablet" data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
     </div>
-    <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed Modules Repo</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram channel</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram group</a> <a href="https://www.coolapk.com/u/44820168">CoolApk profile</a></p>
-    <p class="note">Based on a fork of <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a>. Free and open source under AGPL-3.0.</p>
-  </header>
-
-  <div class="stack">
-    <article class="card lockscreen" style="--c:#2440c8;--n:0">
-      <div class="words"><h2>Big cover art</h2><p>A large cover art design intended to create the beautiful and modern music-playing interface</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="17.0" data-to="20.5" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#b3245a;--n:1">
-      <div class="words"><h2>Lyrics</h2><p>Synced Lyrics or Word-by-Word Lyrics, so you don't miss what the song is trying to say, including effects to enhance it</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="2.0" data-to="10.0" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#5b2fae;--n:2">
-      <div class="words"><h2>Clock beside the date</h2><p>Based on iOS 27, the clock will be positioned to the left of the date to maximize the display area</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="15.6" data-to="18.4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#0d6b5c;--n:3">
-      <div class="words"><h2>Flips like the media player</h2><p>Whether you skip or the track ends, the big cover art flips over to the new artwork.</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="20.3" data-to="24.2" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
-    </article>
-    <article class="card outer" style="--c:#9a4a0c;--n:4">
-      <div class="words"><h2>Foldables</h2><p>Supports the Xiaomi MIX Flip series, featuring an improved outer display for an enhanced experience</p></div>
-      <video data-clip="/video/outer.mp4" data-from="0" data-to="99" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
-    </article>
-    <article class="card tablet" style="--c:#1c1b29;--n:5">
-      <div class="words"><h2>Tablets</h2><p>Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen</p></div>
-      <video data-clip="/video/tablet.mp4" data-from="0" data-to="99" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
-    </article>
+    <section id="features">
+      <h2 class="unseen">Features</h2>
+      <ol class="lyrics">
+      <li class="line" data-screen="lockscreen" data-from="17.0" data-to="20.5" tabindex="0"><h2>Big cover art</h2><p>A large cover art design intended to create the beautiful and modern music-playing interface</p></li>
+      <li class="line" data-screen="lockscreen" data-from="20.3" data-to="24.2" tabindex="0"><h2>Flips like the media player</h2><p>Whether you skip or the track ends, the big cover art flips over to the new artwork.</p></li>
+      <li class="line" data-screen="lockscreen" data-from="15.6" data-to="18.4" tabindex="0"><h2>Clock beside the date</h2><p>Based on iOS 27, the clock will be positioned to the left of the date to maximize the display area</p></li>
+      <li class="line" data-screen="lockscreen" data-from="17.0" data-to="20.5" tabindex="0"><h2>Background Gradient</h2><p>Mesh Gradient or Gradient applied over a background blur layer, further enhancing the visual experience</p></li>
+      <li class="line" data-screen="lockscreen" data-from="2.0" data-to="10.0" tabindex="0"><h2>Lyrics</h2><p>Synced Lyrics or Word-by-Word Lyrics, so you don't miss what the song is trying to say, including effects to enhance it</p></li>
+      <li class="line" data-screen="lockscreen" data-from="2.0" data-to="10.0" tabindex="0"><h2>Xiaomi Immersive Lyrics</h2><p>Inspired by the lyrics mode of the Xiaomi rear screen — MiSans lyrics that pick up the colors behind them, moving on Xiaomi’s own springs</p></li>
+      <li class="line" tabindex="0"><h2>Kaomoji companion</h2><p>If you need a companion for instrumental music, this is a great choice—it’ll bounce to the beat and follow you around, even with the big cover art.</p></li>
+      <li class="line" tabindex="0"><h2>Audio-reactive visualizer <span class="tag">(beta)</span></h2><p>Inspired by iOS Dynamic Island, the Visualizer lets you see the true beat of the music, with options to customize where it appears and its colors to enhance the experience</p></li>
+      <li class="line" tabindex="0"><h2>iPhone-ify <span class="tag">(A/B)</span></h2><p>Make the Xiaomi Super Island look as much like iOS Dynamic Island as possible — around the camera, with its animations and two islands at once</p></li>
+      <li class="line" tabindex="0"><h2>Lock screen widgets <span class="tag">(A/B)</span></h2><p>Inspired by iOS 27, battery, alarm and weather widgets sit right on the lock screen and step aside for the full-screen cover art</p></li>
+      <li class="line" tabindex="0"><h2>Player styling</h2><p>Cover art shape, backgrounds, materials, colors and scrolling titles, plus a ColorOS 17 style for the lock screen media player and the Expanded Island</p></li>
+      <li class="line" tabindex="0"><h2>Notifications &amp; AOD</h2><p>Plays well with the notification stack, HyperOS and ColorOS-style capsules, and the always-on display</p></li>
+      <li class="line" data-screen="outer" data-from="0" data-to="99" tabindex="0"><h2>Foldables</h2><p>Supports the Xiaomi MIX Flip series, featuring an improved outer display for an enhanced experience</p></li>
+      <li class="line" data-screen="tablet" data-from="0" data-to="99" tabindex="0"><h2>Tablets</h2><p>Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen</p></li>
+      <li class="line" tabindex="0"><h2>Make the app yours</h2><p>Monet themes, a floating navigation bar and Liquid Glass, with a side rail and pages that open beside each other on landscape tablets</p></li>
+      <li class="line" tabindex="0"><h2>One-tap updates</h2><p>An update card lets you update directly — with root access it restarts the scopes for you, and the Nightly channel brings the newest fixes first</p></li>
+      </ol>
+      <p class="more"><a href="/wiki/hmce/">See everything HMC-E can do in the wiki →</a></p>
+    </section>
   </div>
-
-  <section id="features">
-    <h2>Features</h2>
-    <div class="feats">
-      <div><h3>Background Gradient</h3><p>Mesh Gradient or Gradient applied over a background blur layer, further enhancing the visual experience</p></div>
-      <div><h3>Xiaomi Immersive Lyrics</h3><p>Inspired by the lyrics mode of the Xiaomi rear screen — MiSans lyrics that pick up the colors behind them, moving on Xiaomi’s own springs</p></div>
-      <div><h3>Kaomoji companion</h3><p>If you need a companion for instrumental music, this is a great choice—it’ll bounce to the beat and follow you around, even with the big cover art.</p></div>
-      <div><h3>Audio-reactive visualizer <span class="tag">(beta)</span></h3><p>Inspired by iOS Dynamic Island, the Visualizer lets you see the true beat of the music, with options to customize where it appears and its colors to enhance the experience</p></div>
-      <div><h3>iPhone-ify <span class="tag">(A/B)</span></h3><p>Make the Xiaomi Super Island look as much like iOS Dynamic Island as possible — around the camera, with its animations and two islands at once</p></div>
-      <div><h3>Lock screen widgets <span class="tag">(A/B)</span></h3><p>Inspired by iOS 27, battery, alarm and weather widgets sit right on the lock screen and step aside for the full-screen cover art</p></div>
-      <div><h3>Player styling</h3><p>Cover art shape, backgrounds, materials, colors and scrolling titles, plus a ColorOS 17 style for the lock screen media player and the Expanded Island</p></div>
-      <div><h3>Notifications &amp; AOD</h3><p>Plays well with the notification stack, HyperOS and ColorOS-style capsules, and the always-on display</p></div>
-      <div><h3>Make the app yours</h3><p>Monet themes, a floating navigation bar and Liquid Glass, with a side rail and pages that open beside each other on landscape tablets</p></div>
-      <div><h3>One-tap updates</h3><p>An update card lets you update directly — with root access it restarts the scopes for you, and the Nightly channel brings the newest fixes first</p></div>
-    </div>
-    <p class="more"><a href="/wiki/hmce/">See everything HMC-E can do in the wiki →</a></p>
-  </section>
 
   <section id="extensions">
     <h2>Extensions</h2>
     <p class="lead">Extensions are one of the most exciting features exclusive to HyperMusicCover-Enhanced. They offer you experiences that the original module would struggle to provide — smooth and easy to use.</p>
-    <div class="shelf">
-      <a class="ext" href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="44" height="44"><h3>HyperCanvas</h3><p>Spotify Canvas on your lock screen</p></a>
-      <a class="ext" href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="44" height="44"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>A StandBy-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media player</p></a>
-      <a class="ext" href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="44" height="44"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro and 18 Pro series rear screen: a major redesign of the rear-screen music player, with lyrics and a visualizer powered by HMC-E</p></a>
-      <a class="ext" href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="44" height="44"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Alive lyric effects for the lock screen: Subtle, Dramatic, Eye-candy and the Metaphor ink film, by puhboo</p></a>
-      <a class="ext" href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="44" height="44"><h3>HyperMask <span class="tag">(alpha, not released yet)</span></h3><p>A new track change for the big cover art: the old cover lifts away and the new one rises from behind the media player</p></a>
-      <div class="ext"><img src="/images/extensions/hyperocean.png" alt="" width="44" height="44"><h3>HyperOcean <span class="tag">(coming soon)</span></h3><p>An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way</p></div>
-    </div>
+    <ul class="queue">
+      <li><a href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><div><h3>HyperCanvas</h3><p>Spotify Canvas on your lock screen</p></div></a></li>
+      <li><a href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><div><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>A StandBy-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media player</p></div></a></li>
+      <li><a href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><div><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro and 18 Pro series rear screen: a major redesign of the rear-screen music player, with lyrics and a visualizer powered by HMC-E</p></div></a></li>
+      <li><a href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><div><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Alive lyric effects for the lock screen: Subtle, Dramatic, Eye-candy and the Metaphor ink film, by puhboo</p></div></a></li>
+      <li><a href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><div><h3>HyperMask <span class="tag">(alpha, not released yet)</span></h3><p>A new track change for the big cover art: the old cover lifts away and the new one rises from behind the media player</p></div></a></li>
+      <li><div><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><div><h3>HyperOcean <span class="tag">(coming soon)</span></h3><p>An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way</p></div></div></li>
+    </ul>
     <p>To add an extension, open the <strong>Extensions</strong> tab in HMC-E, select the extension you want, tap <strong>Download</strong>, and follow the steps it shows.</p>
   </section>
 
@@ -124,10 +110,7 @@
   <section id="star-history">
     <h2>Star history</h2>
     <a href="https://star-history.com/#Lewewe/HyperMusicCover-Enhanced&amp;Lewewe/HyperCanvas&amp;Lewewe/HyperImmersive&amp;Lewewe/HyperRear&amp;Date">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date&amp;theme=dark">
-        <img class="chart" alt="Star history" loading="lazy" src="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date">
-      </picture>
+      <img class="chart" alt="Star history" loading="lazy" src="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date&amp;theme=dark">
     </a>
   </section>
 </main>

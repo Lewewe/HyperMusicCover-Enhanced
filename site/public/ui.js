@@ -1,4 +1,4 @@
-// What the HTML cannot do alone: the drawer's links, the recordings, the tour, and the wiki's sidebar and search.
+// What the HTML cannot do alone: which line is being read, the recording and colour that go with it, and the wiki's sidebar and search.
 (() => {
   const lang = document.documentElement.lang;
   const root = { en: "/", "zh-CN": "/zh/", "zh-TW": "/zh-tw/", ja: "/ja/", ru: "/ru/", vi: "/vi/" }[lang];
@@ -23,82 +23,98 @@
 
   addEventListener("scroll", () => document.documentElement.classList.toggle("scrolled", scrollY > 20), { passive: true });
 
-  // Recordings load when they come near. The host serves no byte ranges, so a streamed video could neither
-  // seek nor loop: each clip is fetched whole first.
-  const load = (v) => {
-    if (v.dataset.loading) return;
-    v.dataset.loading = "1";
-    const src = v.dataset.clip;
-    fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => { v.src = URL.createObjectURL(b); }).catch(() => { v.src = src; })
-      .finally(() => { v.muted = true; if (motion && v.dataset.seen) v.play().catch(() => {}); });
-  };
+  const aura = document.querySelector(".aura").getContext("2d");
+  const tint = (source) => aura.drawImage(source, 0, 0, 12, 16);
+  const still = new Image();
+  still.onload = () => tint(still);
+  still.src = "/video/lockscreen.jpg";
+
+  if (document.querySelector(".song")) song();
+  if (document.body.classList.contains("wiki-page")) wikiShell();
+
   // Text that arrives the way word-by-word lyrics do. Screen readers still get the plain sentence.
-  function sing(p) {
-    if (!motion || !p || !Intl.Segmenter) return;
-    const text = p.textContent;
+  function sing(e) {
+    if (!motion || !Intl.Segmenter) return;
+    const text = e.textContent;
     const words = [];
     for (const { segment, isWordLike } of new Intl.Segmenter(lang, { granularity: "word" }).segment(text)) {
       // punctuation and spaces stay with the word before, so no line starts with a comma
       if (isWordLike || !words.length) words.push(segment); else words[words.length - 1] += segment;
     }
-    p.setAttribute("aria-label", text);
-    p.classList.add("sing");
-    p.replaceChildren(...words.map((w, i) => { const e = el("span", "", w); e.style.setProperty("--i", i); e.ariaHidden = "true"; return e; }));
+    e.setAttribute("aria-label", text);
+    e.classList.add("sing");
+    e.replaceChildren(...words.map((w, i) => { const s = el("span", "", w); s.style.setProperty("--i", i); s.ariaHidden = "true"; return s; }));
   }
-  sing(document.querySelector("main > .hero .lead"));
 
-  if (document.querySelector(".stack")) stack();
-  if (document.body.classList.contains("wiki-page")) wikiShell();
+  function song() {
+    const stage = document.querySelector(".stage");
+    const lines = [...document.querySelectorAll(".lyrics .line")];
+    const videos = [...stage.querySelectorAll("video")];
+    let screen = videos[0], from = 17, to = 20.5, on = -2;
 
-  // The card on top plays its stretch of the recording; the ones under it step back and stop.
-  function stack() {
-    const cards = [...document.querySelectorAll(".card")];
-    const videos = cards.map((c) => c.querySelector("video"));
-    // Behind each card, its own screen blown up into moving colour
-    const auras = cards.map((c, i) => {
-      const a = el("canvas", "aura");
-      a.width = 12; a.height = 16; a.ariaHidden = "true";
-      c.prepend(a);
-      const ctx = a.getContext("2d");
-      const still = new Image();
-      still.onload = () => ctx.drawImage(still, 0, 0, 12, 16);
-      still.src = videos[i].poster;
-      sing(c.querySelector("p"));
-      return ctx;
-    });
-    let top = 0;
-    const glow = () => {
-      const v = videos[top];
-      if (!v.paused && v.readyState >= 2) auras[top].drawImage(v, 0, 0, 12, 16);
-      setTimeout(glow, 80);
+    // The host serves no byte ranges, so a streamed video could neither seek nor loop: fetch each clip whole.
+    const load = (v) => {
+      if (v.dataset.loading) return;
+      v.dataset.loading = "1";
+      const src = v.dataset.clip;
+      fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => { v.src = URL.createObjectURL(b); }).catch(() => { v.src = src; })
+        .finally(() => { v.muted = true; play(); });
     };
-    if (motion) glow();
-    videos.forEach((v) => {
-      const from = +v.dataset.from, to = +v.dataset.to;
-      v.addEventListener("loadedmetadata", () => { v.currentTime = from; });
-      v.addEventListener("timeupdate", () => { if (v.currentTime >= to || v.currentTime < from - .5) v.currentTime = from; });
-      if (!motion) v.controls = true;
+    const play = () => videos.forEach((v) => {
+      v.classList.toggle("on", v === screen);
+      if (v === screen && motion) v.play().catch(() => {});
+      else v.pause();
     });
+    videos.forEach((v) => {
+      if (!motion) v.controls = true;
+      v.addEventListener("loadedmetadata", () => { v.currentTime = v === screen ? from : 0; });
+      v.addEventListener("timeupdate", () => { if (v === screen && (v.currentTime >= to || v.currentTime < from - .5)) v.currentTime = from; });
+    });
+    lines.forEach((l) => l.querySelectorAll("h2").forEach(sing));
+
+    const narrow = matchMedia("(max-width: 820px)");
+    const reading = () => innerHeight * (narrow.matches ? .72 : .46);
     const read = () => {
-      const tops = cards.map((c) => c.getBoundingClientRect().top);
-      const on = tops.reduce((last, top, i) => (top < innerHeight * .55 ? i : last), -1);
-      const shown = tops[0] < innerHeight && cards.at(-1).getBoundingClientRect().bottom > 0;
-      top = Math.max(0, on);
-      cards.forEach((c, i) => {
-        c.style.setProperty("--under", Math.max(0, on - i));
-        c.classList.toggle("on", i <= on);
+      const y = reading();
+      let next = -1, best = Infinity;
+      lines.forEach((l, i) => {
+        const r = l.getBoundingClientRect();
+        const d = Math.max(r.top - y, y - r.bottom, 0);
+        if (d < best) { best = d; next = i; }
       });
-      videos.forEach((v, i) => {
-        const live = shown && i === Math.max(0, on);
-        v.dataset.seen = live ? "1" : "";
-        if (shown && Math.abs(i - Math.max(0, on)) <= 1) load(v);
-        if (live && motion) v.play().catch(() => {});
-        else v.pause();
+      if (best > innerHeight * .25) next = -1;  // still on the title, or past the last line
+      if (next === on) return;
+      on = next;
+      lines.forEach((l, i) => {
+        l.classList.toggle("on", i === on);
+        l.style.setProperty("--d", Math.min(3, Math.abs(i - on)));
       });
+      const line = lines[on];
+      if (line?.dataset.screen) {
+        screen = videos.find((v) => v.dataset.screen === line.dataset.screen);
+        from = +line.dataset.from;
+        to = +line.dataset.to;
+        if (screen.readyState) screen.currentTime = from;
+      }
+      load(screen);
+      play();
     };
     addEventListener("scroll", read, { passive: true });
     addEventListener("resize", read, { passive: true });
     read();
+
+    // Tap a line to jump to it, as in the lyrics view
+    const jump = (l) => { const r = l.getBoundingClientRect(); scrollBy(0, (r.top + r.bottom) / 2 - reading()); };
+    lines.forEach((l) => {
+      l.addEventListener("click", () => jump(l));
+      l.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(l); } });
+    });
+
+    const glow = () => {
+      if (!screen.paused && screen.readyState >= 2) tint(screen);
+      setTimeout(glow, 80);
+    };
+    if (motion) glow();
   }
 
   function wikiShell() {

@@ -15,6 +15,7 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
+<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 <div class="top">
   <a class="brand" href="/ja/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
   <a class="link" href="/wiki/hmce/">Wiki</a>
@@ -24,72 +25,57 @@
 </div>
 <nav class="lang-menu" id="lang" popover><a href="/" lang="en">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW">繁體中文</a><a href="/ja/" lang="ja" aria-current="page">日本語</a><a href="/ru/" lang="ru">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
 <main>
-  <header class="hero">
-    <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
-    <p class="lead">HyperOS 4 のロック画面体験をまるごと強化する LSPosed モジュール</p>
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">最新版をダウンロード</a>
-      <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ GitHub で Star</a>
+  <div class="song">
+    <header class="line intro">
+      <h1 class="sing" aria-label="HyperMusicCover-Enhanced"><span style="--i:0">Hyper</span><wbr><span style="--i:1">Music</span><wbr><span style="--i:2">Cover-</span><wbr><span style="--i:3">Enhanced</span></h1>
+      <p class="lead">HyperOS 4 のロック画面体験をまるごと強化する LSPosed モジュール</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">最新版をダウンロード</a>
+        <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ GitHub で Star</a>
+      </div>
+      <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed モジュールリポジトリ</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram チャンネル</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram グループ</a> <a href="https://www.coolapk.com/u/44820168">CoolApk プロフィール</a></p>
+      <p class="note"><a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> のフォークです。AGPL-3.0 の無料オープンソース。</p>
+    </header>
+    <div class="stage">
+      <video data-screen="lockscreen" data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
+      <video data-screen="outer" data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
+      <video data-screen="tablet" data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
     </div>
-    <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed モジュールリポジトリ</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram チャンネル</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram グループ</a> <a href="https://www.coolapk.com/u/44820168">CoolApk プロフィール</a></p>
-    <p class="note"><a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> のフォークです。AGPL-3.0 の無料オープンソース。</p>
-  </header>
-
-  <div class="stack">
-    <article class="card lockscreen" style="--c:#2440c8;--n:0">
-      <div class="words"><h2>大きなジャケット</h2><p>美しくモダンな再生画面をつくる、大きなジャケットデザイン</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="17.0" data-to="20.5" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#b3245a;--n:1">
-      <div class="words"><h2>歌詞</h2><p>同期歌詞や単語ごとの歌詞で、曲の言葉を逃さない。演出効果も</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="2.0" data-to="10.0" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#5b2fae;--n:2">
-      <div class="words"><h2>日付の横の時計</h2><p>iOS 27 をもとに、時計を日付の左へ。表示面積を最大限に</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="15.6" data-to="18.4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
-    </article>
-    <article class="card lockscreen" style="--c:#0d6b5c;--n:3">
-      <div class="words"><h2>メディアプレーヤーのようにめくれる</h2><p>スキップしても曲が終わっても、大きなジャケットが新しい絵へくるりと切り替わります。</p></div>
-      <video data-clip="/video/lockscreen.mp4" data-from="20.3" data-to="24.2" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
-    </article>
-    <article class="card outer" style="--c:#9a4a0c;--n:4">
-      <div class="words"><h2>折りたたみ端末</h2><p>Xiaomi MIX Flip シリーズに対応。外側画面をより使いやすく</p></div>
-      <video data-clip="/video/outer.mp4" data-from="0" data-to="99" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
-    </article>
-    <article class="card tablet" style="--c:#1c1b29;--n:5">
-      <div class="words"><h2>タブレット</h2><p>横向きでは大きなジャケットの横に歌詞。縦横どちらでもカプセル、大画面向けの配置</p></div>
-      <video data-clip="/video/tablet.mp4" data-from="0" data-to="99" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
-    </article>
+    <section id="features">
+      <h2 class="unseen">機能</h2>
+      <ol class="lyrics">
+      <li class="line" data-screen="lockscreen" data-from="17.0" data-to="20.5" tabindex="0"><h2>大きなジャケット</h2><p>美しくモダンな再生画面をつくる、大きなジャケットデザイン</p></li>
+      <li class="line" data-screen="lockscreen" data-from="20.3" data-to="24.2" tabindex="0"><h2>メディアプレーヤーのようにめくれる</h2><p>スキップしても曲が終わっても、大きなジャケットが新しい絵へくるりと切り替わります。</p></li>
+      <li class="line" data-screen="lockscreen" data-from="15.6" data-to="18.4" tabindex="0"><h2>日付の横の時計</h2><p>iOS 27 をもとに、時計を日付の左へ。表示面積を最大限に</p></li>
+      <li class="line" data-screen="lockscreen" data-from="17.0" data-to="20.5" tabindex="0"><h2>背景グラデーション</h2><p>ぼかした背景に Mesh Gradient かグラデーションを重ね、見た目をさらに豊かに</p></li>
+      <li class="line" data-screen="lockscreen" data-from="2.0" data-to="10.0" tabindex="0"><h2>歌詞</h2><p>同期歌詞や単語ごとの歌詞で、曲の言葉を逃さない。演出効果も</p></li>
+      <li class="line" data-screen="lockscreen" data-from="2.0" data-to="10.0" tabindex="0"><h2>Xiaomi 没入歌詞</h2><p>Xiaomi の背面画面の歌詞モードから着想。MiSans の歌詞が背景の色を拾い、Xiaomi 独自のばねで動きます</p></li>
+      <li class="line" tabindex="0"><h2>顔文字の相棒</h2><p>インスト曲のお供に。ビートに合わせて跳ね、大きなジャケット表示中もついてきます</p></li>
+      <li class="line" tabindex="0"><h2>音に反応するビジュアライザー <span class="tag">(beta)</span></h2><p>iOS の Dynamic Island から着想。曲の本当のビートが見え、表示場所と色を選べます</p></li>
+      <li class="line" tabindex="0"><h2>iPhone 風に <span class="tag">(A/B)</span></h2><p>Xiaomi の Super Island をできるだけ Dynamic Island に。カメラを囲み、同じ動きで、2 つ同時にも</p></li>
+      <li class="line" tabindex="0"><h2>ロック画面ウィジェット <span class="tag">(A/B)</span></h2><p>iOS 27 から着想。バッテリー、アラーム、天気をロック画面に。全画面ジャケットの時は場所を譲ります</p></li>
+      <li class="line" tabindex="0"><h2>プレーヤーのスタイル</h2><p>ジャケットの形、背景、素材、色、流れるタイトル。さらに ColorOS 17 風のスタイルも</p></li>
+      <li class="line" tabindex="0"><h2>通知と AOD</h2><p>通知スタック、HyperOS 風と ColorOS 風のカプセル、常時表示と相性よく動きます</p></li>
+      <li class="line" data-screen="outer" data-from="0" data-to="99" tabindex="0"><h2>折りたたみ端末</h2><p>Xiaomi MIX Flip シリーズに対応。外側画面をより使いやすく</p></li>
+      <li class="line" data-screen="tablet" data-from="0" data-to="99" tabindex="0"><h2>タブレット</h2><p>横向きでは大きなジャケットの横に歌詞。縦横どちらでもカプセル、大画面向けの配置</p></li>
+      <li class="line" tabindex="0"><h2>アプリを自分好みに</h2><p>Monet テーマ、フローティングナビ、Liquid Glass。横向きタブレットではサイドレールと並列ページ</p></li>
+      <li class="line" tabindex="0"><h2>ワンタップ更新</h2><p>更新カードからそのまま更新。root ならスコープも再起動し、Nightly なら最新の修正がいち早く</p></li>
+      </ol>
+      <p class="more"><a href="/wiki/hmce/">Wiki で HMC-E の全機能を見る（英語）→</a></p>
+    </section>
   </div>
-
-  <section id="features">
-    <h2>機能</h2>
-    <div class="feats">
-      <div><h3>背景グラデーション</h3><p>ぼかした背景に Mesh Gradient かグラデーションを重ね、見た目をさらに豊かに</p></div>
-      <div><h3>Xiaomi 没入歌詞</h3><p>Xiaomi の背面画面の歌詞モードから着想。MiSans の歌詞が背景の色を拾い、Xiaomi 独自のばねで動きます</p></div>
-      <div><h3>顔文字の相棒</h3><p>インスト曲のお供に。ビートに合わせて跳ね、大きなジャケット表示中もついてきます</p></div>
-      <div><h3>音に反応するビジュアライザー <span class="tag">(beta)</span></h3><p>iOS の Dynamic Island から着想。曲の本当のビートが見え、表示場所と色を選べます</p></div>
-      <div><h3>iPhone 風に <span class="tag">(A/B)</span></h3><p>Xiaomi の Super Island をできるだけ Dynamic Island に。カメラを囲み、同じ動きで、2 つ同時にも</p></div>
-      <div><h3>ロック画面ウィジェット <span class="tag">(A/B)</span></h3><p>iOS 27 から着想。バッテリー、アラーム、天気をロック画面に。全画面ジャケットの時は場所を譲ります</p></div>
-      <div><h3>プレーヤーのスタイル</h3><p>ジャケットの形、背景、素材、色、流れるタイトル。さらに ColorOS 17 風のスタイルも</p></div>
-      <div><h3>通知と AOD</h3><p>通知スタック、HyperOS 風と ColorOS 風のカプセル、常時表示と相性よく動きます</p></div>
-      <div><h3>アプリを自分好みに</h3><p>Monet テーマ、フローティングナビ、Liquid Glass。横向きタブレットではサイドレールと並列ページ</p></div>
-      <div><h3>ワンタップ更新</h3><p>更新カードからそのまま更新。root ならスコープも再起動し、Nightly なら最新の修正がいち早く</p></div>
-    </div>
-    <p class="more"><a href="/wiki/hmce/">Wiki で HMC-E の全機能を見る（英語）→</a></p>
-  </section>
 
   <section id="extensions">
     <h2>拡張機能</h2>
     <p class="lead">拡張機能は HyperMusicCover-Enhanced だけの、特にわくわくする機能のひとつ。元のモジュールでは難しい体験を、なめらかで簡単に。</p>
-    <div class="shelf">
-      <a class="ext" href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="44" height="44"><h3>HyperCanvas</h3><p>ロック画面で Spotify Canvas</p></a>
-      <a class="ext" href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="44" height="44"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>StandBy 風の画面。横置きで充電中に、再生中の音楽やウィジェットを表示。タブレットではロック画面のプレーヤーから開きます</p></a>
-      <a class="ext" href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="44" height="44"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro・18 Pro シリーズの背面画面：音楽プレーヤーを大きく再設計。歌詞とビジュアライザーは HMC-E が提供</p></a>
-      <a class="ext" href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="44" height="44"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>ロック画面の Alive 歌詞エフェクト：Subtle、Dramatic、Eye-candy、そして Metaphor の水墨映像。puhboo 作</p></a>
-      <a class="ext" href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="44" height="44"><h3>HyperMask <span class="tag">(alpha・未公開)</span></h3><p>大きなジャケットの新しい曲切り替え：前の絵が浮き上がって去り、次の絵がプレーヤーの後ろから現れます</p></a>
-      <div class="ext"><img src="/images/extensions/hyperocean.png" alt="" width="44" height="44"><h3>HyperOcean <span class="tag">(近日公開)</span></h3><p>OriginOS 風のロック画面。HyperOS の上で OriginOS をなめらかに体験</p></div>
-    </div>
+    <ul class="queue">
+      <li><a href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><div><h3>HyperCanvas</h3><p>ロック画面で Spotify Canvas</p></div></a></li>
+      <li><a href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><div><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>StandBy 風の画面。横置きで充電中に、再生中の音楽やウィジェットを表示。タブレットではロック画面のプレーヤーから開きます</p></div></a></li>
+      <li><a href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><div><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro・18 Pro シリーズの背面画面：音楽プレーヤーを大きく再設計。歌詞とビジュアライザーは HMC-E が提供</p></div></a></li>
+      <li><a href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><div><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>ロック画面の Alive 歌詞エフェクト：Subtle、Dramatic、Eye-candy、そして Metaphor の水墨映像。puhboo 作</p></div></a></li>
+      <li><a href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><div><h3>HyperMask <span class="tag">(alpha・未公開)</span></h3><p>大きなジャケットの新しい曲切り替え：前の絵が浮き上がって去り、次の絵がプレーヤーの後ろから現れます</p></div></a></li>
+      <li><div><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><div><h3>HyperOcean <span class="tag">(近日公開)</span></h3><p>OriginOS 風のロック画面。HyperOS の上で OriginOS をなめらかに体験</p></div></div></li>
+    </ul>
     <p>追加するには、HMC-E の<strong>拡張機能</strong>タブを開き、使いたいものを選んで<strong>ダウンロード</strong>をタップし、表示される手順に従ってください。</p>
   </section>
 
@@ -124,10 +110,7 @@
   <section id="star-history">
     <h2>Star の推移</h2>
     <a href="https://star-history.com/#Lewewe/HyperMusicCover-Enhanced&amp;Lewewe/HyperCanvas&amp;Lewewe/HyperImmersive&amp;Lewewe/HyperRear&amp;Date">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date&amp;theme=dark">
-        <img class="chart" alt="Star の推移" loading="lazy" src="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date">
-      </picture>
+      <img class="chart" alt="Star の推移" loading="lazy" src="https://api.star-history.com/svg?repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date&amp;theme=dark">
     </a>
   </section>
 </main>
