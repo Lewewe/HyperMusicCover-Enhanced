@@ -1309,9 +1309,22 @@ final class CoverCardLayer extends View implements Choreographer.FrameCallback {
     private boolean drawMask(Canvas canvas, float radius, float density) {
         if (mask == null || previous == null) return false;
         try {
-            if (mask.frame(Main.sMaskStyle, (SystemClock.uptimeMillis() - changedAt) / 1000f,
-                    maskBack, maskFrame)) {
+            int effect = Main.sMaskStyle;
+            float seconds = (SystemClock.uptimeMillis() - changedAt) / 1000f;
+            if (mask.frame(effect, seconds, maskBack, maskFrame)) {
                 restBox.set(square);
+                if (mask.custom(effect)) {
+                    int save = canvas.save();
+                    try {
+                        mask.draw(effect, seconds, maskBack, canvas, restBox,
+                                (target, next) -> drawMaskCard(target, next ? current : previous,
+                                        radius, density, next ? 6 : 0, next ? currentWaitNode : outgoingWaitNode));
+                    } finally {
+                        canvas.restoreToCount(save);
+                        square.set(restBox);
+                    }
+                    return true;
+                }
                 boolean oldOnTop = maskFrame[12] > 0.5f;
                 if (!oldOnTop) drawMaskCard(canvas, previous, radius, density, 0, outgoingWaitNode);
                 drawMaskCard(canvas, current, radius, density, 6, currentWaitNode);

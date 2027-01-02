@@ -504,8 +504,21 @@ internal class FlipCover(
         val old = previous?.takeIf { !it.isRecycled }
         val new = current ?: return false
         val since = SystemClock.uptimeMillis() - maskAt
+        val effect = Main.sMaskStyle
         val moving = old != null && since < MASK_MAX_MS && runCatching {
-            engine.frame(Main.sMaskStyle, since / 1000f, maskBack, maskFrame)
+            val active = engine.frame(effect, since / 1000f, maskBack, maskFrame)
+            if (active && engine.custom(effect)) {
+                val save = canvas.save()
+                try {
+                    engine.draw(effect, since / 1000f, maskBack, canvas, RectF(square)) { target, next ->
+                        drawCard(target, if (next) new else old, radius, share, deco, alpha)
+                    }
+                } finally {
+                    canvas.restoreToCount(save)
+                }
+                return true
+            }
+            active
         }.onFailure { Xp.log("MCFlipCover: HyperMask frame failed: $it") }.getOrDefault(false)
         if (!moving) {
             mask = null

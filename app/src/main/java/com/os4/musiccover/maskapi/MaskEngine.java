@@ -4,6 +4,9 @@ package com.os4.musiccover.maskapi;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.graphics.Canvas;
+import android.graphics.RectF;
+import java.util.function.BiConsumer;
 
 /** What the HyperMask extension implements: how the big cover art changes track. */
 public interface MaskEngine {
@@ -17,6 +20,14 @@ public interface MaskEngine {
      * @return false once the change has settled
      */
     boolean frame(int style, float seconds, boolean back, float[] out);
+
+    /** Optional canvas pass for masks that cannot be expressed as two rigid transforms. */
+    default boolean custom(int style) { return false; }
+
+    /** Called synchronously after frame. Pass false to paint the old card, true for the new.
+     * Do not retain the painter or bounds. */
+    default void draw(int style, float seconds, boolean back, Canvas canvas, RectF bounds,
+                      BiConsumer<Canvas, Boolean> paintCard) {}
 
     /**
      * The settings page, as data in the shape ExtensionSchema.kt draws, built from the extension's
