@@ -16,7 +16,7 @@
   </p>
 </div>
 
-基于 [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover) 的分支开发。
+基于 [HyperMusicCover](https://github.com/zyl6932/HyperMusicCover) 的分支开发。截图、小米 17 Pro 实机录屏和使用说明都在 [hmce.yzc26623.top](https://hmce.yzc26623.top)。
 
 <p align="center"><img src="docs/images/previews/poster-zh.webp" width="100%" alt="HyperMusicCover-Enhanced 在主屏、MIX Flip 外屏和平板上的效果" /></p>
 
@@ -35,10 +35,11 @@
 | 🧩 **锁屏小组件** *(A/B)* | 参考 iOS 27，电量、闹钟和天气小组件直接放在锁屏上，全屏专辑封面出现时自动让开 |
 | 🎛️ **播放器外观** | 专辑封面形状、背景、材质、配色、歌名滚动与居中，锁屏媒体播放器和展开超级岛还有 ColorOS 17 样式可选 |
 | 🧊 **液态玻璃** *(实验性)* | 灵感来自 iOS 26，媒体播放器、通知、锁屏胶囊、时钟和控制中心变成液态玻璃 |
-| 🔔 **通知与 AOD** | 和通知堆叠、HyperOS 与 ColorOS 风格胶囊、息屏显示都能配合 |
+| 🔔 **通知与 AOD** | 大封面和歌词不会挡住通知，息屏显示上也能接着看 |
+| 💊 **锁屏胶囊** | 媒体播放器可以收成 HyperOS、ColorOS 或 HarmonyOS 风格的胶囊，给通知留出更多空间 |
 | 📲 **折叠屏** | 支持小米 MIX Flip 系列，外屏体验也一并改进 |
 | 📟 **平板支持** | 横屏时歌词与大封面并排，锁屏胶囊适配横竖屏，让大屏空间得到充分利用 |
-| 🫧 **个性化界面** | Monet 主题、自定义背景图片、悬浮导航栏、液态玻璃与设置搜索；平板横屏时提供侧边栏，子页面可以在主页面旁边打开 |
+| 🫧 **个性化界面** | Monet 主题、自定义背景图片、悬浮导航栏、液态玻璃与设置搜索，还可以在系统设置里添加入口；平板横屏时提供侧边栏，子页面可以在主页面旁边打开 |
 | ⬆️ **一键更新** | 通过更新卡片直接更新；有 Root 的话还会自动重启作用域。Nightly 通道能第一时间用上最新修复 |
 
 每次的改动都写在[发布页](https://github.com/Lewewe/HyperMusicCover-Enhanced/releases)。本页跟着 `main` 分支走，这里列出的功能可能要到下一个版本才有。
@@ -51,11 +52,11 @@
 
 | | |
 | --- | --- |
-| <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** *(Beta)* | Spotify 锁屏动态背景 |
-| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Beta)* | StandBy 风格的待机界面：手机横放充电时，可以看到正在播放的音乐和小组件。平板上从锁屏媒体播放器打开 |
-| <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(Beta)* | 小米 17 Pro 系列与 18 Pro 系列背屏：全面重新设计背屏音乐播放器，由 HMC-E 提供歌词和频谱 |
+| <img src="docs/images/extensions/hypercanvas.png" alt="" width="24" height="24" align="center" /> **[HyperCanvas](https://github.com/Lewewe/HyperCanvas)** *(Beta)* | 把 Spotify Canvas 和 Apple Music 动态封面带到锁屏 |
+| <img src="docs/images/extensions/hyperimmersive.png" alt="" width="24" height="24" align="center" /> **[HyperImmersive](https://github.com/Lewewe/HyperImmersive)** *(Beta)* | 灵感来自 iOS 待机显示：手机横放充电时显示时钟、小组件和正在播放的音乐。平板上从锁屏媒体播放器打开 |
+| <img src="docs/images/extensions/hyperrear.png" alt="" width="24" height="24" align="center" /> **[HyperRear](https://github.com/Lewewe/HyperRear)** *(Beta)* | 为小米 17 Pro 与 18 Pro 系列重新设计的背屏音乐播放器，支持所有音乐应用，歌词和频谱由 HMC-E 提供 |
 | <img src="https://raw.githubusercontent.com/puhboo/HyperStanza/HEAD/docs/images/app-icon.png" alt="" width="24" height="24" align="center" /> **[HyperStanza](https://github.com/puhboo/HyperStanza)** *(Alpha)* | 由 puhboo 开发，让锁屏歌词动起来：从柔和的逐字发光，到灵感来自 Folia 的全屏“隐喻”风格 |
-| <img src="docs/images/extensions/hypermask.png" alt="" width="24" height="24" align="center" /> **[HyperMask](https://github.com/Lewewe/HyperMask)** *(Alpha)* | 为大封面带来新的切歌动画：旧封面向上淡出，新封面从媒体播放器后方升起 |
+| <img src="docs/images/extensions/hypermask.png" alt="" width="24" height="24" align="center" /> **[HyperMask](https://github.com/Lewewe/HyperMask)** *(Alpha)* | 为大封面带来新的切歌动画，五种样式任选 |
 | <img src="docs/images/extensions/hyperocean.png" alt="" width="24" height="24" align="center" /> **HyperOcean** *(即将推出)* | OriginOS 风格锁屏，在 HyperOS 上流畅、一致地体验 OriginOS |
 
 ## 安装
@@ -71,7 +72,7 @@
 
 安装扩展：打开 **Extensions** 页，选择想要的扩展，点 **Download**，再按提示操作。
 
-应用支持 English、简体中文和 Tiếng Việt。
+应用支持 English、简体中文、繁體中文、日本語、Русский 和 Tiếng Việt。
 
 ## 反馈
 
