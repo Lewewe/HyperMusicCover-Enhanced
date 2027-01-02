@@ -41,43 +41,28 @@ main > section { padding-top: 160px; }
 .lang-menu a { display: block; padding: 8px 12px; border-radius: 9px; text-decoration: none; }
 .lang-menu a:hover, .lang-menu a[aria-current] { background: var(--fill); }
 
-/* Words on the left, the phone holding still on the right */
-main > .tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding-top: 0; }
-.steps { grid-area: 1 / 1; min-width: 0; }
-.hero.step { min-height: 100vh; min-height: 100svh; margin: 0; display: flex; flex-direction: column; justify-content: center; padding: 72px 0 40px; }
-.hero h1 { margin: 0 0 20px; font-size: clamp(38px, 5.4vw, 72px); font-weight: 700; letter-spacing: -.04em; line-height: 1.04; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 28px; }
+/* The opening */
+main > .hero { min-height: 78svh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; max-width: 900px; margin: 0 auto; padding: 96px 24px 56px; }
+.hero h1 { margin: 0 0 20px; font-size: clamp(40px, 7.4vw, 96px); font-weight: 700; letter-spacing: -.045em; line-height: 1.02; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0 24px; }
 .btn { padding: 12px 22px; border-radius: 99px; border: 1px solid var(--line); font-weight: 600; text-decoration: none; }
 .btn:hover { background: var(--fill); }
 .btn.primary, .btn.primary:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-.links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; color: var(--muted); }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; font-size: 14px; color: var(--muted); }
 .note { font-size: 13px; color: var(--muted); }
-.step { min-height: 90vh; display: flex; flex-direction: column; justify-content: center; }
-.step h2 { max-width: 12em; }
-.step p { max-width: 28em; font-size: 19px; color: var(--muted); }
 
-/* The phone, flat. Its parts are cut from the same recording, so at rest they are invisible. */
-.stage { grid-area: 1 / 2; position: sticky; top: 0; align-self: start; height: 100vh; height: 100svh; display: grid; place-items: center; padding-top: 40px; }
-.stage > * { grid-area: 1 / 1; }
-.stage video { width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.glow { width: min(300px, 40vw); height: 68vh; filter: blur(90px) saturate(1.8); opacity: var(--glow); pointer-events: none; }
-.phone { position: relative; width: min(330px, calc((100vh - 150px) / 2.18)); aspect-ratio: 600 / 1308; }
-.sheet { position: absolute; display: block; height: auto; }
-.screen { border-radius: 13% / 6%; clip-path: inset(0 round 13% / 6%); }
-.phone::before { content: ""; position: absolute; inset: -7px; border: 7px solid #101012; border-radius: 14.5% / 6.9%; box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 30px 70px rgb(0 0 0 / .3); pointer-events: none; }
-/* A part is being talked about: the rest falls back, that one steps out past the edge of the phone */
-.stage[data-layer]:not([data-layer=""]) .screen { filter: blur(8px) brightness(.5); }
-.stage[data-layer]:not([data-layer=""]) .sheet:not(.screen) { opacity: .25; scale: .96; }
-.stage.stage[data-layer=clock] .sheet.clock { opacity: 1; scale: 1.45; box-shadow: 0 16px 40px rgb(0 0 0 / .45); }
-.stage.stage[data-layer=art] .sheet.art { opacity: 1; scale: 1.2; box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
-.stage.stage[data-layer=player] .sheet.player { opacity: 1; scale: 1.2; translate: 0 -6%; box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
-
-/* MIX Flip and tablet */
-.devices { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 13fr); gap: 40px; align-items: center; }
-figure { margin: 0; }
-.devices video { display: block; width: 100%; height: auto; background: #101012; border: 7px solid #101012; border-radius: 32px; box-shadow: 0 30px 60px rgb(0 0 0 / .22); }
-.tablet video { border-radius: 24px; }
-figcaption { margin-top: 22px; font-size: 14px; color: var(--muted); text-align: center; }
+/* One card per feature; each comes up over the last and leaves its edge showing */
+.stack { max-width: 1160px; margin: 0 auto; padding: 0 12px; }
+.card { --under: 0; position: sticky; top: calc(62px + var(--n) * 10px); height: calc(100svh - 128px); min-height: 420px; margin-bottom: 18svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 32px; padding: 40px 56px; border-radius: 32px; overflow: hidden; color: #fff; background: var(--c); box-shadow: 0 -12px 40px rgb(0 0 0 / .22); transform-origin: top center; scale: calc(1 - var(--under) * .012); filter: brightness(calc(1 - var(--under) * .07)); }
+.card:last-child { margin-bottom: 0; }
+.words { align-self: center; }
+.card h2 { font-size: clamp(32px, 5vw, 64px); margin-bottom: 18px; }
+.card p { font-size: clamp(16px, 1.7vw, 21px); max-width: 24em; color: rgb(255 255 255 / .86); }
+.card video { place-self: center; max-width: 100%; max-height: 100%; min-height: 0; width: auto; height: auto; background: #101012; border: 7px solid #101012; border-radius: 36px; box-shadow: 0 30px 60px rgb(0 0 0 / .35); }
+.card.lockscreen video { height: 100%; aspect-ratio: 600 / 1308; }
+.card.outer video { width: min(420px, 100%); }
+.card.tablet { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.card.tablet video { width: 100%; border-radius: 22px; }
 
 /* Lists: type and hairlines only */
 .feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
@@ -129,12 +114,10 @@ footer { margin-top: 140px; padding-top: 28px; padding-bottom: 40px; border-top:
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   @view-transition { navigation: auto; }
-  .sheet { transition: scale .6s var(--spring), translate .6s var(--spring), opacity .35s, filter .45s, box-shadow .45s; }
   /* Miuix press: the thing sinks under the finger and springs back */
   .btn, .get, .feats > div, .ext, .pager a, .side a, .lang-menu a { -webkit-tap-highlight-color: transparent; transition: scale .45s var(--spring), background-color .2s; }
   :is(.btn, .get, .feats > div, .ext, .pager a):active { scale: .95; }
   @keyframes pop { from { opacity: 0; translate: 0 40px; scale: .92; } }
-  .phone { animation: pop .9s var(--spring) backwards; }
   .hero > * { animation: pop .8s var(--spring) backwards; }
   .hero > :nth-child(2) { animation-delay: .07s; }
   .hero > :nth-child(3) { animation-delay: .14s; }
@@ -142,14 +125,9 @@ footer { margin-top: 140px; padding-top: 28px; padding-bottom: 40px; border-top:
   .lang-menu { opacity: 0; scale: .9; transform-origin: top right; transition: opacity .15s, scale .45s var(--spring), overlay .15s allow-discrete, display .15s allow-discrete; }
   .lang-menu:popover-open { opacity: 1; scale: 1; }
   @starting-style { .lang-menu:popover-open { opacity: 0; scale: .9; } }
-  /* Further down the page assembles itself: cards slide in from alternating sides into their places */
   @supports (animation-timeline: view()) {
-    main > section:not(.tour) > h2, .devices figure, .ext { animation: lift linear both; animation-timeline: view(); animation-range: entry 0% entry 200px; }
-    .feats > div { animation: fit-l linear both; animation-timeline: view(); animation-range: entry 0% entry 220px; }
-    .feats > div:nth-child(even) { animation-name: fit-r; }
+    main > section > h2, .ext, .feats > div { animation: lift linear both; animation-timeline: view(); animation-range: entry 0% entry 200px; }
     @keyframes lift { from { opacity: 0; transform: translateY(40px) scale(.95); } }
-    @keyframes fit-l { from { opacity: 0; transform: translate(-36px, 24px) scale(.9); } }
-    @keyframes fit-r { from { opacity: 0; transform: translate(36px, 24px) scale(.9); } }
   }
 }
 
@@ -162,18 +140,11 @@ footer { margin-top: 140px; padding-top: 28px; padding-bottom: 40px; border-top:
 }
 @media (max-width: 780px) {
   main > section { padding-top: 100px; }
-  /* The phone comes first and stays at the top; the words pass beneath it */
-  main > .tour { display: flex; flex-direction: column; gap: 0; }
-  .steps { display: contents; }
-  .hero.step { order: -1; min-height: 0; padding: 92px 0 0; }
-  .tour > .stage { order: 0; z-index: 1; align-self: stretch; height: 58svh; margin: 0 -24px; padding: 40px 0 0; background: var(--bg); overflow: hidden; }
-  .phone { width: calc((58svh - 90px) / 2.18); }
-  .phone::before { inset: -5px; border-width: 5px; }
-  .glow { height: 40svh; }
-  .step { order: 1; min-height: 62svh; justify-content: flex-start; padding-top: 4svh; }
-  .step p { font-size: 17px; }
-  .devices { grid-template-columns: minmax(0, 1fr); }
-  .flip { max-width: 250px; margin: 0 auto; }
+  .card, .card.tablet { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 16px; padding: 24px 20px; border-radius: 26px; top: calc(60px + var(--n) * 7px); height: calc(100svh - 110px); }
+  .card video { border-width: 5px; border-radius: 24px; }
+  .card.tablet video { border-radius: 14px; }
+  .words { align-self: start; }
+  .card p { margin: 0; }
   .ext { grid-template-columns: 44px minmax(0, 1fr); row-gap: 6px; }
   .ext p { grid-column: 2; }
 }

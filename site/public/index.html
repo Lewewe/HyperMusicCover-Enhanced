@@ -24,37 +24,43 @@
 </div>
 <nav class="lang-menu" id="lang" popover><a href="/" lang="en" aria-current="page">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW">繁體中文</a><a href="/ja/" lang="ja">日本語</a><a href="/ru/" lang="ru">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
 <main>
-  <section class="tour">
-    <div class="steps">
-      <header class="hero step" data-layer="" data-from="0" data-to="99">
-        <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
-        <p class="lead">An LSPosed module that comprehensively enhances the lock screen experience for HyperOS 4</p>
-        <div class="actions">
-          <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Download the latest release</a>
-          <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ Star on GitHub</a>
-        </div>
-        <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed Modules Repo</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram channel</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram group</a> <a href="https://www.coolapk.com/u/44820168">CoolApk profile</a></p>
-        <p class="note">Based on a fork of <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a>. Free and open source under AGPL-3.0.</p>
-      </header>
-      <article class="step" data-layer="art" data-from="17.0" data-to="20.5"><h2>Big cover art</h2><p>A large cover art design intended to create the beautiful and modern music-playing interface</p></article>
-      <article class="step" data-layer="art" data-from="2.0" data-to="10.0"><h2>Lyrics</h2><p>Synced Lyrics or Word-by-Word Lyrics, so you don't miss what the song is trying to say, including effects to enhance it</p></article>
-      <article class="step" data-layer="clock" data-from="15.6" data-to="18.4"><h2>Clock beside the date</h2><p>Based on iOS 27, the clock will be positioned to the left of the date to maximize the display area</p></article>
-      <article class="step" data-layer="art" data-from="20.3" data-to="24.2"><h2>Flips like the media player</h2><p>Whether you skip or the track ends, the big cover art flips over to the new artwork.</p></article>
+  <header class="hero">
+    <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
+    <p class="lead">An LSPosed module that comprehensively enhances the lock screen experience for HyperOS 4</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Download the latest release</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ Star on GitHub</a>
     </div>
-    <div class="stage">
-      <canvas class="glow" width="30" height="65" data-cut="0 0 600 1308" aria-hidden="true"></canvas>
-      <div class="phone" role="img" aria-label="HMC-E recorded on a real device"><canvas class="sheet screen" width="600" height="1308" data-cut="0 0 600 1308" style="left:0.000%;top:0.000%;width:100.000%;border-radius:0.00% / 0.00%"></canvas><canvas class="sheet clock" width="380" height="60" data-cut="110 112 380 60" style="left:18.333%;top:8.563%;width:63.333%;border-radius:7.89% / 50.00%"></canvas><canvas class="sheet art" width="550" height="550" data-cut="25 226 550 550" style="left:4.167%;top:17.278%;width:91.667%;border-radius:6.55% / 6.55%"></canvas><canvas class="sheet player" width="554" height="280" data-cut="23 845 554 280" style="left:3.833%;top:64.602%;width:92.333%;border-radius:6.50% / 12.86%"></canvas><canvas class="sheet dock" width="510" height="70" data-cut="45 1190 510 70" style="left:7.500%;top:90.979%;width:85.000%;border-radius:6.86% / 50.00%"></canvas></div>
-      <video data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" muted loop playsinline preload="none"></video>
-    </div>
-  </section>
+    <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed Modules Repo</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram channel</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram group</a> <a href="https://www.coolapk.com/u/44820168">CoolApk profile</a></p>
+    <p class="note">Based on a fork of <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a>. Free and open source under AGPL-3.0.</p>
+  </header>
 
-  <section class="screens">
-    <h2>One module, every screen</h2>
-    <div class="devices">
-      <figure class="flip"><video data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video><figcaption>MIX Flip outer screen: the full music card, small</figcaption></figure>
-      <figure class="tablet"><video data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video><figcaption>Tablet landscape: big cover beside scrolling lyrics</figcaption></figure>
-    </div>
-  </section>
+  <div class="stack">
+    <article class="card lockscreen" style="--c:#2440c8;--n:0">
+      <div class="words"><h2>Big cover art</h2><p>A large cover art design intended to create the beautiful and modern music-playing interface</p></div>
+      <video data-clip="/video/lockscreen.mp4" data-from="17.0" data-to="20.5" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
+    </article>
+    <article class="card lockscreen" style="--c:#b3245a;--n:1">
+      <div class="words"><h2>Lyrics</h2><p>Synced Lyrics or Word-by-Word Lyrics, so you don't miss what the song is trying to say, including effects to enhance it</p></div>
+      <video data-clip="/video/lockscreen.mp4" data-from="2.0" data-to="10.0" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
+    </article>
+    <article class="card lockscreen" style="--c:#5b2fae;--n:2">
+      <div class="words"><h2>Clock beside the date</h2><p>Based on iOS 27, the clock will be positioned to the left of the date to maximize the display area</p></div>
+      <video data-clip="/video/lockscreen.mp4" data-from="15.6" data-to="18.4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
+    </article>
+    <article class="card lockscreen" style="--c:#0d6b5c;--n:3">
+      <div class="words"><h2>Flips like the media player</h2><p>Whether you skip or the track ends, the big cover art flips over to the new artwork.</p></div>
+      <video data-clip="/video/lockscreen.mp4" data-from="20.3" data-to="24.2" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
+    </article>
+    <article class="card outer" style="--c:#9a4a0c;--n:4">
+      <div class="words"><h2>Foldables</h2><p>Supports the Xiaomi MIX Flip series, featuring an improved outer display for an enhanced experience</p></div>
+      <video data-clip="/video/outer.mp4" data-from="0" data-to="99" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
+    </article>
+    <article class="card tablet" style="--c:#1c1b29;--n:5">
+      <div class="words"><h2>Tablets</h2><p>Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen</p></div>
+      <video data-clip="/video/tablet.mp4" data-from="0" data-to="99" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E recorded on a real device"></video>
+    </article>
+  </div>
 
   <section id="features">
     <h2>Features</h2>
@@ -67,8 +73,6 @@
       <div><h3>Lock screen widgets <span class="tag">(A/B)</span></h3><p>Inspired by iOS 27, battery, alarm and weather widgets sit right on the lock screen and step aside for the full-screen cover art</p></div>
       <div><h3>Player styling</h3><p>Cover art shape, backgrounds, materials, colors and scrolling titles, plus a ColorOS 17 style for the lock screen media player and the Expanded Island</p></div>
       <div><h3>Notifications &amp; AOD</h3><p>Plays well with the notification stack, HyperOS and ColorOS-style capsules, and the always-on display</p></div>
-      <div><h3>Foldables</h3><p>Supports the Xiaomi MIX Flip series, featuring an improved outer display for an enhanced experience</p></div>
-      <div><h3>Tablets</h3><p>Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen</p></div>
       <div><h3>Make the app yours</h3><p>Monet themes, a floating navigation bar and Liquid Glass, with a side rail and pages that open beside each other on landscape tablets</p></div>
       <div><h3>One-tap updates</h3><p>An update card lets you update directly — with root access it restarts the scopes for you, and the Nightly channel brings the newest fixes first</p></div>
     </div>

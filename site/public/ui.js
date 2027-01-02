@@ -32,51 +32,35 @@
     fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => { v.src = URL.createObjectURL(b); }).catch(() => { v.src = src; })
       .finally(() => { v.muted = true; if (motion && v.dataset.seen) v.play().catch(() => {}); });
   };
-  const show = (v, seen) => {
-    v.dataset.seen = seen ? "1" : "";
-    if (seen) load(v);
-    if (seen && motion) v.play().catch(() => {});
-    else v.pause();
-  };
-  const watch = new IntersectionObserver((entries) => entries.forEach((e) => show(e.target.matches("video") ? e.target : e.target.querySelector("video"), e.isIntersecting)), { rootMargin: "200px" });
-  document.querySelectorAll(".devices video").forEach((v) => { if (!motion) v.controls = true; watch.observe(v); });
-
-  const stage = document.querySelector(".stage");
-  if (stage) tour();
+  if (document.querySelector(".stack")) stack();
   if (document.body.classList.contains("wiki-page")) wikiShell();
 
-  // The phone: one recording painted onto the sheets. The text passing by picks the sheet that steps out
-  // and the part of the recording that plays.
-  function tour() {
-    const video = stage.querySelector("video");
-    const sheets = [...stage.querySelectorAll("canvas")].map((c) => [c.getContext("2d"), c.dataset.cut.split(" ").map(Number), c]);
-    const stops = [...document.querySelectorAll(".tour .step")];
-    let from = 0, to = 99;
-    const paint = (source) => sheets.forEach(([ctx, [x, y, w, h], c]) => ctx.drawImage(source, x, y, w, h, 0, 0, c.width, c.height));
-    const still = new Image();
-    still.onload = () => { if (video.readyState < 2) paint(still); };
-    still.src = video.poster;
-    const frame = () => {
-      if (video.readyState >= 2) paint(video);
-      if (video.currentTime >= to) video.currentTime = from;
-      requestAnimationFrame(frame);
+  // The card on top plays its stretch of the recording; the ones under it step back and stop.
+  function stack() {
+    const cards = [...document.querySelectorAll(".card")];
+    const videos = cards.map((c) => c.querySelector("video"));
+    videos.forEach((v) => {
+      const from = +v.dataset.from, to = +v.dataset.to;
+      v.addEventListener("loadedmetadata", () => { v.currentTime = from; });
+      v.addEventListener("timeupdate", () => { if (v.currentTime >= to || v.currentTime < from - .5) v.currentTime = from; });
+      if (!motion) v.controls = true;
+    });
+    const read = () => {
+      const tops = cards.map((c) => c.getBoundingClientRect().top);
+      const on = tops.reduce((last, top, i) => (top < innerHeight * .55 ? i : last), -1);
+      const shown = tops[0] < innerHeight && cards.at(-1).getBoundingClientRect().bottom > 0;
+      cards.forEach((c, i) => c.style.setProperty("--under", Math.max(0, on - i)));
+      videos.forEach((v, i) => {
+        const live = shown && i === Math.max(0, on);
+        v.dataset.seen = live ? "1" : "";
+        if (shown && Math.abs(i - Math.max(0, on)) <= 1) load(v);
+        if (live && motion) v.play().catch(() => {});
+        else v.pause();
+      });
     };
-    frame();
-    video.addEventListener("loadeddata", () => { video.currentTime = from; });
-    watch.observe(stage);
-    const go = (stop) => {
-      stops.forEach((s) => s.classList.toggle("on", s === stop));
-      stage.dataset.layer = stop.dataset.layer;
-      from = +stop.dataset.from;
-      to = +stop.dataset.to;
-      if (video.readyState) video.currentTime = from;
-    };
-    // A stop takes over when it crosses the reading line: mid-screen, or lower when the phone sits on top
-    const narrow = matchMedia("(max-width: 780px)").matches;
-    const line = new IntersectionObserver((entries) => entries.filter((e) => e.isIntersecting).forEach((e) => go(e.target)),
-      { rootMargin: narrow ? "-70% 0px -29% 0px" : "-50% 0px -49% 0px" });
-    stops.forEach((s) => line.observe(s));
-    go(stops[0]);
+    addEventListener("scroll", read, { passive: true });
+    addEventListener("resize", read, { passive: true });
+    read();
   }
 
   function wikiShell() {

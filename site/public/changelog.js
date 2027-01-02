@@ -22,7 +22,7 @@ fetch("/api/releases")
     if (!list.length) return;
     const items = list.slice(0, 5).map((r, i) => {
       const d = document.createElement("details");
-      d.className = "card release";
+      d.className = "release";
       d.open = i === 0;
       const s = document.createElement("summary");
       s.textContent = `${r.tag} · ${new Date(r.date).toLocaleDateString(locale)}`;

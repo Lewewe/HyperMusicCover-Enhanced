@@ -24,37 +24,43 @@
 </div>
 <nav class="lang-menu" id="lang" popover><a href="/" lang="en">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW">繁體中文</a><a href="/ja/" lang="ja" aria-current="page">日本語</a><a href="/ru/" lang="ru">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
 <main>
-  <section class="tour">
-    <div class="steps">
-      <header class="hero step" data-layer="" data-from="0" data-to="99">
-        <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
-        <p class="lead">HyperOS 4 のロック画面体験をまるごと強化する LSPosed モジュール</p>
-        <div class="actions">
-          <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">最新版をダウンロード</a>
-          <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ GitHub で Star</a>
-        </div>
-        <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed モジュールリポジトリ</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram チャンネル</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram グループ</a> <a href="https://www.coolapk.com/u/44820168">CoolApk プロフィール</a></p>
-        <p class="note"><a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> のフォークです。AGPL-3.0 の無料オープンソース。</p>
-      </header>
-      <article class="step" data-layer="art" data-from="17.0" data-to="20.5"><h2>大きなジャケット</h2><p>美しくモダンな再生画面をつくる、大きなジャケットデザイン</p></article>
-      <article class="step" data-layer="art" data-from="2.0" data-to="10.0"><h2>歌詞</h2><p>同期歌詞や単語ごとの歌詞で、曲の言葉を逃さない。演出効果も</p></article>
-      <article class="step" data-layer="clock" data-from="15.6" data-to="18.4"><h2>日付の横の時計</h2><p>iOS 27 をもとに、時計を日付の左へ。表示面積を最大限に</p></article>
-      <article class="step" data-layer="art" data-from="20.3" data-to="24.2"><h2>メディアプレーヤーのようにめくれる</h2><p>スキップしても曲が終わっても、大きなジャケットが新しい絵へくるりと切り替わります。</p></article>
+  <header class="hero">
+    <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
+    <p class="lead">HyperOS 4 のロック画面体験をまるごと強化する LSPosed モジュール</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">最新版をダウンロード</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ GitHub で Star</a>
     </div>
-    <div class="stage">
-      <canvas class="glow" width="30" height="65" data-cut="0 0 600 1308" aria-hidden="true"></canvas>
-      <div class="phone" role="img" aria-label="実機で録画した HMC-E"><canvas class="sheet screen" width="600" height="1308" data-cut="0 0 600 1308" style="left:0.000%;top:0.000%;width:100.000%;border-radius:0.00% / 0.00%"></canvas><canvas class="sheet clock" width="380" height="60" data-cut="110 112 380 60" style="left:18.333%;top:8.563%;width:63.333%;border-radius:7.89% / 50.00%"></canvas><canvas class="sheet art" width="550" height="550" data-cut="25 226 550 550" style="left:4.167%;top:17.278%;width:91.667%;border-radius:6.55% / 6.55%"></canvas><canvas class="sheet player" width="554" height="280" data-cut="23 845 554 280" style="left:3.833%;top:64.602%;width:92.333%;border-radius:6.50% / 12.86%"></canvas><canvas class="sheet dock" width="510" height="70" data-cut="45 1190 510 70" style="left:7.500%;top:90.979%;width:85.000%;border-radius:6.86% / 50.00%"></canvas></div>
-      <video data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" muted loop playsinline preload="none"></video>
-    </div>
-  </section>
+    <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed モジュールリポジトリ</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram チャンネル</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram グループ</a> <a href="https://www.coolapk.com/u/44820168">CoolApk プロフィール</a></p>
+    <p class="note"><a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> のフォークです。AGPL-3.0 の無料オープンソース。</p>
+  </header>
 
-  <section class="screens">
-    <h2>ひとつのモジュールで、すべての画面に</h2>
-    <div class="devices">
-      <figure class="flip"><video data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video><figcaption>MIX Flip の外側画面：小さくても音楽カードはそのまま</figcaption></figure>
-      <figure class="tablet"><video data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video><figcaption>タブレット横向き：大きなジャケットの横を歌詞が流れる</figcaption></figure>
-    </div>
-  </section>
+  <div class="stack">
+    <article class="card lockscreen" style="--c:#2440c8;--n:0">
+      <div class="words"><h2>大きなジャケット</h2><p>美しくモダンな再生画面をつくる、大きなジャケットデザイン</p></div>
+      <video data-clip="/video/lockscreen.mp4" data-from="17.0" data-to="20.5" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
+    </article>
+    <article class="card lockscreen" style="--c:#b3245a;--n:1">
+      <div class="words"><h2>歌詞</h2><p>同期歌詞や単語ごとの歌詞で、曲の言葉を逃さない。演出効果も</p></div>
+      <video data-clip="/video/lockscreen.mp4" data-from="2.0" data-to="10.0" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
+    </article>
+    <article class="card lockscreen" style="--c:#5b2fae;--n:2">
+      <div class="words"><h2>日付の横の時計</h2><p>iOS 27 をもとに、時計を日付の左へ。表示面積を最大限に</p></div>
+      <video data-clip="/video/lockscreen.mp4" data-from="15.6" data-to="18.4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
+    </article>
+    <article class="card lockscreen" style="--c:#0d6b5c;--n:3">
+      <div class="words"><h2>メディアプレーヤーのようにめくれる</h2><p>スキップしても曲が終わっても、大きなジャケットが新しい絵へくるりと切り替わります。</p></div>
+      <video data-clip="/video/lockscreen.mp4" data-from="20.3" data-to="24.2" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
+    </article>
+    <article class="card outer" style="--c:#9a4a0c;--n:4">
+      <div class="words"><h2>折りたたみ端末</h2><p>Xiaomi MIX Flip シリーズに対応。外側画面をより使いやすく</p></div>
+      <video data-clip="/video/outer.mp4" data-from="0" data-to="99" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
+    </article>
+    <article class="card tablet" style="--c:#1c1b29;--n:5">
+      <div class="words"><h2>タブレット</h2><p>横向きでは大きなジャケットの横に歌詞。縦横どちらでもカプセル、大画面向けの配置</p></div>
+      <video data-clip="/video/tablet.mp4" data-from="0" data-to="99" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="実機で録画した HMC-E"></video>
+    </article>
+  </div>
 
   <section id="features">
     <h2>機能</h2>
@@ -67,8 +73,6 @@
       <div><h3>ロック画面ウィジェット <span class="tag">(A/B)</span></h3><p>iOS 27 から着想。バッテリー、アラーム、天気をロック画面に。全画面ジャケットの時は場所を譲ります</p></div>
       <div><h3>プレーヤーのスタイル</h3><p>ジャケットの形、背景、素材、色、流れるタイトル。さらに ColorOS 17 風のスタイルも</p></div>
       <div><h3>通知と AOD</h3><p>通知スタック、HyperOS 風と ColorOS 風のカプセル、常時表示と相性よく動きます</p></div>
-      <div><h3>折りたたみ端末</h3><p>Xiaomi MIX Flip シリーズに対応。外側画面をより使いやすく</p></div>
-      <div><h3>タブレット</h3><p>横向きでは大きなジャケットの横に歌詞。縦横どちらでもカプセル、大画面向けの配置</p></div>
       <div><h3>アプリを自分好みに</h3><p>Monet テーマ、フローティングナビ、Liquid Glass。横向きタブレットではサイドレールと並列ページ</p></div>
       <div><h3>ワンタップ更新</h3><p>更新カードからそのまま更新。root ならスコープも再起動し、Nightly なら最新の修正がいち早く</p></div>
     </div>

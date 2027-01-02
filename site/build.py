@@ -24,11 +24,11 @@ LANGS = {
     "vi": ("vi/", "vi", "Tiếng Việt", "Tải về", "Một module, mọi màn hình",
            ["Màn hình chính: ảnh bìa, lời và điều khiển ở một chỗ", "Màn hình ngoài MIX Flip: đủ thẻ phát nhạc trong khung nhỏ", "Máy tính bảng nằm ngang: ảnh bìa lớn cạnh lời đang cuộn"], "HMC-E quay trên máy thật"),
 }
-# The story: (phone layer that lifts, seconds of the recording, feature index or None for the flip text)
-STORY = [("art", 17.0, 20.5, 0), ("art", 2.0, 10.0, 3), ("clock", 15.6, 18.4, 1), ("art", 20.3, 24.2, None)]
-# The parts of a 600x1308 frame of the recording that come apart: name, x, y, width, height, corner radius
-LAYERS = [("screen", 0, 0, 600, 1308, 0), ("clock", 110, 112, 380, 60, 30), ("stage", 25, 226, 550, 550, 36),
-          ("player", 23, 845, 554, 280, 36), ("dock", 45, 1190, 510, 70, 35)]
+# One card each: (recording, seconds to loop, colour, feature index or None for the flip text, caption line or None).
+# A new recording is a new file in public/video and a new row here.
+CARDS = [("lockscreen", 17.0, 20.5, "#2440c8", 0), ("lockscreen", 2.0, 10.0, "#b3245a", 3), ("lockscreen", 15.6, 18.4, "#5b2fae", 1),
+         ("lockscreen", 20.3, 24.2, "#0d6b5c", None), ("outer", 0, 99, "#9a4a0c", 11), ("tablet", 0, 99, "#1c1b29", 12)]
+SIZES = {"lockscreen": (600, 1308), "outer": (600, 692), "tablet": (1100, 776)}
 
 
 def page(lang, title, desc, path, alts, body_class, body):
@@ -65,34 +65,23 @@ def top(lang, path, alts):
 <nav class="lang-menu" id="lang" popover>{items}</nav>"""
 
 
-def phone(video):
-    """The lock screen as five sheets cut from the same recording; ui.js paints them and pulls them apart."""
-    sheets = "".join(
-        f'<canvas class="sheet {"art" if n == "stage" else n}" width="{w}" height="{h}" data-cut="{x} {y} {w} {h}" '
-        f'style="left:{x / 6:.3f}%;top:{y / 13.08:.3f}%;width:{w / 6:.3f}%;border-radius:{r / w * 100:.2f}% / {r / h * 100:.2f}%"></canvas>'
-        for n, x, y, w, h, r in LAYERS)
-    return f"""<div class="stage">
-      <canvas class="glow" width="30" height="65" data-cut="0 0 600 1308" aria-hidden="true"></canvas>
-      <div class="phone" role="img" aria-label="{html.escape(video)}">{sheets}</div>
-      <video data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" muted loop playsinline preload="none"></video>
-    </div>"""
-
-
 def home(lang):
-    folder, key, _, _, every, lines, video = LANGS[lang]
+    folder, key, _, _, _, _, video = LANGS[lang]
     t = json.loads((ROOT / "content" / f"{key}.json").read_text(encoding="utf-8"))
     wiki = f"/{folder if lang in WIKI_LANGS else ''}wiki/"
     flip = ["🔄 " + t["flip"][0].rstrip(":："), t["flip"][1][:1].upper() + t["flip"][1][1:]]
-    def clip(name, w, h):
-        return f'<video data-clip="/video/{name}.mp4" poster="/video/{name}.jpg" width="{w}" height="{h}" muted loop playsinline preload="none" aria-label="{html.escape(video)}"></video>'
-
-    flip = ["🔄 " + t["flip"][0].rstrip(":："), t["flip"][1][:1].upper() + t["flip"][1][1:]]
-    plain = lambda f: (f[0].split(" ", 1)[1], f[1])  # the tracklist emoji are the app's, the site goes without
-    steps = ""
-    for layer, a, b, i in STORY:
+    plain = lambda f: (f[0].split(" ", 1)[1], f[1])  # the app's emoji stay in the app
+    cards = ""
+    for n, (name, a, b, colour, i) in enumerate(CARDS):
         title, text = plain(flip if i is None else t["features"][i])
-        steps += f'\n      <article class="step" data-layer="{layer}" data-from="{a}" data-to="{b}"><h2>{title}</h2><p>{text}</p></article>'
-    feats = "".join(f'\n      <div><h3>{a}</h3><p>{b}</p></div>' for i, f in enumerate(t["features"]) if i not in (0, 1, 3) for a, b in [plain(f)])
+        w, h = SIZES[name]
+        cards += f'''
+    <article class="card {name}" style="--c:{colour};--n:{n}">
+      <div class="words"><h2>{title}</h2><p>{text}</p></div>
+      <video data-clip="/video/{name}.mp4" data-from="{a}" data-to="{b}" poster="/video/{name}.jpg" width="{w}" height="{h}" muted loop playsinline preload="none" aria-label="{html.escape(video)}"></video>
+    </article>'''
+    used = {c[4] for c in CARDS}
+    feats = "".join(f'\n      <div><h3>{a}</h3><p>{b}</p></div>' for i, f in enumerate(t["features"]) if i not in used for a, b in [plain(f)])
     exts = ""
     for slug, name, text in t["extensions"]:
         href = f"{wiki}{slug}/" if slug in WIKIS else "https://github.com/Lewewe/HyperMask" if slug == "hypermask" else None
@@ -101,29 +90,19 @@ def home(lang):
     stars = "repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date"
     body = f"""{top(lang, "", LANGS)}
 <main>
-  <section class="tour">
-    <div class="steps">
-      <header class="hero step" data-layer="" data-from="0" data-to="99">
-        <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
-        <p class="lead">{t["tagline"]}</p>
-        <div class="actions">
-          <a class="btn primary" href="{RELEASE}">{t["download"]}</a>
-          <a class="btn" href="{GH}">{t["star"]}</a>
-        </div>
-        <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">{plain([t["repo"]] * 2)[0]}</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">{plain([t["channel"]] * 2)[0]}</a> <a href="https://t.me/HyperMusicCoverEnhanced">{plain([t["group"]] * 2)[0]}</a> <a href="https://www.coolapk.com/u/44820168">{t["coolapk"]}</a></p>
-        <p class="note">{t["note"]}</p>
-      </header>{steps}
+  <header class="hero">
+    <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
+    <p class="lead">{t["tagline"]}</p>
+    <div class="actions">
+      <a class="btn primary" href="{RELEASE}">{t["download"]}</a>
+      <a class="btn" href="{GH}">{t["star"]}</a>
     </div>
-    {phone(video)}
-  </section>
+    <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">{plain([t["repo"]] * 2)[0]}</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">{plain([t["channel"]] * 2)[0]}</a> <a href="https://t.me/HyperMusicCoverEnhanced">{plain([t["group"]] * 2)[0]}</a> <a href="https://www.coolapk.com/u/44820168">{t["coolapk"]}</a></p>
+    <p class="note">{t["note"]}</p>
+  </header>
 
-  <section class="screens">
-    <h2>{every}</h2>
-    <div class="devices">
-      <figure class="flip">{clip("outer", 600, 692)}<figcaption>{lines[1]}</figcaption></figure>
-      <figure class="tablet">{clip("tablet", 1100, 776)}<figcaption>{lines[2]}</figcaption></figure>
-    </div>
-  </section>
+  <div class="stack">{cards}
+  </div>
 
   <section id="features">
     <h2>{t["h_features"]}</h2>
