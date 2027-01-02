@@ -1,7 +1,7 @@
 # hmce.yzc26623.top
 
 The HMC-E website: static pages in English (`public/`), 简体中文 (`public/zh/`) and Tiếng Việt (`public/vi/`),
-one stylesheet, and `public/ui.js` for the app-like shell (bars, wiki sidebar and search, the lock screen demo). Text is taken from the README and follows README-STYLE.md; when the README
+one stylesheet, and `public/ui.js` for the app-like shell (bars, wiki sidebar and search, the lock screen recording (`public/video/`, cut from the README poster clip)). Text is taken from the README and follows README-STYLE.md; when the README
 changes, update all three.
 
 The Changelogs section fills itself: `public/changelog.js` reads `/api/releases`, which
