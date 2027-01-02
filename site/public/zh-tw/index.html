@@ -15,58 +15,76 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
+<div class="top">
+  <a class="brand" href="/zh-tw/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
+  <a class="link" href="/wiki/hmce/">Wiki</a>
+  <a class="link" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">GitHub</a>
+  <button class="link lang-btn" popovertarget="lang">繁體中文</button>
+  <a class="get" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">下載</a>
+</div>
+<nav class="lang-menu" id="lang" popover><a href="/" lang="en">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW" aria-current="page">繁體中文</a><a href="/ja/" lang="ja">日本語</a><a href="/ru/" lang="ru">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
 <main>
-  <header class="cover">
-    <div class="disc" aria-hidden="true"><img src="/images/app-icon.png" alt=""></div>
-    <h1><span>Hyper</span><span>Music</span><span>Cover</span><em>Enhanced</em></h1>
-    <p class="lead">全面增強 HyperOS 4 鎖定畫面體驗的 LSPosed 模組</p>
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">下載最新版本</a>
-      <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ 在 GitHub 上 Star</a>
-      <a class="btn" href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">🧩 LSPosed 模組倉庫</a>
-      <a class="btn" href="https://t.me/HyperMusicCoverEnhancedChannel">📢 Telegram 頻道</a>
-      <a class="btn" href="https://t.me/HyperMusicCoverEnhanced">💬 Telegram 群組</a>
-      <a class="btn" href="https://www.coolapk.com/u/44820168"><img src="/images/coolapk.svg" alt="" width="20" height="20">酷安主頁</a>
+  <section class="tour">
+    <div class="steps">
+      <header class="hero step" data-layer="" data-from="0" data-to="99">
+        <h1>Hyper<wbr>Music<wbr>Cover-<wbr>Enhanced</h1>
+        <p class="lead">全面增強 HyperOS 4 鎖定畫面體驗的 LSPosed 模組</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">下載最新版本</a>
+          <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ 在 GitHub 上 Star</a>
+        </div>
+        <p class="links"><a href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">LSPosed 模組倉庫</a> <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram 頻道</a> <a href="https://t.me/HyperMusicCoverEnhanced">Telegram 群組</a> <a href="https://www.coolapk.com/u/44820168">酷安主頁</a></p>
+        <p class="note">基於 <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> 的分支開發。以 AGPL-3.0 授權免費開源。</p>
+      </header>
+      <article class="step" data-layer="art" data-from="17.0" data-to="20.5"><h2>大封面</h2><p>大尺寸封面設計，打造美觀、現代的聽歌介面</p></article>
+      <article class="step" data-layer="art" data-from="2.0" data-to="10.0"><h2>歌詞</h2><p>同步歌詞或逐字歌詞，不錯過歌曲想說的話，還有特效加分</p></article>
+      <article class="step" data-layer="clock" data-from="15.6" data-to="18.4"><h2>時鐘在日期旁</h2><p>參考 iOS 27，時鐘移到日期左側，讓顯示面積最大化</p></article>
+      <article class="step" data-layer="art" data-from="20.3" data-to="24.2"><h2>像媒體播放器一樣翻轉</h2><p>無論手動切歌或自動播下一首，大封面都會翻到新封面。</p></article>
     </div>
-    <p class="note">基於 <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a> 的分支開發。以 AGPL-3.0 授權免費開源。</p>
-  </header>
+    <div class="stage">
+      <canvas class="glow" width="30" height="65" data-cut="0 0 600 1308" aria-hidden="true"></canvas>
+      <div class="phone" role="img" aria-label="HMC-E 實機錄影"><canvas class="sheet screen" width="600" height="1308" data-cut="0 0 600 1308" style="left:0.000%;top:0.000%;width:100.000%;border-radius:0.00% / 0.00%"></canvas><canvas class="sheet clock" width="380" height="60" data-cut="110 112 380 60" style="left:18.333%;top:8.563%;width:63.333%;border-radius:7.89% / 50.00%"></canvas><canvas class="sheet art" width="550" height="550" data-cut="25 226 550 550" style="left:4.167%;top:17.278%;width:91.667%;border-radius:6.55% / 6.55%"></canvas><canvas class="sheet player" width="554" height="280" data-cut="23 845 554 280" style="left:3.833%;top:64.602%;width:92.333%;border-radius:6.50% / 12.86%"></canvas><canvas class="sheet dock" width="510" height="70" data-cut="45 1190 510 70" style="left:7.500%;top:90.979%;width:85.000%;border-radius:6.86% / 50.00%"></canvas></div>
+      <video data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" muted loop playsinline preload="none"></video>
+    </div>
+  </section>
+
+  <section class="screens">
+    <h2>一個模組，三種螢幕全照顧</h2>
+    <div class="devices">
+      <figure class="flip"><video data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E 實機錄影"></video><figcaption>MIX Flip 外螢幕：小螢幕也有完整的音樂卡片</figcaption></figure>
+      <figure class="tablet"><video data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E 實機錄影"></video><figcaption>平板橫向：大封面配滾動歌詞，版面自動調整</figcaption></figure>
+    </div>
+  </section>
 
   <section id="features">
-    <h2 class="big">功能</h2>
-    <div class="album">
-      <div class="stage"><figure class="screen lockscreen" data-screen="lockscreen"><video data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E 實機錄影"></video><figcaption>主螢幕鎖定畫面：封面、歌詞、控制卡片一次到位</figcaption></figure><figure class="screen outer" data-screen="outer"><video data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E 實機錄影"></video><figcaption>MIX Flip 外螢幕：小螢幕也有完整的音樂卡片</figcaption></figure><figure class="screen tablet" data-screen="tablet"><video data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E 實機錄影"></video><figcaption>平板橫向：大封面配滾動歌詞，版面自動調整</figcaption></figure></div>
-      <ol class="tracks">
-        <li data-screen="lockscreen" data-from="17.0" data-to="20.5"><h3>大封面</h3><p>大尺寸封面設計，打造美觀、現代的聽歌介面</p></li>
-        <li data-screen="lockscreen" data-from="15.6" data-to="18.4"><h3>時鐘在日期旁</h3><p>參考 iOS 27，時鐘移到日期左側，讓顯示面積最大化</p></li>
-        <li><h3>背景漸層</h3><p>在模糊背景上疊加 Mesh Gradient 或漸層，讓視覺體驗更上一層</p></li>
-        <li data-screen="lockscreen" data-from="2.0" data-to="10.0"><h3>歌詞</h3><p>同步歌詞或逐字歌詞，不錯過歌曲想說的話，還有特效加分</p></li>
-        <li><h3>Xiaomi 沉浸歌詞</h3><p>靈感來自 Xiaomi 背面螢幕的歌詞模式：MiSans 歌詞吸收背後的顏色，以 Xiaomi 自家的彈簧動畫移動</p></li>
-        <li><h3>顏文字夥伴</h3><p>播純音樂時想要個伴？它會跟著節拍彈跳、跟著你，即使開著大封面也一樣</p></li>
-        <li data-screen="lockscreen" data-from="20.3" data-to="24.2"><h3>像媒體播放器一樣翻轉</h3><p>無論手動切歌或自動播下一首，大封面都會翻到新封面。</p></li>
-        <li><h3>隨音樂跳動的頻譜 <span class="tag">(beta)</span></h3><p>靈感來自 iOS 動態島，頻譜讓你看見音樂真正的節拍，顯示位置和顏色都能自訂</p></li>
-        <li><h3>iPhone 化 <span class="tag">(A/B)</span></h3><p>讓 Xiaomi 超級島盡量像 iOS 動態島：圍繞鏡頭、同樣的動畫，還能同時兩座島</p></li>
-        <li><h3>鎖定畫面小工具 <span class="tag">(A/B)</span></h3><p>參考 iOS 27，電量、鬧鐘和天氣小工具就在鎖定畫面上，顯示全螢幕封面時自動讓位</p></li>
-        <li><h3>播放器樣式</h3><p>封面形狀、背景、材質、顏色和跑馬燈標題，鎖定畫面播放器與展開的島還有 ColorOS 17 樣式</p></li>
-        <li><h3>通知與 AOD</h3><p>和通知堆疊、HyperOS 與 ColorOS 風格膠囊、永遠顯示螢幕都相處融洽</p></li>
-        <li data-screen="outer" data-from="0" data-to="99"><h3>摺疊手機</h3><p>支援 Xiaomi MIX Flip 系列，外螢幕體驗經過改良</p></li>
-        <li data-screen="tablet" data-from="0" data-to="99"><h3>平板</h3><p>橫放時歌詞在大封面旁邊，直橫都有鎖定畫面膠囊，版面專為大螢幕設計</p></li>
-        <li><h3>打造你的 App</h3><p>Monet 主題、懸浮導覽列和 Liquid Glass，橫向平板還有側邊欄與並排開啟的頁面</p></li>
-        <li><h3>一鍵更新</h3><p>更新卡片直接更新；有 root 時自動重啟作用域，Nightly 頻道搶先拿到最新修正</p></li>
-      </ol>
+    <h2>功能</h2>
+    <div class="feats">
+      <div><h3>背景漸層</h3><p>在模糊背景上疊加 Mesh Gradient 或漸層，讓視覺體驗更上一層</p></div>
+      <div><h3>Xiaomi 沉浸歌詞</h3><p>靈感來自 Xiaomi 背面螢幕的歌詞模式：MiSans 歌詞吸收背後的顏色，以 Xiaomi 自家的彈簧動畫移動</p></div>
+      <div><h3>顏文字夥伴</h3><p>播純音樂時想要個伴？它會跟著節拍彈跳、跟著你，即使開著大封面也一樣</p></div>
+      <div><h3>隨音樂跳動的頻譜 <span class="tag">(beta)</span></h3><p>靈感來自 iOS 動態島，頻譜讓你看見音樂真正的節拍，顯示位置和顏色都能自訂</p></div>
+      <div><h3>iPhone 化 <span class="tag">(A/B)</span></h3><p>讓 Xiaomi 超級島盡量像 iOS 動態島：圍繞鏡頭、同樣的動畫，還能同時兩座島</p></div>
+      <div><h3>鎖定畫面小工具 <span class="tag">(A/B)</span></h3><p>參考 iOS 27，電量、鬧鐘和天氣小工具就在鎖定畫面上，顯示全螢幕封面時自動讓位</p></div>
+      <div><h3>播放器樣式</h3><p>封面形狀、背景、材質、顏色和跑馬燈標題，鎖定畫面播放器與展開的島還有 ColorOS 17 樣式</p></div>
+      <div><h3>通知與 AOD</h3><p>和通知堆疊、HyperOS 與 ColorOS 風格膠囊、永遠顯示螢幕都相處融洽</p></div>
+      <div><h3>摺疊手機</h3><p>支援 Xiaomi MIX Flip 系列，外螢幕體驗經過改良</p></div>
+      <div><h3>平板</h3><p>橫放時歌詞在大封面旁邊，直橫都有鎖定畫面膠囊，版面專為大螢幕設計</p></div>
+      <div><h3>打造你的 App</h3><p>Monet 主題、懸浮導覽列和 Liquid Glass，橫向平板還有側邊欄與並排開啟的頁面</p></div>
+      <div><h3>一鍵更新</h3><p>更新卡片直接更新；有 root 時自動重啟作用域，Nightly 頻道搶先拿到最新修正</p></div>
     </div>
     <p class="more"><a href="/wiki/hmce/">在 Wiki 查看 HMC-E 的全部功能（英文）→</a></p>
   </section>
 
   <section id="extensions">
-    <h2 class="big">擴充功能</h2>
+    <h2>擴充功能</h2>
     <p class="lead">擴充功能是 HyperMusicCover-Enhanced 獨有、最令人期待的功能之一。它們帶來原模組難以做到的體驗，流暢又好用。</p>
     <div class="shelf">
-      <a class="ext" href="/wiki/hypercanvas/"><span class="sleeve hypercanvas"><i></i><img src="/images/extensions/hypercanvas.png" alt="" width="112" height="112"></span><h3>HyperCanvas</h3><p>在鎖定畫面播放 Spotify Canvas</p></a>
-      <a class="ext" href="/wiki/hyperimmersive/"><span class="sleeve hyperimmersive"><i></i><img src="/images/extensions/hyperimmersive.png" alt="" width="112" height="112"></span><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>StandBy 風格畫面：手機橫放充電時可以看到正在播放的音樂和小工具。平板上從鎖定畫面的播放器開啟</p></a>
-      <a class="ext" href="/wiki/hyperrear/"><span class="sleeve hyperrear"><i></i><img src="/images/extensions/hyperrear.png" alt="" width="112" height="112"></span><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro 與 18 Pro 系列背面螢幕：音樂播放器全面重新設計，歌詞和頻譜由 HMC-E 提供</p></a>
-      <a class="ext" href="/wiki/hyperstanza/"><span class="sleeve hyperstanza"><i></i><img src="/images/extensions/hyperstanza.png" alt="" width="112" height="112"></span><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>鎖定畫面的 Alive 歌詞特效：Subtle、Dramatic、Eye-candy 和 Metaphor 水墨影片，作者 puhboo</p></a>
-      <a class="ext" href="https://github.com/Lewewe/HyperMask"><span class="sleeve hypermask"><i></i><img src="/images/extensions/hypermask.png" alt="" width="112" height="112"></span><h3>HyperMask <span class="tag">(alpha，尚未發布)</span></h3><p>大封面的全新切歌動畫：舊封面抬起離開，新封面從播放器後方升起</p></a>
-      <div class="ext"><span class="sleeve hyperocean"><i></i><img src="/images/extensions/hyperocean.png" alt="" width="112" height="112"></span><h3>HyperOcean <span class="tag">(即將推出)</span></h3><p>OriginOS 風格鎖定畫面，直接在 HyperOS 上流暢一致地體驗 OriginOS</p></div>
+      <a class="ext" href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="44" height="44"><h3>HyperCanvas</h3><p>在鎖定畫面播放 Spotify Canvas</p></a>
+      <a class="ext" href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="44" height="44"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>StandBy 風格畫面：手機橫放充電時可以看到正在播放的音樂和小工具。平板上從鎖定畫面的播放器開啟</p></a>
+      <a class="ext" href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="44" height="44"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro 與 18 Pro 系列背面螢幕：音樂播放器全面重新設計，歌詞和頻譜由 HMC-E 提供</p></a>
+      <a class="ext" href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="44" height="44"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>鎖定畫面的 Alive 歌詞特效：Subtle、Dramatic、Eye-candy 和 Metaphor 水墨影片，作者 puhboo</p></a>
+      <a class="ext" href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="44" height="44"><h3>HyperMask <span class="tag">(alpha，尚未發布)</span></h3><p>大封面的全新切歌動畫：舊封面抬起離開，新封面從播放器後方升起</p></a>
+      <div class="ext"><img src="/images/extensions/hyperocean.png" alt="" width="44" height="44"><h3>HyperOcean <span class="tag">(即將推出)</span></h3><p>OriginOS 風格鎖定畫面，直接在 HyperOS 上流暢一致地體驗 OriginOS</p></div>
     </div>
     <p>安裝擴充功能：在 HMC-E 開啟<strong>擴充功能</strong>分頁，選擇想要的項目，點<strong>下載</strong>，再依照提示操作。</p>
   </section>
@@ -110,14 +128,6 @@
   </section>
 </main>
 <footer><p><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced">GitHub 原始碼</a> · 支持開發：<a href="https://ko-fi.com/yzc26623">Ko-fi</a> （國際） · <a href="https://afdian.com/a/yzc26623">Afdian</a> （中國大陸） · 授權：<a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p></footer>
-<div class="player">
-  <i class="progress"></i>
-  <button class="now" popovertarget="queue"><img src="/images/app-icon.png" alt="" width="40" height="40"><span><b>HyperMusicCover</b><small></small></span></button>
-  <div class="keys"><button class="key" data-step="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h2.4v14H6zM20 5v14l-10-7z"/></svg></button><button class="key" data-step="1"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.6 5H18v14h-2.4zM4 5l10 7-10 7z"/></svg></button></div>
-  <button class="key lang-btn" popovertarget="lang">🌐 <span>繁體中文</span></button>
-  <a class="get" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">下載</a>
-</div>
-<nav class="sheet" id="lang" popover><a href="/" lang="en">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW" aria-current="page">繁體中文</a><a href="/ja/" lang="ja">日本語</a><a href="/ru/" lang="ru">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
 <script src="/changelog.js" defer></script>
 </body>
 </html>

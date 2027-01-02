@@ -21,46 +21,7 @@
     return { name, href: `${wikiRoot}${id}/`, icon: id === "hmce" ? "/images/app-icon.png" : `/images/extensions/${id}.png` };
   });
 
-  // Headings to jump to; a section without an id gets one.
-  const sections = [...document.querySelectorAll("main > section > h2, main > section.wiki-s > h2")].map((h, i) => {
-    const box = h.closest("section");
-    box.id ||= `s${i + 1}`;
-    return { box, text: h.textContent };
-  });
-  const isWiki = document.body.classList.contains("wiki-page");
-
-  // The queue: everything you can jump to, opened from the player
-  const queue = el("nav", "sheet");
-  queue.id = "queue";
-  queue.popover = "auto";
-  queue.setAttribute("aria-label", T.menu);
-  const group = (name, links) => { if (links.length) queue.append(el("h2", "", name), ...links); };
-  group(T.here, sections.map((s) => link(s.text, `#${s.box.id}`)));
-  group(T.pages, [link(T.home, root), ...wikis.map((w) => { const a = link(`Wiki: ${w.name}`, w.href); a.prepend(icon(w.icon)); return a; })]);
-  queue.addEventListener("click", (e) => { if (e.target.closest("a")) queue.hidePopover(); });
-  document.body.append(queue);
-
-  // The player names the section being read; its keys skip to the one before or after
-  const player = document.querySelector(".player");
-  const title = player.querySelector(".now small");
-  const here = () => {
-    let on = -1;
-    sections.forEach((s, i) => { if (!s.box.hidden && s.box.getBoundingClientRect().top < innerHeight * .4) on = i; });
-    return on;
-  };
-  const read = () => {
-    title.textContent = sections[here()]?.text ?? T.home;
-    player.style.setProperty("--read", scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
-  };
-  addEventListener("scroll", read, { passive: true });
-  read();
-  player.querySelectorAll("[data-step]").forEach((b) => {
-    b.setAttribute("aria-label", b.dataset.step > 0 ? T.next ?? "Next" : T.prev ?? "Previous");
-    b.addEventListener("click", () => {
-      const to = sections[here() + +b.dataset.step];
-      if (to) to.box.scrollIntoView(); else scrollTo({ top: b.dataset.step > 0 ? document.body.scrollHeight : 0 });
-    });
-  });
+  addEventListener("scroll", () => document.documentElement.classList.toggle("scrolled", scrollY > 20), { passive: true });
 
   // Recordings load when they come near. The host serves no byte ranges, so a streamed video could neither
   // seek nor loop: each clip is fetched whole first.
@@ -69,50 +30,67 @@
     v.dataset.loading = "1";
     const src = v.dataset.clip;
     fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => { v.src = URL.createObjectURL(b); }).catch(() => { v.src = src; })
-      .finally(() => { v.muted = true; if (motion && v.closest(".on")) v.play().catch(() => {}); });
+      .finally(() => { v.muted = true; if (motion && v.dataset.seen) v.play().catch(() => {}); });
   };
+  const show = (v, seen) => {
+    v.dataset.seen = seen ? "1" : "";
+    if (seen) load(v);
+    if (seen && motion) v.play().catch(() => {});
+    else v.pause();
+  };
+  const watch = new IntersectionObserver((entries) => entries.forEach((e) => show(e.target.matches("video") ? e.target : e.target.querySelector("video"), e.isIntersecting)), { rootMargin: "200px" });
+  document.querySelectorAll(".devices video").forEach((v) => { if (!motion) v.controls = true; watch.observe(v); });
 
-  tracks();
-  if (isWiki) wikiSearch();
+  const stage = document.querySelector(".stage");
+  if (stage) tour();
+  if (document.body.classList.contains("wiki-page")) wikiShell();
 
-  // The track being read decides which screen is on the stage and which part of it plays.
-  function tracks() {
-    const stage = document.querySelector(".stage");
-    if (!stage) return;
-    const screens = [...stage.children];
-    const rows = [...document.querySelectorAll(".tracks li")];
-    const phone = stage.querySelector("video");
-    let from = 0, to = 99, seen = false;
-    const play = () => screens.forEach((s) => {
-      const v = s.querySelector("video");
-      if (seen && s.classList.contains("on")) { load(v); if (motion) v.play().catch(() => {}); }
-      else v.pause();
-    });
-    const pick = (row) => {
-      rows.forEach((r) => r.classList.toggle("on", r === row));
-      const name = row.dataset.screen;
-      if (!name) return;
-      screens.forEach((s) => s.classList.toggle("on", s.dataset.screen === name));
-      if (name === "lockscreen") {
-        from = +row.dataset.from;
-        to = +row.dataset.to;
-        if (phone.readyState) phone.currentTime = from;
-      }
-      play();
+  // The phone: one recording painted onto the sheets. The text passing by picks the sheet that steps out
+  // and the part of the recording that plays.
+  function tour() {
+    const video = stage.querySelector("video");
+    const sheets = [...stage.querySelectorAll("canvas")].map((c) => [c.getContext("2d"), c.dataset.cut.split(" ").map(Number), c]);
+    const stops = [...document.querySelectorAll(".tour .step")];
+    let from = 0, to = 99;
+    const paint = (source) => sheets.forEach(([ctx, [x, y, w, h], c]) => ctx.drawImage(source, x, y, w, h, 0, 0, c.width, c.height));
+    const still = new Image();
+    still.onload = () => { if (video.readyState < 2) paint(still); };
+    still.src = video.poster;
+    const frame = () => {
+      if (video.readyState >= 2) paint(video);
+      if (video.currentTime >= to) video.currentTime = from;
+      requestAnimationFrame(frame);
     };
-    phone.addEventListener("loadedmetadata", () => { phone.currentTime = from; });
-    phone.addEventListener("timeupdate", () => { if (phone.currentTime >= to) phone.currentTime = from; });
-    screens.forEach((s) => { if (!motion) s.querySelector("video").controls = true; });
-    new IntersectionObserver(([e]) => { seen = e.isIntersecting; play(); }, { rootMargin: "200px" }).observe(stage);
-    const narrow = matchMedia("(max-width: 860px)").matches;
-    const line = new IntersectionObserver((entries) => entries.filter((e) => e.isIntersecting).forEach((e) => pick(e.target)),
-      { rootMargin: narrow ? "-68% 0px -31% 0px" : "-48% 0px -51% 0px" });
-    rows.forEach((r) => { line.observe(r); r.addEventListener("click", () => pick(r)); });
-    pick(rows[0]);
+    frame();
+    video.addEventListener("loadeddata", () => { video.currentTime = from; });
+    watch.observe(stage);
+    const go = (stop) => {
+      stops.forEach((s) => s.classList.toggle("on", s === stop));
+      stage.dataset.layer = stop.dataset.layer;
+      from = +stop.dataset.from;
+      to = +stop.dataset.to;
+      if (video.readyState) video.currentTime = from;
+    };
+    // A stop takes over when it crosses the reading line: mid-screen, or lower when the phone sits on top
+    const narrow = matchMedia("(max-width: 780px)").matches;
+    const line = new IntersectionObserver((entries) => entries.filter((e) => e.isIntersecting).forEach((e) => go(e.target)),
+      { rootMargin: narrow ? "-70% 0px -29% 0px" : "-50% 0px -49% 0px" });
+    stops.forEach((s) => line.observe(s));
+    go(stops[0]);
   }
 
-  function wikiSearch() {
+  function wikiShell() {
     const main = document.querySelector("main");
+    const sections = [...main.querySelectorAll(":scope > section > h2")].map((h, i) => {
+      const box = h.closest("section");
+      box.id ||= `s${i + 1}`;
+      return { box, text: h.textContent };
+    });
+    const side = el("nav", "side");
+    side.setAttribute("aria-label", "Wiki");
+    side.append(...wikis.map((w) => { const a = link(w.name, w.href); a.prepend(icon(w.icon)); return a; }), el("h2", "", T.here), ...sections.map((s) => link(s.text, `#${s.box.id}`)));
+    document.querySelector(".top").after(side);
+
     const search = el("input", "search");
     search.type = "search";
     search.placeholder = T.search;
