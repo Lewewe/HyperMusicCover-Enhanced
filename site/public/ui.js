@@ -23,38 +23,39 @@
 
   addEventListener("scroll", () => document.documentElement.classList.toggle("scrolled", scrollY > 20), { passive: true });
 
-  const aura = document.querySelector(".aura").getContext("2d");
-  const still = new Image();
-  still.onload = () => aura.drawImage(still, 0, 0, 12, 16);
-  still.src = "/video/lockscreen.jpg";
-
-  if (document.querySelector(".wave")) wave();
+  document.querySelectorAll(".wave").forEach(wave);
   if (document.body.classList.contains("wiki-page")) wikiShell();
 
-  function wave() {
-    const box = document.querySelector(".wave");
+  // A row of cases scrubbed by scrolling: the features as a diagonal wave, the extensions as a shelf of spines.
+  function wave(box) {
+    const shelf = box.dataset.layout === "shelf";
     const cards = [...box.querySelectorAll(".card")];
     const caps = [...box.querySelectorAll(".captions .cap")];
     const intro = box.querySelector(".intro");
+    const lead = intro ? 1 : 0;  // the title has its own stop before the first card
     const bar = box.querySelector("input");
     const video = box.querySelector("video");
     const prev = box.querySelector(".prev"), next = box.querySelector(".next");
     prev.setAttribute("aria-label", T.prev);
     next.setAttribute("aria-label", T.next);
     box.classList.add("live");
+    const narrow = matchMedia("(max-width: 1100px)");
 
     // The host serves no byte ranges, so a streamed video could neither seek nor loop: fetch each clip whole.
     const clips = {};
     const clip = (name) => (clips[name] ||= fetch(`/video/${name}.mp4`).then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
       .then(URL.createObjectURL).catch(() => `/video/${name}.mp4`));
     let from = 0, to = 99;
-    video.muted = true;
-    video.controls = !motion;
-    video.addEventListener("loadedmetadata", () => { video.currentTime = from; });
-    video.addEventListener("timeupdate", () => { if (video.currentTime >= to || video.currentTime < from - .5) video.currentTime = from; });
+    if (video) {
+      video.muted = true;
+      video.controls = !motion;
+      video.addEventListener("loadedmetadata", () => { video.currentTime = from; });
+      video.addEventListener("timeupdate", () => { if (video.currentTime >= to || video.currentTime < from - .5) video.currentTime = from; });
+    }
 
     // One video, moved onto whichever card is in front
     const show = async (card) => {
+      if (!video) return;
       video.pause();
       video.remove();
       const name = card?.dataset.screen;
@@ -69,9 +70,12 @@
       if (motion) video.play().catch(() => {});
     };
 
-    const stepSize = () => (box.offsetHeight - innerHeight) / cards.length;
-    const target = () => Math.max(-1, Math.min(cards.length - 1, (scrollY - box.offsetTop) / stepSize() - 1));
-    const go = (i) => scrollTo({ top: box.offsetTop + (Math.max(-1, Math.min(cards.length - 1, i)) + 1) * stepSize(), behavior: motion ? "smooth" : "instant" });
+    const last = cards.length - 1;
+    const top = () => box.getBoundingClientRect().top + scrollY;
+    const stepSize = () => (box.offsetHeight - innerHeight) / (last + lead);
+    const target = () => Math.max(-lead, Math.min(last, (scrollY - top()) / stepSize() - lead));
+    const place = (i) => top() + (Math.max(-lead, Math.min(last, i)) + lead) * stepSize();
+    const go = (i) => scrollTo({ top: place(i), behavior: motion ? "smooth" : "instant" });
 
     let at = target(), on = -2, open = 0, front = false, raf = 0;
     const draw = () => {
@@ -81,43 +85,56 @@
       if (Math.abs(goal - at) < .002) at = goal;
       if (Math.abs(wanted - open) < .002) open = wanted;
       const w = parseFloat(getComputedStyle(cards[0]).width);
+      // on narrow screens the first card waits in the middle, under the title, not off to the side
+      const seen = narrow.matches ? Math.max(at, -.25) : at;
       cards.forEach((c, i) => {
-        const o = i - at, near = Math.max(0, 1 - Math.abs(o)), side = Math.max(-1, Math.min(1, o));
-        const out = open * near;
-        const x = (o * .5 + side * .42) * w - out * (c.offsetLeft - innerWidth / 2);
-        const y = o * .2 * w;
-        const z = (-o * .55 + near * .7) * w + out * .1 * w;
-        const turn = 38 - near * 30 - out * 8;
-        const shown = o > -4.5 && o < 9;
+        const o = i - seen, near = Math.max(0, 1 - Math.abs(o)), side = Math.max(-1, Math.min(1, o));
+        const shown = o > -(shelf ? 8 : 4.5) && o < 9;
         c.style.visibility = shown ? "visible" : "hidden";
         if (!shown) return;
-        c.style.transform = `translate3d(${x}px, ${y}px, ${z}px) rotateY(${turn}deg) rotateZ(${(1 - near) * -3}deg)`;
-        c.style.opacity = Math.min(1, Math.max(0, (9 - o) / 3, 0), (o + 4.5) / 2) * (1 - open * (1 - near) * .85);
         c.tabIndex = Math.abs(o) < 3 ? 0 : -1;
+        if (shelf) {
+          c.style.transform = `translate3d(${(o * .17 + side * .68) * w}px, 0, ${(near - 1) * w * .5}px) rotateY(${(1 - near) * 82}deg)`;
+          c.style.opacity = Math.max(0, Math.min(1, (8 - Math.abs(o)) / 3));
+          c.style.setProperty("--spine", 1 - near);  // edge-on at the front, where it would only be a sliver
+          return;
+        }
+        const out = open * near;
+        const x = (o * .5 + side * .42) * w - out * (c.offsetLeft - innerWidth / 2);
+        const z = (-o * .55 + near * .7) * w + out * .1 * w;
+        c.style.transform = `translate3d(${x}px, ${o * .2 * w}px, ${z}px) rotateY(${38 - near * 30 - out * 8}deg) rotateZ(${(1 - near) * -3}deg)`;
+        c.style.opacity = Math.max(0, Math.min(1, (9 - o) / 3, (o + 4.5) / 2)) * (1 - open * (1 - near) * .85);
       });
       const now = Math.round(at);
       if (now !== on) {
         on = now;
         front = false;
         caps.forEach((c, i) => c.classList.toggle("on", i === on));
-        intro.classList.toggle("off", on >= 0);
+        intro?.classList.toggle("off", on >= 0);
         bar.setAttribute("aria-valuetext", on < 0 ? "HyperMusicCover-Enhanced" : cards[on].getAttribute("aria-label"));
         show(cards[on]);
       }
       if (document.activeElement !== bar) bar.value = at;
+      bar.style.setProperty("--p", `${((bar.value - bar.min) / (bar.max - bar.min)) * 100}%`);
       raf = at === goal && open === (front ? 1 : 0) ? 0 : requestAnimationFrame(draw);
     };
     const wake = () => { raf ||= requestAnimationFrame(draw); };
     addEventListener("scroll", wake, { passive: true });
     addEventListener("resize", wake, { passive: true });
 
-    cards.forEach((c, i) => c.addEventListener("click", () => { if (i === on) front = !front; else go(i); wake(); }));
-    bar.addEventListener("input", () => scrollTo({ top: box.offsetTop + (+bar.value + 1) * stepSize(), behavior: "instant" }));
+    cards.forEach((c, i) => c.addEventListener("click", () => {
+      if (i !== on) go(i);
+      else if (c.dataset.href) location.href = c.dataset.href;
+      else if (!shelf) front = !front;
+      wake();
+    }));
+    bar.addEventListener("input", () => { scrollTo({ top: place(+bar.value), behavior: "instant" }); wake(); });
     bar.addEventListener("change", () => { const i = Math.round(+bar.value); bar.blur(); go(i); });
     prev.addEventListener("click", () => go(on - 1));
     next.addEventListener("click", () => go(on + 1));
     addEventListener("keydown", (e) => {
-      if (scrollY > box.offsetTop + box.offsetHeight - innerHeight / 2 || e.target.matches("input")) return;
+      const r = box.getBoundingClientRect();
+      if (r.top > innerHeight / 2 || r.bottom < innerHeight / 2 || e.target.matches("input")) return;
       if (e.key === "ArrowRight") go(on + 1);
       else if (e.key === "ArrowLeft") go(on - 1);
       else if (e.key === "Escape") { front = false; wake(); }

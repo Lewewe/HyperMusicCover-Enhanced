@@ -15,7 +15,6 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
-<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 <div class="top">
   <a class="brand" href="/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
   <a class="link" href="/wiki/hmce/">Wiki</a>
@@ -72,7 +71,6 @@
         <article class="cap" id="f13"><h2>Tablets</h2><p>Lyrics beside the big cover in landscape, a lock screen capsule in either orientation, and a layout made for the big screen</p></article>
         <article class="cap" id="f14"><h2>Make the app yours</h2><p>Monet themes, a floating navigation bar and Liquid Glass, with a side rail and pages that open beside each other on landscape tablets</p></article>
         <article class="cap" id="f15"><h2>One-tap updates</h2><p>An update card lets you update directly — with root access it restarts the scopes for you, and the Nightly channel brings the newest fixes first</p></article>
-        <p class="more"><a href="/wiki/hmce/">See everything HMC-E can do in the wiki →</a></p>
       </div>
       <div class="player">
         <button class="prev">‹</button>
@@ -83,17 +81,36 @@
     </div>
   </section>
 
+  <p class="more"><a class="btn" href="/wiki/hmce/">See everything HMC-E can do in the wiki →</a></p>
+
   <section id="extensions">
     <h2>Extensions</h2>
     <p class="lead">Extensions are one of the most exciting features exclusive to HyperMusicCover-Enhanced. They offer you experiences that the original module would struggle to provide — smooth and easy to use.</p>
-    <ul class="queue">
-      <li><a href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><div><h3>HyperCanvas</h3><p>Spotify Canvas on your lock screen</p></div></a></li>
-      <li><a href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><div><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>A StandBy-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media player</p></div></a></li>
-      <li><a href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><div><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro and 18 Pro series rear screen: a major redesign of the rear-screen music player, with lyrics and a visualizer powered by HMC-E</p></div></a></li>
-      <li><a href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><div><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Alive lyric effects for the lock screen: Subtle, Dramatic, Eye-candy and the Metaphor ink film, by puhboo</p></div></a></li>
-      <li><a href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><div><h3>HyperMask <span class="tag">(alpha, not released yet)</span></h3><p>A new track change for the big cover art: the old cover lifts away and the new one rises from behind the media player</p></div></a></li>
-      <li><div><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><div><h3>HyperOcean <span class="tag">(coming soon)</span></h3><p>An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way</p></div></div></li>
-    </ul>
+    <div class="wave" data-layout="shelf" style="--n:6">
+      <div class="stage">
+        <div class="cards">
+        <button class="card disc" style="--r:1/1;--h:140" data-href="/wiki/hypercanvas/" aria-label="HyperCanvas" aria-describedby="e0"><img src="/images/extensions/hypercanvas.png" alt=""><b aria-hidden="true">HyperCanvas</b><i aria-hidden="true">HyperCanvas</i></button>
+        <button class="card disc" style="--r:1/1;--h:201" data-href="/wiki/hyperimmersive/" aria-label="HyperImmersive" aria-describedby="e1"><img src="/images/extensions/hyperimmersive.png" alt=""><b aria-hidden="true">HyperImmersive</b><i aria-hidden="true">HyperImmersive</i></button>
+        <button class="card disc" style="--r:1/1;--h:262" data-href="/wiki/hyperrear/" aria-label="HyperRear" aria-describedby="e2"><img src="/images/extensions/hyperrear.png" alt=""><b aria-hidden="true">HyperRear</b><i aria-hidden="true">HyperRear</i></button>
+        <button class="card disc" style="--r:1/1;--h:323" data-href="/wiki/hyperstanza/" aria-label="HyperStanza" aria-describedby="e3"><img src="/images/extensions/hyperstanza.png" alt=""><b aria-hidden="true">HyperStanza</b><i aria-hidden="true">HyperStanza</i></button>
+        <button class="card disc" style="--r:1/1;--h:24" data-href="https://github.com/Lewewe/HyperMask" aria-label="HyperMask" aria-describedby="e4"><img src="/images/extensions/hypermask.png" alt=""><b aria-hidden="true">HyperMask</b><i aria-hidden="true">HyperMask</i></button>
+        <button class="card disc" style="--r:1/1;--h:85" aria-label="HyperOcean" aria-describedby="e5"><img src="/images/extensions/hyperocean.png" alt=""><b aria-hidden="true">HyperOcean</b><i aria-hidden="true">HyperOcean</i></button>
+        </div>
+        <div class="captions">
+        <article class="cap" id="e0"><h3>HyperCanvas</h3><p>Spotify Canvas on your lock screen</p><p><a class="btn" href="/wiki/hypercanvas/">Wiki</a></p></article>
+        <article class="cap" id="e1"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>A StandBy-style screen lets you see the music you're playing, and widgets while you're charging and have your phone lying horizontally. On a tablet, open it from the lock screen's media player</p><p><a class="btn" href="/wiki/hyperimmersive/">Wiki</a></p></article>
+        <article class="cap" id="e2"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro and 18 Pro series rear screen: a major redesign of the rear-screen music player, with lyrics and a visualizer powered by HMC-E</p><p><a class="btn" href="/wiki/hyperrear/">Wiki</a></p></article>
+        <article class="cap" id="e3"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Alive lyric effects for the lock screen: Subtle, Dramatic, Eye-candy and the Metaphor ink film, by puhboo</p><p><a class="btn" href="/wiki/hyperstanza/">Wiki</a></p></article>
+        <article class="cap" id="e4"><h3>HyperMask <span class="tag">(alpha, not released yet)</span></h3><p>A new track change for the big cover art: the old cover lifts away and the new one rises from behind the media player</p><p><a class="btn" href="https://github.com/Lewewe/HyperMask">GitHub</a></p></article>
+        <article class="cap" id="e5"><h3>HyperOcean <span class="tag">(coming soon)</span></h3><p>An OriginOS-style lock screen allows you to experience OriginOS directly on HyperOS in a smooth and consistent way</p></article>
+        </div>
+        <div class="player">
+          <button class="prev">‹</button>
+          <input type="range" min="0" max="5" step="0.01" value="0" aria-label="Extensions">
+          <button class="next">›</button>
+        </div>
+      </div>
+    </div>
     <p>To add an extension, open the <strong>Extensions</strong> tab in HMC-E, select the extension you want, tap <strong>Download</strong>, and follow the steps it shows.</p>
   </section>
 
@@ -123,6 +140,12 @@
   <section id="feedback">
     <h2>Feedback</h2>
     <p>Most testing happens on a Xiaomi 17 Pro and a Xiaomi MIX Flip, so other phones may turn up things we haven't seen. News goes out on the <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram channel</a>. For questions, there's the <a href="https://t.me/HyperMusicCoverEnhanced">Telegram group</a>. To report a bug, click the “Export Logs” button to send them directly to the developer, or <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">open an issue</a>.</p>
+    <ul class="ways">
+      <li><a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram channel</a></li>
+      <li><a href="https://t.me/HyperMusicCoverEnhanced">Telegram group</a></li>
+      <li><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">GitHub Issues</a></li>
+      <li><a href="https://www.coolapk.com/u/44820168">CoolApk profile</a></li>
+    </ul>
   </section>
 
   <section id="star-history">

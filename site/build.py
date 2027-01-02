@@ -48,7 +48,6 @@ def page(lang, title, desc, path, alts, body_class, body):
 <script src="/ui.js" defer></script>
 </head>
 <body class="{body_class}">
-<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 {body}
 </body>
 </html>
@@ -92,11 +91,19 @@ def home(lang):
         captions += f'\n        <article class="cap" id="f{n}"><h2>{title}</h2><p>{text}</p></article>'
     name = "<wbr>".join(["Hyper", "Music", "Cover-", "Enhanced"])
 
-    exts = ""
-    for slug, label, text in t["extensions"]:
+    discs, notes = "", ""
+    for n, (slug, label, text) in enumerate(t["extensions"]):
         href = f"{wiki}{slug}/" if slug in WIKIS else "https://github.com/Lewewe/HyperMask" if slug == "hypermask" else None
-        inner = f'<img src="/images/extensions/{slug}.png" alt="" width="56" height="56"><div><h3>{label}</h3><p>{text}</p></div>'
-        exts += f'\n      <li><a href="{href}">{inner}</a></li>' if href else f'\n      <li><div>{inner}</div></li>'
+        short = re.sub(r"<.*", "", label).strip()
+        attr = f' data-href="{href}"' if href else ""
+        discs += f'\n        <button class="card disc" style="--r:1/1;--h:{(n * 61 + 140) % 360}"{attr} aria-label="{short}" aria-describedby="e{n}"><img src="/images/extensions/{slug}.png" alt=""><b aria-hidden="true">{short}</b><i aria-hidden="true">{short}</i></button>'
+        link = f'<p><a class="btn" href="{href}">{"Wiki" if slug in WIKIS else "GitHub"}</a></p>' if href else ""
+        notes += f'\n        <article class="cap" id="e{n}"><h3>{label}</h3><p>{text}</p>{link}</article>'
+    ways = "".join(f'\n      <li><a href="{href}">{label}</a></li>' for href, label in [
+        ("https://t.me/HyperMusicCoverEnhancedChannel", plain([t["channel"]] * 2)[0]),
+        ("https://t.me/HyperMusicCoverEnhanced", plain([t["group"]] * 2)[0]),
+        (GH + "/issues", "GitHub Issues"),
+        ("https://www.coolapk.com/u/44820168", t["coolapk"])])
     stars = "repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date"
     community = " ".join(f'<a href="{href}">{label}</a>' for href, label in [
         ("https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/", plain([t["repo"]] * 2)[0]),
@@ -120,7 +127,6 @@ def home(lang):
         <p class="note">{t["note"]}</p>
       </header>
       <div class="captions">{captions}
-        <p class="more"><a href="{wiki}hmce/">{t["more_wiki"]}</a></p>
       </div>
       <div class="player">
         <button class="prev">‹</button>
@@ -131,11 +137,24 @@ def home(lang):
     </div>
   </section>
 
+  <p class="more"><a class="btn" href="{wiki}hmce/">{t["more_wiki"]}</a></p>
+
   <section id="extensions">
     <h2>{t["h_extensions"]}</h2>
     <p class="lead">{t["ext_intro"]}</p>
-    <ul class="queue">{exts}
-    </ul>
+    <div class="wave" data-layout="shelf" style="--n:{len(t["extensions"])}">
+      <div class="stage">
+        <div class="cards">{discs}
+        </div>
+        <div class="captions">{notes}
+        </div>
+        <div class="player">
+          <button class="prev">‹</button>
+          <input type="range" min="0" max="{len(t["extensions"]) - 1}" step="0.01" value="0" aria-label="{html.escape(t["h_extensions"])}">
+          <button class="next">›</button>
+        </div>
+      </div>
+    </div>
     <p>{t["ext_how"]}</p>
   </section>
 
@@ -150,6 +169,8 @@ def home(lang):
 
   <section id="feedback">
     {t["feedback"]}
+    <ul class="ways">{ways}
+    </ul>
   </section>
 
   <section id="star-history">

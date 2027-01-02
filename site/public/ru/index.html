@@ -15,7 +15,6 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
-<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 <div class="top">
   <a class="brand" href="/ru/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
   <a class="link" href="/wiki/hmce/">Wiki</a>
@@ -72,7 +71,6 @@
         <article class="cap" id="f13"><h2>Планшеты</h2><p>В альбомной ориентации текст рядом с большой обложкой, капсула в любой ориентации, раскладка для большого экрана</p></article>
         <article class="cap" id="f14"><h2>Приложение под себя</h2><p>Темы Monet, плавающая панель и Liquid Glass; на планшетах боковая панель и страницы рядом</p></article>
         <article class="cap" id="f15"><h2>Обновление в одно касание</h2><p>Карточка обновления ставит новую версию сразу; с root сама перезапускает области, а канал Nightly даёт исправления первым</p></article>
-        <p class="more"><a href="/wiki/hmce/">Все возможности HMC-E в вики (на английском) →</a></p>
       </div>
       <div class="player">
         <button class="prev">‹</button>
@@ -83,17 +81,36 @@
     </div>
   </section>
 
+  <p class="more"><a class="btn" href="/wiki/hmce/">Все возможности HMC-E в вики (на английском) →</a></p>
+
   <section id="extensions">
     <h2>Расширения</h2>
     <p class="lead">Расширения — одна из самых интересных возможностей, которые есть только в HyperMusicCover-Enhanced. Они дают то, чего оригинальный модуль дать не может, плавно и просто.</p>
-    <ul class="queue">
-      <li><a href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><div><h3>HyperCanvas</h3><p>Spotify Canvas на экране блокировки</p></div></a></li>
-      <li><a href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><div><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>Экран в стиле StandBy: музыка и виджеты, пока телефон заряжается лёжа горизонтально. На планшете открывается из плеера на экране блокировки</p></div></a></li>
-      <li><a href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><div><h3>HyperRear <span class="tag">(beta)</span></h3><p>Задний экран Xiaomi 17 Pro и 18 Pro: плеер полностью переделан, тексты и визуализатор даёт HMC-E</p></div></a></li>
-      <li><a href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><div><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Живые эффекты текста на экране блокировки: Subtle, Dramatic, Eye-candy и тушевый фильм Metaphor, автор puhboo</p></div></a></li>
-      <li><a href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><div><h3>HyperMask <span class="tag">(alpha, ещё не выпущен)</span></h3><p>Новая смена трека для большой обложки: старая поднимается и уходит, новая выезжает из-за плеера</p></div></a></li>
-      <li><div><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><div><h3>HyperOcean <span class="tag">(скоро)</span></h3><p>Экран блокировки в стиле OriginOS прямо на HyperOS — плавно и цельно</p></div></div></li>
-    </ul>
+    <div class="wave" data-layout="shelf" style="--n:6">
+      <div class="stage">
+        <div class="cards">
+        <button class="card disc" style="--r:1/1;--h:140" data-href="/wiki/hypercanvas/" aria-label="HyperCanvas" aria-describedby="e0"><img src="/images/extensions/hypercanvas.png" alt=""><b aria-hidden="true">HyperCanvas</b><i aria-hidden="true">HyperCanvas</i></button>
+        <button class="card disc" style="--r:1/1;--h:201" data-href="/wiki/hyperimmersive/" aria-label="HyperImmersive" aria-describedby="e1"><img src="/images/extensions/hyperimmersive.png" alt=""><b aria-hidden="true">HyperImmersive</b><i aria-hidden="true">HyperImmersive</i></button>
+        <button class="card disc" style="--r:1/1;--h:262" data-href="/wiki/hyperrear/" aria-label="HyperRear" aria-describedby="e2"><img src="/images/extensions/hyperrear.png" alt=""><b aria-hidden="true">HyperRear</b><i aria-hidden="true">HyperRear</i></button>
+        <button class="card disc" style="--r:1/1;--h:323" data-href="/wiki/hyperstanza/" aria-label="HyperStanza" aria-describedby="e3"><img src="/images/extensions/hyperstanza.png" alt=""><b aria-hidden="true">HyperStanza</b><i aria-hidden="true">HyperStanza</i></button>
+        <button class="card disc" style="--r:1/1;--h:24" data-href="https://github.com/Lewewe/HyperMask" aria-label="HyperMask" aria-describedby="e4"><img src="/images/extensions/hypermask.png" alt=""><b aria-hidden="true">HyperMask</b><i aria-hidden="true">HyperMask</i></button>
+        <button class="card disc" style="--r:1/1;--h:85" aria-label="HyperOcean" aria-describedby="e5"><img src="/images/extensions/hyperocean.png" alt=""><b aria-hidden="true">HyperOcean</b><i aria-hidden="true">HyperOcean</i></button>
+        </div>
+        <div class="captions">
+        <article class="cap" id="e0"><h3>HyperCanvas</h3><p>Spotify Canvas на экране блокировки</p><p><a class="btn" href="/wiki/hypercanvas/">Wiki</a></p></article>
+        <article class="cap" id="e1"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>Экран в стиле StandBy: музыка и виджеты, пока телефон заряжается лёжа горизонтально. На планшете открывается из плеера на экране блокировки</p><p><a class="btn" href="/wiki/hyperimmersive/">Wiki</a></p></article>
+        <article class="cap" id="e2"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Задний экран Xiaomi 17 Pro и 18 Pro: плеер полностью переделан, тексты и визуализатор даёт HMC-E</p><p><a class="btn" href="/wiki/hyperrear/">Wiki</a></p></article>
+        <article class="cap" id="e3"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Живые эффекты текста на экране блокировки: Subtle, Dramatic, Eye-candy и тушевый фильм Metaphor, автор puhboo</p><p><a class="btn" href="/wiki/hyperstanza/">Wiki</a></p></article>
+        <article class="cap" id="e4"><h3>HyperMask <span class="tag">(alpha, ещё не выпущен)</span></h3><p>Новая смена трека для большой обложки: старая поднимается и уходит, новая выезжает из-за плеера</p><p><a class="btn" href="https://github.com/Lewewe/HyperMask">GitHub</a></p></article>
+        <article class="cap" id="e5"><h3>HyperOcean <span class="tag">(скоро)</span></h3><p>Экран блокировки в стиле OriginOS прямо на HyperOS — плавно и цельно</p></article>
+        </div>
+        <div class="player">
+          <button class="prev">‹</button>
+          <input type="range" min="0" max="5" step="0.01" value="0" aria-label="Расширения">
+          <button class="next">›</button>
+        </div>
+      </div>
+    </div>
     <p>Чтобы добавить расширение, откройте в HMC-E вкладку <strong>Расширения</strong>, выберите нужное, нажмите <strong>Скачать</strong> и следуйте шагам на экране.</p>
   </section>
 
@@ -123,6 +140,12 @@
   <section id="feedback">
     <h2>Обратная связь</h2>
     <p>Тестируем в основном на Xiaomi 17 Pro и Xiaomi MIX Flip, поэтому на других телефонах может всплыть то, чего мы не видели. Новости — в <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram-канале</a>, вопросы — в <a href="https://t.me/HyperMusicCoverEnhanced">группе</a>. Чтобы сообщить об ошибке, нажмите «Экспорт журналов» и отправьте их разработчику или <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">создайте issue</a>.</p>
+    <ul class="ways">
+      <li><a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram-канал</a></li>
+      <li><a href="https://t.me/HyperMusicCoverEnhanced">Группа в Telegram</a></li>
+      <li><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">GitHub Issues</a></li>
+      <li><a href="https://www.coolapk.com/u/44820168">Профиль CoolApk</a></li>
+    </ul>
   </section>
 
   <section id="star-history">

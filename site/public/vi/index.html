@@ -15,7 +15,6 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
-<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 <div class="top">
   <a class="brand" href="/vi/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
   <a class="link" href="/vi/wiki/hmce/">Wiki</a>
@@ -72,7 +71,6 @@
         <article class="cap" id="f13"><h2>Máy tính bảng</h2><p>Lời bên cạnh ảnh bìa lớn khi xoay ngang, viên nang trên màn hình khóa ở cả hai chiều, và bố cục dành cho màn hình lớn</p></article>
         <article class="cap" id="f14"><h2>Ứng dụng theo ý bạn</h2><p>Chủ đề Monet, thanh điều hướng nổi và Liquid Glass, có thanh bên và các trang mở cạnh nhau trên máy tính bảng xoay ngang</p></article>
         <article class="cap" id="f15"><h2>Cập nhật một chạm</h2><p>Thẻ cập nhật cho bạn cập nhật ngay — có root thì tự khởi động lại scope, và kênh Nightly mang bản sửa lỗi mới nhất đến sớm</p></article>
-        <p class="more"><a href="/vi/wiki/hmce/">Xem tất cả những gì HMC-E làm được trong wiki →</a></p>
       </div>
       <div class="player">
         <button class="prev">‹</button>
@@ -83,17 +81,36 @@
     </div>
   </section>
 
+  <p class="more"><a class="btn" href="/vi/wiki/hmce/">Xem tất cả những gì HMC-E làm được trong wiki →</a></p>
+
   <section id="extensions">
     <h2>Tiện ích mở rộng</h2>
     <p class="lead">Tiện ích mở rộng là một trong những điểm thú vị nhất chỉ có ở HyperMusicCover-Enhanced. Chúng mang đến những trải nghiệm mà module gốc khó làm được — mượt và dễ dùng.</p>
-    <ul class="queue">
-      <li><a href="/vi/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><div><h3>HyperCanvas</h3><p>Spotify Canvas trên màn hình khóa của bạn</p></div></a></li>
-      <li><a href="/vi/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><div><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>Màn hình kiểu StandBy cho bạn xem bài đang phát và widget khi vừa sạc vừa đặt máy nằm ngang. Trên máy tính bảng thì mở từ thẻ phát nhạc ở màn hình khóa</p></div></a></li>
-      <li><a href="/vi/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><div><h3>HyperRear <span class="tag">(beta)</span></h3><p>Màn hình sau dòng Xiaomi 17 Pro và 18 Pro: trình phát nhạc được thiết kế lại hoàn toàn, có lời và sóng nhạc do HMC-E cung cấp</p></div></a></li>
-      <li><a href="/vi/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><div><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Hiệu ứng lời Alive cho màn hình khóa: Subtle, Dramatic, Eye-candy và phim mực Metaphor, của puhboo</p></div></a></li>
-      <li><a href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><div><h3>HyperMask <span class="tag">(alpha)</span></h3><p>Hiệu ứng chuyển bài mới cho ảnh bìa lớn: ảnh cũ nhấc lên rồi biến mất, ảnh mới trồi lên từ phía sau thẻ phát nhạc</p></div></a></li>
-      <li><div><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><div><h3>HyperOcean <span class="tag">(sắp ra mắt)</span></h3><p>Màn hình khóa kiểu OriginOS cho bạn trải nghiệm OriginOS ngay trên HyperOS một cách mượt mà và đồng nhất</p></div></div></li>
-    </ul>
+    <div class="wave" data-layout="shelf" style="--n:6">
+      <div class="stage">
+        <div class="cards">
+        <button class="card disc" style="--r:1/1;--h:140" data-href="/vi/wiki/hypercanvas/" aria-label="HyperCanvas" aria-describedby="e0"><img src="/images/extensions/hypercanvas.png" alt=""><b aria-hidden="true">HyperCanvas</b><i aria-hidden="true">HyperCanvas</i></button>
+        <button class="card disc" style="--r:1/1;--h:201" data-href="/vi/wiki/hyperimmersive/" aria-label="HyperImmersive" aria-describedby="e1"><img src="/images/extensions/hyperimmersive.png" alt=""><b aria-hidden="true">HyperImmersive</b><i aria-hidden="true">HyperImmersive</i></button>
+        <button class="card disc" style="--r:1/1;--h:262" data-href="/vi/wiki/hyperrear/" aria-label="HyperRear" aria-describedby="e2"><img src="/images/extensions/hyperrear.png" alt=""><b aria-hidden="true">HyperRear</b><i aria-hidden="true">HyperRear</i></button>
+        <button class="card disc" style="--r:1/1;--h:323" data-href="/vi/wiki/hyperstanza/" aria-label="HyperStanza" aria-describedby="e3"><img src="/images/extensions/hyperstanza.png" alt=""><b aria-hidden="true">HyperStanza</b><i aria-hidden="true">HyperStanza</i></button>
+        <button class="card disc" style="--r:1/1;--h:24" data-href="https://github.com/Lewewe/HyperMask" aria-label="HyperMask" aria-describedby="e4"><img src="/images/extensions/hypermask.png" alt=""><b aria-hidden="true">HyperMask</b><i aria-hidden="true">HyperMask</i></button>
+        <button class="card disc" style="--r:1/1;--h:85" aria-label="HyperOcean" aria-describedby="e5"><img src="/images/extensions/hyperocean.png" alt=""><b aria-hidden="true">HyperOcean</b><i aria-hidden="true">HyperOcean</i></button>
+        </div>
+        <div class="captions">
+        <article class="cap" id="e0"><h3>HyperCanvas</h3><p>Spotify Canvas trên màn hình khóa của bạn</p><p><a class="btn" href="/vi/wiki/hypercanvas/">Wiki</a></p></article>
+        <article class="cap" id="e1"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>Màn hình kiểu StandBy cho bạn xem bài đang phát và widget khi vừa sạc vừa đặt máy nằm ngang. Trên máy tính bảng thì mở từ thẻ phát nhạc ở màn hình khóa</p><p><a class="btn" href="/vi/wiki/hyperimmersive/">Wiki</a></p></article>
+        <article class="cap" id="e2"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Màn hình sau dòng Xiaomi 17 Pro và 18 Pro: trình phát nhạc được thiết kế lại hoàn toàn, có lời và sóng nhạc do HMC-E cung cấp</p><p><a class="btn" href="/vi/wiki/hyperrear/">Wiki</a></p></article>
+        <article class="cap" id="e3"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Hiệu ứng lời Alive cho màn hình khóa: Subtle, Dramatic, Eye-candy và phim mực Metaphor, của puhboo</p><p><a class="btn" href="/vi/wiki/hyperstanza/">Wiki</a></p></article>
+        <article class="cap" id="e4"><h3>HyperMask <span class="tag">(alpha)</span></h3><p>Hiệu ứng chuyển bài mới cho ảnh bìa lớn: ảnh cũ nhấc lên rồi biến mất, ảnh mới trồi lên từ phía sau thẻ phát nhạc</p><p><a class="btn" href="https://github.com/Lewewe/HyperMask">GitHub</a></p></article>
+        <article class="cap" id="e5"><h3>HyperOcean <span class="tag">(sắp ra mắt)</span></h3><p>Màn hình khóa kiểu OriginOS cho bạn trải nghiệm OriginOS ngay trên HyperOS một cách mượt mà và đồng nhất</p></article>
+        </div>
+        <div class="player">
+          <button class="prev">‹</button>
+          <input type="range" min="0" max="5" step="0.01" value="0" aria-label="Tiện ích mở rộng">
+          <button class="next">›</button>
+        </div>
+      </div>
+    </div>
     <p>Để thêm tiện ích, mở thẻ <strong>Tiện ích mở rộng</strong> trong HMC-E, chọn tiện ích bạn muốn, nhấn <strong>Tải xuống</strong> rồi làm theo các bước hiện ra.</p>
   </section>
 
@@ -123,6 +140,12 @@
   <section id="feedback">
     <h2>Phản hồi</h2>
     <p>Phần lớn thử nghiệm được làm trên Xiaomi 17 Pro và Xiaomi MIX Flip, nên máy khác có thể gặp những lỗi chúng tôi chưa thấy. Tin mới được đăng trên <a href="https://t.me/HyperMusicCoverEnhancedChannel">kênh Telegram</a>. Có câu hỏi thì vào <a href="https://t.me/HyperMusicCoverEnhanced">nhóm Telegram</a>. Để báo lỗi, nhấn nút “Xuất nhật ký” để gửi thẳng cho nhà phát triển, hoặc <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">mở issue</a>.</p>
+    <ul class="ways">
+      <li><a href="https://t.me/HyperMusicCoverEnhancedChannel">Kênh Telegram</a></li>
+      <li><a href="https://t.me/HyperMusicCoverEnhanced">Nhóm Telegram</a></li>
+      <li><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">GitHub Issues</a></li>
+      <li><a href="https://www.coolapk.com/u/44820168">Trang CoolApk</a></li>
+    </ul>
   </section>
 
   <section id="star-history">

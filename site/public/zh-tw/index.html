@@ -15,7 +15,6 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
-<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 <div class="top">
   <a class="brand" href="/zh-tw/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
   <a class="link" href="/wiki/hmce/">Wiki</a>
@@ -72,7 +71,6 @@
         <article class="cap" id="f13"><h2>平板</h2><p>橫放時歌詞在大封面旁邊，直橫都有鎖定畫面膠囊，版面專為大螢幕設計</p></article>
         <article class="cap" id="f14"><h2>打造你的 App</h2><p>Monet 主題、懸浮導覽列和 Liquid Glass，橫向平板還有側邊欄與並排開啟的頁面</p></article>
         <article class="cap" id="f15"><h2>一鍵更新</h2><p>更新卡片直接更新；有 root 時自動重啟作用域，Nightly 頻道搶先拿到最新修正</p></article>
-        <p class="more"><a href="/wiki/hmce/">在 Wiki 查看 HMC-E 的全部功能（英文）→</a></p>
       </div>
       <div class="player">
         <button class="prev">‹</button>
@@ -83,17 +81,36 @@
     </div>
   </section>
 
+  <p class="more"><a class="btn" href="/wiki/hmce/">在 Wiki 查看 HMC-E 的全部功能（英文）→</a></p>
+
   <section id="extensions">
     <h2>擴充功能</h2>
     <p class="lead">擴充功能是 HyperMusicCover-Enhanced 獨有、最令人期待的功能之一。它們帶來原模組難以做到的體驗，流暢又好用。</p>
-    <ul class="queue">
-      <li><a href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><div><h3>HyperCanvas</h3><p>在鎖定畫面播放 Spotify Canvas</p></div></a></li>
-      <li><a href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><div><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>StandBy 風格畫面：手機橫放充電時可以看到正在播放的音樂和小工具。平板上從鎖定畫面的播放器開啟</p></div></a></li>
-      <li><a href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><div><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro 與 18 Pro 系列背面螢幕：音樂播放器全面重新設計，歌詞和頻譜由 HMC-E 提供</p></div></a></li>
-      <li><a href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><div><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>鎖定畫面的 Alive 歌詞特效：Subtle、Dramatic、Eye-candy 和 Metaphor 水墨影片，作者 puhboo</p></div></a></li>
-      <li><a href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><div><h3>HyperMask <span class="tag">(alpha，尚未發布)</span></h3><p>大封面的全新切歌動畫：舊封面抬起離開，新封面從播放器後方升起</p></div></a></li>
-      <li><div><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><div><h3>HyperOcean <span class="tag">(即將推出)</span></h3><p>OriginOS 風格鎖定畫面，直接在 HyperOS 上流暢一致地體驗 OriginOS</p></div></div></li>
-    </ul>
+    <div class="wave" data-layout="shelf" style="--n:6">
+      <div class="stage">
+        <div class="cards">
+        <button class="card disc" style="--r:1/1;--h:140" data-href="/wiki/hypercanvas/" aria-label="HyperCanvas" aria-describedby="e0"><img src="/images/extensions/hypercanvas.png" alt=""><b aria-hidden="true">HyperCanvas</b><i aria-hidden="true">HyperCanvas</i></button>
+        <button class="card disc" style="--r:1/1;--h:201" data-href="/wiki/hyperimmersive/" aria-label="HyperImmersive" aria-describedby="e1"><img src="/images/extensions/hyperimmersive.png" alt=""><b aria-hidden="true">HyperImmersive</b><i aria-hidden="true">HyperImmersive</i></button>
+        <button class="card disc" style="--r:1/1;--h:262" data-href="/wiki/hyperrear/" aria-label="HyperRear" aria-describedby="e2"><img src="/images/extensions/hyperrear.png" alt=""><b aria-hidden="true">HyperRear</b><i aria-hidden="true">HyperRear</i></button>
+        <button class="card disc" style="--r:1/1;--h:323" data-href="/wiki/hyperstanza/" aria-label="HyperStanza" aria-describedby="e3"><img src="/images/extensions/hyperstanza.png" alt=""><b aria-hidden="true">HyperStanza</b><i aria-hidden="true">HyperStanza</i></button>
+        <button class="card disc" style="--r:1/1;--h:24" data-href="https://github.com/Lewewe/HyperMask" aria-label="HyperMask" aria-describedby="e4"><img src="/images/extensions/hypermask.png" alt=""><b aria-hidden="true">HyperMask</b><i aria-hidden="true">HyperMask</i></button>
+        <button class="card disc" style="--r:1/1;--h:85" aria-label="HyperOcean" aria-describedby="e5"><img src="/images/extensions/hyperocean.png" alt=""><b aria-hidden="true">HyperOcean</b><i aria-hidden="true">HyperOcean</i></button>
+        </div>
+        <div class="captions">
+        <article class="cap" id="e0"><h3>HyperCanvas</h3><p>在鎖定畫面播放 Spotify Canvas</p><p><a class="btn" href="/wiki/hypercanvas/">Wiki</a></p></article>
+        <article class="cap" id="e1"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>StandBy 風格畫面：手機橫放充電時可以看到正在播放的音樂和小工具。平板上從鎖定畫面的播放器開啟</p><p><a class="btn" href="/wiki/hyperimmersive/">Wiki</a></p></article>
+        <article class="cap" id="e2"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro 與 18 Pro 系列背面螢幕：音樂播放器全面重新設計，歌詞和頻譜由 HMC-E 提供</p><p><a class="btn" href="/wiki/hyperrear/">Wiki</a></p></article>
+        <article class="cap" id="e3"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>鎖定畫面的 Alive 歌詞特效：Subtle、Dramatic、Eye-candy 和 Metaphor 水墨影片，作者 puhboo</p><p><a class="btn" href="/wiki/hyperstanza/">Wiki</a></p></article>
+        <article class="cap" id="e4"><h3>HyperMask <span class="tag">(alpha，尚未發布)</span></h3><p>大封面的全新切歌動畫：舊封面抬起離開，新封面從播放器後方升起</p><p><a class="btn" href="https://github.com/Lewewe/HyperMask">GitHub</a></p></article>
+        <article class="cap" id="e5"><h3>HyperOcean <span class="tag">(即將推出)</span></h3><p>OriginOS 風格鎖定畫面，直接在 HyperOS 上流暢一致地體驗 OriginOS</p></article>
+        </div>
+        <div class="player">
+          <button class="prev">‹</button>
+          <input type="range" min="0" max="5" step="0.01" value="0" aria-label="擴充功能">
+          <button class="next">›</button>
+        </div>
+      </div>
+    </div>
     <p>安裝擴充功能：在 HMC-E 開啟<strong>擴充功能</strong>分頁，選擇想要的項目，點<strong>下載</strong>，再依照提示操作。</p>
   </section>
 
@@ -123,6 +140,12 @@
   <section id="feedback">
     <h2>意見回饋</h2>
     <p>我們主要在 Xiaomi 17 Pro 和 Xiaomi MIX Flip 上測試，其他機型可能會遇到沒見過的問題。消息發布在 <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram 頻道</a>，有問題可以到 <a href="https://t.me/HyperMusicCoverEnhanced">Telegram 群組</a>。回報錯誤時，點“匯出日誌”按鈕直接傳給開發者，或<a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">開一個 issue</a>。</p>
+    <ul class="ways">
+      <li><a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram 頻道</a></li>
+      <li><a href="https://t.me/HyperMusicCoverEnhanced">Telegram 群組</a></li>
+      <li><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">GitHub Issues</a></li>
+      <li><a href="https://www.coolapk.com/u/44820168">酷安主頁</a></li>
+    </ul>
   </section>
 
   <section id="star-history">

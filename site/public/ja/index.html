@@ -15,7 +15,6 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
-<canvas class="aura" width="12" height="16" aria-hidden="true"></canvas>
 <div class="top">
   <a class="brand" href="/ja/"><img src="/images/app-icon.png" alt="" width="26" height="26"><span>HyperMusicCover</span></a>
   <a class="link" href="/wiki/hmce/">Wiki</a>
@@ -72,7 +71,6 @@
         <article class="cap" id="f13"><h2>タブレット</h2><p>横向きでは大きなジャケットの横に歌詞。縦横どちらでもカプセル、大画面向けの配置</p></article>
         <article class="cap" id="f14"><h2>アプリを自分好みに</h2><p>Monet テーマ、フローティングナビ、Liquid Glass。横向きタブレットではサイドレールと並列ページ</p></article>
         <article class="cap" id="f15"><h2>ワンタップ更新</h2><p>更新カードからそのまま更新。root ならスコープも再起動し、Nightly なら最新の修正がいち早く</p></article>
-        <p class="more"><a href="/wiki/hmce/">Wiki で HMC-E の全機能を見る（英語）→</a></p>
       </div>
       <div class="player">
         <button class="prev">‹</button>
@@ -83,17 +81,36 @@
     </div>
   </section>
 
+  <p class="more"><a class="btn" href="/wiki/hmce/">Wiki で HMC-E の全機能を見る（英語）→</a></p>
+
   <section id="extensions">
     <h2>拡張機能</h2>
     <p class="lead">拡張機能は HyperMusicCover-Enhanced だけの、特にわくわくする機能のひとつ。元のモジュールでは難しい体験を、なめらかで簡単に。</p>
-    <ul class="queue">
-      <li><a href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><div><h3>HyperCanvas</h3><p>ロック画面で Spotify Canvas</p></div></a></li>
-      <li><a href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><div><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>StandBy 風の画面。横置きで充電中に、再生中の音楽やウィジェットを表示。タブレットではロック画面のプレーヤーから開きます</p></div></a></li>
-      <li><a href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><div><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro・18 Pro シリーズの背面画面：音楽プレーヤーを大きく再設計。歌詞とビジュアライザーは HMC-E が提供</p></div></a></li>
-      <li><a href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><div><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>ロック画面の Alive 歌詞エフェクト：Subtle、Dramatic、Eye-candy、そして Metaphor の水墨映像。puhboo 作</p></div></a></li>
-      <li><a href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><div><h3>HyperMask <span class="tag">(alpha・未公開)</span></h3><p>大きなジャケットの新しい曲切り替え：前の絵が浮き上がって去り、次の絵がプレーヤーの後ろから現れます</p></div></a></li>
-      <li><div><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><div><h3>HyperOcean <span class="tag">(近日公開)</span></h3><p>OriginOS 風のロック画面。HyperOS の上で OriginOS をなめらかに体験</p></div></div></li>
-    </ul>
+    <div class="wave" data-layout="shelf" style="--n:6">
+      <div class="stage">
+        <div class="cards">
+        <button class="card disc" style="--r:1/1;--h:140" data-href="/wiki/hypercanvas/" aria-label="HyperCanvas" aria-describedby="e0"><img src="/images/extensions/hypercanvas.png" alt=""><b aria-hidden="true">HyperCanvas</b><i aria-hidden="true">HyperCanvas</i></button>
+        <button class="card disc" style="--r:1/1;--h:201" data-href="/wiki/hyperimmersive/" aria-label="HyperImmersive" aria-describedby="e1"><img src="/images/extensions/hyperimmersive.png" alt=""><b aria-hidden="true">HyperImmersive</b><i aria-hidden="true">HyperImmersive</i></button>
+        <button class="card disc" style="--r:1/1;--h:262" data-href="/wiki/hyperrear/" aria-label="HyperRear" aria-describedby="e2"><img src="/images/extensions/hyperrear.png" alt=""><b aria-hidden="true">HyperRear</b><i aria-hidden="true">HyperRear</i></button>
+        <button class="card disc" style="--r:1/1;--h:323" data-href="/wiki/hyperstanza/" aria-label="HyperStanza" aria-describedby="e3"><img src="/images/extensions/hyperstanza.png" alt=""><b aria-hidden="true">HyperStanza</b><i aria-hidden="true">HyperStanza</i></button>
+        <button class="card disc" style="--r:1/1;--h:24" data-href="https://github.com/Lewewe/HyperMask" aria-label="HyperMask" aria-describedby="e4"><img src="/images/extensions/hypermask.png" alt=""><b aria-hidden="true">HyperMask</b><i aria-hidden="true">HyperMask</i></button>
+        <button class="card disc" style="--r:1/1;--h:85" aria-label="HyperOcean" aria-describedby="e5"><img src="/images/extensions/hyperocean.png" alt=""><b aria-hidden="true">HyperOcean</b><i aria-hidden="true">HyperOcean</i></button>
+        </div>
+        <div class="captions">
+        <article class="cap" id="e0"><h3>HyperCanvas</h3><p>ロック画面で Spotify Canvas</p><p><a class="btn" href="/wiki/hypercanvas/">Wiki</a></p></article>
+        <article class="cap" id="e1"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>StandBy 風の画面。横置きで充電中に、再生中の音楽やウィジェットを表示。タブレットではロック画面のプレーヤーから開きます</p><p><a class="btn" href="/wiki/hyperimmersive/">Wiki</a></p></article>
+        <article class="cap" id="e2"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Xiaomi 17 Pro・18 Pro シリーズの背面画面：音楽プレーヤーを大きく再設計。歌詞とビジュアライザーは HMC-E が提供</p><p><a class="btn" href="/wiki/hyperrear/">Wiki</a></p></article>
+        <article class="cap" id="e3"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>ロック画面の Alive 歌詞エフェクト：Subtle、Dramatic、Eye-candy、そして Metaphor の水墨映像。puhboo 作</p><p><a class="btn" href="/wiki/hyperstanza/">Wiki</a></p></article>
+        <article class="cap" id="e4"><h3>HyperMask <span class="tag">(alpha・未公開)</span></h3><p>大きなジャケットの新しい曲切り替え：前の絵が浮き上がって去り、次の絵がプレーヤーの後ろから現れます</p><p><a class="btn" href="https://github.com/Lewewe/HyperMask">GitHub</a></p></article>
+        <article class="cap" id="e5"><h3>HyperOcean <span class="tag">(近日公開)</span></h3><p>OriginOS 風のロック画面。HyperOS の上で OriginOS をなめらかに体験</p></article>
+        </div>
+        <div class="player">
+          <button class="prev">‹</button>
+          <input type="range" min="0" max="5" step="0.01" value="0" aria-label="拡張機能">
+          <button class="next">›</button>
+        </div>
+      </div>
+    </div>
     <p>追加するには、HMC-E の<strong>拡張機能</strong>タブを開き、使いたいものを選んで<strong>ダウンロード</strong>をタップし、表示される手順に従ってください。</p>
   </section>
 
@@ -123,6 +140,12 @@
   <section id="feedback">
     <h2>フィードバック</h2>
     <p>テストは主に Xiaomi 17 Pro と Xiaomi MIX Flip で行っているため、他の機種では未知の不具合があるかもしれません。お知らせは <a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram チャンネル</a>、質問は <a href="https://t.me/HyperMusicCoverEnhanced">Telegram グループ</a>へ。不具合は「ログを書き出す」ボタンで開発者に直接送るか、<a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">issue を作成</a>してください。</p>
+    <ul class="ways">
+      <li><a href="https://t.me/HyperMusicCoverEnhancedChannel">Telegram チャンネル</a></li>
+      <li><a href="https://t.me/HyperMusicCoverEnhanced">Telegram グループ</a></li>
+      <li><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/issues">GitHub Issues</a></li>
+      <li><a href="https://www.coolapk.com/u/44820168">CoolApk プロフィール</a></li>
+    </ul>
   </section>
 
   <section id="star-history">
