@@ -473,7 +473,7 @@ internal class FlipCover(
         val turned = canvas.save()
         applyFlip(canvas, square.centerX(), square.centerY())
         val share = (bigRadius / (side / 2f)).coerceIn(0f, 1f)
-        if (!drawMask(canvas, radius, share, deco, alpha)) drawCard(
+        if (!drawMask(canvas, cardY, radius, share, deco, alpha)) drawCard(
             canvas, previous?.takeIf { !it.isRecycled && kotlin.math.abs(flipAngle - flipFrom) < 90f } ?: bmp,
             radius, share, deco, alpha)
         canvas.restoreToCount(turned)
@@ -499,7 +499,7 @@ internal class FlipCover(
     }
 
     /** Both cards as HyperMask places them; false when there is no change to draw. */
-    private fun drawMask(canvas: Canvas, radius: Float, share: Float, deco: Float, alpha: Float): Boolean {
+    private fun drawMask(canvas: Canvas, floor: Float, radius: Float, share: Float, deco: Float, alpha: Float): Boolean {
         val engine = mask ?: return false
         val old = previous?.takeIf { !it.isRecycled }
         val new = current ?: return false
@@ -542,10 +542,14 @@ internal class FlipCover(
             }
             canvas.restoreToCount(tilted)
         }
+        // This view is over the media card: cut at its top edge, the cards go behind it as on the lock screen.
+        val behind = canvas.save()
+        canvas.clipRect(-width.toFloat(), -height.toFloat(), 2f * width, floor)
         val oldOnTop = maskFrame[12] > 0.5f
         if (!oldOnTop) card(old!!, 0, oldNode)
         card(new, 6, newNode)
         if (oldOnTop) card(old!!, 0, oldNode)
+        canvas.restoreToCount(behind)
         square.set(rest)
         return true
     }
