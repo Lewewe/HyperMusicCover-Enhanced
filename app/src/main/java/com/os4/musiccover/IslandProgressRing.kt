@@ -65,6 +65,12 @@ object IslandProgressRing {
     private val measure by lazy { PathMeasure() }
     private var sessions: List<MediaController> = emptyList()
     private var sessionsAt = 0L
+    /** When each view's next redraw is due, so that only one is ever queued. */
+    private val due = WeakHashMap<View, Long>()
+    private var meta: MediaMetadata? = null
+    private var metaOf: MediaController? = null
+    private var metaAt = 0L
+    private var colouredFrom: MediaMetadata? = null
 
     @JvmStatic fun wanted(): Boolean = on
 
@@ -125,7 +131,7 @@ object IslandProgressRing {
 
     private fun draw(view: View, canvas: Canvas, l: Int, t: Int, r: Int, b: Int, stroke: Int) {
         val island = owners[view]?.get() ?: return
-        val id = view.resources.getIdentifier("island_radius", "dimen", "miui.systemui.plugin")
+        val id = IslandRoundEnds.islandRadius(view.resources)
         // The expanded card is far taller than the capsule: it has a bar of its own.
         if (id == 0 || (b - t) / 2f > view.resources.getDimension(id)) return
         val data = Xp.callMethod(island, "getCurrentIslandData") ?: return
@@ -134,10 +140,17 @@ object IslandProgressRing {
         val pkg = extras.getParcelable("miui.sbn", StatusBarNotification::class.java)?.packageName
         val controller = controller(view.context, pkg) ?: return
         val state = controller.playbackState ?: return
-        val duration = controller.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        val duration = metadata(controller)?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         val playing = state.state == PlaybackState.STATE_PLAYING
         // No redraw of its own: the position is read again a few times a second while it shows.
-        view.postInvalidateDelayed(if (playing) 250L else 1000L)
+        // A draw from elsewhere must not start a second chain of redraws.
+        val now = SystemClock.uptimeMillis()
+        val delay = if (playing) 250L else 1000L
+        val next = due[view] ?: 0L
+        if (now >= next || now + delay < next) {
+            due[view] = now + delay
+            view.postInvalidateDelayed(delay)
+        }
         if (duration <= 0L) return
         var position = state.position
         if (playing) position += ((SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) *
@@ -208,9 +221,11 @@ object IslandProgressRing {
      * the picture itself: a player may name the new song while still handing out the old cover.
      */
     private fun coverColors(controller: MediaController): IntArray {
-        val data = controller.metadata ?: return intArrayOf()
+        val data = metadata(controller) ?: return intArrayOf()
+        if (data === colouredFrom) return art
         val bitmap = data.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: data.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: return intArrayOf()
+        colouredFrom = data
         runCatching {
             val readable = if (bitmap.config == Bitmap.Config.HARDWARE)
                 bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap
@@ -240,6 +255,17 @@ object IslandProgressRing {
         p.arcTo(l, b - d, l + d, b, 90f, 90f, false)
         p.arcTo(l, t, l + d, t + d, 180f, 90f, false)
         p.lineTo(cx, t)
+    }
+
+    /** Read over Binder with the cover inside, so once a second at most. */
+    private fun metadata(controller: MediaController): MediaMetadata? {
+        val now = SystemClock.uptimeMillis()
+        if (controller !== metaOf || now - metaAt > 1000L) {
+            metaOf = controller
+            metaAt = now
+            meta = controller.metadata
+        }
+        return meta
     }
 
     /** The island's player; the list is asked for once a second at most. */

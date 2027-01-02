@@ -99,6 +99,14 @@ object IslandRoundEnds {
     /** HyperOS's own corner radius, for the backgrounds a percentage has squared. */
     private val radii = WeakHashMap<android.graphics.drawable.GradientDrawable, Float>()
 
+    private var radiusId = 0
+
+    /** HyperOS's compact island radius; looked up by name once. */
+    internal fun islandRadius(res: android.content.res.Resources): Int {
+        if (radiusId == 0) radiusId = res.getIdentifier("island_radius", "dimen", "miui.systemui.plugin")
+        return radiusId
+    }
+
     @JvmStatic fun install(loader: ClassLoader) {
         if (state == null) return Xp.log("Round capsule ends unavailable: no smooth corner state")
         val base = runCatching { Xp.findClass(BASE, loader) }.getOrNull() ?: return
@@ -186,7 +194,7 @@ object IslandRoundEnds {
                 val view = chain.thisObject as View
                 val shape = drawable.get(view) as android.graphics.drawable.GradientDrawable
                 val paint = strokePaint.get(shape) as? android.graphics.Paint
-                val id = view.resources.getIdentifier("island_radius", "dimen", "miui.systemui.plugin")
+                val id = islandRadius(view.resources)
                 val t = top.getInt(view)
                 val b = bottom.getInt(view)
                 if (shape.color == null && paint != null && id != 0 && (b - t) / 2f <= view.resources.getDimension(id)) {
@@ -200,10 +208,11 @@ object IslandRoundEnds {
             }.onFailure { Xp.w("Soft island rim failed: $it") }
             val pct = percent
             val view = chain.thisObject as? View
-            if (view != null) runCatching {
+            // With the setting off there is only work while a squared radius is still to be put back.
+            if (view != null && (radii.isNotEmpty() || (!soft && pct in 1..99))) runCatching {
                 val shape = drawable.get(view) as? android.graphics.drawable.GradientDrawable ?: return@runCatching
                 val half = (bottom.getInt(view) - top.getInt(view)) / 2f
-                val id = view.resources.getIdentifier("island_radius", "dimen", "miui.systemui.plugin")
+                val id = islandRadius(view.resources)
                 val squared = !soft && pct in 1..99 && !MediaCardRuntime.colorOs() &&
                     id != 0 && half <= view.resources.getDimension(id)
                 val radius = if (squared) half * pct / 100f + stroke.getInt(view) else radii[shape] ?: return@runCatching
