@@ -2,8 +2,8 @@
 
 The HMC-E website. `python build.py` writes the pages in `public/`: the home page in English, 简体中文, 繁體中文,
 日本語, Русский and Tiếng Việt from `content/*.json`, and the shell around the wiki pages (English, 简体中文, Tiếng Việt),
-whose `<main>` and title block are edited in place. Run it after changing either. `public/ui.js` does the drawer,
-the recordings (`public/video/`, cut from the README poster clips) and the wiki sidebar and search. Text follows README-STYLE.md.
+whose `<main>` and title block are edited in place. Run it after changing either. `public/ui.js` does the player bar,
+the recordings (`public/video/`, cut from the README poster clips) and the wiki search. Text follows README-STYLE.md.
 
 The Changelogs section fills itself: `public/changelog.js` reads `/api/releases`, which
 `worker.js` answers from the GitHub Releases API (10 min cache, last good copy kept a week) and

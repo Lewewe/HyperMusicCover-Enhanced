@@ -15,65 +15,44 @@
 <script src="/ui.js" defer></script>
 </head>
 <body class="home">
-<div class="top">
-  <button class="round" popovertarget="toc" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <a class="brand" href="/ru/"><img src="/images/app-icon.png" alt="" width="30" height="30"><span>HyperMusicCover</span></a>
-  <button class="pill lang-btn" popovertarget="lang">🌐 <span>Русский</span></button>
-  <nav class="lang-menu" id="lang" popover><a href="/" lang="en">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW">繁體中文</a><a href="/ja/" lang="ja">日本語</a><a href="/ru/" lang="ru" aria-current="page">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
-  <a class="pill get" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Скачать</a>
-</div>
 <main>
-  <section class="tour">
-    <div class="steps">
-      <header class="hero" data-from="0" data-to="99" data-tint="cover">
-        <h1>HyperMusicCover-<wbr>Enhanced</h1>
-        <p class="lead">Модуль LSPosed, который всесторонне улучшает экран блокировки HyperOS 4</p>
-        <div class="actions">
-          <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Скачать последнюю версию</a>
-          <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ Star на GitHub</a>
-          <a class="btn" href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">🧩 Репозиторий модулей LSPosed</a>
-        </div>
-        <div class="actions small">
-          <a class="btn tg" href="https://t.me/HyperMusicCoverEnhancedChannel">📢 Telegram-канал</a>
-          <a class="btn tg" href="https://t.me/HyperMusicCoverEnhanced">💬 Группа в Telegram</a>
-          <a class="btn" href="https://www.coolapk.com/u/44820168"><img src="/images/coolapk.svg" alt="" width="20" height="20">Профиль CoolApk</a>
-        </div>
-        <p class="note">Форк <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a>. Бесплатно, с открытым кодом под AGPL-3.0.</p>
-      </header>
-      <article class="step" data-from="17.0" data-to="20.5" data-tint="cover"><h2>🎨 Большая обложка</h2><p>Крупный дизайн обложки для красивого и современного экрана музыки</p></article>
-      <article class="step" data-from="2.0" data-to="10.0" data-tint="lyrics"><h2>🎤 Тексты песен</h2><p>Синхронный или пословный текст с эффектами — чтобы не упустить, о чём песня</p></article>
-      <article class="step" data-from="15.6" data-to="18.4" data-tint="clock"><h2>🕐 Часы рядом с датой</h2><p>Как в iOS 27: часы встают слева от даты, освобождая максимум экрана</p></article>
-      <article class="step" data-from="20.3" data-to="24.2" data-tint="flip"><h2>🔄 Переворачивается, как медиаплеер</h2><p>Переключили трек или он закончился сам — большая обложка переворачивается на новую.</p></article>
+  <header class="cover">
+    <div class="disc" aria-hidden="true"><img src="/images/app-icon.png" alt=""></div>
+    <h1><span>Hyper</span><span>Music</span><span>Cover</span><em>Enhanced</em></h1>
+    <p class="lead">Модуль LSPosed, который всесторонне улучшает экран блокировки HyperOS 4</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Скачать последнюю версию</a>
+      <a class="btn" href="https://github.com/Lewewe/HyperMusicCover-Enhanced">⭐ Star на GitHub</a>
+      <a class="btn" href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">🧩 Репозиторий модулей LSPosed</a>
+      <a class="btn" href="https://t.me/HyperMusicCoverEnhancedChannel">📢 Telegram-канал</a>
+      <a class="btn" href="https://t.me/HyperMusicCoverEnhanced">💬 Группа в Telegram</a>
+      <a class="btn" href="https://www.coolapk.com/u/44820168"><img src="/images/coolapk.svg" alt="" width="20" height="20">Профиль CoolApk</a>
     </div>
-    <div class="stage"><div class="phone"><video data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E, записано на настоящем устройстве"></video></div></div>
-  </section>
-
-  <section class="screens">
-    <h2 class="big">Один модуль — все экраны</h2>
-    <div class="devices">
-      <figure class="flip"><div class="frame"><video data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E, записано на настоящем устройстве"></video></div><figcaption>Внешний экран MIX Flip: полноценный плеер в миниатюре</figcaption></figure>
-      <figure class="tablet"><div class="frame"><video data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E, записано на настоящем устройстве"></video></div><figcaption>Планшет горизонтально: большая обложка и бегущий текст</figcaption></figure>
-    </div>
-  </section>
+    <p class="note">Форк <a href="https://github.com/zyl6932/HyperMusicCover">HyperMusicCover</a>. Бесплатно, с открытым кодом под AGPL-3.0.</p>
+  </header>
 
   <section id="features">
     <h2 class="big">Возможности</h2>
-    <div class="feats">
-      <details class="feat"><summary>🎨 Большая обложка</summary><p>Крупный дизайн обложки для красивого и современного экрана музыки</p></details>
-      <details class="feat"><summary>🕐 Часы рядом с датой</summary><p>Как в iOS 27: часы встают слева от даты, освобождая максимум экрана</p></details>
-      <details class="feat"><summary>🌈 Градиентный фон</summary><p>Mesh Gradient или обычный градиент поверх размытого фона</p></details>
-      <details class="feat"><summary>🎤 Тексты песен</summary><p>Синхронный или пословный текст с эффектами — чтобы не упустить, о чём песня</p></details>
-      <details class="feat"><summary>✨ Иммерсивные тексты Xiaomi</summary><p>По мотивам режима текстов на заднем экране Xiaomi: шрифт MiSans вбирает цвета фона и движется на пружинах Xiaomi</p></details>
-      <details class="feat"><summary>(・ω・) Каомодзи-компаньон</summary><p>Компания для инструментальной музыки: прыгает в такт и следует за вами даже при большой обложке</p></details>
-      <details class="feat"><summary>📊 Визуализатор <span class="tag">(beta)</span></summary><p>По мотивам Dynamic Island: виден настоящий ритм музыки, а место и цвета настраиваются</p></details>
-      <details class="feat"><summary>📱 Как на iPhone <span class="tag">(A/B)</span></summary><p>Super Island у Xiaomi максимально похож на Dynamic Island: вокруг камеры, с теми же анимациями и двумя островами сразу</p></details>
-      <details class="feat"><summary>🧩 Виджеты на экране блокировки <span class="tag">(A/B)</span></summary><p>Как в iOS 27: батарея, будильник и погода прямо на экране блокировки, уступающие место обложке</p></details>
-      <details class="feat"><summary>🎛️ Стили плеера</summary><p>Форма обложки, фоны, материалы, цвета, бегущие названия и стиль ColorOS 17</p></details>
-      <details class="feat"><summary>🔔 Уведомления и AOD</summary><p>Дружит со стопкой уведомлений, капсулами в стиле HyperOS и ColorOS и всегда включённым экраном</p></details>
-      <details class="feat"><summary>📲 Складные</summary><p>Поддержка серии Xiaomi MIX Flip с улучшенным внешним экраном</p></details>
-      <details class="feat"><summary>📟 Планшеты</summary><p>В альбомной ориентации текст рядом с большой обложкой, капсула в любой ориентации, раскладка для большого экрана</p></details>
-      <details class="feat"><summary>🫧 Приложение под себя</summary><p>Темы Monet, плавающая панель и Liquid Glass; на планшетах боковая панель и страницы рядом</p></details>
-      <details class="feat"><summary>⬆️ Обновление в одно касание</summary><p>Карточка обновления ставит новую версию сразу; с root сама перезапускает области, а канал Nightly даёт исправления первым</p></details>
+    <div class="album">
+      <div class="stage"><figure class="screen lockscreen" data-screen="lockscreen"><video data-clip="/video/lockscreen.mp4" poster="/video/lockscreen.jpg" width="600" height="1308" muted loop playsinline preload="none" aria-label="HMC-E, записано на настоящем устройстве"></video><figcaption>Основной экран: обложка, текст и управление в одном месте</figcaption></figure><figure class="screen outer" data-screen="outer"><video data-clip="/video/outer.mp4" poster="/video/outer.jpg" width="600" height="692" muted loop playsinline preload="none" aria-label="HMC-E, записано на настоящем устройстве"></video><figcaption>Внешний экран MIX Flip: полноценный плеер в миниатюре</figcaption></figure><figure class="screen tablet" data-screen="tablet"><video data-clip="/video/tablet.mp4" poster="/video/tablet.jpg" width="1100" height="776" muted loop playsinline preload="none" aria-label="HMC-E, записано на настоящем устройстве"></video><figcaption>Планшет горизонтально: большая обложка и бегущий текст</figcaption></figure></div>
+      <ol class="tracks">
+        <li data-screen="lockscreen" data-from="17.0" data-to="20.5"><h3>Большая обложка</h3><p>Крупный дизайн обложки для красивого и современного экрана музыки</p></li>
+        <li data-screen="lockscreen" data-from="15.6" data-to="18.4"><h3>Часы рядом с датой</h3><p>Как в iOS 27: часы встают слева от даты, освобождая максимум экрана</p></li>
+        <li><h3>Градиентный фон</h3><p>Mesh Gradient или обычный градиент поверх размытого фона</p></li>
+        <li data-screen="lockscreen" data-from="2.0" data-to="10.0"><h3>Тексты песен</h3><p>Синхронный или пословный текст с эффектами — чтобы не упустить, о чём песня</p></li>
+        <li><h3>Иммерсивные тексты Xiaomi</h3><p>По мотивам режима текстов на заднем экране Xiaomi: шрифт MiSans вбирает цвета фона и движется на пружинах Xiaomi</p></li>
+        <li><h3>Каомодзи-компаньон</h3><p>Компания для инструментальной музыки: прыгает в такт и следует за вами даже при большой обложке</p></li>
+        <li data-screen="lockscreen" data-from="20.3" data-to="24.2"><h3>Переворачивается, как медиаплеер</h3><p>Переключили трек или он закончился сам — большая обложка переворачивается на новую.</p></li>
+        <li><h3>Визуализатор <span class="tag">(beta)</span></h3><p>По мотивам Dynamic Island: виден настоящий ритм музыки, а место и цвета настраиваются</p></li>
+        <li><h3>Как на iPhone <span class="tag">(A/B)</span></h3><p>Super Island у Xiaomi максимально похож на Dynamic Island: вокруг камеры, с теми же анимациями и двумя островами сразу</p></li>
+        <li><h3>Виджеты на экране блокировки <span class="tag">(A/B)</span></h3><p>Как в iOS 27: батарея, будильник и погода прямо на экране блокировки, уступающие место обложке</p></li>
+        <li><h3>Стили плеера</h3><p>Форма обложки, фоны, материалы, цвета, бегущие названия и стиль ColorOS 17</p></li>
+        <li><h3>Уведомления и AOD</h3><p>Дружит со стопкой уведомлений, капсулами в стиле HyperOS и ColorOS и всегда включённым экраном</p></li>
+        <li data-screen="outer" data-from="0" data-to="99"><h3>Складные</h3><p>Поддержка серии Xiaomi MIX Flip с улучшенным внешним экраном</p></li>
+        <li data-screen="tablet" data-from="0" data-to="99"><h3>Планшеты</h3><p>В альбомной ориентации текст рядом с большой обложкой, капсула в любой ориентации, раскладка для большого экрана</p></li>
+        <li><h3>Приложение под себя</h3><p>Темы Monet, плавающая панель и Liquid Glass; на планшетах боковая панель и страницы рядом</p></li>
+        <li><h3>Обновление в одно касание</h3><p>Карточка обновления ставит новую версию сразу; с root сама перезапускает области, а канал Nightly даёт исправления первым</p></li>
+      </ol>
     </div>
     <p class="more"><a href="/wiki/hmce/">Все возможности HMC-E в вики (на английском) →</a></p>
   </section>
@@ -82,12 +61,12 @@
     <h2 class="big">Расширения</h2>
     <p class="lead">Расширения — одна из самых интересных возможностей, которые есть только в HyperMusicCover-Enhanced. Они дают то, чего оригинальный модуль дать не может, плавно и просто.</p>
     <div class="shelf">
-      <a class="ext" href="/wiki/hypercanvas/"><img src="/images/extensions/hypercanvas.png" alt="" width="56" height="56"><h3>HyperCanvas</h3><p>Spotify Canvas на экране блокировки</p></a>
-      <a class="ext" href="/wiki/hyperimmersive/"><img src="/images/extensions/hyperimmersive.png" alt="" width="56" height="56"><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>Экран в стиле StandBy: музыка и виджеты, пока телефон заряжается лёжа горизонтально. На планшете открывается из плеера на экране блокировки</p></a>
-      <a class="ext" href="/wiki/hyperrear/"><img src="/images/extensions/hyperrear.png" alt="" width="56" height="56"><h3>HyperRear <span class="tag">(beta)</span></h3><p>Задний экран Xiaomi 17 Pro и 18 Pro: плеер полностью переделан, тексты и визуализатор даёт HMC-E</p></a>
-      <a class="ext" href="/wiki/hyperstanza/"><img src="/images/extensions/hyperstanza.png" alt="" width="56" height="56"><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Живые эффекты текста на экране блокировки: Subtle, Dramatic, Eye-candy и тушевый фильм Metaphor, автор puhboo</p></a>
-      <a class="ext" href="https://github.com/Lewewe/HyperMask"><img src="/images/extensions/hypermask.png" alt="" width="56" height="56"><h3>HyperMask <span class="tag">(alpha, ещё не выпущен)</span></h3><p>Новая смена трека для большой обложки: старая поднимается и уходит, новая выезжает из-за плеера</p></a>
-      <div class="ext"><img src="/images/extensions/hyperocean.png" alt="" width="56" height="56"><h3>HyperOcean <span class="tag">(скоро)</span></h3><p>Экран блокировки в стиле OriginOS прямо на HyperOS — плавно и цельно</p></div>
+      <a class="ext" href="/wiki/hypercanvas/"><span class="sleeve hypercanvas"><i></i><img src="/images/extensions/hypercanvas.png" alt="" width="112" height="112"></span><h3>HyperCanvas</h3><p>Spotify Canvas на экране блокировки</p></a>
+      <a class="ext" href="/wiki/hyperimmersive/"><span class="sleeve hyperimmersive"><i></i><img src="/images/extensions/hyperimmersive.png" alt="" width="112" height="112"></span><h3>HyperImmersive <span class="tag">(alpha)</span></h3><p>Экран в стиле StandBy: музыка и виджеты, пока телефон заряжается лёжа горизонтально. На планшете открывается из плеера на экране блокировки</p></a>
+      <a class="ext" href="/wiki/hyperrear/"><span class="sleeve hyperrear"><i></i><img src="/images/extensions/hyperrear.png" alt="" width="112" height="112"></span><h3>HyperRear <span class="tag">(beta)</span></h3><p>Задний экран Xiaomi 17 Pro и 18 Pro: плеер полностью переделан, тексты и визуализатор даёт HMC-E</p></a>
+      <a class="ext" href="/wiki/hyperstanza/"><span class="sleeve hyperstanza"><i></i><img src="/images/extensions/hyperstanza.png" alt="" width="112" height="112"></span><h3>HyperStanza <span class="tag">(alpha)</span></h3><p>Живые эффекты текста на экране блокировки: Subtle, Dramatic, Eye-candy и тушевый фильм Metaphor, автор puhboo</p></a>
+      <a class="ext" href="https://github.com/Lewewe/HyperMask"><span class="sleeve hypermask"><i></i><img src="/images/extensions/hypermask.png" alt="" width="112" height="112"></span><h3>HyperMask <span class="tag">(alpha, ещё не выпущен)</span></h3><p>Новая смена трека для большой обложки: старая поднимается и уходит, новая выезжает из-за плеера</p></a>
+      <div class="ext"><span class="sleeve hyperocean"><i></i><img src="/images/extensions/hyperocean.png" alt="" width="112" height="112"></span><h3>HyperOcean <span class="tag">(скоро)</span></h3><p>Экран блокировки в стиле OriginOS прямо на HyperOS — плавно и цельно</p></div>
     </div>
     <p>Чтобы добавить расширение, откройте в HMC-E вкладку <strong>Расширения</strong>, выберите нужное, нажмите <strong>Скачать</strong> и следуйте шагам на экране.</p>
   </section>
@@ -131,6 +110,14 @@
   </section>
 </main>
 <footer><p><a href="https://github.com/Lewewe/HyperMusicCover-Enhanced">Исходный код на GitHub</a> · Поддержать разработку: <a href="https://ko-fi.com/yzc26623">Ko-fi</a> (международный) · <a href="https://afdian.com/a/yzc26623">Afdian</a> (материковый Китай) · Лицензия: <a href="https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE">AGPL-3.0</a></p></footer>
+<div class="player">
+  <i class="progress"></i>
+  <button class="now" popovertarget="queue"><img src="/images/app-icon.png" alt="" width="40" height="40"><span><b>HyperMusicCover</b><small></small></span></button>
+  <div class="keys"><button class="key" data-step="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h2.4v14H6zM20 5v14l-10-7z"/></svg></button><button class="key" data-step="1"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.6 5H18v14h-2.4zM4 5l10 7-10 7z"/></svg></button></div>
+  <button class="key lang-btn" popovertarget="lang">🌐 <span>Русский</span></button>
+  <a class="get" href="https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest">Скачать</a>
+</div>
+<nav class="sheet" id="lang" popover><a href="/" lang="en">English</a><a href="/zh/" lang="zh-CN">简体中文</a><a href="/zh-tw/" lang="zh-TW">繁體中文</a><a href="/ja/" lang="ja">日本語</a><a href="/ru/" lang="ru" aria-current="page">Русский</a><a href="/vi/" lang="vi">Tiếng Việt</a></nav>
 <script src="/changelog.js" defer></script>
 </body>
 </html>

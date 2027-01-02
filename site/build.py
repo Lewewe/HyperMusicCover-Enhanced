@@ -24,9 +24,11 @@ LANGS = {
     "vi": ("vi/", "vi", "Tiếng Việt", "Tải về", "Một module, mọi màn hình",
            ["Màn hình chính: ảnh bìa, lời và điều khiển ở một chỗ", "Màn hình ngoài MIX Flip: đủ thẻ phát nhạc trong khung nhỏ", "Máy tính bảng nằm ngang: ảnh bìa lớn cạnh lời đang cuộn"], "HMC-E quay trên máy thật"),
 }
-# The moments of the phone recording the tour stops at: seconds from, to, the backdrop they ask for, feature index
-TOUR = [(17.0, 20.5, "cover", 0), (2.0, 10.0, "lyrics", 3), (15.6, 18.4, "clock", 1), (20.3, 24.2, "flip", None)]
-BURGER = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+# feature index -> which recording the stage shows for it, and for the phone the seconds to loop
+MOMENTS = {0: ("lockscreen", 17.0, 20.5), 1: ("lockscreen", 15.6, 18.4), 3: ("lockscreen", 2.0, 10.0),
+           5: ("lockscreen", 20.3, 24.2), 11: ("outer", 0, 99), 12: ("tablet", 0, 99)}
+ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="%s"/></svg>'
+PREV, NEXT = ICON % "M6 5h2.4v14H6zM20 5v14l-10-7z", ICON % "M15.6 5H18v14h-2.4zM4 5l10 7-10 7z"
 
 
 def page(lang, title, desc, path, alts, body_class, body):
@@ -49,17 +51,18 @@ def page(lang, title, desc, path, alts, body_class, body):
 """
 
 
-def top(lang, path, alts):
-    """The top bar: hamburger, name, language menu, download."""
+def player(lang, path, alts):
+    """The bar at the bottom, shaped like a media player: where you are, previous / next section, language, download."""
     folder, _, name, get, *_ = LANGS[lang]
     items = "".join(f'<a href="/{LANGS[c][0]}{path}" lang="{c}"{" aria-current=\"page\"" if c == lang else ""}>{LANGS[c][2]}</a>' for c in alts)
-    return f"""<div class="top">
-  <button class="round" popovertarget="toc" aria-label="Menu">{BURGER}</button>
-  <a class="brand" href="/{folder}"><img src="/images/app-icon.png" alt="" width="30" height="30"><span>HyperMusicCover</span></a>
-  <button class="pill lang-btn" popovertarget="lang">🌐 <span>{name}</span></button>
-  <nav class="lang-menu" id="lang" popover>{items}</nav>
-  <a class="pill get" href="{RELEASE}">{get}</a>
-</div>"""
+    return f"""<div class="player">
+  <i class="progress"></i>
+  <button class="now" popovertarget="queue"><img src="/images/app-icon.png" alt="" width="40" height="40"><span><b>HyperMusicCover</b><small></small></span></button>
+  <div class="keys"><button class="key" data-step="-1">{PREV}</button><button class="key" data-step="1">{NEXT}</button></div>
+  <button class="key lang-btn" popovertarget="lang">🌐 <span>{name}</span></button>
+  <a class="get" href="{RELEASE}">{get}</a>
+</div>
+<nav class="sheet" id="lang" popover>{items}</nav>"""
 
 
 def home(lang):
@@ -67,54 +70,48 @@ def home(lang):
     t = json.loads((ROOT / "content" / f"{key}.json").read_text(encoding="utf-8"))
     wiki = f"/{folder if lang in WIKI_LANGS else ''}wiki/"
     flip = ["🔄 " + t["flip"][0].rstrip(":："), t["flip"][1][:1].upper() + t["flip"][1][1:]]
-    steps = "".join(
-        f'\n      <article class="step" data-from="{a}" data-to="{b}" data-tint="{tint}"><h2>{(flip if i is None else t["features"][i])[0]}</h2><p>{(flip if i is None else t["features"][i])[1]}</p></article>'
-        for a, b, tint, i in TOUR)
-
     def clip(name, w, h):
         return f'<video data-clip="/video/{name}.mp4" poster="/video/{name}.jpg" width="{w}" height="{h}" muted loop playsinline preload="none" aria-label="{html.escape(video)}"></video>'
 
-    feats = "".join(f'\n      <details class="feat"><summary>{a}</summary><p>{b}</p></details>' for a, b in t["features"])
+    feats = [list(f) for f in t["features"]]
+    feats.insert(6, ["🔄 " + t["flip"][0].rstrip(":："), t["flip"][1][:1].upper() + t["flip"][1][1:]])
+    moments = {(i if i < 6 else i + 1): m for i, m in MOMENTS.items() if i != 5}
+    moments[6] = MOMENTS[5]
+    tracks = ""
+    for i, (a, b) in enumerate(feats):
+        m = moments.get(i)
+        data = f' data-screen="{m[0]}" data-from="{m[1]}" data-to="{m[2]}"' if m else ""
+        tracks += f'\n        <li{data}><h3>{a.split(" ", 1)[1]}</h3><p>{b}</p></li>'
+    screens = "".join(f'<figure class="screen {n}" data-screen="{n}">{clip(n, w, h)}<figcaption>{c}</figcaption></figure>'
+                      for n, w, h, c in [("lockscreen", 600, 1308, lines[0]), ("outer", 600, 692, lines[1]), ("tablet", 1100, 776, lines[2])])
     exts = ""
     for slug, name, text in t["extensions"]:
         href = f"{wiki}{slug}/" if slug in WIKIS else "https://github.com/Lewewe/HyperMask" if slug == "hypermask" else None
-        inner = f'<img src="/images/extensions/{slug}.png" alt="" width="56" height="56"><h3>{name}</h3><p>{text}</p>'
+        inner = f'<span class="sleeve {slug}"><i></i><img src="/images/extensions/{slug}.png" alt="" width="112" height="112"></span><h3>{name}</h3><p>{text}</p>'
         exts += f'\n      <a class="ext" href="{href}">{inner}</a>' if href else f'\n      <div class="ext">{inner}</div>'
     stars = "repos=Lewewe/HyperMusicCover-Enhanced,Lewewe/HyperCanvas,Lewewe/HyperImmersive,Lewewe/HyperRear&amp;type=Date"
-    body = f"""{top(lang, "", LANGS)}
-<main>
-  <section class="tour">
-    <div class="steps">
-      <header class="hero" data-from="0" data-to="99" data-tint="cover">
-        <h1>HyperMusicCover-<wbr>Enhanced</h1>
-        <p class="lead">{t["tagline"]}</p>
-        <div class="actions">
-          <a class="btn primary" href="{RELEASE}">{t["download"]}</a>
-          <a class="btn" href="{GH}">{t["star"]}</a>
-          <a class="btn" href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">{t["repo"]}</a>
-        </div>
-        <div class="actions small">
-          <a class="btn tg" href="https://t.me/HyperMusicCoverEnhancedChannel">{t["channel"]}</a>
-          <a class="btn tg" href="https://t.me/HyperMusicCoverEnhanced">{t["group"]}</a>
-          <a class="btn" href="https://www.coolapk.com/u/44820168"><img src="/images/coolapk.svg" alt="" width="20" height="20">{t["coolapk"]}</a>
-        </div>
-        <p class="note">{t["note"]}</p>
-      </header>{steps}
+    body = f"""<main>
+  <header class="cover">
+    <div class="disc" aria-hidden="true"><img src="/images/app-icon.png" alt=""></div>
+    <h1><span>Hyper</span><span>Music</span><span>Cover</span><em>Enhanced</em></h1>
+    <p class="lead">{t["tagline"]}</p>
+    <div class="actions">
+      <a class="btn primary" href="{RELEASE}">{t["download"]}</a>
+      <a class="btn" href="{GH}">{t["star"]}</a>
+      <a class="btn" href="https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/">{t["repo"]}</a>
+      <a class="btn" href="https://t.me/HyperMusicCoverEnhancedChannel">{t["channel"]}</a>
+      <a class="btn" href="https://t.me/HyperMusicCoverEnhanced">{t["group"]}</a>
+      <a class="btn" href="https://www.coolapk.com/u/44820168"><img src="/images/coolapk.svg" alt="" width="20" height="20">{t["coolapk"]}</a>
     </div>
-    <div class="stage"><div class="phone">{clip("lockscreen", 600, 1308)}</div></div>
-  </section>
-
-  <section class="screens">
-    <h2 class="big">{every}</h2>
-    <div class="devices">
-      <figure class="flip"><div class="frame">{clip("outer", 600, 692)}</div><figcaption>{lines[1]}</figcaption></figure>
-      <figure class="tablet"><div class="frame">{clip("tablet", 1100, 776)}</div><figcaption>{lines[2]}</figcaption></figure>
-    </div>
-  </section>
+    <p class="note">{t["note"]}</p>
+  </header>
 
   <section id="features">
     <h2 class="big">{t["h_features"]}</h2>
-    <div class="feats">{feats}
+    <div class="album">
+      <div class="stage">{screens}</div>
+      <ol class="tracks">{tracks}
+      </ol>
     </div>
     <p class="more"><a href="{wiki}hmce/">{t["more_wiki"]}</a></p>
   </section>
@@ -151,6 +148,7 @@ def home(lang):
   </section>
 </main>
 <footer><p>{t["footer"]}</p></footer>
+{player(lang, "", LANGS)}
 <script src="/changelog.js" defer></script>"""
     write(folder, page(lang, "HyperMusicCover-Enhanced", t["desc"], "", LANGS, "home", body))
 
@@ -162,8 +160,8 @@ def wiki(lang, name):
     title = re.search(r"<title>(.*?)</title>", old).group(1)
     desc = re.search(r'<meta name="description" content="(.*?)">', old).group(1)
     hero = re.search(r'<(?:div|header) class="hero">\n(.*?)\n\s*</(?:div|header)>\n(?=</header>|<main)', old, re.S).group(1)
-    main = re.search(r'<main class="wiki">.*</footer>', old, re.S).group(0)
-    body = f'{top(lang, path, WIKI_LANGS)}\n<header class="hero">\n{hero}\n  </header>\n{main}'
+    main = re.search(r'<main class="wiki">.*?</footer>', old, re.S).group(0)
+    body = f'<header class="hero">\n{hero}\n  </header>\n{main}\n{player(lang, path, WIKI_LANGS)}'
     write(folder + path, page(lang, title, desc, path, WIKI_LANGS, "wiki-page", body))
 
 
