@@ -2,7 +2,7 @@
 // releases without them are shown whole. On any failure the static GitHub link stays.
 const zh = document.documentElement.lang.startsWith("zh");
 // Release notes are only written in English and Chinese, so Vietnamese pages show the English part.
-const locale = zh ? "zh-CN" : document.documentElement.lang;
+const locale = document.documentElement.lang;
 const LANGS = ["English", "简体中文"];
 
 function section(html, lang) {

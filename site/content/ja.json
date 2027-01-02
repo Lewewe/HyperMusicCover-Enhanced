@@ -1,0 +1,120 @@
+{
+ "desc": "HyperOS 4 のロック画面体験をまるごと強化する LSPosed モジュール",
+ "tagline": "HyperOS 4 のロック画面体験をまるごと強化する LSPosed モジュール",
+ "download": "最新版をダウンロード",
+ "star": "⭐ GitHub で Star",
+ "repo": "🧩 LSPosed モジュールリポジトリ",
+ "channel": "📢 Telegram チャンネル",
+ "group": "💬 Telegram グループ",
+ "coolapk": "CoolApk プロフィール",
+ "note": "<a href=\"https://github.com/zyl6932/HyperMusicCover\">HyperMusicCover</a> のフォークです。AGPL-3.0 の無料オープンソース。",
+ "h_features": "機能",
+ "more_wiki": "Wiki で HMC-E の全機能を見る（英語）→",
+ "h_changelogs": "更新履歴",
+ "changelog_fallback": "<p>すべての変更は<a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced/releases\">リリースノート</a>にあります。</p>",
+ "h_extensions": "拡張機能",
+ "ext_intro": "拡張機能は HyperMusicCover-Enhanced だけの、特にわくわくする機能のひとつ。元のモジュールでは難しい体験を、なめらかで簡単に。",
+ "ext_how": "追加するには、HMC-E の<strong>拡張機能</strong>タブを開き、使いたいものを選んで<strong>ダウンロード</strong>をタップし、表示される手順に従ってください。",
+ "install": "<h2>インストール</h2>\n    <div class=\"req\">\n      <strong>必要なもの：</strong>\n      <ul>\n        <li>Android 15 以降の HyperOS 4。HyperOS 3 は非対応です。</li>\n        <li>Root</li>\n        <li>モダン Xposed API 対応の LSPosed</li>\n      </ul>\n    </div>\n    <ol>\n        <li><a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest\">Releases</a> か <a href=\"https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/\">LSPosed モジュールリポジトリ</a>から <code>HMCEnhanced-vX.Y.Z.apk</code> をダウンロードしてインストールします。</li>\n        <li>LSPosed でモジュールを有効にし、推奨スコープを選んでからスコープを再起動します。</li>\n        <li>アプリを開いて設定します。</li>\n    </ol>\n    <p>1.1.6 以前をお使いですか？HMC-E は新しいパッケージ <code>top.yzc26623.HMCEnhanced</code> に移りました。1.1.8 以降は新パッケージのみなので、まず 1.1.7 に更新してから、ホームの <strong>Ready to migrate</strong> カードをタップしてください。root があれば新しいアプリを入れて設定をすべて引き継ぎます。</p>",
+ "feedback": "<h2>フィードバック</h2>\n    <p>テストは主に Xiaomi 17 Pro と Xiaomi MIX Flip で行っているため、他の機種では未知の不具合があるかもしれません。お知らせは <a href=\"https://t.me/HyperMusicCoverEnhancedChannel\">Telegram チャンネル</a>、質問は <a href=\"https://t.me/HyperMusicCoverEnhanced\">Telegram グループ</a>へ。不具合は「ログを書き出す」ボタンで開発者に直接送るか、<a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced/issues\">issue を作成</a>してください。</p>",
+ "h_stars": "Star の推移",
+ "footer": "<a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced\">GitHub のソース</a> · 開発を支援：<a href=\"https://ko-fi.com/yzc26623\">Ko-fi</a> （国際） · <a href=\"https://afdian.com/a/yzc26623\">Afdian</a> （中国本土） · ライセンス：<a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE\">AGPL-3.0</a>",
+ "flip": [
+  "メディアプレーヤーのようにめくれる：",
+  "スキップしても曲が終わっても、大きなジャケットが新しい絵へくるりと切り替わります。"
+ ],
+ "features": [
+  [
+   "🎨 大きなジャケット",
+   "美しくモダンな再生画面をつくる、大きなジャケットデザイン"
+  ],
+  [
+   "🕐 日付の横の時計",
+   "iOS 27 をもとに、時計を日付の左へ。表示面積を最大限に"
+  ],
+  [
+   "🌈 背景グラデーション",
+   "ぼかした背景に Mesh Gradient かグラデーションを重ね、見た目をさらに豊かに"
+  ],
+  [
+   "🎤 歌詞",
+   "同期歌詞や単語ごとの歌詞で、曲の言葉を逃さない。演出効果も"
+  ],
+  [
+   "✨ Xiaomi 没入歌詞",
+   "Xiaomi の背面画面の歌詞モードから着想。MiSans の歌詞が背景の色を拾い、Xiaomi 独自のばねで動きます"
+  ],
+  [
+   "(・ω・) 顔文字の相棒",
+   "インスト曲のお供に。ビートに合わせて跳ね、大きなジャケット表示中もついてきます"
+  ],
+  [
+   "📊 音に反応するビジュアライザー <span class=\"tag\">(beta)</span>",
+   "iOS の Dynamic Island から着想。曲の本当のビートが見え、表示場所と色を選べます"
+  ],
+  [
+   "📱 iPhone 風に <span class=\"tag\">(A/B)</span>",
+   "Xiaomi の Super Island をできるだけ Dynamic Island に。カメラを囲み、同じ動きで、2 つ同時にも"
+  ],
+  [
+   "🧩 ロック画面ウィジェット <span class=\"tag\">(A/B)</span>",
+   "iOS 27 から着想。バッテリー、アラーム、天気をロック画面に。全画面ジャケットの時は場所を譲ります"
+  ],
+  [
+   "🎛️ プレーヤーのスタイル",
+   "ジャケットの形、背景、素材、色、流れるタイトル。さらに ColorOS 17 風のスタイルも"
+  ],
+  [
+   "🔔 通知と AOD",
+   "通知スタック、HyperOS 風と ColorOS 風のカプセル、常時表示と相性よく動きます"
+  ],
+  [
+   "📲 折りたたみ端末",
+   "Xiaomi MIX Flip シリーズに対応。外側画面をより使いやすく"
+  ],
+  [
+   "📟 タブレット",
+   "横向きでは大きなジャケットの横に歌詞。縦横どちらでもカプセル、大画面向けの配置"
+  ],
+  [
+   "🫧 アプリを自分好みに",
+   "Monet テーマ、フローティングナビ、Liquid Glass。横向きタブレットではサイドレールと並列ページ"
+  ],
+  [
+   "⬆️ ワンタップ更新",
+   "更新カードからそのまま更新。root ならスコープも再起動し、Nightly なら最新の修正がいち早く"
+  ]
+ ],
+ "extensions": [
+  [
+   "hypercanvas",
+   "HyperCanvas",
+   "ロック画面で Spotify Canvas"
+  ],
+  [
+   "hyperimmersive",
+   "HyperImmersive <span class=\"tag\">(alpha)</span>",
+   "StandBy 風の画面。横置きで充電中に、再生中の音楽やウィジェットを表示。タブレットではロック画面のプレーヤーから開きます"
+  ],
+  [
+   "hyperrear",
+   "HyperRear <span class=\"tag\">(beta)</span>",
+   "Xiaomi 17 Pro・18 Pro シリーズの背面画面：音楽プレーヤーを大きく再設計。歌詞とビジュアライザーは HMC-E が提供"
+  ],
+  [
+   "hyperstanza",
+   "HyperStanza <span class=\"tag\">(alpha)</span>",
+   "ロック画面の Alive 歌詞エフェクト：Subtle、Dramatic、Eye-candy、そして Metaphor の水墨映像。puhboo 作"
+  ],
+  [
+   "hypermask",
+   "HyperMask <span class=\"tag\">(alpha・未公開)</span>",
+   "大きなジャケットの新しい曲切り替え：前の絵が浮き上がって去り、次の絵がプレーヤーの後ろから現れます"
+  ],
+  [
+   "hyperocean",
+   "HyperOcean <span class=\"tag\">(近日公開)</span>",
+   "OriginOS 風のロック画面。HyperOS の上で OriginOS をなめらかに体験"
+  ]
+ ]
+}

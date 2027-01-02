@@ -1,0 +1,120 @@
+{
+ "desc": "Module LSPosed nâng cấp toàn diện trải nghiệm màn hình khóa cho HyperOS 4",
+ "tagline": "Module LSPosed nâng cấp toàn diện trải nghiệm màn hình khóa cho HyperOS 4",
+ "download": "Tải bản mới nhất",
+ "star": "⭐ Tặng sao trên GitHub",
+ "repo": "🧩 LSPosed Modules Repo",
+ "channel": "📢 Kênh Telegram",
+ "group": "💬 Nhóm Telegram",
+ "coolapk": "Trang CoolApk",
+ "note": "Dựa trên bản fork của <a href=\"https://github.com/zyl6932/HyperMusicCover\">HyperMusicCover</a>. Miễn phí, mã nguồn mở theo AGPL-3.0.",
+ "h_features": "Tính năng",
+ "features": [
+  [
+   "🎨 Ảnh bìa lớn",
+   "Thiết kế ảnh bìa lớn, tạo nên giao diện nghe nhạc đẹp và hiện đại"
+  ],
+  [
+   "🕐 Đồng hồ cạnh ngày",
+   "Dựa trên iOS 27, đồng hồ nằm bên trái ngày tháng để tận dụng tối đa diện tích hiển thị"
+  ],
+  [
+   "🌈 Nền chuyển màu",
+   "Mesh Gradient hoặc Gradient phủ trên lớp nền làm mờ, giúp trải nghiệm thị giác thêm đã mắt"
+  ],
+  [
+   "🎤 Lời bài hát",
+   "Lời đồng bộ hoặc lời theo từng từ, để bạn không bỏ lỡ điều bài hát muốn nói, kèm hiệu ứng làm lời thêm sinh động"
+  ],
+  [
+   "✨ Lời Immersive của Xiaomi",
+   "Lấy cảm hứng từ chế độ lời trên màn hình sau của Xiaomi — lời phông MiSans hòa theo màu phía sau, chuyển động bằng chính spring của Xiaomi"
+  ],
+  [
+   "(・ω・) Kaomoji đồng hành",
+   "Nếu bạn cần bạn đồng hành cho nhạc không lời thì đây là lựa chọn tuyệt vời, nó nhún theo nhịp và đi theo bạn, kể cả khi ảnh bìa lớn đang mở."
+  ],
+  [
+   "📊 Sóng nhạc theo âm thanh <span class=\"tag\">(beta)</span>",
+   "Lấy cảm hứng từ Dynamic Island trên iOS, sóng nhạc cho bạn thấy đúng nhịp của bài hát, tùy chỉnh được vị trí và màu sắc"
+  ],
+  [
+   "📱 iPhone-ify <span class=\"tag\">(A/B)</span>",
+   "Làm cho Super Island của Xiaomi giống Dynamic Island trên iOS nhất có thể — quanh camera, đủ hoạt ảnh và hai đảo cùng lúc"
+  ],
+  [
+   "🧩 Widget màn hình khóa <span class=\"tag\">(A/B)</span>",
+   "Lấy cảm hứng từ iOS 27, widget pin, báo thức và thời tiết nằm ngay trên màn hình khóa và nhường chỗ khi ảnh bìa toàn màn hình mở"
+  ],
+  [
+   "🎛️ Kiểu trình phát",
+   "Hình dạng ảnh bìa, nền, chất liệu, màu sắc và tiêu đề chạy chữ, thêm kiểu ColorOS 17 cho thẻ phát nhạc trên màn hình khóa và đảo mở rộng"
+  ],
+  [
+   "🔔 Thông báo &amp; AOD",
+   "Hợp với chồng thông báo, viên nang kiểu HyperOS và ColorOS, và màn hình luôn bật"
+  ],
+  [
+   "📲 Máy gập",
+   "Hỗ trợ dòng Xiaomi MIX Flip, màn hình ngoài được cải tiến cho trải nghiệm tốt hơn"
+  ],
+  [
+   "📟 Máy tính bảng",
+   "Lời bên cạnh ảnh bìa lớn khi xoay ngang, viên nang trên màn hình khóa ở cả hai chiều, và bố cục dành cho màn hình lớn"
+  ],
+  [
+   "🫧 Ứng dụng theo ý bạn",
+   "Chủ đề Monet, thanh điều hướng nổi và Liquid Glass, có thanh bên và các trang mở cạnh nhau trên máy tính bảng xoay ngang"
+  ],
+  [
+   "⬆️ Cập nhật một chạm",
+   "Thẻ cập nhật cho bạn cập nhật ngay — có root thì tự khởi động lại scope, và kênh Nightly mang bản sửa lỗi mới nhất đến sớm"
+  ]
+ ],
+ "more_wiki": "Xem tất cả những gì HMC-E làm được trong wiki →",
+ "h_changelogs": "Nhật ký thay đổi",
+ "changelog_fallback": "<p>Mọi thay đổi đều có trong <a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced/releases\">ghi chú phát hành</a>.</p>",
+ "h_extensions": "Tiện ích mở rộng",
+ "ext_intro": "Tiện ích mở rộng là một trong những điểm thú vị nhất chỉ có ở HyperMusicCover-Enhanced. Chúng mang đến những trải nghiệm mà module gốc khó làm được — mượt và dễ dùng.",
+ "extensions": [
+  [
+   "hypercanvas",
+   "HyperCanvas",
+   "Spotify Canvas trên màn hình khóa của bạn"
+  ],
+  [
+   "hyperimmersive",
+   "HyperImmersive <span class=\"tag\">(alpha)</span>",
+   "Màn hình kiểu StandBy cho bạn xem bài đang phát và widget khi vừa sạc vừa đặt máy nằm ngang. Trên máy tính bảng thì mở từ thẻ phát nhạc ở màn hình khóa"
+  ],
+  [
+   "hyperrear",
+   "HyperRear <span class=\"tag\">(beta)</span>",
+   "Màn hình sau dòng Xiaomi 17 Pro và 18 Pro: trình phát nhạc được thiết kế lại hoàn toàn, có lời và sóng nhạc do HMC-E cung cấp"
+  ],
+  [
+   "hyperstanza",
+   "HyperStanza <span class=\"tag\">(alpha)</span>",
+   "Hiệu ứng lời Alive cho màn hình khóa: Subtle, Dramatic, Eye-candy và phim mực Metaphor, của puhboo"
+  ],
+  [
+   "hypermask",
+   "HyperMask <span class=\"tag\">(alpha)</span>",
+   "Hiệu ứng chuyển bài mới cho ảnh bìa lớn: ảnh cũ nhấc lên rồi biến mất, ảnh mới trồi lên từ phía sau thẻ phát nhạc"
+  ],
+  [
+   "hyperocean",
+   "HyperOcean <span class=\"tag\">(sắp ra mắt)</span>",
+   "Màn hình khóa kiểu OriginOS cho bạn trải nghiệm OriginOS ngay trên HyperOS một cách mượt mà và đồng nhất"
+  ]
+ ],
+ "ext_how": "Để thêm tiện ích, mở thẻ <strong>Tiện ích mở rộng</strong> trong HMC-E, chọn tiện ích bạn muốn, nhấn <strong>Tải xuống</strong> rồi làm theo các bước hiện ra.",
+ "install": "<h2>Cài đặt</h2>\n    <div class=\"req\">\n      <strong>Yêu cầu:</strong>\n      <ul>\n      <li>HyperOS 4 trên Android 15 trở lên. Không hỗ trợ HyperOS 3.</li>\n      <li>Root</li>\n      <li>LSPosed hỗ trợ Xposed API hiện đại</li>\n      </ul>\n    </div>\n    <ol>\n      <li>Tải <code>HMCEnhanced-vX.Y.Z.apk</code> từ <a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced/releases/latest\">Bản phát hành</a> hoặc <a href=\"https://modules.lsposed.org/module/top.yzc26623.HMCEnhanced/\">LSPosed Modules Repo</a> rồi cài đặt.</li>\n      <li>Bật module trong LSPosed với các scope được đề xuất, sau đó khởi động lại scope.</li>\n      <li>Mở ứng dụng để thiết lập.</li>\n    </ol>\n    <p>Bạn đang dùng 1.1.6 trở xuống? HMC-E đã chuyển sang package mới, <code>top.yzc26623.HMCEnhanced</code>. Từ 1.1.8 chỉ còn package mới, nên hãy cập nhật lên 1.1.7 trước, rồi nhấn thẻ <strong>Sẵn sàng chuyển dữ liệu</strong> ở trang chủ: nếu có root, nó sẽ cài ứng dụng mới và mang theo toàn bộ cài đặt của bạn.</p>",
+ "feedback": "<h2>Phản hồi</h2>\n    <p>Phần lớn thử nghiệm được làm trên Xiaomi 17 Pro và Xiaomi MIX Flip, nên máy khác có thể gặp những lỗi chúng tôi chưa thấy. Tin mới được đăng trên <a href=\"https://t.me/HyperMusicCoverEnhancedChannel\">kênh Telegram</a>. Có câu hỏi thì vào <a href=\"https://t.me/HyperMusicCoverEnhanced\">nhóm Telegram</a>. Để báo lỗi, nhấn nút “Xuất nhật ký” để gửi thẳng cho nhà phát triển, hoặc <a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced/issues\">mở issue</a>.</p>",
+ "h_stars": "Lịch sử sao",
+ "footer": "<a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced\">Mã nguồn trên GitHub</a> · Ủng hộ phát triển: <a href=\"https://ko-fi.com/yzc26623\">Ko-fi</a> (quốc tế) · <a href=\"https://afdian.com/a/yzc26623\">Afdian</a> (Trung Quốc đại lục) · Giấy phép: <a href=\"https://github.com/Lewewe/HyperMusicCover-Enhanced/blob/main/LICENSE\">AGPL-3.0</a>",
+ "flip": [
+  "Lật như thẻ phát nhạc:",
+  "dù bạn chuyển bài hay bài tự hết, ảnh bìa lớn đều lật sang ảnh mới."
+ ]
+}
