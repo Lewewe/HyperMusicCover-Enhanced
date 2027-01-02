@@ -105,16 +105,19 @@ main, header, footer { max-width: 880px; margin: 0 auto; padding: 0 16px; }
 .bar a[aria-current] { color: var(--link); }
 .bar svg { width: 22px; height: 22px; }
 
-/* Contents sheet (popover: no script needed to open or close) */
+/* Navigation drawer behind the hamburger, as on Android (popover: no script needed to open or close) */
 .toc {
-  position: fixed; inset: 60px auto auto max(12px, calc(50% - 524px)); margin: 0; height: fit-content; max-height: calc(100% - 160px); width: min(300px, calc(100% - 24px)); overflow: auto;
-  padding: 8px 12px 16px; background: var(--grain), var(--sheet); color: var(--text);
-  border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--rim), var(--float);
+  position: fixed; inset: 0 auto 0 0; margin: 0; width: min(304px, 84vw); height: 100%; height: 100dvh; max-height: none; overflow: auto; overscroll-behavior: contain;
+  padding: 12px 12px 24px; background: var(--grain), var(--sheet); color: var(--text);
+  border: 0; border-right: 1px solid var(--line); border-radius: 0 28px 28px 0; box-shadow: var(--float);
   backdrop-filter: blur(40px) saturate(1.7);
 }
-.toc::backdrop { background: rgb(0 0 0 / .35); }
+.toc::backdrop { background: rgb(0 0 0 / .45); }
+.toc .brand { display: flex; align-items: center; gap: 12px; margin: 8px 8px 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.toc .brand img { width: 44px; height: 44px; border-radius: 14px; }
 .toc h2, .side h2 { font-size: 13px; font-weight: 600; margin: 16px 12px 4px; color: var(--muted); }
 .toc a, .side a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 16px; text-decoration: none; color: var(--text); line-height: 1.35; }
+.toc a { padding: 12px 16px; border-radius: 999px; }
 .toc a:hover, .side a:hover { background: var(--field); }
 .toc a[aria-current], .side a[aria-current] { background: var(--accent-soft); color: var(--link); font-weight: 600; }
 
@@ -244,12 +247,13 @@ footer { padding-top: 40px; padding-bottom: 24px; font-size: 14px; color: var(--
     .card:hover > img { rotate: -8deg; scale: 1.1; }
   }
 
-  .toc { opacity: 0; scale: .9; translate: 0 -12px; transform-origin: top left; transition: opacity .2s, scale .45s var(--spring), translate .45s var(--spring), overlay .2s allow-discrete, display .2s allow-discrete; }
-  .toc:popover-open { opacity: 1; scale: 1; translate: 0; }
-  .toc::backdrop { opacity: 0; transition: opacity .2s, overlay .2s allow-discrete, display .2s allow-discrete; }
+  /* The drawer slides in from the edge; no overshoot, so no gap ever opens beside it */
+  .toc { translate: -100% 0; transition: translate .3s cubic-bezier(.2, 0, 0, 1), overlay .3s allow-discrete, display .3s allow-discrete; }
+  .toc:popover-open { translate: 0; }
+  .toc::backdrop { opacity: 0; transition: opacity .3s, overlay .3s allow-discrete, display .3s allow-discrete; }
   .toc:popover-open::backdrop { opacity: 1; }
   @starting-style {
-    .toc:popover-open { opacity: 0; scale: .9; translate: 0 -12px; }
+    .toc:popover-open { translate: -100% 0; }
     .toc:popover-open::backdrop { opacity: 0; }
   }
 

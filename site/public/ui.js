@@ -1,4 +1,4 @@
-// The app-like shell of every page: top bar with the contents sheet, floating navigation bar,
+// The app-like shell of every page: top bar with the navigation drawer, floating navigation bar,
 // wiki sidebar and search, and the lock screen on the home page. The HTML stays readable without it.
 (() => {
   const lang = document.documentElement.lang.slice(0, 2);
@@ -40,11 +40,15 @@
     return { box, text: h.textContent };
   });
 
-  // Contents sheet
+  // Navigation drawer
   const toc = el("nav", "toc");
   toc.id = "toc";
   toc.popover = "auto";
   toc.setAttribute("aria-label", T.contents);
+  const logo = el("img");
+  logo.src = "/images/app-icon.png";
+  logo.alt = "";
+  toc.append(el("div", "brand", logo, "HyperMusicCover-Enhanced"));
   const group = (name, links) => { if (links.length) toc.append(el("h2", "", name), ...links); };
   group(T.here, sections.map((s) => link(s.text, `#${s.box.id}`)));
   group(T.pages, [link(T.home, root), ...wikis.map((w) => link(`Wiki: ${w.name}`, w.href))]);
